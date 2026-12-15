@@ -132,8 +132,11 @@ public class CombatHud implements Hud.Overlay {
             }
             hud.batch.begin();
             hud.font.setColor(1f, 1f, 1f, 0.95f);
-            hud.text(wpn.name, W - 10 * s, H - 62 * s, true);
-            if (wpn.usesAmmo()) {
+            // Nicht im Titel/Menue und nicht in Flugzeugen/Booten (dort kann man nicht schiessen)
+            ch.blockcity.entity.Vehicle pv = w.player.vehicle;
+            boolean showLabel = !w.paused && !(pv != null && (pv.isAircraft() || pv instanceof ch.blockcity.boats.Boat));
+            if (showLabel) hud.text(wpn.name, W - 10 * s, H - 62 * s, true);
+            if (showLabel && wpn.usesAmmo()) {
                 if (lastClip + lastReserve == 0) hud.font.setColor(1f, 0.4f, 0.3f, 1f); else hud.font.setColor(1f, 0.9f, 0.4f, 1f);
                 hud.text(ammoText, W - 10 * s, H - 80 * s, true);
             }

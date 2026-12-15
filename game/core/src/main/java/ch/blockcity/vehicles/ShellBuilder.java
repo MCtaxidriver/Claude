@@ -1,7 +1,10 @@
 package ch.blockcity.vehicles;
 
 import ch.blockcity.render.Models;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.VertexAttributes;
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
@@ -26,16 +29,35 @@ public final class ShellBuilder {
         return this;
     }
 
-    /** Erzeugt den Node (mb.begin() muss bereits aufgerufen sein). */
+    private static boolean separate(Material m) {
+        String id = m.id;
+        return id.equals("paint") || id.equals("light") || id.equals("tail") || id.equals("sign");
+    }
+
+    /**
+     * Erzeugt den Node (mb.begin() muss bereits aufgerufen sein). Lack und die animierten Leuchtmaterialien bleiben eigene Parts,
+     * alle uebrigen Materialien werden mit Vertexfarben zu EINEM Part "trim" verschmolzen.
+     */
     public void build(ModelBuilder mb, String nodeId) {
         mb.node().id = nodeId;
+        boolean anyTrim = false;
         for (int i = 0; i < mats.size; i++) {
             Material m = mats.get(i);
+            if (!separate(m)) { anyTrim = true; continue; }
             MeshPartBuilder b = mb.part(nodeId + "_" + m.id, GL20.GL_TRIANGLES, Models.ATTR, m);
             for (int j = 0; j < specs.size; j++) {
                 Spec s = specs.get(j);
                 if (s.m == m) BoxShapeBuilder.build(b, s.x, s.y, s.z, s.w, s.h, s.d);
             }
+        }
+        if (!anyTrim) return;
+        MeshPartBuilder b = mb.part(nodeId + "_trim", GL20.GL_TRIANGLES, Models.ATTR | VertexAttributes.Usage.ColorPacked,
+                new Material("trim", ColorAttribute.createDiffuse(Color.WHITE)));
+        for (int j = 0; j < specs.size; j++) {
+            Spec s = specs.get(j);
+            if (separate(s.m)) continue;
+            b.setColor(((ColorAttribute) s.m.get(ColorAttribute.Diffuse)).color);
+            BoxShapeBuilder.build(b, s.x, s.y, s.z, s.w, s.h, s.d);
         }
     }
 }

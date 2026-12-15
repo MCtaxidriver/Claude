@@ -54,7 +54,8 @@ public class Car extends Vehicle {
     // Aussehen: Schaden, Licht
     private final Color basePaint = new Color(0.8f, 0.1f, 0.1f, 1f);
     private Material paintM, lightM, tailM, signM, coneM;
-    private Node coneNode;
+    private Node coneNode, wheelsFar;
+    private boolean farWheels;
     private float lastHp = -1f, lastLight = -1f, lastSign = -1f;
     private boolean lastBroken, lastCone;
     private final Vector3 normal = new Vector3();
@@ -86,6 +87,8 @@ public class Car extends Vehicle {
         signM = instance.getMaterial("sign");
         coneM = instance.getMaterial("cone");
         coneNode = instance.getNode("cone");
+        wheelsFar = instance.getNode("wheelsFar");
+        if (wheelsFar != null) for (int i = 0; i < wheelsFar.parts.size; i++) wheelsFar.parts.get(i).enabled = false;
         if (coneNode != null) coneNode.scale.set(0.001f, 0.001f, 0.001f);
         for (Node n : smoke) if (n != null) n.scale.set(0.001f, 0.001f, 0.001f);
         for (Node n : flame) if (n != null) n.scale.set(0.001f, 0.001f, 0.001f);
@@ -346,6 +349,13 @@ public class Car extends Vehicle {
         pitchVis += (pitchTarget - pitchVis) * k2;
     }
 
+    /** Nodes, die per Skalierung 0.001 ausgeblendet sind, gar nicht erst zeichnen (spart Draw Calls). */
+    private static void vis(Node n) {
+        if (n == null) return;
+        boolean on = n.scale.x > 0.01f;
+        for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = on;
+    }
+
     @Override
     public void syncInstance() {
         if (instance == null) return;
@@ -401,6 +411,17 @@ public class Car extends Vehicle {
             barR.scale.set(sr, sr, sr);
             barB.scale.set(sb, sb, sb);
         }
+        if (wheelsFar != null && world != null) {
+            boolean far = pos.dst2(world.camera.cam.position) > 55f * 55f;
+            if (far != farWheels) {
+                farWheels = far;
+                for (int i = 0; i < wheelsFar.parts.size; i++) wheelsFar.parts.get(i).enabled = far;
+                for (Node n : wheels) if (n != null) for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = !far;
+            }
+        }
+        vis(coneNode); vis(barR); vis(barB);
+        for (Node n : smoke) vis(n);
+        for (Node n : flame) vis(n);
         updateLooks();
         instance.calculateTransforms();
     }

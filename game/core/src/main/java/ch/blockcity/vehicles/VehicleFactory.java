@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.IntAttribute;
 import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
+import com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.math.MathUtils;
 
@@ -158,6 +159,19 @@ public final class VehicleFactory {
             }
         }
 
+        { // Fern-Raeder: ein einziger Part statt 4 (nur bei weit entfernten Autos sichtbar, siehe Car.syncInstance)
+            mb.node().id = "wheelsFar";
+            MeshPartBuilder fb = mb.part("wheelsFar", GL20.GL_TRIANGLES, Models.ATTR, tire);
+            if (bike) {
+                BoxShapeBuilder.build(fb, 0, R, L * 0.36f, ww, R * 2, R * 2);
+                BoxShapeBuilder.build(fb, 0, R, -L * 0.36f, ww, R * 2, R * 2);
+            } else {
+                BoxShapeBuilder.build(fb, -wxo, R, wf, ww, R * 2, R * 2);
+                BoxShapeBuilder.build(fb, wxo, R, wf, ww, R * 2, R * 2);
+                BoxShapeBuilder.build(fb, -wxo, R, wr, ww, R * 2, R * 2);
+                BoxShapeBuilder.build(fb, wxo, R, wr, ww, R * 2, R * 2);
+            }
+        }
         float mirrorZ = L * 0.1f, mirrorY = top + 0.2f, mirrorX = W / 2f + 0.1f;
         float bumpY = y0 + Math.min(bh * 0.2f, 0.25f), bumpH = Math.max(0.2f, bh * 0.32f);
         float frontZ = L / 2f, lightY = y0 + bh * 0.55f;

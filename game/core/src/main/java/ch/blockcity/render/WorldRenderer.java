@@ -17,7 +17,7 @@ import com.badlogic.gdx.utils.Disposable;
 
 /** Zeichnet die 3D-Welt: Stadt, Fahrzeuge, Figuren, dann die render3d-Teile der Systeme. */
 public class WorldRenderer implements Disposable {
-    public final ModelBatch batch = new ModelBatch();
+    public final ModelBatch batch = new ModelBatch(new ShaderSorter());
     public final Environment env = new Environment();
     public final CityRenderer city;
     public final RenderContext ctx = new RenderContext();
@@ -121,7 +121,7 @@ public class WorldRenderer implements Disposable {
             if (c.instance == null || c.vehicle != null) continue;
             float d2 = c.pos.dst2(cp);
             if (d2 > npcMax * npcMax) continue;
-            if (d2 > 45f * 45f && c.instance.model == w.models.get("human")) { // Fern-LOD: 3 statt 7 Draw Calls
+            if (d2 > 24f * 24f && c.instance.model == w.models.get("human")) { // Fern-LOD: 3 statt 7 Draw Calls
                 if (c.lod == null) makeLod(c, w);
                 if (!ctx.cam.frustum.sphereInFrustum(c.pos, 2f)) continue;
                 c.lod.transform.setToTranslation(c.pos).rotate(Vector3.Y, c.yaw * MathUtils.radiansToDegrees);

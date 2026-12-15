@@ -31,10 +31,10 @@ public class EconomySystem implements GameSystem {
     }
 
     final Prop[] props = {
-            new Prop("kiosk", "Kiosk Znüni", "Kleiner Kiosk: Gipfeli, Lottoscheine, schlechte Laune.", 15000, 60, 0.38f, 0.42f, Places.S),
-            new Prop("carwash", "Waschstrasse Blitzblank", "Autos rein, Seifenschaum raus.", 40000, 150, 0.62f, 0.55f, Places.W),
-            new Prop("club", "Nachtclub Zebra", "Laute Musik, teure Getränke, treue Gäste.", 110000, 420, 0.52f, 0.62f, Places.E),
-            new Prop("hotel", "Hotel Edelweiss", "Fünf Sterne, drei Kakerlaken, null Beschwerden.", 280000, 1000, 0.35f, 0.68f, Places.N),
+            new Prop("kiosk", "Kiosk Znüni", "Kleiner Kiosk: Gipfeli, Lottoscheine, schlechte Laune.", 15000, 100, 0.38f, 0.42f, Places.S),
+            new Prop("carwash", "Waschstrasse Blitzblank", "Autos rein, Seifenschaum raus.", 40000, 270, 0.62f, 0.55f, Places.W),
+            new Prop("club", "Nachtclub Zebra", "Laute Musik, teure Getränke, treue Gäste.", 110000, 730, 0.52f, 0.62f, Places.E),
+            new Prop("hotel", "Hotel Edelweiss", "Fünf Sterne, drei Kakerlaken, null Beschwerden.", 280000, 1800, 0.35f, 0.68f, Places.N),
     };
 
     private final GameWorld world;
