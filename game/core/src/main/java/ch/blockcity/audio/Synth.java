@@ -40,6 +40,7 @@ final class Synth {
             case "empty": return click(520f, 0.05f);
             case "rocket": return rocket();
             case "splash": return splash();
+            case "rotor": return rotor();
         }
         return new float[SR / 10];
     }
@@ -111,6 +112,23 @@ final class Synth {
                 y += (o[i] - y) * 0.25f;
                 if (pass == 1) o[i] = y;
             }
+        }
+        return normalize(o, 0.8f);
+    }
+
+    /** Hubschrauber-Rotor: 1 s Schleife, 11 Blattschläge. */
+    private float[] rotor() {
+        int n = SR;
+        float[] o = new float[n];
+        int beats = 11;
+        float lp = 0;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) SR;
+            float p = (t * beats) % 1f;
+            float env = (float) Math.exp(-p * 7f);
+            float noise = rnd.nextFloat() * 2 - 1;
+            lp += (noise - lp) * 0.12f;
+            o[i] = lp * env * 1.6f + (float) Math.sin(TAU * 55f * t) * 0.25f + (float) Math.sin(TAU * beats * t) * 0.15f;
         }
         return normalize(o, 0.8f);
     }

@@ -88,6 +88,7 @@ public class Car extends Vehicle {
     public void honk(boolean toast) {
         if (hornTimer > 0) return;
         hornTimer = 0.8f;
+        if (world != null) ch.blockcity.audio.AudioSystem.playAt("horn", pos, 0.8f);
         if (toast && world != null) world.toast("HUP!", 0.8f, new Color(1f, 0.9f, 0.4f, 1));
     }
 

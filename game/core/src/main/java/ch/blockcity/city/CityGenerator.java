@@ -33,6 +33,7 @@ public class CityGenerator {
         baseLayout();
         districts();
         blocks();
+        harbor();
         airport();
         poisAndSpawn();
         return m;
@@ -86,6 +87,9 @@ public class CityGenerator {
                         m.tiles[idx(x, z)] = ring ? SIDEWALK : LOT;
                     }
                 int ix = bx + 1, iz = bz + 1; // Innenfläche 6x6
+                if (bigPark(bx, bz)) { bigPark(ix, iz, bx == 178 && bz == 196); continue; }
+                if (bx == 79 && bz == 187) { stadium(ix, iz); continue; }
+                if (bx == 160 && bz == 169) { tvTower(ix, iz); continue; }
                 float r = rnd.nextFloat();
                 if (r < 0.07f || d == D_PARK) { park(ix, iz, 6, 6); continue; }
                 switch (d) {
@@ -97,6 +101,64 @@ public class CityGenerator {
                 }
             }
         }
+    }
+
+    private boolean bigPark(int bx, int bz) {
+        return (bx == 178 && bz == 187) || (bz == 196 && (bx == 169 || bx == 178 || bx == 187));
+    }
+
+    private void bigPark(int x0, int z0, boolean pond) {
+        for (int z = z0; z < z0 + 6; z++)
+            for (int x = x0; x < x0 + 6; x++) {
+                int i = idx(x, z);
+                m.district[i] = D_PARK;
+                int lx = x - x0, lz = z - z0;
+                if (pond && lx >= 1 && lx <= 4 && lz >= 1 && lz <= 4) { m.tiles[i] = WATER; continue; }
+                if (!pond && (lx == 2 || lz == 2)) { m.tiles[i] = PLAZA; continue; }
+                m.tiles[i] = (rnd.nextFloat() < 0.16f && !(pond && (lx == 0 || lz == 0))) ? TREE : PARK;
+            }
+    }
+
+    private void stadium(int x0, int z0) {
+        for (int z = z0; z < z0 + 6; z++)
+            for (int x = x0; x < x0 + 6; x++) m.tiles[idx(x, z)] = PLAZA;
+        Building b = building(x0, z0, 6, 6, 15, D_RESIDENTIAL);
+        b.name = "Stadion"; b.color = Color.rgba8888(0.78f, 0.78f, 0.8f, 1);
+    }
+
+    private void tvTower(int x0, int z0) {
+        for (int z = z0; z < z0 + 6; z++)
+            for (int x = x0; x < x0 + 6; x++) m.tiles[idx(x, z)] = PLAZA;
+        Building b = building(x0 + 2, z0 + 2, 2, 2, 39, D_DOWNTOWN); // <40 m: kein Heli-Pad; Turm ist optisch hoeher
+        b.name = "Fernsehturm"; b.color = Color.rgba8888(0.85f, 0.85f, 0.85f, 1);
+    }
+
+    private void harbor() {
+        int[] piers = {214, 234, 254, 274, 294};
+        for (int px : piers) {
+            for (int z = BEACH_START + 2; z <= SIZE - BORDER - 3; z++)
+                for (int x = px; x < px + 2; x++) m.tiles[idx(x, z)] = PLAZA;
+            Building crane = building(px + 2, BEACH_START + 4, 1, 1, 24, D_BEACH);
+            crane.name = "Crane"; crane.color = Color.rgba8888(0.9f, 0.55f, 0.1f, 1);
+            if (rnd.nextFloat() < 0.8f) {
+                Building ship = building(px + 2, SIZE - BORDER - 7, 2, 5, 6, D_BEACH);
+                ship.name = "Ship";
+                float[][] pal = {{0.7f, 0.15f, 0.12f}, {0.15f, 0.25f, 0.5f}, {0.2f, 0.4f, 0.3f}, {0.25f, 0.25f, 0.28f}};
+                float[] c = pal[rnd.nextInt(pal.length)];
+                ship.color = Color.rgba8888(c[0], c[1], c[2], 1);
+            }
+        }
+        // Containerstapel auf dem Hafengelände
+        for (int z = BEACH_START + 2; z < BEACH_START + 14; z += 2)
+            for (int x = 210; x < 306; x += 3) {
+                boolean free = true;
+                for (int px : piers) if (x + 2 >= px - 1 && x <= px + 4) free = false;
+                if (!free || z < BEACH_START + 6 && false) continue;
+                if (rnd.nextFloat() < 0.35f) {
+                    Building c = building(x, z, 2, 1, rnd.nextBoolean() ? 3 : 6, D_INDUSTRIAL);
+                    c.name = "Container";
+                }
+            }
     }
 
     private void park(int x0, int z0, int w, int h) {
@@ -137,8 +199,14 @@ public class CityGenerator {
     }
 
     private void industrial(int x0, int z0) {
-        if (rnd.nextBoolean()) building(x0, z0, 6, 4, 8 + rnd.nextFloat() * 6, D_INDUSTRIAL);
-        else {
+        if (rnd.nextBoolean()) {
+            Building w = building(x0, z0, 6, 4, 8 + rnd.nextFloat() * 6, D_INDUSTRIAL);
+            for (int k = 0; k < 6; k += 2)
+                if (rnd.nextFloat() < 0.6f) {
+                    Building c = building(x0 + k, z0 + 5, 2, 1, rnd.nextBoolean() ? 3 : 6, D_INDUSTRIAL);
+                    c.name = "Container";
+                }
+        } else {
             building(x0, z0, 3, 6, 7 + rnd.nextFloat() * 8, D_INDUSTRIAL);
             building(x0 + 4, z0, 2, 3, 12 + rnd.nextFloat() * 10, D_INDUSTRIAL);
         }
@@ -242,7 +310,21 @@ public class CityGenerator {
             // Eingang: Trottoirzelle an der Nordkante des Blocks, Mitte
             float px = cellCenter(cx + 4), pz = cellCenter(cz);
             Building b = m.buildingId[idx(cx + 2, cz + 2)] >= 0 ? m.buildings.get(m.buildingId[idx(cx + 2, cz + 2)]) : null;
-            if (b != null) b.name = p[1];
+            if (b == null) {
+                byte dd = m.district[idx(cx + 4, cz + 4)];
+                for (int z = cz + 1; z < cz + 7; z++) for (int x = cx + 1; x < cx + 7; x++) m.tiles[idx(x, z)] = LOT;
+                b = building(cx + 1, cz + 1, 6, 5, 9 + rnd.nextFloat() * 6, dd);
+            }
+            b.name = p[1];
+            switch (p[0]) {
+                case "weapon_shop": b.sign = Color.rgba8888(0.8f, 0.12f, 0.1f, 1); break;
+                case "car_shop": b.sign = Color.rgba8888(0.15f, 0.4f, 0.85f, 1); break;
+                case "hospital": b.sign = Color.rgba8888(1f, 1f, 1f, 1); break;
+                case "police": b.sign = Color.rgba8888(0.1f, 0.15f, 0.55f, 1); break;
+                case "clothes_shop": b.sign = Color.rgba8888(0.85f, 0.2f, 0.65f, 1); break;
+                case "bank": b.sign = Color.rgba8888(0.9f, 0.7f, 0.1f, 1); break;
+                default: b.sign = Color.rgba8888(0.95f, 0.85f, 0.15f, 1); break;
+            }
             m.pois.add(new PointOfInterest(p[0], p[1], px, pz));
         }
         // Spawn: Trottoir nahe Zentrum

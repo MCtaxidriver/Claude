@@ -1,0 +1,312 @@
+package ch.blockcity.ui;
+
+import ch.blockcity.GameScreen;
+import ch.blockcity.GameWorld;
+import ch.blockcity.audio.AudioSystem;
+import ch.blockcity.input.TouchControls;
+import ch.blockcity.missions.MissionSystem;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+
+/** Titelbildschirm, Pausemenü, Einstellungen, Hilfe, Statistik. Touch-freundlich (grosse Knöpfe). */
+public class GameMenu implements Hud.Overlay {
+    public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5;
+    private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_SET0 = 20;
+    private static final String[] QUALITY = {"NIEDRIG", "MITTEL", "HOCH"};
+
+    public int screen = TITLE;
+    private int backTo = TITLE;
+    private final GameScreen gs;
+    private final TouchControls touch;
+    private final Color tc = new Color();
+    private boolean pausedByMe;
+
+    private final float[] bx = new float[16], by = new float[16], bw = new float[16], bh = new float[16];
+    private final String[] bl = new String[16];
+    private final int[] bid = new int[16];
+    private final boolean[] barrow = new boolean[16];
+    private int nb;
+    private final String[] setLabels = new String[8];
+    private boolean setDirty = true;
+    private String[] statLines = new String[0];
+    private float anim;
+    private final TouchControls.MenuTouchHandler handler = this::onTouch;
+
+    public GameMenu(GameScreen gs) {
+        this.gs = gs; this.touch = gs.touch;
+        openTitle();
+    }
+
+    public boolean isOpen() { return screen != NONE; }
+
+    public void openTitle() {
+        screen = TITLE; pause(true);
+        gs.world.camera.orbit = true;
+        gs.world.camera.orbitCenter.set(gs.world.player.pos).add(0, 4, 0);
+    }
+
+    public void openPause() {
+        if (screen != NONE || gs.world.paused) return;
+        screen = PAUSE; pause(true);
+    }
+
+    private void pause(boolean p) {
+        if (p) { gs.world.paused = true; pausedByMe = true; }
+        else if (pausedByMe) { gs.world.paused = false; pausedByMe = false; }
+    }
+
+    /** Titel/Menü sofort schliessen (Autopilot-Tests). */
+    public void startNow() { if (screen != NONE) close(); }
+
+    /** Nur für Desktop-Screenshots (Env BLOCKCITY_MENU=pause|settings|help|stats). */
+    public void debugOpen(String n) {
+        if (n.equals("pause")) { screen = PAUSE; backTo = PAUSE; }
+        else if (n.equals("settings")) { screen = SETTINGS; backTo = PAUSE; }
+        else if (n.equals("help")) { screen = HELP; backTo = PAUSE; }
+        else if (n.equals("stats")) { screen = STATS; backTo = PAUSE; buildStats(); }
+        pause(true);
+    }
+
+    private void close() {
+        screen = NONE; pause(false);
+        gs.hud.hideHud = false;
+        gs.world.camera.orbit = false;
+        gs.world.camera.snapTo(gs.world);
+    }
+
+    /** Vor world.update aufrufen: Menü-Taste / Zurück behandeln. */
+    public void update() {
+        TouchControls.MenuTouchHandler cur = touch.menuHandler;
+        if (screen == NONE) {
+            if (gs.controls.menuPressed && !gs.world.paused) { gs.controls.menuPressed = false; openPause(); }
+            return;
+        }
+        if (cur == null) touch.menuHandler = handler;
+        gs.controls.mapPressed = false; gs.controls.actionPressed = false; gs.controls.missionPressed = false;
+        if (gs.controls.menuPressed) {
+            gs.controls.menuPressed = false;
+            back();
+        }
+    }
+
+    private void back() {
+        switch (screen) {
+            case PAUSE: click(); close(); break;
+            case SETTINGS: Settings.save(); apply(); click(); screen = backTo; break;
+            case HELP: case STATS: click(); screen = backTo; break;
+            default: break;
+        }
+    }
+
+    /** Einstellungen anwenden (Sichtweite). */
+    public void apply() {
+        try {
+            gs.renderer.ctx.viewDistance = Settings.viewDistance();
+        } catch (Throwable ignored) {}
+    }
+
+    private void click() { AudioSystem.play(gs.world, "click", 1f); }
+
+    private boolean onTouch(float x, float y) {
+        if (screen == NONE) return false;
+        for (int i = 0; i < nb; i++) {
+            if (x >= bx[i] && x <= bx[i] + bw[i] && y >= by[i] && y <= by[i] + bh[i]) {
+                action(bid[i], x < bx[i] + bw[i] * 0.5f ? -1 : 1);
+                return true;
+            }
+        }
+        return true;
+    }
+
+    private void action(int id, int dir) {
+        click();
+        switch (id) {
+            case B_PLAY: case B_RESUME: close(); break;
+            case B_SETTINGS: backTo = screen; screen = SETTINGS; setDirty = true; break;
+            case B_HELP: backTo = screen; screen = HELP; break;
+            case B_STATS: backTo = screen; screen = STATS; buildStats(); break;
+            case B_MAP: close(); gs.hud.showBigMap = true; break;
+            case B_BACK: back(); break;
+            default:
+                if (id >= B_SET0) { changeSetting(id - B_SET0, dir); setDirty = true; apply(); }
+        }
+    }
+
+    private void changeSetting(int i, int d) {
+        switch (i) {
+            case 0: Settings.volume = Math.max(0f, Math.min(1f, Math.round((Settings.volume + d * 0.1f) * 10f) / 10f)); break;
+            case 1: Settings.music = !Settings.music; break;
+            case 2: Settings.sensitivity = Math.max(0.3f, Math.min(2.5f, Math.round((Settings.sensitivity + d * 0.1f) * 10f) / 10f)); break;
+            case 3: Settings.invertLook = !Settings.invertLook; break;
+            case 4: Settings.quality = Math.max(0, Math.min(2, Settings.quality + d)); break;
+            case 5: Settings.showFps = !Settings.showFps; break;
+            case 6: Settings.vibration = !Settings.vibration; if (Settings.vibration) Settings.vibrate(40); break;
+        }
+    }
+
+    private void buildSettingLabels() {
+        setLabels[0] = "LAUTSTÄRKE: " + Math.round(Settings.volume * 100) + "%";
+        setLabels[1] = "MUSIK: " + (Settings.music ? "AN" : "AUS");
+        setLabels[2] = "KAMERA: " + (Math.round(Settings.sensitivity * 10) / 10f);
+        setLabels[3] = "Y-ACHSE UMKEHREN: " + (Settings.invertLook ? "JA" : "NEIN");
+        setLabels[4] = "SICHTWEITE: " + QUALITY[Math.max(0, Math.min(2, Settings.quality))];
+        setLabels[5] = "FPS ANZEIGEN: " + (Settings.showFps ? "JA" : "NEIN");
+        setLabels[6] = "VIBRATION: " + (Settings.vibration ? "AN" : "AUS");
+        setDirty = false;
+    }
+
+    private void buildStats() {
+        GameWorld w = gs.world;
+        int t = (int) w.time, m = t / 60, s = t % 60;
+        String missions = null;
+        try {
+            MissionSystem ms = MissionSystem.get(w);
+            if (ms != null) missions = "AUFTRÄGE: " + ms.completedCount() + " / " + ms.story.length;
+        } catch (Throwable ignored) {}
+        statLines = new String[missions != null ? 4 : 3];
+        statLines[0] = "GELD: CHF " + w.money;
+        statLines[1] = "FAHNDUNG: " + w.wantedLevel + " VON 5 STERNEN";
+        statLines[2] = "SPIELZEIT: " + m + ":" + (s < 10 ? "0" : "") + s;
+        if (missions != null) statLines[3] = missions;
+    }
+
+    private static final String[] HELP_LINES = {
+            "LINKS WISCHEN: LAUFEN / LENKEN",
+            "RECHTS WISCHEN: KAMERA DREHEN",
+            "FEUER: SCHIESSEN UND SCHLAGEN",
+            "E: EIN-/AUSSTEIGEN, LÄDEN BETRETEN",
+            "WAFFE: WECHSELN   SPRUNG: SPRINGEN",
+            "JOB: AUFTRÄGE   KARTE: GROSSE KARTE",
+            "II: PAUSE   PC: WASD, E, Q, M, ESC"
+    };
+
+    private void btn(int id, String label, float x, float y, float w, float h, boolean arrows) {
+        if (nb >= bx.length) return;
+        bx[nb] = x; by[nb] = y; bw[nb] = w; bh[nb] = h; bl[nb] = label; bid[nb] = id; barrow[nb] = arrows; nb++;
+    }
+
+    private void layout(float W, float H) {
+        nb = 0;
+        float cx = W / 2;
+        switch (screen) {
+            case TITLE: {
+                float h = H * 0.11f, g = H * 0.025f, w = H * 0.8f, y = H * 0.33f;
+                btn(B_PLAY, "SPIELEN", cx - w / 2, y, w, h, false);
+                btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - h - g, w, h, false);
+                btn(B_HELP, "HILFE", cx - w / 2, y - 2 * (h + g), w, h, false);
+                break;
+            }
+            case PAUSE: {
+                float h = H * 0.1f, g = H * 0.02f, w = H * 0.8f, y = H * 0.70f;
+                btn(B_RESUME, "WEITER", cx - w / 2, y, w, h, false);
+                btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - (h + g), w, h, false);
+                btn(B_MAP, "KARTE", cx - w / 2, y - 2 * (h + g), w, h, false);
+                btn(B_HELP, "HILFE", cx - w / 2, y - 3 * (h + g), w, h, false);
+                btn(B_STATS, "STATISTIK", cx - w / 2, y - 4 * (h + g), w, h, false);
+                break;
+            }
+            case SETTINGS: {
+                if (setDirty) buildSettingLabels();
+                float h = H * 0.11f, g = H * 0.025f, colW = W * 0.44f, gap = W * 0.03f;
+                float y0 = H * 0.80f - h;
+                for (int i = 0; i < 7; i++) {
+                    int col = i < 4 ? 0 : 1, row = i < 4 ? i : i - 4;
+                    float x = col == 0 ? cx - gap / 2 - colW : cx + gap / 2;
+                    btn(B_SET0 + i, setLabels[i], x, y0 - row * (h + g), colW, h, i == 0 || i == 2 || i == 4);
+                }
+                btn(B_BACK, "ZURÜCK", cx + gap / 2, y0 - 3 * (h + g), colW, h, false);
+                break;
+            }
+            default: {
+                float h = H * 0.11f, w = H * 0.6f;
+                btn(B_BACK, "ZURÜCK", cx - w / 2, H * 0.06f, w, h, false);
+            }
+        }
+    }
+
+    @Override
+    public void draw(GameWorld w, Hud hud) {
+        if (screen == NONE) {
+            if (touch.menuHandler == handler) touch.menuHandler = null;
+            return;
+        }
+        touch.menuHandler = handler;
+        hud.hideHud = true;
+        anim += Math.min(Gdx.graphics.getDeltaTime(), 0.1f);
+        float W = hud.W(), H = hud.H(), s = hud.scale;
+        layout(W, H);
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        ShapeRenderer sh = hud.shapes;
+        hud.begin();
+        sh.begin(ShapeRenderer.ShapeType.Filled);
+        sh.setColor(0f, 0f, 0f, screen == TITLE ? 0.3f : 0.62f);
+        sh.rect(0, 0, W, H);
+        if (screen == TITLE) {
+            // Farbige Klötzchen unter dem Titel
+            float cs = H * 0.045f, tx = W / 2 - 3 * cs * 1.3f, ty = H * 0.50f;
+            float[][] cols = {{0.9f, 0.25f, 0.2f}, {0.95f, 0.7f, 0.15f}, {0.3f, 0.75f, 0.3f}, {0.25f, 0.55f, 0.95f}, {0.7f, 0.35f, 0.9f}, {0.95f, 0.95f, 0.95f}};
+            for (int i = 0; i < 6; i++) {
+                float bob = (float) Math.sin(anim * 3f + i) * cs * 0.12f;
+                float x = tx + i * cs * 1.3f, y = ty + bob;
+                sh.setColor(cols[i][0] * 0.6f, cols[i][1] * 0.6f, cols[i][2] * 0.6f, 1f); sh.rect(x, y, cs, cs);
+                sh.setColor(cols[i][0], cols[i][1], cols[i][2], 1f); sh.rect(x, y + cs * 0.3f, cs, cs * 0.7f);
+                sh.setColor(1f, 1f, 1f, 0.35f); sh.rect(x, y + cs * 0.82f, cs, cs * 0.18f);
+            }
+        } else if (screen == HELP || screen == STATS) {
+            sh.setColor(0.05f, 0.07f, 0.12f, 0.8f);
+            sh.rect(W * 0.1f, H * 0.2f, W * 0.8f, H * 0.62f);
+        }
+        for (int i = 0; i < nb; i++) {
+            boolean primary = bid[i] == B_PLAY || bid[i] == B_RESUME;
+            float x = bx[i], y = by[i], bw_ = bw[i], bh_ = bh[i], e = 3 * s;
+            sh.setColor(0f, 0f, 0f, 0.55f); sh.rect(x - e, y - e, bw_ + 2 * e, bh_ + 2 * e);
+            if (primary) sh.setColor(0.2f, 0.55f, 0.25f, 1f); else sh.setColor(0.17f, 0.22f, 0.32f, 1f);
+            sh.rect(x, y, bw_, bh_);
+            if (primary) sh.setColor(0.35f, 0.8f, 0.4f, 1f); else sh.setColor(0.28f, 0.36f, 0.5f, 1f);
+            sh.rect(x, y + bh_ * 0.62f, bw_, bh_ * 0.38f);
+            if (barrow[i]) {
+                float ay = y + bh_ / 2, ar = bh_ * 0.22f;
+                sh.setColor(1, 1, 1, 0.9f);
+                sh.triangle(x + ar * 0.6f, ay, x + ar * 1.6f, ay + ar, x + ar * 1.6f, ay - ar);
+                sh.triangle(x + bw_ - ar * 0.6f, ay, x + bw_ - ar * 1.6f, ay + ar, x + bw_ - ar * 1.6f, ay - ar);
+            }
+        }
+        sh.end();
+
+        hud.batch.begin();
+        float lh = hud.textHeight(0.9f);
+        for (int i = 0; i < nb; i++) {
+            float sz = screen == SETTINGS ? 0.75f : 1f;
+            hud.drawText(bl[i], bx[i] + bw[i] / 2, by[i] + bh[i] / 2 + hud.textHeight(sz) / 2, sz, tc.set(1, 1, 1, 1), 1);
+        }
+        switch (screen) {
+            case TITLE: {
+                float px = PixelFont.px(s, 4.2f);
+                float bob = (float) Math.sin(anim * 1.5f) * 4 * s;
+                hud.drawText("BLOCK", W / 2, H * 0.97f + bob, 4.2f, tc.set(1f, 0.8f, 0.2f, 1), 1);
+                hud.drawText("CITY", W / 2, H * 0.97f - hud.textHeight(4.2f) * 1.25f + bob, 4.2f, tc.set(0.35f, 0.75f, 1f, 1), 1);
+                hud.drawText("OFFENE KLÖTZCHEN-STADT", W / 2, H * 0.63f, 0.8f, tc.set(0.85f, 0.85f, 0.85f, 1), 1);
+                break;
+            }
+            case PAUSE: hud.drawText("PAUSE", W / 2, H * 0.95f, 2.2f, tc.set(1, 1, 1, 1), 1); break;
+            case SETTINGS: hud.drawText("EINSTELLUNGEN", W / 2, H * 0.95f, 1.8f, tc.set(1, 1, 1, 1), 1); break;
+            case HELP: {
+                hud.drawText("HILFE", W / 2, H * 0.95f, 1.8f, tc.set(1, 1, 1, 1), 1);
+                float y = H * 0.78f;
+                for (String l : HELP_LINES) { hud.drawText(l, W * 0.14f, y, 0.85f, tc.set(0.95f, 0.95f, 0.95f, 1), 0); y -= lh * 1.7f; }
+                break;
+            }
+            case STATS: {
+                hud.drawText("STATISTIK", W / 2, H * 0.95f, 1.8f, tc.set(1, 1, 1, 1), 1);
+                float y = H * 0.75f;
+                for (String l : statLines) { hud.drawText(l, W * 0.16f, y, 1.1f, tc.set(0.5f, 1f, 0.55f, 1), 0); y -= lh * 2.4f; }
+                break;
+            }
+            default: break;
+        }
+        hud.batch.end();
+    }
+}

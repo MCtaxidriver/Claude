@@ -28,7 +28,7 @@ public final class Settings {
     public static float buttonScale = 1f;
 
     public static final String[] QUALITY_NAMES = {"Niedrig", "Mittel", "Hoch"};
-    private static final float[] VIEW_DIST = {170f, 260f, 380f};
+    private static final float[] VIEW_DIST = {220f, 320f, 420f};
 
     private static boolean loaded;
 

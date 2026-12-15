@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g3d.Environment;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Disposable;
 
 /** Zeichnet die 3D-Welt: Stadt, Fahrzeuge, Figuren, dann die render3d-Teile der Systeme. */
@@ -25,6 +26,8 @@ public class WorldRenderer implements Disposable {
 
     public WorldRenderer(GameWorld world) {
         city = new CityRenderer(world.city);
+        if (world.dayTime == 12f) world.dayTime = 10f; // Spielstart ca. 10:00
+        applyDayNight(world.dayTime);
         env.set(ambient);
         env.set(fog);
         sun.set(0.7f, 0.68f, 0.62f, -0.45f, -1f, -0.3f);
@@ -41,7 +44,40 @@ public class WorldRenderer implements Disposable {
         sun.color.set(sunColor);
     }
 
+    private static final float HOURS_PER_SECOND = 24f / (20f * 60f);
+    private final Color tmpSky = new Color(), tmpSun = new Color();
+    private static final Color SKY_DAY = new Color(0.55f, 0.75f, 0.95f, 1), SKY_NIGHT = new Color(0.03f, 0.05f, 0.12f, 1),
+            SKY_DUSK = new Color(0.95f, 0.55f, 0.35f, 1);
+    private static final Color SUN_DAY = new Color(0.78f, 0.74f, 0.66f, 1), SUN_DUSK = new Color(0.9f, 0.5f, 0.3f, 1),
+            SUN_NIGHT = new Color(0.08f, 0.1f, 0.2f, 1);
+
+    /** Tag/Nacht: Himmel, Nebel, Sonne, Umgebungslicht und Fenster-/Lampenmaterial aus der Uhrzeit (0..24 h). */
+    public void applyDayNight(float hour) {
+        float ang = (hour - 6f) / 12f * MathUtils.PI;       // 6 h Aufgang, 12 h Mittag, 18 h Untergang
+        float e = MathUtils.sin(ang);                        // Sonnenhoehe -1..1
+        float day = smooth(-0.05f, 0.35f, e);                // 0 Nacht .. 1 Tag
+        float dusk = 1f - Math.abs(MathUtils.clamp(e * 4f, -1f, 1f)); // 1 am Horizont
+        dusk *= smooth(-0.35f, -0.02f, e) * 0.9f + 0.1f * day;
+        tmpSky.set(SKY_NIGHT).lerp(SKY_DAY, day);
+        tmpSky.lerp(SKY_DUSK, MathUtils.clamp(dusk * 0.55f, 0, 0.55f) * (e > -0.3f ? 1f : 0f));
+        tmpSun.set(SUN_NIGHT).lerp(SUN_DAY, day).lerp(SUN_DUSK, MathUtils.clamp(dusk * 0.6f, 0, 0.6f) * day);
+        float amb = 0.14f + 0.30f * day;
+        setLighting(tmpSky, amb, tmpSun);
+        float side = MathUtils.cos(ang);                     // Ost->West
+        float el = Math.max(0.25f, e);                       // nachts schwaches Mondlicht von oben
+        sun.direction.set(-side * 0.9f, -el * 1.1f - 0.1f, -0.35f).nor();
+        city.setNight(1f - smooth(0.0f, 0.4f, e));
+    }
+
+    private static float smooth(float a, float b, float v) {
+        float t = MathUtils.clamp((v - a) / (b - a), 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
     public void render(GameWorld w) {
+        w.dayTime = (w.dayTime + Gdx.graphics.getDeltaTime() * HOURS_PER_SECOND) % 24f;
+        applyDayNight(w.dayTime);
+        ctx.viewDistance = ch.blockcity.ui.Settings.viewDistance();
         Gdx.gl.glClearColor(sky.r, sky.g, sky.b, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         ctx.cam = w.camera.cam;

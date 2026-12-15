@@ -2,6 +2,7 @@ package ch.blockcity.ui;
 
 import ch.blockcity.GameWorld;
 import ch.blockcity.city.CityMap;
+import ch.blockcity.entity.Vehicle;
 import ch.blockcity.input.TouchControls;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -13,6 +14,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
 
@@ -37,11 +39,25 @@ public class Hud implements Disposable {
     /** Zusätzliche Kartenmarker (z.B. Missionsziel). Werden von Systemen pro Frame gesetzt und vom HUD geleert. */
     public final Array<float[]> markers = new Array<>(); // {x, z, r, g, b}
     public float scale = 1f;
+    /** Blockschrift (nur Grossbuchstaben + Umlaute), siehe drawText. */
+    public final PixelFont pf = new PixelFont();
+    /** Menüs setzen das, um Spiel-HUD (Balken, Knöpfe, Minimap) auszublenden. */
+    public boolean hideHud;
     private final TouchControls touch;
+    private final Color tmpC = new Color();
+    private static final Color SHADOW = new Color(0f, 0f, 0f, 0.75f);
+    private final StringBuilder sb = new StringBuilder(32);
+    private float shownMoney = Float.NaN;
+    private int moneyShownInt = Integer.MIN_VALUE;
+    private String moneyStr = "";
+    private int lastSpeed = -1; private String speedStr = "0";
+    private int lastFps = -1; private String fpsStr = "";
+    private final float[] starV = new float[20];
 
     public Hud(GameWorld w, TouchControls touch) {
         this.touch = touch;
-        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        // Nearest + ganzzahlige Skalierung: scharf statt verwaschen
+        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         buildMapTexture(w);
     }
 
@@ -72,7 +88,7 @@ public class Hud implements Disposable {
     public void resize(int width, int height) {
         cam.setToOrtho(false, width, height);
         scale = height / 400f;
-        font.getData().setScale(Math.max(1f, scale * 1.1f));
+        font.getData().setScale(Math.max(1, Math.round(scale * 1.1f)));
         touch.layout();
     }
 
@@ -85,74 +101,165 @@ public class Hud implements Disposable {
     public float W() { return Gdx.graphics.getWidth(); }
     public float H() { return Gdx.graphics.getHeight(); }
 
+    /**
+     * Text in Blockschrift mit dunklem Schatten. x/y: y = Oberkante des Textes. align: 0 = links, 1 = zentriert, 2 = rechts
+     * (Align.center/Align.right werden auch akzeptiert). sizeMul 1 = normale Grösse. Darf mit oder ohne laufenden Batch aufgerufen werden.
+     */
+    public void drawText(String s, float x, float y, float sizeMul, Color c, int align) {
+        if (s == null || s.isEmpty()) return;
+        int px = PixelFont.px(scale, sizeMul);
+        float wd = pf.width(s, px);
+        if (align == 1 || align == Align.center) x -= wd / 2; else if (align == 2 || align == Align.right) x -= wd;
+        x = Math.round(x); y = Math.round(y);
+        boolean was = batch.isDrawing();
+        if (!was) batch.begin();
+        float so = Math.max(1, px / 2);
+        pf.draw(batch, s, x + so, y - so, px, SHADOW, c.a);
+        pf.draw(batch, s, x, y, px, c, 1f);
+        batch.setColor(1, 1, 1, 1);
+        if (!was) batch.end();
+    }
+
+    public float textWidth(String s, float sizeMul) { return pf.width(s, PixelFont.px(scale, sizeMul)); }
+    public float textHeight(float sizeMul) { return pf.height(PixelFont.px(scale, sizeMul)); }
+
+    /** Halbtransparenter dunkler Kasten (Shapes laufen nicht -> selbst begin/end). */
+    public void box(float x, float y, float w, float h, float r, float g, float b, float a) {
+        boolean wasB = batch.isDrawing();
+        if (wasB) batch.end();
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        shapes.begin(ShapeRenderer.ShapeType.Filled);
+        shapes.setColor(r, g, b, a);
+        float c = Math.min(3 * scale, Math.min(w, h) / 4);
+        shapes.rect(x + c, y, w - 2 * c, h); shapes.rect(x, y + c, w, h - 2 * c);
+        shapes.end();
+        if (wasB) batch.begin();
+    }
+
+    private static void fmtMoney(StringBuilder sb, int v) {
+        sb.setLength(0);
+        sb.append("CHF ");
+        if (v < 0) { sb.append('-'); v = -v; }
+        int start = sb.length();
+        sb.append(v);
+        for (int i = sb.length() - 3; i > start; i -= 3) sb.insert(i, '\'');
+    }
+
     public void render(GameWorld w) {
         begin();
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         float W = W(), H = H(), s = scale;
+        float dt = Math.min(Gdx.graphics.getDeltaTime(), 0.1f);
 
-        // Balken und Touch-Knöpfe
-        shapes.begin(ShapeRenderer.ShapeType.Filled);
-        float bx = 10 * s, by = H - 18 * s, bw = 110 * s, bh = 8 * s;
-        shapes.setColor(0, 0, 0, 0.5f); shapes.rect(bx - 2, by - 2, bw + 4, bh + 4);
-        shapes.setColor(0.9f, 0.15f, 0.15f, 0.9f); shapes.rect(bx, by, bw * w.player.health / w.player.maxHealth, bh);
-        if (w.player.armor > 0) {
-            shapes.setColor(0.3f, 0.6f, 1f, 0.9f); shapes.rect(bx, by - 6 * s, bw * w.player.armor / 100f, 4 * s);
-        }
-        for (TouchControls.TouchButton b : touch.buttons) {
-            if (!touch.active(b)) continue;
-            shapes.setColor(1, 1, 1, b.held ? 0.45f : 0.22f);
-            shapes.circle(b.x, b.y, b.radius, 28);
-        }
-        if (touch.joyPointer >= 0) {
-            shapes.setColor(1, 1, 1, 0.18f); shapes.circle(touch.joyOriginX, touch.joyOriginY, touch.joyRadius, 32);
-            shapes.setColor(1, 1, 1, 0.45f);
-            float dx = touch.joyX - touch.joyOriginX, dy = touch.joyY - touch.joyOriginY;
-            float l = (float) Math.sqrt(dx * dx + dy * dy);
-            if (l > touch.joyRadius) { dx *= touch.joyRadius / l; dy *= touch.joyRadius / l; }
-            shapes.circle(touch.joyOriginX + dx, touch.joyOriginY + dy, touch.joyRadius * 0.4f, 24);
-        } else {
-            shapes.setColor(1, 1, 1, 0.08f); shapes.circle(0.2f * H, 0.25f * H, touch.joyRadius, 32);
-        }
-        // Fahndungssterne
-        for (int i = 0; i < 5; i++) {
-            float sx = W - (20 + i * 18) * s, sy = H - 40 * s;
-            if (i < w.wantedLevel) shapes.setColor(1f, 0.85f, 0.1f, 1f); else shapes.setColor(1, 1, 1, 0.15f);
-            star(sx, sy, 7 * s);
-        }
-        shapes.end();
+        if (!hideHud) {
+            // Geld zählt hoch/runter
+            if (Float.isNaN(shownMoney)) shownMoney = w.money;
+            float diff = w.money - shownMoney;
+            if (diff != 0) {
+                float step = Math.max(Math.abs(diff) * 5f, 40f) * dt;
+                if (Math.abs(diff) <= step) shownMoney = w.money; else shownMoney += Math.signum(diff) * step;
+            }
+            int mi = Math.round(shownMoney);
+            if (mi != moneyShownInt) { moneyShownInt = mi; fmtMoney(sb, mi); moneyStr = sb.toString(); }
 
-        drawMinimap(w);
+            // Balken und Touch-Knöpfe
+            shapes.begin(ShapeRenderer.ShapeType.Filled);
+            float bx = 30 * s, by = H - 20 * s, bw = 100 * s, bh = 9 * s;
+            shapes.setColor(0, 0, 0, 0.55f); shapes.rect(bx - 2, by - 2, bw + 4, bh + 4);
+            float hp = Math.max(0f, Math.min(1f, w.player.health / w.player.maxHealth));
+            shapes.setColor(hp < 0.3f ? 1f : 0.9f, 0.15f, 0.15f, 0.95f); shapes.rect(bx, by, bw * hp, bh);
+            shapes.setColor(1f, 0.45f, 0.45f, 0.5f); shapes.rect(bx, by + bh * 0.55f, bw * hp, bh * 0.25f);
+            heart(bx - 13 * s, by + bh / 2, 6 * s);
+            if (w.player.armor > 0) {
+                float ay = by - 11 * s;
+                shapes.setColor(0, 0, 0, 0.55f); shapes.rect(bx - 2, ay - 2, bw + 4, 7 * s + 4);
+                shapes.setColor(0.3f, 0.6f, 1f, 0.95f); shapes.rect(bx, ay, bw * Math.min(1f, w.player.armor / 100f), 7 * s);
+                shield(bx - 13 * s, ay + 3.5f * s, 6 * s);
+            }
+            for (int i = 0; i < touch.buttons.size; i++) {
+                TouchControls.TouchButton b = touch.buttons.get(i);
+                if (!touch.active(b)) continue;
+                shapes.setColor(0, 0, 0, b.held ? 0.35f : 0.18f);
+                shapes.circle(b.x, b.y, b.radius * 1.04f, 28);
+                shapes.setColor(1, 1, 1, b.held ? 0.5f : 0.24f);
+                shapes.circle(b.x, b.y, b.radius, 28);
+            }
+            if (touch.joyPointer >= 0) {
+                shapes.setColor(1, 1, 1, 0.18f); shapes.circle(touch.joyOriginX, touch.joyOriginY, touch.joyRadius, 32);
+                shapes.setColor(1, 1, 1, 0.45f);
+                float dx = touch.joyX - touch.joyOriginX, dy = touch.joyY - touch.joyOriginY;
+                float l = (float) Math.sqrt(dx * dx + dy * dy);
+                if (l > touch.joyRadius) { dx *= touch.joyRadius / l; dy *= touch.joyRadius / l; }
+                shapes.circle(touch.joyOriginX + dx, touch.joyOriginY + dy, touch.joyRadius * 0.4f, 24);
+            } else {
+                shapes.setColor(1, 1, 1, 0.08f); shapes.circle(0.2f * H, 0.25f * H, touch.joyRadius, 32);
+            }
+            // Fahndungssterne
+            for (int i = 0; i < 5; i++) {
+                float sx = W - 0.40f * H - (20 + i * 18) * s, sy = H - 40 * s;
+                if (i < w.wantedLevel) shapes.setColor(1f, 0.85f, 0.1f, 1f); else shapes.setColor(1, 1, 1, 0.15f);
+                star(sx, sy, 7 * s);
+            }
+            // Meldungen: dunkle Kästen hinter dem Text
+            float ty = H * 0.78f;
+            int tpx = PixelFont.px(s, 0.9f);
+            float th = pf.height(tpx);
+            for (int i = 0; i < w.toasts.size; i++) {
+                GameWorld.Toast t = w.toasts.get(i);
+                float tw = pf.width(t.text, tpx), pad = 6 * s;
+                shapes.setColor(0f, 0f, 0f, 0.6f * Math.min(1f, t.time * 2f));
+                shapes.rect((W - tw) / 2 - pad, ty - th - pad * 0.8f, tw + 2 * pad, th + pad * 1.6f);
+                ty -= th + pad * 2.6f;
+            }
+            // Tacho-Kasten
+            Vehicle pv = w.player.vehicle;
+            if (pv != null) {
+                int kmh = Math.round(Math.abs(pv.speed) * 3.6f);
+                if (kmh != lastSpeed) { lastSpeed = kmh; speedStr = Integer.toString(kmh); }
+                float bw2 = 96 * s, bh2 = 40 * s;
+                shapes.setColor(0, 0, 0, 0.55f); shapes.rect(W / 2 - bw2 / 2, 10 * s, bw2, bh2);
+                float fr = Math.min(1f, kmh / 140f);
+                shapes.setColor(fr > 0.8f ? 1f : 0.3f, fr > 0.8f ? 0.4f : 0.9f, 0.3f, 0.9f);
+                shapes.rect(W / 2 - bw2 / 2 + 3 * s, 12 * s, (bw2 - 6 * s) * fr, 3 * s);
+            }
+            shapes.end();
 
-        batch.begin();
-        font.setColor(0.4f, 1f, 0.45f, 1f);
-        text(String.format("CHF %,d", w.money).replace(',', '\''), W - 10 * s, H - 8 * s, true);
-        for (TouchControls.TouchButton b : touch.buttons) {
-            if (!touch.active(b)) continue;
-            font.setColor(1, 1, 1, 0.9f);
-            layout.setText(font, b.label);
-            font.draw(batch, b.label, b.x - layout.width / 2, b.y + layout.height / 2);
-        }
-        float ty = H * 0.78f;
-        for (GameWorld.Toast t : w.toasts) {
-            font.setColor(t.color.r, t.color.g, t.color.b, Math.min(1f, t.time * 2f));
-            layout.setText(font, t.text);
-            font.draw(batch, t.text, (W - layout.width) / 2, ty);
-            ty -= layout.height * 1.8f;
-        }
-        if (w.player.vehicle != null) {
-            font.setColor(1, 1, 1, 0.9f);
-            text(w.player.vehicle.displayName + "  " + Math.round(Math.abs(w.player.vehicle.speed) * 3.6f) + " km/h", 10 * s, 20 * s + font.getLineHeight(), false);
-        }
-        if (w.player.dead) {
-            font.setColor(1, 0.2f, 0.2f, 1);
-            layout.setText(font, "AUSGESCHALTET");
-            font.draw(batch, "AUSGESCHALTET", (W - layout.width) / 2, H / 2);
-        }
-        batch.end();
+            drawMinimap(w);
 
-        for (Overlay o : overlays) o.draw(w, this);
-        if (showBigMap) drawBigMap(w);
+            batch.begin();
+            drawText(moneyStr, W - 0.40f * H, H - 8 * s, 1.25f, tmpC.set(0.4f, 1f, 0.45f, 1f), 2);
+            for (int i = 0; i < touch.buttons.size; i++) {
+                TouchControls.TouchButton b = touch.buttons.get(i);
+                if (!touch.active(b)) continue;
+                float tp = pf.height(PixelFont.px(s, 0.65f));
+                drawText(b.label, b.x, b.y + tp / 2, 0.65f, tmpC.set(1, 1, 1, 0.95f), 1);
+            }
+            ty = H * 0.78f;
+            for (int i = 0; i < w.toasts.size; i++) {
+                GameWorld.Toast t = w.toasts.get(i);
+                tmpC.set(t.color.r, t.color.g, t.color.b, Math.min(1f, t.time * 2f));
+                drawText(t.text, W / 2, ty, 0.9f, tmpC, 1);
+                ty -= th + 6 * s * 2.6f;
+            }
+            if (pv != null) {
+                drawText(speedStr, W / 2 - 4 * s, 10 * s + 40 * s - 6 * s, 1.1f, tmpC.set(1, 1, 1, 1), 2);
+                drawText("KM/H", W / 2 - 1 * s, 10 * s + 40 * s - 6 * s - 4 * s + pf.height(PixelFont.px(s, 0.6f)) * 0.5f, 0.6f, tmpC.set(0.8f, 0.8f, 0.8f, 1), 0);
+                drawText(pv.displayName, W / 2, 10 * s + 40 * s + 4 * s + pf.height(PixelFont.px(s, 0.6f)), 0.6f, tmpC.set(1, 1, 1, 0.85f), 1);
+            }
+            if (Settings.showFps) {
+                int fps = Gdx.graphics.getFramesPerSecond();
+                if (fps != lastFps) { lastFps = fps; fpsStr = "FPS " + fps; }
+                drawText(fpsStr, 6 * s, 6 * s + pf.height(PixelFont.px(s, 0.7f)), 0.7f, tmpC.set(1, 1, 0.5f, 1), 0);
+            }
+            if (w.player.dead) {
+                drawText("AUSGESCHALTET", W / 2, H / 2 + 20 * s, 2.2f, tmpC.set(1, 0.2f, 0.2f, 1), 1);
+            }
+            batch.end();
+        }
+
+        for (int i = 0; i < overlays.size; i++) overlays.get(i).draw(w, this);
+        if (showBigMap && !hideHud) drawBigMap(w);
         markers.clear();
     }
 
@@ -161,8 +268,21 @@ public class Hud implements Disposable {
         font.draw(batch, s, x, y);
     }
 
+    private void heart(float x, float y, float r) {
+        shapes.setColor(1f, 0.2f, 0.25f, 1f);
+        shapes.circle(x - r * 0.5f, y + r * 0.3f, r * 0.55f, 10);
+        shapes.circle(x + r * 0.5f, y + r * 0.3f, r * 0.55f, 10);
+        shapes.triangle(x - r * 1.02f, y + r * 0.1f, x + r * 1.02f, y + r * 0.1f, x, y - r * 0.95f);
+    }
+
+    private void shield(float x, float y, float r) {
+        shapes.setColor(0.45f, 0.7f, 1f, 1f);
+        shapes.rect(x - r * 0.8f, y - r * 0.1f, r * 1.6f, r * 1.0f);
+        shapes.triangle(x - r * 0.8f, y - r * 0.1f, x + r * 0.8f, y - r * 0.1f, x, y - r * 1.0f);
+    }
+
     private void star(float x, float y, float r) {
-        float[] v = new float[20];
+        float[] v = starV;
         for (int i = 0; i < 10; i++) {
             float a = (float) (Math.PI / 2 + i * Math.PI / 5);
             float rr = (i % 2 == 0) ? r : r * 0.45f;
@@ -211,6 +331,7 @@ public class Hud implements Disposable {
         shapes.setColor(0, 0, 0, 0.8f);
         shapes.rect(mx, my, size, size);
         shapes.end();
+        drawText("N", mx + size / 2, my + size - 2 * s, 0.7f, tmpC.set(1f, 0.9f, 0.3f, 1f), 1);
     }
 
     public void poiColor(String type) {
@@ -248,17 +369,35 @@ public class Hud implements Disposable {
         shapes.circle(mx + w.player.pos.x / CityMap.CELL * k, my + size - w.player.pos.z / CityMap.CELL * k, 6 * scale, 12);
         shapes.end();
         batch.begin();
-        font.setColor(Color.WHITE);
         for (CityMap.PointOfInterest p : w.city.pois) {
             if (p.type.equals("spawn")) continue;
-            font.draw(batch, p.name, mx + p.pos.x / CityMap.CELL * k + 8 * scale, my + size - p.pos.z / CityMap.CELL * k + 5 * scale);
+            drawText(p.name, mx + p.pos.x / CityMap.CELL * k + 8 * scale, my + size - p.pos.z / CityMap.CELL * k + 5 * scale,
+                    0.6f, tmpC.set(1, 1, 1, 1), 0);
         }
+        // Legende
+        String[] names = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Flughafen", "Auftrag", "Anderes"};
+        String[] types = {"weapon_shop", "car_shop", "hospital", "police", "airport", "mission", "other"};
+        float lx = 14 * scale, ly = H - 20 * scale, rowH = pf.height(PixelFont.px(scale, 0.7f)) + 8 * scale;
+        batch.end();
+        shapes.begin(ShapeRenderer.ShapeType.Filled);
+        for (int i = 0; i < types.length; i++) {
+            poiColor(types[i]);
+            shapes.circle(lx + 5 * scale, ly - i * rowH - rowH / 2 + 4 * scale, 5 * scale, 12);
+        }
+        shapes.setColor(1, 1, 1, 1);
+        shapes.circle(lx + 5 * scale, ly - types.length * rowH - rowH / 2 + 4 * scale, 5 * scale, 12);
+        shapes.end();
+        batch.begin();
+        for (int i = 0; i < names.length; i++)
+            drawText(names[i], lx + 16 * scale, ly - i * rowH, 0.7f, tmpC.set(1, 1, 1, 1), 0);
+        drawText("DU", lx + 16 * scale, ly - names.length * rowH, 0.7f, tmpC.set(1, 1, 1, 1), 0);
+        drawText("KARTE: TIPPE AUF KARTE-KNOPF ZUM SCHLIESSEN", W / 2, 14 * scale + pf.height(PixelFont.px(scale, 0.6f)), 0.6f, tmpC.set(0.8f, 0.8f, 0.8f, 1), 1);
         batch.end();
     }
 
     @Override
     public void dispose() {
-        batch.dispose(); shapes.dispose(); font.dispose();
+        batch.dispose(); shapes.dispose(); font.dispose(); pf.dispose();
         if (mapTexture != null) mapTexture.dispose();
     }
 }

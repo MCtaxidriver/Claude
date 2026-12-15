@@ -4,7 +4,9 @@ import ch.blockcity.input.Controls;
 import ch.blockcity.input.KeyboardControls;
 import ch.blockcity.input.TouchControls;
 import ch.blockcity.render.WorldRenderer;
+import ch.blockcity.ui.GameMenu;
 import ch.blockcity.ui.Hud;
+import ch.blockcity.ui.Settings;
 import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputMultiplexer;
@@ -20,6 +22,7 @@ public class GameScreen extends ScreenAdapter {
     public final GameWorld world;
     public final WorldRenderer renderer;
     public final Hud hud;
+    public final GameMenu menu;
     /** Für Desktop-Tests: Spieler läuft/fährt automatisch (Env BLOCKCITY_AUTOPILOT=1). */
     private final boolean autopilot;
 
@@ -29,6 +32,7 @@ public class GameScreen extends ScreenAdapter {
         touch = new TouchControls(controls);
         keyboard = new KeyboardControls(controls);
         long seed = 20261215L;
+        Settings.load();
         world = new GameWorld(controls, seed);
         renderer = new WorldRenderer(world);
         hud = new Hud(world, touch);
@@ -38,6 +42,11 @@ public class GameScreen extends ScreenAdapter {
         String ap = System.getenv("BLOCKCITY_AUTOPILOT");
         autopilot = ap != null && !ap.isEmpty() && Gdx.app.getType() == Application.ApplicationType.Desktop;
         UiHooks.install(this);
+        menu = new GameMenu(this);
+        hud.overlays.add(menu);
+        menu.apply();
+        if (autopilot || System.getenv("BLOCKCITY_NOTITLE") != null) menu.startNow();
+        if (System.getenv("BLOCKCITY_MENU") != null) menu.debugOpen(System.getenv("BLOCKCITY_MENU"));
     }
 
     @Override
@@ -49,8 +58,10 @@ public class GameScreen extends ScreenAdapter {
         touch.update();
         if (autopilot) { controls.moveY = 1f; controls.lookDX += 1.5f; }
         if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK)) controls.menuPressed = true;
+        menu.update();
         if (controls.mapPressed) hud.showBigMap = !hud.showBigMap;
         world.update(dt);
+        ch.blockcity.audio.AudioSystem.tick(world, dt);
         renderer.render(world);
         hud.render(world);
         controls.endFrame();
@@ -63,7 +74,15 @@ public class GameScreen extends ScreenAdapter {
     }
 
     @Override
+    public void pause() {
+        // App im Hintergrund: Pausemenü öffnen
+        if (menu != null) menu.openPause();
+        Settings.save();
+    }
+
+    @Override
     public void dispose() {
+        ch.blockcity.audio.AudioSystem.dispose();
         renderer.dispose();
         hud.dispose();
         world.dispose();

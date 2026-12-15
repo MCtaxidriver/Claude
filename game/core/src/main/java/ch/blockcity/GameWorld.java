@@ -94,6 +94,7 @@ public class GameWorld {
         // [AIRCRAFT]
         systems.add(new ch.blockcity.aircraft.AircraftSystem());
         // [UI]
+        systems.add(new ch.blockcity.audio.AudioSystem(this));
         for (GameSystem s : systems) if (s instanceof GameListener) listeners.add((GameListener) s);
     }
 

@@ -412,6 +412,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     private void melee(GameWorld w, Player p, Weapon wpn) {
         cooldown = wpn.interval;
         aimTimer = 0.25f;
+        ch.blockcity.audio.AudioSystem.play(w, "punch", 0.8f);
         Actor t = target;
         if (t == null) return;
         if (t.pos.dst2(p.pos) > (wpn.range + 0.8f) * (wpn.range + 0.8f)) return;

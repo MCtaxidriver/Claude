@@ -54,6 +54,7 @@ public class CityMap {
         public int color;   // RGBA8888
         public byte kind;   // Bezirk des Gebäudes
         public String name; // optional (Shop-Name usw.)
+        public int sign;    // Schildfarbe RGBA8888 ueber dem Eingang (0 = keins)
     }
 
     public static class PointOfInterest {
