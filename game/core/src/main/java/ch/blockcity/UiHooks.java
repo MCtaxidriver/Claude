@@ -12,6 +12,7 @@ public final class UiHooks {
         // [MISSIONS]
         // [ECONOMY]
         // [COMBAT]
+        ch.blockcity.combat.CombatHud.install(s.hud, s.touch);
         // [AIRCRAFT]
         // [POLICE]
     }

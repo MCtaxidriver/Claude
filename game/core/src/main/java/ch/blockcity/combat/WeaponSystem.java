@@ -216,6 +216,7 @@ public class WeaponSystem implements GameSystem, GameListener {
 
     @Override
     public void update(GameWorld w, float dt) {
+        if (!handlersInstalled) installPickupHandlers(w);
         Player p = w.player;
         Controls c = w.controls;
         cooldown -= dt;
@@ -247,6 +248,29 @@ public class WeaponSystem implements GameSystem, GameListener {
         updateProjectiles(w, dt);
         processExplosions(w);
         effects.update(w, dt);
+    }
+
+    private boolean handlersInstalled;
+
+    private void installPickupHandlers(GameWorld w) {
+        handlersInstalled = true;
+        ch.blockcity.npc.PickupSystem ps = w.system(ch.blockcity.npc.PickupSystem.class);
+        if (ps == null) return;
+        ps.setHandler("weapon", (gw, pk) -> {
+            Weapon wp = Weapon.byKey(pk.data);
+            if (wp == null) return true;
+            giveWeapon(wp.id, pk.amount > 0 ? pk.amount : wp.ammoPack);
+            gw.toast(wp.name, 2f);
+            return true;
+        });
+        ps.setHandler("ammo", (gw, pk) -> {
+            Weapon wp = pk.data != null ? Weapon.byKey(pk.data) : null;
+            int id = wp != null ? wp.id : current;
+            if (!owned[id] || !Weapon.ALL[id].usesAmmo()) return false;
+            addAmmo(id, pk.amount > 0 ? pk.amount : Weapon.ALL[id].ammoPack);
+            gw.toast("Munition " + Weapon.ALL[id].name, 2f);
+            return true;
+        });
     }
 
     private void updateHealth(Player p, float dt) {

@@ -136,7 +136,7 @@ public final class CombatUtil {
             if (v.driver == w.player && source != w.player && !w.player.dead) w.player.damage(amount * 0.25f, source);
             return killed;
         }
-        if (killed && victim instanceof Character && source != null) w.onActorKilled(victim, source);
+        if (killed && victim instanceof Character && !(victim instanceof ch.blockcity.npc.Pedestrian) && source != null) w.onActorKilled(victim, source);
         return killed;
     }
 

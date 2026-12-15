@@ -80,7 +80,10 @@ public class GameWorld {
         // [CITY]
         // [VEHICLES]
         // [NPCS]
+        systems.add(new ch.blockcity.npc.PickupSystem());
+        systems.add(new ch.blockcity.npc.PedestrianSystem());
         // [COMBAT]
+        systems.add(new ch.blockcity.combat.WeaponSystem(this));
         // [POLICE]
         // [MISSIONS]
         // [ECONOMY]

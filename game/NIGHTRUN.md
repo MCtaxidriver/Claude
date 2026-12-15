@@ -31,3 +31,12 @@ Zeitplan (Schweizer Zeit): bis 03:40 durcharbeiten, dann harter Stopp. Nach 04:0
 5. Texte im Spiel auf Deutsch (Schweizer Schreibweise, ss statt ß), Währung CHF.
 6. Keine externen Assets (kein Download). Alles aus Klötzen/Code generieren. Sounds optional per Code-Synthese.
 7. Desktop-Screenshot zum Prüfen: `game/scripts/screenshot.sh` (falls vorhanden, sparsam nutzen, CPU ist knapp).
+
+## Lead-Plan ab 23:00 (Tempo drosseln: Limit war mit 8 Opus-Agents in 15 min weg)
+- Immer nur 2 Agents gleichzeitig, Modell Sonnet. Lead meldet sich nur alle ~10 min (sleep 540).
+- Welle 1 (23:05-00:20): Fahrzeuge/Verkehr + Fussgänger/Kampf
+- Welle 2: Polizei/Fahndung + Missionen/Jobs/Shops/Speichern (Teilcode in police/, missions/, economy/)
+- Welle 3: Flugzeuge/Heli (Teilcode aircraft/) + UI/Menüs/Audio (Teilcode ui/Settings, audio/Synth)
+- Welle 4: Stadt-Grafik/Tag-Nacht + Bugfix/Balancing-Pass
+- Nach jeder Welle: scripts/integrate.sh "Text" (Build, APK, Commit, Push)
+- 03:40 harter Stopp: Agents stoppen, Trigger löschen, /root/.claude/nightrun-active löschen.

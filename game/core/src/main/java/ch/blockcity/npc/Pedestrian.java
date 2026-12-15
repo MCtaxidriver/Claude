@@ -46,6 +46,8 @@ public class Pedestrian extends Character {
     /** Sekunden, bis eine Leiche verschwindet. */
     public float deadTimer;
     public final NpcNav nav = new NpcNav();
+    /** 0 nichts, 1 Telefon, 2-4 Tasche (Farbvarianten), 5 Hut. */
+    public int accessory;
 
     // --- Gitter-Läufer (Trottoir) ---
     int cellX, cellZ, dir, tCellX, tCellZ;
@@ -94,6 +96,8 @@ public class Pedestrian extends Character {
         runSpeed = 4.6f + r.nextFloat() * 1.4f;
         scale = 0.92f + r.nextFloat() * 0.14f;
         brave = r.nextFloat() < 0.22f;
+        float ar = r.nextFloat();
+        accessory = ar < 0.2f ? 1 : ar < 0.4f ? 2 + r.nextInt(3) : ar < 0.5f ? 5 : 0;
         cash = r.nextFloat() < 0.1f ? 60 + r.nextInt(160) : 5 + r.nextInt(50);
         maxHealth = health = 70f;
         lane = 0.8f + r.nextFloat() * 2.4f;
