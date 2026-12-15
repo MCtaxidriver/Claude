@@ -91,7 +91,7 @@ public class TestScenario implements GameSystem {
         if (sn > 0 || sv > 0) System.out.println("[SCN] !!! inside solid: npcs=" + sn + " vehicles=" + sv);
         if (sn > 0 || sv > 0) {
             for (Character x : w.npcs) if (!x.dead && x.vehicle == null && solidAt(x)) System.out.println("[SCN]   npc " + x.getClass().getSimpleName() + " at " + x.pos + " tile=" + w.city.tileAt(x.pos.x, x.pos.z) + " h=" + w.city.heightAt(CityMap.cellOf(x.pos.x), CityMap.cellOf(x.pos.z)));
-            for (Vehicle x : w.vehicles) if (!x.isAircraft() && solidAt(x)) System.out.println("[SCN]   veh " + x.displayName + " police=" + x.police + " at " + x.pos + " spd=" + x.speed + " dead=" + x.dead + " drv=" + x.driver + " tile=" + w.city.tileAt(x.pos.x, x.pos.z));
+            for (Vehicle x : w.vehicles) if (!x.isAircraft() && solidAt(x)) System.out.println("[SCN]   veh " + x.displayName + " police=" + x.police + " at " + x.pos + " spd=" + x.speed + " dead=" + x.dead + " drv=" + x.driver + " tile=" + w.city.tileAt(x.pos.x, x.pos.z) + " h=" + w.city.heightAt(CityMap.cellOf(x.pos.x), CityMap.cellOf(x.pos.z)));
         }
     }
 
@@ -106,6 +106,12 @@ public class TestScenario implements GameSystem {
         StringBuilder sb = new StringBuilder("step=" + step);
         MissionSystem ms = MissionSystem.get(w);
         if (ms != null && ms.active != null) sb.append(" mission='").append(ms.active.title).append("' obj='").append(ms.active.objective).append("' st=").append(ms.active.state);
+        ch.blockcity.npc.PickupSystem ps0 = w.system(ch.blockcity.npc.PickupSystem.class);
+        if (ps0 != null) { int cash = 0, other = 0; for (ch.blockcity.npc.PickupSystem.Pickup p : ps0.all()) if (p.active) { if ("cash".equals(p.type)) cash++; else other++; } sb.append(" pickups(cash/other)=" + cash + "/" + other); }
+        int deadN = 0; for (Character n : w.npcs) if (n.dead) deadN++;
+        sb.append(" deadNpcs=" + deadN);
+        for (Character n : w.npcs) if (n.dead && n instanceof ch.blockcity.npc.Pedestrian) sb.append(" [" + n.getClass().getSimpleName() + " cash=" + ((ch.blockcity.npc.Pedestrian) n).cash + "]");
+        for (Character n : w.npcs) if (n.dead && !(n instanceof ch.blockcity.npc.Pedestrian)) sb.append(" [" + n.getClass().getSimpleName() + "]");
         if (w.paused) sb.append(" PAUSED");
         if (MenuUi.isOpen()) sb.append(" menu=").append(MenuUi.current().title);
         return sb.toString();
@@ -136,6 +142,8 @@ public class TestScenario implements GameSystem {
             case "shops": shops(c); break;
             case "soak": soak(c); break;
             case "evade": evade(c); break;
+            case "carjack": carjack(c); break;
+            case "loot": loot(c); break;
             default: TestScenario2.run(name, w, c, dt); break;
         }
     }
@@ -184,6 +192,7 @@ public class TestScenario implements GameSystem {
         for (Character n : w.npcs) {
             if (n.dead || n.removed) continue;
             if ((n instanceof Officer) != police) continue;
+            if (!police && !(n instanceof ch.blockcity.npc.Pedestrian)) continue;
             if (best == null || n.pos.dst2(w.player.pos) < best.pos.dst2(w.player.pos)) best = n;
         }
         return best;
@@ -238,6 +247,7 @@ public class TestScenario implements GameSystem {
             next();
         }
         if (step == 1) {
+            w.player.health = w.player.maxHealth; if (w.player.vehicle != null) w.player.vehicle.health = w.player.vehicle.maxHealth;
             c.moveY = 1; c.moveX = 0.4f * MathUtils.sin(t * 0.5f);
             if ((int) t % 5 == 0 && stepT % 1 < 0.02f) {
                 int pc = 0, off = 0;
@@ -414,6 +424,60 @@ public class TestScenario implements GameSystem {
                 System.out.println("[SCN] closed " + type + ": menuOpen=" + MenuUi.isOpen() + " paused=" + w.paused + " money=" + w.money);
                 shopIdx++; step = 0; stepT = 0;
             }
+        }
+    }
+
+    // ---------------- loot ----------------
+    private int lootMoney0, kills0;
+    private void loot(Controls c) {
+        WeaponSystem wsys = WeaponSystem.get(w);
+        ch.blockcity.npc.PickupSystem ps = w.system(ch.blockcity.npc.PickupSystem.class);
+        if (step == 0) { wsys.giveWeapon(Weapon.PISTOL, 200); wsys.select(Weapon.PISTOL); lootMoney0 = w.money; next(); }
+        else if (step == 1) {
+            Character n = nearestNpc(false);
+            if (n == null) return;
+            float dx = n.pos.x - w.player.pos.x, dz = n.pos.z - w.player.pos.z;
+            if (dx * dx + dz * dz > 14 * 14) tp(n.pos.x - 7, n.pos.z);
+            w.camera.yaw = MathUtils.atan2(dx, dz); c.fire = true;
+            int active = 0; for (ch.blockcity.npc.PickupSystem.Pickup p : ps.all()) if (p.active && p.type.equals("cash")) active++;
+            if (active > 0) { System.out.println("[SCN] cash pickups on ground: " + active + " (kills ok)"); next(); }
+            if (stepT > 40) { System.out.println("[SCN] !!! no cash dropped in 40s"); next(); }
+        } else if (step == 2) {
+            ch.blockcity.npc.PickupSystem.Pickup best = null;
+            for (ch.blockcity.npc.PickupSystem.Pickup p : ps.all()) if (p.active && p.type.equals("cash") && (best == null || p.pos.dst2(w.player.pos) < best.pos.dst2(w.player.pos))) best = p;
+            if (best == null) { System.out.println("[SCN] looted: money " + lootMoney0 + " -> " + w.money); next(); return; }
+            tp(best.pos.x, best.pos.z);
+            if (stepT > 6) { System.out.println("[SCN] !!! pickup not collected at " + best.pos + " player " + w.player.pos + " active=" + best.active); next(); }
+        }
+    }
+
+    // ---------------- carjack / exit ----------------
+    private Car jacked;
+    private void carjack(Controls c) {
+        if (step == 0) {
+            Car best = null;
+            for (Vehicle v : w.vehicles) if (v instanceof Car && v.driver != null && !v.police && Math.abs(v.speed) > 3 && (best == null || v.pos.dst2(w.player.pos) < best.pos.dst2(w.player.pos))) best = (Car) v;
+            if (best == null) { if (stepT > 10) { System.out.println("[SCN] !!! no moving traffic car with driver found"); step = 99; } return; }
+            jacked = best; System.out.println("[SCN] target car " + best.displayName + " spd=" + best.speed + " driver=" + best.driver.getClass().getSimpleName());
+            tp(best.pos.x - best.forwardX() * 3, best.pos.z - best.forwardZ() * 3); next();
+        } else if (step == 1) {
+            // stand next to the car, press E when it is close
+            if (jacked.pos.dst(w.player.pos) < 4f || stepT > 3) { c.actionPressed = true; next(); }
+            else tp(jacked.pos.x + 1.5f, jacked.pos.z);
+        } else if (step == 2) {
+            System.out.println("[SCN] after E: playerVeh=" + w.player.vehicle + " driver=" + jacked.driver + " wanted=" + w.wantedLevel + " same=" + (w.player.vehicle == jacked));
+            next();
+        } else if (step == 3) {
+            c.moveY = 1; if (stepT > 5) next();
+        } else if (step == 4) {
+            c.moveY = -1; if (Math.abs(jacked.speed) < 2 || stepT > 6) next();
+        } else if (step == 5) {
+            c.actionPressed = true; next();
+        } else if (step == 6) {
+            System.out.println("[SCN] after exit: veh=" + w.player.vehicle + " pos=" + w.player.pos + " car=" + jacked.pos + " spd=" + jacked.speed);
+            if (stepT > 1.0f) { c.actionPressed = true; next(); }
+        } else if (step == 7) {
+            System.out.println("[SCN] re-enter: veh=" + w.player.vehicle); next();
         }
     }
 

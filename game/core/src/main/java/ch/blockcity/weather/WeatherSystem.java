@@ -29,6 +29,7 @@ public class WeatherSystem implements GameSystem {
     /** Faktor auf den Autogrip (nass = weniger). */
     public static float gripFactor = 1f;
 
+    private static final boolean FAST = System.getenv("BLOCKCITY_WEATHER_FAST") != null; // Debug
     private int state = SUNNY;
     private float timer = 90f;
     private float flashTimer = 6f, thunderIn = -1f, flashAge = 99f;
@@ -38,6 +39,7 @@ public class WeatherSystem implements GameSystem {
 
     public WeatherSystem(GameWorld w) {
         dark = 0f; fogMul = 1f; flash = 0f; rain = 0f; gripFactor = 1f;
+        enabled = ch.blockcity.ui.Settings.weather;
         String dbg = System.getenv("BLOCKCITY_WEATHER"); // nur Desktop-Debug
         if (dbg != null) {
             try { state = MathUtils.clamp(Integer.parseInt(dbg), 0, 4); timer = 1e9f; dark = DARK[state]; fogMul = FOGM[state]; rain = RAINI[state]; } catch (RuntimeException ignored) { }
@@ -68,7 +70,7 @@ public class WeatherSystem implements GameSystem {
             state = SUNNY;
         } else {
             // 1 Spielstunde = 50 s; Wechsel alle 2-4 Spielstunden
-            timer -= dt;
+            timer -= FAST ? dt * 25f : dt;
             if (timer <= 0) { pickNext(); timer = 100f + MathUtils.random(100f); }
         }
         float k = Math.min(1f, dt * 0.35f);

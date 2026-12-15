@@ -36,13 +36,17 @@ public class StreetEvents {
 
     boolean active() { return state != NONE; }
 
+    int dbgPick = -1;
+    void debugStart(GameWorld w, int pick) { dbgPick = pick; state = NONE; start(w); dbgPick = -1; }
+
     void update(GameWorld w, float dt) {
         Player p = w.player;
         if (state == NONE) {
             timer -= dt;
             if (timer <= 0) {
                 timer = 30f;
-                if (!p.dead && w.wantedLevel == 0 && !(p.vehicle != null && p.vehicle.isAircraft())) start(w);
+                ch.blockcity.missions.MissionSystem ms = ch.blockcity.missions.MissionSystem.get(w);
+                if (!p.dead && w.wantedLevel == 0 && (ms == null || ms.active == null) && !(p.vehicle != null && p.vehicle.isAircraft())) start(w);
             }
             return;
         }
@@ -57,7 +61,7 @@ public class StreetEvents {
     private void end(float nextIn) { state = NONE; timer = nextIn; eventTime = 0; van = null; rival = null; shop = null; }
 
     private void start(GameWorld w) {
-        int pick = w.rnd.nextInt(3);
+        int pick = dbgPick >= 0 ? dbgPick : w.rnd.nextInt(3);
         Player p = w.player;
         eventTime = 0;
         timer = 150f + w.rnd.nextFloat() * 90f;
@@ -185,15 +189,22 @@ public class StreetEvents {
         else if (state == SALE && shop != null) b.draw(ctx, w, PINK, true, shop.pos.x, 0f, shop.pos.z, 0.9f, 30f, 0.9f, w.time * 60f);
     }
 
+    private static void evBox(Hud hud, String t, float sz) {
+        float tw = hud.textWidth(t, sz), th = hud.textHeight(sz), pad = 8 * hud.scale;
+        hud.box(hud.W() / 2 - tw / 2 - pad, hud.H() - 70 * hud.scale - th - pad * 0.6f, tw + 2 * pad, th + 1.6f * pad, 0f, 0f, 0f, 0.6f);
+    }
+
     void drawHud(GameWorld w, Hud hud) {
         if (state == RACE) {
             sb.setLength(0);
             sb.append("RENNEN  ").append(Math.max(0, (int) (limit - eventTime))).append(" S  ")
                     .append((int) Places.dist2d(w.player.pos, tx, tz)).append(" M");
+            evBox(hud, sb.toString(), 1f);
             hud.drawText(sb.toString(), hud.W() / 2, hud.H() - 70 * hud.scale, 1f, CYANC, 1);
         } else if (state == SALE && shop != null) {
             sb.setLength(0);
             sb.append("SONDERANGEBOT  ").append(Math.max(0, (int) (120f - eventTime))).append(" S");
+            evBox(hud, sb.toString(), 0.9f);
             hud.drawText(sb.toString(), hud.W() / 2, hud.H() - 70 * hud.scale, 0.9f, PINKC, 1);
         }
     }

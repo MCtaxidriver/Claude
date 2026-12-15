@@ -159,7 +159,8 @@ public class Achievements implements GameSystem, GameListener {
             saveT += 0.5f;
             if (!done[17] && saveT >= 2f) {
                 EconomySystem es = EconomySystem.get(w);
-                if (es != null && !es.ownedCsv().isEmpty()) unlock(17);
+                ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(w);
+                if ((es != null && !es.ownedCsv().isEmpty()) || (hs != null && hs.boughtCount() > 0)) unlock(17);
                 saveT = 0f;
             }
         }

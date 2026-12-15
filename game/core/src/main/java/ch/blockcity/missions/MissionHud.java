@@ -25,6 +25,18 @@ public class MissionHud implements Hud.Overlay {
         s.hud.overlays.add(h);
     }
 
+    /** Text einzeilig zeichnen; zu lange Zeilen werden verkleinert (min. 55 %). */
+    private static void fitDraw(Hud hud, String t, float x, float y, float maxW) {
+        hud.layout.setText(hud.font, t);
+        float k = hud.layout.width > maxW ? Math.max(0.5f, maxW / hud.layout.width) : 1f;
+        if (k < 1f) {
+            float ox = hud.font.getData().scaleX, oy = hud.font.getData().scaleY;
+            hud.font.getData().setScale(ox * k, oy * k);
+            hud.font.draw(hud.batch, t, x, y);
+            hud.font.getData().setScale(ox, oy);
+        } else hud.font.draw(hud.batch, t, x, y);
+    }
+
     @Override
     public void draw(GameWorld w, Hud hud) {
         Mission m = ms.active;
@@ -38,6 +50,10 @@ public class MissionHud implements Hud.Overlay {
         if (m != null) {
             float bw = Math.min(W * 0.5f, 520f * s), bh = lh * (m.info != null ? 4.3f : 3.5f) + (m.progress >= 0 ? lh * 0.5f : 0);
             float bx = (W - bw) / 2f, by = H - bh - 6 * s;
+            // Nicht ueber Geld/Sterne (rechts oben, Anker W-0.53H) und Minimap (links) legen
+            float moneyLeft = W - 0.53f * H - hud.textWidth("CHF 0'000'000", 1.25f) - 8 * s;
+            float minX = 0.35f * H;
+            if (bx + bw > moneyLeft) { bx = Math.max(minX, moneyLeft - bw); bw = Math.min(bw, moneyLeft - bx); }
             hud.shapes.begin(ShapeRenderer.ShapeType.Filled);
             hud.shapes.setColor(0, 0, 0, 0.55f); hud.shapes.rect(bx, by, bw, bh);
             hud.shapes.setColor(gold); hud.shapes.rect(bx, by + bh - lh * 0.2f, bw, lh * 0.2f);
@@ -52,7 +68,7 @@ public class MissionHud implements Hud.Overlay {
             hud.font.draw(hud.batch, m.title, bx + 8 * s, y);
             y -= lh * 1.05f;
             hud.font.setColor(Color.WHITE);
-            hud.font.draw(hud.batch, m.objective, bx + 8 * s, y, bw - 16 * s, Align.left, false);
+            fitDraw(hud, m.objective, bx + 8 * s, y, bw - 16 * s);
             y -= lh * 1.05f;
             // Timer + Distanz
             if (m.timer >= 0) {
@@ -71,7 +87,7 @@ public class MissionHud implements Hud.Overlay {
             if (m.info != null) {
                 y -= lh * 1.0f;
                 hud.font.setColor(0.8f, 0.8f, 0.8f, 1);
-                hud.font.draw(hud.batch, m.info, bx + 8 * s, y);
+                fitDraw(hud, m.info, bx + 8 * s, y, bw - 16 * s);
             }
             hud.batch.end();
         }

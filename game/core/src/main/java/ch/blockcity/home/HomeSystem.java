@@ -61,6 +61,9 @@ public class HomeSystem implements GameSystem {
     /** Hinweis für das HUD (null = keiner). */
     public String hint;
 
+    /** Anzahl gekaufter Safehouses (ohne Startwohnung). */
+    public int boughtCount() { int n = 0; for (int i = 1; i < homes.length; i++) if (homes[i].owned) n++; return n; }
+
     public static HomeSystem get(GameWorld w) { return w.system(HomeSystem.class); }
 
     public HomeSystem(GameWorld w) {
@@ -216,7 +219,7 @@ public class HomeSystem implements GameSystem {
             case 3: if (dbgT > 2.5f) { MenuUi.close(); world.money = 100000; if (world.spendMoney(h.price, "x")) { h.owned = true; persist(); }
                 Car c = VehicleFactory.create(w, "sports", h.garage.x + 2f, h.garage.z, 0f);
                 w.player.pos.set(c.pos.x, 0, c.pos.z + 3f); w.player.enterVehicle(w, c); dbgStep = 4; dbgT = 0; } break;
-            case 4: if (dbgT > 1.5f) { w.player.exitVehicle(w); w.controls.actionPressed = true; dbgStep = 5; dbgT = 0; } break;
+            case 4: if (dbgT > 1.5f) { w.controls.actionPressed = true; dbgStep = 5; dbgT = 0; } break;
             case 5: if (dbgT > 1.5f) { System.out.println("[SCN2] garage count=" + h.count + " owned=" + h.owned);
                 w.player.pos.set(h.garage.x, w.groundHeight(h.garage.x, h.garage.z, 0), h.garage.z + 1f); openGarage(h); dbgStep = 6; dbgT = 0; } break;
             case 6: if (dbgT > 2.5f) { retrieve(h, 0); System.out.println("[SCN2] after retrieve count=" + h.count); dbgStep = 7; dbgT = 0; } break;

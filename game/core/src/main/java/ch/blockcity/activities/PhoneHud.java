@@ -58,6 +58,16 @@ public class PhoneHud implements Hud.Overlay {
         PhoneHud h = new PhoneHud(s.touch, a);
         h.world = s.world;
         s.hud.overlays.add(h);
+        last = h;
+        String dbg = System.getenv("BLOCKCITY_PHONE"); // nur Desktop-Debug: Handy-Seite oeffnen (0-3)
+        if (dbg != null) { try { h.setOpen(true); h.screen = Integer.parseInt(dbg); } catch (RuntimeException ignored) { } }
+    }
+
+    static PhoneHud last;
+    /** Debug: Code eintippen und anrufen. */
+    public static void debugCode(String code) {
+        if (last == null) return;
+        last.input.setLength(0); last.input.append(code); last.call();
     }
 
     private void setOpen(boolean o) {

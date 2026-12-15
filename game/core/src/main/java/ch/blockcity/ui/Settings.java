@@ -24,6 +24,8 @@ public final class Settings {
     public static boolean showFps;
     /** Vibration bei Treffern/Explosionen (Android). */
     public static boolean vibration = true;
+    /** Wetter (Regen, Nebel, Gewitter) an/aus. */
+    public static boolean weather = true;
     /** Grösse der Touch-Knöpfe (Faktor 0.8..1.3). */
     public static float buttonScale = 1f;
 
@@ -60,6 +62,7 @@ public final class Settings {
             quality = Math.max(0, Math.min(2, p.getInteger("quality", quality)));
             showFps = p.getBoolean("showFps", showFps);
             vibration = p.getBoolean("vibration", vibration);
+            weather = p.getBoolean("weather", weather);
             buttonScale = clamp(p.getFloat("buttonScale", buttonScale), 0.8f, 1.3f);
         } catch (Throwable t) {
             Gdx.app.error("Settings", "load failed", t);
@@ -77,6 +80,7 @@ public final class Settings {
             p.putInteger("quality", quality);
             p.putBoolean("showFps", showFps);
             p.putBoolean("vibration", vibration);
+            p.putBoolean("weather", weather);
             p.putFloat("buttonScale", buttonScale);
             p.flush();
         } catch (Throwable t) {

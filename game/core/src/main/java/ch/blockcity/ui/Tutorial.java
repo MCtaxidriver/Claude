@@ -51,6 +51,7 @@ public class Tutorial implements Hud.Overlay {
         gs = s;
         prefs = Gdx.app.getPreferences("blockcity-settings");
         active = !prefs.getBoolean("tutDone", false) || System.getenv("BLOCKCITY_TUTORIAL") != null;
+        try { step = Math.max(0, Math.min(N - 1, Integer.parseInt(System.getenv("BLOCKCITY_TUTSTEP")))); } catch (RuntimeException ignored) { } // Debug
         hintShop = prefs.getBoolean("hintShop", false);
         hintWanted = prefs.getBoolean("hintWanted", false);
         hintPlane = prefs.getBoolean("hintPlane", false);
@@ -96,7 +97,7 @@ public class Tutorial implements Hud.Overlay {
         for (int i = 0; i < t.length; i++) pw = Math.max(pw, hud.textWidth(t[i], i == 0 ? 1.1f : 0.8f));
         pw = Math.min(W * 0.96f, pw + 40 * s);
         float ph = lh * 5.2f + 52 * s;
-        float px = (W - pw) / 2f, py = H * 0.50f;
+        float px = (W - pw) / 2f, py = H * 0.40f; // unter den Meldungen (H*0.78)
         hud.begin();
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);

@@ -208,7 +208,7 @@ public class GameWorld {
         int fee = Math.min(money, Math.max(100, money / 10));
         money -= fee;
         wantedLevel = 0;
-        toast("Spital: -" + fee + " CHF Behandlungskosten", 4f, new Color(1f, 0.6f, 0.6f, 1));
+        toast(fee > 0 ? "Spital: -" + fee + " CHF Behandlungskosten" : "Spital: kostenlos behandelt", 4f, new Color(1f, 0.6f, 0.6f, 1));
         camera.snapTo(this);
         for (GameListener l : listeners) l.onPlayerRespawn(this);
     }

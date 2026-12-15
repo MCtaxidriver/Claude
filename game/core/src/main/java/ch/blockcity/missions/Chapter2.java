@@ -531,7 +531,7 @@ public final class Chapter2 {
         } else if (m instanceof ChuteJump) {
             ChuteJump c = (ChuteJump) m;
             if (c.stage == 0) { if (p.vehicle == null) p.enterVehicle(w, c.heli); }
-            else if (p.vehicle == c.heli) { c.heli.pos.set(c.rx, c.roofY + 150f, c.rz); if (c.heli.isAircraftAirborne()) w.controls.actionPressed = true; }
+            else if (p.vehicle == c.heli) { c.heli.pos.set(c.rx + chuteOff(), c.roofY + chuteH(), c.rz); if (c.heli.isAircraftAirborne() && chuteH() > 100f) w.controls.actionPressed = true; }
             else if (!c.jumped) { /* waiting for parachute */ }
             else if (playerDistXZ(p, c.rx, c.rz) > 6f) { p.pos.x = c.rx; p.pos.z = c.rz; }
         } else if (m instanceof PoliceSurvive) {
@@ -540,6 +540,8 @@ public final class Chapter2 {
         }
     }
 
+    private static float chuteH() { try { return Float.parseFloat(System.getenv("BLOCKCITY_CHUTE_H")); } catch (Exception e) { return 150f; } }
+    private static float chuteOff() { try { return Float.parseFloat(System.getenv("BLOCKCITY_CHUTE_OFF")); } catch (Exception e) { return 0f; } }
     private static float playerDistXZ(ch.blockcity.entity.Player p, float x, float z) { float dx = p.pos.x - x, dz = p.pos.z - z; return (float) Math.sqrt(dx * dx + dz * dz); }
 
     // ------------------------------------------------------------------ Liste
