@@ -10,10 +10,13 @@ public final class UiHooks {
     public static void install(GameScreen s) {
         // [UI]
         // [MISSIONS]
+        ch.blockcity.missions.MissionHud.install(s);
         // [ECONOMY]
+        ch.blockcity.economy.EconomyHud.install(s);
         // [COMBAT]
         ch.blockcity.combat.CombatHud.install(s.hud, s.touch);
         // [AIRCRAFT]
+        ch.blockcity.aircraft.AircraftHud.install(s.hud, s.touch);
         // [POLICE]
         ch.blockcity.police.PoliceHud.install(s.hud);
     }

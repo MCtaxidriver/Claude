@@ -1,0 +1,270 @@
+package ch.blockcity.economy;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.city.CityMap;
+import ch.blockcity.entity.Car;
+import ch.blockcity.missions.MarkerRenderer;
+import ch.blockcity.missions.Places;
+import ch.blockcity.render.RenderContext;
+import ch.blockcity.systems.GameSystem;
+import ch.blockcity.vehicles.VehicleFactory;
+import ch.blockcity.vehicles.VehicleType;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
+
+import java.util.HashSet;
+
+/**
+ * Autohaus (car_shop), Kleiderladen (clothes_shop), Bank (bank) und kaufbare Immobilien mit passivem Einkommen.
+ * E in der Nähe des Eingangs öffnet das Menü (Player.actionClaimed verhindert Einsteigen).
+ */
+public class EconomySystem implements GameSystem {
+    public static final float RADIUS = 4.5f;
+
+    static final class Prop {
+        final String id, name, desc; final int price, income; final float fx, fz; final int side;
+        CityMap.PointOfInterest poi;
+        Prop(String id, String name, String desc, int price, int income, float fx, float fz, int side) {
+            this.id = id; this.name = name; this.desc = desc; this.price = price; this.income = income; this.fx = fx; this.fz = fz; this.side = side;
+        }
+    }
+
+    final Prop[] props = {
+            new Prop("kiosk", "Kiosk Znüni", "Kleiner Kiosk: Gipfeli, Lottoscheine, schlechte Laune.", 15000, 60, 0.38f, 0.42f, Places.S),
+            new Prop("carwash", "Waschstrasse Blitzblank", "Autos rein, Seifenschaum raus.", 40000, 150, 0.62f, 0.55f, Places.W),
+            new Prop("club", "Nachtclub Zebra", "Laute Musik, teure Getränke, treue Gäste.", 110000, 420, 0.52f, 0.62f, Places.E),
+            new Prop("hotel", "Hotel Edelweiss", "Fünf Sterne, drei Kakerlaken, null Beschwerden.", 280000, 1000, 0.35f, 0.68f, Places.N),
+    };
+
+    private final GameWorld world;
+    private final HashSet<String> owned = new HashSet<>();
+    public int shirt, pants;
+    public int bank;
+    private float incomeTimer;
+    /** Hinweistext für das HUD (null = nichts in der Nähe). */
+    public String hint;
+    private final Array<CityMap.PointOfInterest> shops = new Array<>();
+    private final Vector3 tmp = new Vector3();
+    private final Color tint = new Color();
+
+    private static final Color PAL_SHIRT[] = {
+            new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.85f, 0.15f, 0.15f, 1), new Color(0.15f, 0.4f, 0.85f, 1),
+            new Color(0.2f, 0.7f, 0.3f, 1), new Color(0.95f, 0.8f, 0.1f, 1), new Color(0.1f, 0.1f, 0.12f, 1),
+            new Color(0.95f, 0.45f, 0.7f, 1), new Color(0.95f, 0.5f, 0.1f, 1), new Color(0.5f, 0.2f, 0.7f, 1), new Color(0.1f, 0.7f, 0.75f, 1)
+    };
+    private static final String[] PAL_NAMES = {"Weiss", "Rot", "Blau", "Grün", "Gelb", "Schwarz", "Pink", "Orange", "Violett", "Türkis"};
+    private static final Color[] CAR_COLORS = PAL_SHIRT;
+
+    public static EconomySystem get(GameWorld w) { return w.system(EconomySystem.class); }
+
+    public EconomySystem(GameWorld w) {
+        this.world = w;
+        for (Prop p : props) {
+            Vector3 v = Places.blockSide(w.city, p.fx, p.fz, p.side, new Vector3());
+            p.poi = new CityMap.PointOfInterest("property", p.name, v.x, v.z);
+            w.city.pois.add(p.poi);
+        }
+        for (CityMap.PointOfInterest p : w.city.pois) {
+            if (p.type.equals("car_shop") || p.type.equals("clothes_shop") || p.type.equals("property") || p.type.equals("bank")) shops.add(p);
+        }
+    }
+
+    // ---------- Speicher ----------
+    public String ownedCsv() {
+        StringBuilder sb = new StringBuilder();
+        for (String s : owned) { if (sb.length() > 0) sb.append(','); sb.append(s); }
+        return sb.toString();
+    }
+
+    public void load(String csv, int shirtC, int pantsC, int bankV) {
+        owned.clear();
+        if (csv != null && !csv.isEmpty()) for (String s : csv.split(",")) if (!s.isEmpty()) owned.add(s);
+        shirt = shirtC; pants = pantsC; bank = bankV;
+        applyColors();
+    }
+
+    private void applyColors() {
+        Color s = null, p = null;
+        if (shirt != 0) { s = new Color(); Color.rgba8888ToColor(s, shirt); }
+        if (pants != 0) { p = new Color(); Color.rgba8888ToColor(p, pants); }
+        world.player.setColors(s, p, null);
+    }
+
+    private int income() {
+        int n = 0;
+        for (Prop p : props) if (owned.contains(p.id)) n += p.income;
+        return n;
+    }
+
+    // ---------- Update ----------
+    @Override
+    public void update(GameWorld w, float dt) {
+        incomeTimer += dt;
+        if (incomeTimer >= 60f) {
+            incomeTimer = 0;
+            int inc = income();
+            if (inc > 0) w.addMoney(inc, "Einnahmen deiner Immobilien");
+            if (bank > 0) {
+                int zins = Math.max(1, bank / 100);
+                bank += zins;
+                w.toast("Bankzins: +" + zins + " CHF auf dem Konto", 2.5f, new Color(0.5f, 0.8f, 1f, 1));
+            }
+        }
+        hint = null;
+        if (w.player.dead || w.player.vehicle != null) return;
+        CityMap.PointOfInterest near = null;
+        float bd = RADIUS * RADIUS;
+        for (int i = 0; i < shops.size; i++) {
+            CityMap.PointOfInterest p = shops.get(i);
+            float dx = p.pos.x - w.player.pos.x, dz = p.pos.z - w.player.pos.z;
+            float d = dx * dx + dz * dz;
+            if (d < bd) { bd = d; near = p; }
+        }
+        if (near == null || MenuUi.isOpen()) return;
+        w.player.actionClaimed = true;
+        hint = "E: " + near.name;
+        if (w.controls.actionPressed) {
+            w.controls.actionPressed = false;
+            open(near);
+        }
+    }
+
+    private void open(CityMap.PointOfInterest p) {
+        switch (p.type) {
+            case "car_shop": openCarShop(p); break;
+            case "clothes_shop": openClothes(p); break;
+            case "bank": openBank(p); break;
+            default:
+                for (Prop pr : props) if (pr.poi == p) { openProperty(pr); break; }
+        }
+    }
+
+    // ---------- Autohaus ----------
+    private void openCarShop(CityMap.PointOfInterest shop) {
+        MenuPanel m = new MenuPanel(shop.name);
+        m.text = "Wähle dein Traumauto. Nach dem Kauf steht es draussen auf der Strasse.";
+        for (VehicleType t : VehicleType.all()) {
+            if (!t.buyable) continue;
+            MenuPanel.Item it = m.add(t.displayName, MenuUi.chf(t.price), pp -> openColorMenu(shop, t));
+            it.enabled = world.money >= t.price;
+            if (t.paints != null && t.paints.length > 0) it.swatch = t.paints[0];
+        }
+        MenuUi.open(m);
+    }
+
+    private void openColorMenu(CityMap.PointOfInterest shop, VehicleType t) {
+        MenuPanel m = new MenuPanel(t.displayName);
+        m.text = "Welche Farbe? Preis: " + MenuUi.chf(t.price);
+        for (int i = 0; i < CAR_COLORS.length; i++) {
+            Color c = CAR_COLORS[i];
+            MenuPanel.Item it = m.add(PAL_NAMES[i], MenuUi.chf(t.price), pp -> buyCar(shop, t, c));
+            it.swatch = c;
+        }
+        m.add("Zurück", null, pp -> openCarShop(shop));
+        MenuUi.open(m);
+    }
+
+    private void buyCar(CityMap.PointOfInterest shop, VehicleType t, Color c) {
+        if (!world.spendMoney(t.price, t.displayName + " gekauft")) return;
+        Places.nearestRoad(world.city, shop.pos.x, shop.pos.z, tmp);
+        Car car = VehicleFactory.create(world, t.id, tmp.x, tmp.z, Places.roadYaw(world.city, tmp.x, tmp.z), c);
+        car.trafficOwned = false;
+        MenuUi.close();
+        world.toast("Dein neuer " + t.displayName + " steht auf der Strasse!", 4f, new Color(0.5f, 1f, 0.6f, 1));
+        SaveSystem s = SaveSystem.get(world);
+        if (s != null) s.save();
+    }
+
+    // ---------- Kleider ----------
+    private static final int CLOTHES_PRICE = 80;
+
+    private void openClothes(CityMap.PointOfInterest shop) {
+        MenuPanel m = new MenuPanel(shop.name);
+        m.text = "Neue Kleider, neues Leben. Jedes Teil kostet " + MenuUi.chf(CLOTHES_PRICE) + ".";
+        m.add("Oberteil wählen", null, pp -> openPalette(shop, true));
+        m.add("Hose wählen", null, pp -> openPalette(shop, false));
+        m.add("Zurück zum Standard", "gratis", pp -> {
+            shirt = 0; pants = 0;
+            world.player.setColors(new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.15f, 0.25f, 0.55f, 1), null);
+            world.toast("Wieder im Standard-Outfit.", 2f);
+        });
+        MenuUi.open(m);
+    }
+
+    private void openPalette(CityMap.PointOfInterest shop, boolean top) {
+        MenuPanel m = new MenuPanel(top ? "Oberteile" : "Hosen");
+        for (int i = 0; i < PAL_SHIRT.length; i++) {
+            Color c = PAL_SHIRT[i];
+            MenuPanel.Item it = m.add(PAL_NAMES[i], MenuUi.chf(CLOTHES_PRICE), pp -> {
+                if (!world.spendMoney(CLOTHES_PRICE, "Kleider")) return;
+                if (top) { shirt = Color.rgba8888(c); world.player.setColors(c, null, null); }
+                else { pants = Color.rgba8888(c); world.player.setColors(null, c, null); }
+            });
+            it.swatch = c;
+        }
+        m.add("Zurück", null, pp -> openClothes(shop));
+        MenuUi.open(m);
+    }
+
+    // ---------- Bank ----------
+    private void openBank(CityMap.PointOfInterest shop) {
+        MenuPanel m = new MenuPanel(shop.name);
+        m.text = "Guthaben auf dem Konto: " + MenuUi.chf(bank) + ". Zins: 1% pro Minute (der Banker lächelt dünn).";
+        m.add("1'000 CHF einzahlen", null, pp -> { if (world.money >= 1000) { world.money -= 1000; bank += 1000; openBank(shop); } });
+        m.add("10'000 CHF einzahlen", null, pp -> { if (world.money >= 10000) { world.money -= 10000; bank += 10000; openBank(shop); } });
+        m.add("Alles einzahlen", null, pp -> { bank += world.money; world.money = 0; openBank(shop); });
+        m.add("Alles abheben", MenuUi.chf(bank), pp -> { world.money += bank; bank = 0; openBank(shop); });
+        MenuUi.open(m);
+    }
+
+    // ---------- Immobilien ----------
+    private void openProperty(Prop p) {
+        boolean has = owned.contains(p.id);
+        MenuPanel m = new MenuPanel(p.name);
+        m.text = p.desc + "\nEinnahmen: " + MenuUi.chf(p.income) + " pro Minute, automatisch.";
+        if (!has) {
+            MenuPanel.Item it = m.add("Kaufen", MenuUi.chf(p.price), pp -> {
+                if (!world.spendMoney(p.price, p.name + " gekauft")) return;
+                owned.add(p.id);
+                world.toast(p.name + " gehört jetzt dir!", 3f, new Color(1f, 0.85f, 0.2f, 1));
+                SaveSystem s = SaveSystem.get(world);
+                if (s != null) s.save();
+                MenuUi.close();
+            });
+            it.enabled = world.money >= p.price;
+        } else {
+            m.add("Verkaufen (70%)", MenuUi.chf(p.price * 7 / 10), pp -> {
+                owned.remove(p.id);
+                world.addMoney(p.price * 7 / 10, p.name + " verkauft");
+                MenuUi.close();
+            });
+            m.add("Dir gehört dieser Laden", null, null).highlight = true;
+        }
+        MenuUi.open(m);
+    }
+
+    // ---------- 3D ----------
+    @Override
+    public void render3d(GameWorld w, RenderContext ctx) {
+        MarkerRenderer mr = MarkerRenderer.get();
+        Vector3 pp = w.player.pos;
+        for (int i = 0; i < shops.size; i++) {
+            CityMap.PointOfInterest p = shops.get(i);
+            float dx = p.pos.x - pp.x, dz = p.pos.z - pp.z;
+            if (dx * dx + dz * dz > 220f * 220f) continue;
+            switch (p.type) {
+                case "car_shop": tint.set(0.3f, 0.6f, 1f, 1); break;
+                case "clothes_shop": tint.set(1f, 0.45f, 0.8f, 1); break;
+                case "bank": tint.set(0.9f, 0.9f, 0.3f, 1); break;
+                default: {
+                    boolean has = false;
+                    for (Prop pr : props) if (pr.poi == p) has = owned.contains(pr.id);
+                    if (has) tint.set(0.3f, 1f, 0.5f, 1); else tint.set(1f, 0.6f, 0.2f, 1);
+                }
+            }
+            if (p.type.equals("property")) mr.pillar(ctx, p.pos.x, 0f, p.pos.z, 0.9f, 24f, tint);
+            else mr.groundRing(ctx, p.pos.x, 0f, p.pos.z, 2.6f, tint);
+        }
+    }
+}

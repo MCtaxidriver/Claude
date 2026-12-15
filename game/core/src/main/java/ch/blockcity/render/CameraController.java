@@ -78,7 +78,7 @@ public class CameraController {
             target.set(v.pos).add(0, 1.5f, 0);
             dist = v.cameraDistance(); h = v.cameraHeight();
             // Im Fahrzeug automatisch hinter das Auto schwenken
-            if (sinceLook > 1.2f && Math.abs(v.speed) > 2f) {
+            if (sinceLook > 1.2f && (Math.abs(v.speed) > 2f || v.isAircraft())) {
                 yaw = ch.blockcity.entity.Character.lerpAngle(yaw, v.yaw, Math.min(1f, 2.5f * dt));
             }
             float sp = Math.abs(v.speed);

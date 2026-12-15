@@ -108,7 +108,7 @@ public class Player extends Character {
         v.exitPosition(tmp);
         v.driver = null;
         vehicle = null;
-        pos.set(tmp.x, 0, tmp.z);
+        pos.set(tmp.x, tmp.y, tmp.z);
         world.city.resolveCircle(pos, radius, null);
         vel.setZero();
     }

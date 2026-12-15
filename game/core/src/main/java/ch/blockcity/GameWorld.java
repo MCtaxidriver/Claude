@@ -87,8 +87,12 @@ public class GameWorld {
         systems.add(new ch.blockcity.police.WantedSystem(this));
         systems.add(new ch.blockcity.police.PoliceSystem(this));
         // [MISSIONS]
+        systems.add(new ch.blockcity.missions.MissionSystem(this));
         // [ECONOMY]
+        systems.add(new ch.blockcity.economy.EconomySystem(this));
+        systems.add(new ch.blockcity.economy.SaveSystem(this));
         // [AIRCRAFT]
+        systems.add(new ch.blockcity.aircraft.AircraftSystem());
         // [UI]
         for (GameSystem s : systems) if (s instanceof GameListener) listeners.add((GameListener) s);
     }

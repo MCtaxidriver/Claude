@@ -1,0 +1,89 @@
+package ch.blockcity.economy;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.combat.Weapon;
+import ch.blockcity.combat.WeaponSystem;
+import ch.blockcity.missions.MissionSystem;
+import ch.blockcity.systems.GameSystem;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
+
+/** Speichert/lädt Spielstand (Preferences "blockcity-save"): Geld, Missionen, Immobilien, Kleider, Waffen. Autosave alle 60 s. */
+public class SaveSystem implements GameSystem {
+    public static final String PREFS = "blockcity-save";
+    private final GameWorld world;
+    private float timer;
+    private final StringBuilder sb = new StringBuilder();
+
+    public static SaveSystem get(GameWorld w) { return w.system(SaveSystem.class); }
+
+    public SaveSystem(GameWorld w) {
+        this.world = w;
+        try { load(); } catch (Throwable t) { /* kaputter Spielstand: ignorieren */ }
+    }
+
+    private Preferences prefs() {
+        return Gdx.app != null ? Gdx.app.getPreferences(PREFS) : null;
+    }
+
+    public void save() {
+        Preferences p = prefs();
+        if (p == null) return;
+        GameWorld w = world;
+        p.putInteger("version", 1);
+        p.putInteger("money", w.money);
+        MissionSystem ms = MissionSystem.get(w);
+        if (ms != null) p.putString("missions", ms.completedCsv());
+        EconomySystem es = EconomySystem.get(w);
+        if (es != null) {
+            p.putString("props", es.ownedCsv());
+            p.putInteger("shirt", es.shirt);
+            p.putInteger("pants", es.pants);
+            p.putInteger("bank", es.bank);
+        }
+        p.putFloat("armor", w.player.armor);
+        WeaponSystem ws = WeaponSystem.get(w);
+        if (ws != null) {
+            sb.setLength(0);
+            for (int i = 0; i < WeaponSystem.N; i++) {
+                if (!ws.owned[i] || i == Weapon.FISTS) continue;
+                if (sb.length() > 0) sb.append(',');
+                sb.append(i).append(':').append(ws.totalAmmo(i));
+            }
+            p.putString("weapons", sb.toString());
+        }
+        p.flush();
+    }
+
+    public void load() {
+        Preferences p = prefs();
+        if (p == null || !p.contains("version")) return;
+        GameWorld w = world;
+        w.money = p.getInteger("money", w.money);
+        MissionSystem ms = MissionSystem.get(w);
+        if (ms != null) ms.loadCompleted(p.getString("missions", ""));
+        EconomySystem es = EconomySystem.get(w);
+        if (es != null) es.load(p.getString("props", ""), p.getInteger("shirt", 0), p.getInteger("pants", 0), p.getInteger("bank", 0));
+        w.player.armor = p.getFloat("armor", 0f);
+        WeaponSystem ws = WeaponSystem.get(w);
+        String wp = p.getString("weapons", "");
+        if (ws != null && !wp.isEmpty()) {
+            for (String s : wp.split(",")) {
+                String[] kv = s.split(":");
+                if (kv.length == 2) ws.giveWeapon(Integer.parseInt(kv[0]), Integer.parseInt(kv[1]));
+            }
+        }
+    }
+
+    /** Alles löschen (neues Spiel). */
+    public void wipe() {
+        Preferences p = prefs();
+        if (p != null) { p.clear(); p.flush(); }
+    }
+
+    @Override
+    public void update(GameWorld w, float dt) {
+        timer += dt;
+        if (timer >= 60f) { timer = 0; if (!w.player.dead) save(); }
+    }
+}

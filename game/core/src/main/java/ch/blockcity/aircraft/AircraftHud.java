@@ -1,0 +1,58 @@
+package ch.blockcity.aircraft;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.entity.Vehicle;
+import ch.blockcity.input.TouchControls;
+import ch.blockcity.ui.Hud;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+
+/** Cockpit-Anzeige: Höhe, Tempo, Gas, Strömungsabriss; steuert die HOCH/RUNTER-Knöpfe. */
+public class AircraftHud implements Hud.Overlay {
+    private final TouchControls touch;
+    private final StringBuilder sb = new StringBuilder(64);
+    private int lastMode = -1;
+
+    private AircraftHud(TouchControls touch) { this.touch = touch; }
+
+    public static void install(Hud hud, TouchControls touch) { hud.overlays.add(new AircraftHud(touch)); }
+
+    @Override
+    public void draw(GameWorld w, Hud hud) {
+        Vehicle v = w.player.vehicle;
+        Aircraft a = v instanceof Aircraft && !w.player.dead ? (Aircraft) v : null;
+        int mode = a == null ? 0 : (a instanceof Helicopter ? 2 : 1);
+        TouchControls.TouchButton up = touch.get("up"), dn = touch.get("down");
+        if (mode != lastMode) {
+            lastMode = mode;
+            if (up != null) { up.visible = mode != 0; up.label = mode == 2 ? "HOCH" : "GAS+"; }
+            if (dn != null) { dn.visible = mode != 0; dn.label = mode == 2 ? "RUNTER" : "GAS-"; }
+        }
+        if (a == null) return;
+        float W = hud.W(), s = hud.scale;
+        boolean heli = mode == 2;
+        float by = 70f * s, bw = 150f * s, bx = W * 0.5f - bw * 0.5f;
+
+        ShapeRenderer sh = hud.shapes;
+        sh.begin(ShapeRenderer.ShapeType.Filled);
+        sh.setColor(0f, 0f, 0f, 1f);
+        sh.rect(bx - 2, by - 2, bw + 4, 10f * s);
+        float f = Math.max(0f, Math.min(1f, a.throttle));
+        if (a.stalled) sh.setColor(1f, 0.2f, 0.15f, 1f); else sh.setColor(0.3f, 0.9f, 1f, 1f);
+        sh.rect(bx, by, bw * f, 6f * s);
+        sh.end();
+
+        sb.setLength(0);
+        sb.append("HÖHE ").append(Math.round(a.altAgl)).append(" m   TEMPO ").append(Math.round(Math.abs(a.kmh()))).append(" km/h");
+        if (!heli) sb.append("   GAS ").append(Math.round(f * 100f)).append('%');
+        hud.batch.begin();
+        hud.font.setColor(1f, 1f, 1f, 0.95f);
+        hud.layout.setText(hud.font, sb);
+        hud.font.draw(hud.batch, sb, (W - hud.layout.width) * 0.5f, by + 28f * s);
+        if (a.stalled && ((int) (w.time * 5f) & 1) == 0) {
+            hud.font.setColor(1f, 0.2f, 0.15f, 1f);
+            hud.layout.setText(hud.font, "STRÖMUNGSABRISS");
+            hud.font.draw(hud.batch, "STRÖMUNGSABRISS", (W - hud.layout.width) * 0.5f, hud.H() * 0.62f);
+        }
+        hud.batch.end();
+    }
+}

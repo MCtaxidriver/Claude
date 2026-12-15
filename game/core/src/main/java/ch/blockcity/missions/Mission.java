@@ -50,6 +50,8 @@ public abstract class Mission {
     /** Lichtsäule am Ziel zeichnen (sonst nur Pfeil). */
     public boolean targetPillar = true;
     public String failReason = "";
+    /** Zusätzliche Kartenpunkte (z.B. Sammelobjekte), nur Minimap/Karte. */
+    public final Array<Vector3> extra = new Array<>();
     protected int stage;
     /** Verdienst, der bei Erfolg ausgezahlt wird (kann während der Mission angepasst werden). */
     public int payout;
@@ -80,6 +82,7 @@ public abstract class Mission {
         targetRadius = 5f;
         ownVehicles.clear();
         ownPeople.clear();
+        extra.clear();
         onStart();
     }
 
