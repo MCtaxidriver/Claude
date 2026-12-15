@@ -1,0 +1,196 @@
+package ch.blockcity;
+
+import ch.blockcity.city.CityGenerator;
+import ch.blockcity.city.CityMap;
+import ch.blockcity.entity.Actor;
+import ch.blockcity.entity.Car;
+import ch.blockcity.entity.Character;
+import ch.blockcity.entity.Player;
+import ch.blockcity.entity.Vehicle;
+import ch.blockcity.input.Controls;
+import ch.blockcity.render.CameraController;
+import ch.blockcity.render.Models;
+import ch.blockcity.systems.GameListener;
+import ch.blockcity.systems.GameSystem;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
+
+import java.util.Random;
+
+/**
+ * Zentraler Spielzustand. Systeme (Verkehr, Polizei, Waffen, Missionen ...) werden in registerSystems() eingetragen.
+ * Regeln für parallele Arbeit: in dieser Datei nur kleine, gezielte Änderungen in "eurem" Abschnitt machen.
+ */
+public class GameWorld {
+    public final Models models;
+    public final CityMap city;
+    public final Controls controls;
+    public final CameraController camera;
+    public final Random rnd = new Random();
+    public final Player player;
+
+    public final Array<Vehicle> vehicles = new Array<>();
+    /** Alle NPC-Figuren (Fussgänger, Polizisten, Gangster). Der Spieler ist NICHT in dieser Liste. */
+    public final Array<Character> npcs = new Array<>();
+    public final Array<GameSystem> systems = new Array<>();
+    public final Array<GameListener> listeners = new Array<>();
+
+    /** Geld des Spielers in CHF. Nur über addMoney/spendMoney ändern. */
+    public int money = 500;
+    /** Fahndungslevel 0..5 (wird vom Polizeisystem verwaltet). */
+    public int wantedLevel;
+    /** Spielzeit in Sekunden seit Start. */
+    public float time;
+    /** Tageszeit 0..24 (wird von einem Tag/Nacht-System fortgeschrieben, Standard Mittag). */
+    public float dayTime = 12f;
+    /** true, solange ein Vollbild-Menü (Shop, Karte, Pause) offen ist: Welt pausiert. */
+    public boolean paused;
+
+    // Hinweis-Meldungen für das HUD
+    public final Array<Toast> toasts = new Array<>();
+
+    public static class Toast {
+        public String text; public float time; public Color color;
+        Toast(String t, float s, Color c) { text = t; time = s; color = c; }
+    }
+
+    private final Vector3 tmp = new Vector3();
+
+    public GameWorld(Controls controls, long seed) {
+        this.controls = controls;
+        this.models = new Models();
+        this.city = new CityGenerator(seed).generate();
+        this.camera = new CameraController();
+        this.player = new Player(this);
+        player.pos.set(city.playerSpawn);
+        player.yaw = (float) Math.PI; // Blick zur Strasse (Norden)
+        camera.snapTo(this);
+        // Ein Startauto neben dem Spawn
+        Car start = new Car().initModel(this, new Color(0.9f, 0.75f, 0.1f, 1));
+        start.pos.set(city.playerSpawn.x + 6, 0, city.playerSpawn.z - 6);
+        start.yaw = (float) Math.PI / 2f;
+        vehicles.add(start);
+        registerSystems();
+        toast("Willkommen in Block City!", 4f);
+    }
+
+    /** Hier tragen die Module ihre Systeme ein. Jeder Bereich hat seinen eigenen Abschnitt. */
+    private void registerSystems() {
+        // [CITY]
+        // [VEHICLES]
+        // [NPCS]
+        // [COMBAT]
+        // [POLICE]
+        // [MISSIONS]
+        // [ECONOMY]
+        // [AIRCRAFT]
+        // [UI]
+        for (GameSystem s : systems) if (s instanceof GameListener) listeners.add((GameListener) s);
+    }
+
+    /** Liefert ein registriertes System nach Klasse (oder null). */
+    @SuppressWarnings("unchecked")
+    public <T extends GameSystem> T system(Class<T> type) {
+        for (GameSystem s : systems) if (type.isInstance(s)) return (T) s;
+        return null;
+    }
+
+    public void update(float dt) {
+        if (!paused) {
+            time += dt;
+            player.update(this, controls, dt);
+            for (int i = 0; i < vehicles.size; i++) {
+                Vehicle v = vehicles.get(i);
+                if (v.driver == null) v.updateIdle(this, dt);
+            }
+            for (int i = 0; i < systems.size; i++) systems.get(i).update(this, dt);
+            // Entfernen, was markiert ist
+            for (int i = vehicles.size - 1; i >= 0; i--) if (vehicles.get(i).removed) vehicles.removeIndex(i);
+            for (int i = npcs.size - 1; i >= 0; i--) if (npcs.get(i).removed) npcs.removeIndex(i);
+        }
+        camera.update(this, dt);
+        for (int i = toasts.size - 1; i >= 0; i--) {
+            toasts.get(i).time -= dt;
+            if (toasts.get(i).time <= 0) toasts.removeIndex(i);
+        }
+    }
+
+    // ---------- Hilfsfunktionen für alle Module ----------
+
+    /** Bodenhöhe an (x,z) für einen Körper auf Höhe y (Dächer zählen, wenn man darüber ist). */
+    public float groundHeight(float x, float z, float y) {
+        int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
+        float h = city.heightAt(cx, cz);
+        if (h > 0 && y >= h - 0.6f) return h;
+        if (city.tile(cx, cz) == CityMap.WATER) return -0.6f;
+        return 0f;
+    }
+
+    public Vehicle nearestVehicle(Vector3 p, float maxDist) {
+        Vehicle best = null; float bd = maxDist * maxDist;
+        for (Vehicle v : vehicles) {
+            float d = v.pos.dst2(p);
+            if (d < bd) { bd = d; best = v; }
+        }
+        return best;
+    }
+
+    public void toast(String text, float seconds) { toast(text, seconds, Color.WHITE); }
+
+    public void toast(String text, float seconds, Color color) {
+        if (toasts.size > 4) toasts.removeIndex(0);
+        toasts.add(new Toast(text, seconds, color));
+    }
+
+    public void addMoney(int amount, String reason) {
+        money += amount;
+        if (reason != null) toast("+" + amount + " CHF  " + reason, 2.5f, new Color(0.4f, 1f, 0.4f, 1));
+        for (GameListener l : listeners) l.onMoneyChanged(this, amount);
+    }
+
+    /** Gibt false zurück, wenn zu wenig Geld da ist. */
+    public boolean spendMoney(int amount, String reason) {
+        if (money < amount) { toast("Zu wenig Geld (" + amount + " CHF nötig)", 2.5f, new Color(1f, 0.4f, 0.4f, 1)); return false; }
+        money -= amount;
+        if (reason != null) toast("-" + amount + " CHF  " + reason, 2.5f, new Color(1f, 0.8f, 0.3f, 1));
+        for (GameListener l : listeners) l.onMoneyChanged(this, -amount);
+        return true;
+    }
+
+    /** Ein Verbrechen wurde begangen (für Polizei/Fussgänger-Reaktion). severity 1..5. */
+    public void reportCrime(String type, Vector3 where, int severity) {
+        for (GameListener l : listeners) l.onCrime(this, type, where, severity);
+    }
+
+    public void onActorKilled(Actor victim, Actor killer) {
+        for (GameListener l : listeners) l.onActorKilled(this, victim, killer);
+    }
+
+    public void onPlayerEnteredVehicle(Vehicle v) {
+        for (GameListener l : listeners) l.onPlayerEnteredVehicle(this, v);
+    }
+
+    public void onCarjack(Vehicle v, Character previousDriver) {
+        reportCrime("carjack", v.pos, v.police ? 3 : 1);
+        for (GameListener l : listeners) l.onCarjack(this, v, previousDriver);
+    }
+
+    public void respawnPlayer() {
+        CityMap.PointOfInterest h = city.nearestPoi("hospital", player.pos);
+        player.pos.set(h != null ? h.pos : city.playerSpawn);
+        player.dead = false;
+        player.health = player.maxHealth;
+        player.knockdownTimer = 0;
+        int fee = Math.min(money, Math.max(100, money / 10));
+        money -= fee;
+        wantedLevel = 0;
+        toast("Spital: -" + fee + " CHF Behandlungskosten", 4f, new Color(1f, 0.6f, 0.6f, 1));
+        camera.snapTo(this);
+        for (GameListener l : listeners) l.onPlayerRespawn(this);
+    }
+
+    public void dispose() {
+        models.dispose();
+    }
+}

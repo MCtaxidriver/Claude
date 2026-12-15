@@ -1,0 +1,43 @@
+package ch.blockcity.entity;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.input.Controls;
+import com.badlogic.gdx.math.Vector3;
+
+/** Basis für Fahrzeuge (Autos, Flugzeuge, Helikopter ...). */
+public abstract class Vehicle extends Actor {
+    public String displayName = "Fahrzeug";
+    public Character driver;
+    /** Wert in CHF (für Verkauf/Shops). */
+    public int price = 5000;
+    /** Wenn true, gehört das Fahrzeug der Polizei (Einsteigen gibt Fahndungslevel). */
+    public boolean police;
+    public float speed; // aktuelle Vorwärtsgeschwindigkeit m/s (signiert)
+    public float length = 4.2f, width = 1.8f;
+    public boolean exploded;
+
+    /** Wird jeden Frame aufgerufen, wenn der Spieler fährt. */
+    public abstract void updateDriven(GameWorld world, Controls c, float dt);
+
+    /** Wird jeden Frame aufgerufen, wenn niemand (oder eine KI) fährt. Standard: ausrollen. */
+    public void updateIdle(GameWorld world, float dt) {
+        speed *= Math.max(0, 1 - 2f * dt);
+        pos.x += forwardX() * speed * dt;
+        pos.z += forwardZ() * speed * dt;
+        world.city.resolveCircle(pos, radius, null);
+    }
+
+    /** Wo der Spieler beim Aussteigen hingestellt wird. */
+    public Vector3 exitPosition(Vector3 out) {
+        float rx = (float) Math.cos(yaw), rz = -(float) Math.sin(yaw); // links
+        return out.set(pos.x + rx * (width / 2f + 0.8f), 0, pos.z + rz * (width / 2f + 0.8f));
+    }
+
+    /** Kamera: Abstand und Höhe hinter dem Fahrzeug. */
+    public float cameraDistance() { return 9f; }
+    public float cameraHeight() { return 3.5f; }
+    /** Fliegt das Fahrzeug (Kamera/Gravitation)? */
+    public boolean isAircraft() { return false; }
+    /** Ist ein Flugzeug gerade in der Luft (dann kein Aussteigen ohne Fallschirm)? */
+    public boolean isAircraftAirborne() { return false; }
+}

@@ -1,0 +1,135 @@
+plugins {
+    id 'com.android.application'
+}
+
+def gdxAbis = ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
+def gdxNativesDir = layout.buildDirectory.dir('gdx-natives/lib')
+
+android {
+    namespace = 'ch.blockcity'
+    compileSdk = 35
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.setSrcDirs(['src/main/java'])
+            res.setSrcDirs(['res'])
+            assets.setSrcDirs(['../assets'])
+            jniLibs.srcDir(gdxNativesDir)
+        }
+    }
+
+    defaultConfig {
+        applicationId = 'ch.blockcity'
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 1
+        versionName = '1.0'
+    }
+
+    signingConfigs {
+        // Personal sideloading key (committed on purpose). Password: blockcity
+        blockcity {
+            storeFile = file('blockcity.keystore')
+            storePassword = 'blockcity'
+            keyAlias = 'blockcity'
+            keyPassword = 'blockcity'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.blockcity
+        }
+        release {
+            minifyEnabled = false
+            shrinkResources = false
+            signingConfig = signingConfigs.blockcity
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            // extract .so files to disk on install (most compatible with libGDX's loader)
+            useLegacyPackaging = true
+        }
+        resources {
+            excludes += ['META-INF/robovm/**']
+        }
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}
+
+configurations {
+    natives
+    // gdx-backend-android 1.14.2 pulls androidx.core 1.17.0, which demands compileSdk 36.
+    // 1.16.0 is API compatible for what libGDX uses and works with compileSdk 35.
+    configureEach {
+        resolutionStrategy.force 'androidx.core:core:1.16.0'
+    }
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+
+    gdxAbis.each { abi ->
+        natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-$abi"
+    }
+}
+
+// Unpack the libGDX native .so files into build/gdx-natives/lib/<abi>/ which is
+// registered as a jniLibs source dir above, so they end up in the APK as lib/<abi>/libgdx.so
+// (written as a task class so it is configuration-cache friendly)
+abstract class CopyGdxNatives extends DefaultTask {
+    @InputFiles
+    abstract ConfigurableFileCollection getNatives()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @Inject
+    abstract ArchiveOperations getArchives()
+
+    @Inject
+    abstract FileSystemOperations getFs()
+
+    @TaskAction
+    void extract() {
+        def out = outputDir.get().asFile
+        fs.delete { delete out }
+        natives.files.each { jar ->
+            def m = jar.name =~ /natives-(.+)\.jar$/
+            if (m.find()) {
+                def abi = m.group(1)
+                fs.copy {
+                    from archives.zipTree(jar)
+                    include '*.so'
+                    into new File(out, abi)
+                }
+            }
+        }
+    }
+}
+
+def copyAndroidNatives = tasks.register('copyAndroidNatives', CopyGdxNatives) {
+    description = 'Extracts libGDX native libraries for all Android ABIs.'
+    natives.from(configurations.natives)
+    outputDir.set(gdxNativesDir)
+}
+
+tasks.named('preBuild').configure {
+    dependsOn copyAndroidNatives
+}
+tasks.matching { it.name.contains('merge') && it.name.contains('JniLibFolders') }.configureEach {
+    dependsOn copyAndroidNatives
+}

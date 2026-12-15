@@ -1,0 +1,27 @@
+# Gradle / build output
+.gradle/
+build/
+*/build/
+.kotlin/
+
+# Local SDK path (machine specific)
+local.properties
+
+# Generated libGDX natives
+android/libs/
+
+# Release output
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# Screenshots from scripts
+/screenshots/
+
+# OS
+.DS_Store

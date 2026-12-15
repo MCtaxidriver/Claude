@@ -1,0 +1,62 @@
+plugins {
+    id 'application'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+}
+
+def assetsDir = rootProject.file('assets')
+
+sourceSets {
+    main {
+        java.srcDirs = ['src/main/java']
+        // game/assets is also on the desktop classpath, so Gdx.files.internal() finds
+        // files regardless of the working directory
+        resources.srcDirs = ['src/main/resources', assetsDir]
+    }
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+
+application {
+    mainClass = 'ch.blockcity.lwjgl3.Lwjgl3Launcher'
+    applicationName = 'BlockCity'
+}
+
+tasks.named('run', JavaExec) {
+    workingDir = assetsDir.exists() ? assetsDir : rootProject.projectDir
+    ignoreExitValue = true
+}
+
+jar {
+    archiveBaseName = 'BlockCity-desktop'
+    manifest {
+        attributes 'Main-Class': application.mainClass
+    }
+}
+
+// Single runnable jar: ./gradlew :lwjgl3:dist  ->  lwjgl3/build/libs/BlockCity-desktop-all.jar
+tasks.register('dist', Jar) {
+    group = 'distribution'
+    description = 'Builds a self-contained runnable desktop jar.'
+    archiveBaseName = 'BlockCity-desktop'
+    archiveClassifier = 'all'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes 'Main-Class': application.mainClass
+    }
+    from sourceSets.main.output
+    dependsOn configurations.runtimeClasspath
+    from({ configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } })
+    exclude 'META-INF/INDEX.LIST', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/maven/**'
+}
