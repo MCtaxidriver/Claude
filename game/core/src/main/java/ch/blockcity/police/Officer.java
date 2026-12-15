@@ -95,10 +95,12 @@ public class Officer extends Character {
         }
         fireTimer -= dt;
         if (stars >= 2 && los && d < 55f && fireTimer <= 0f) {
-            fireTimer = (1.25f - 0.13f * stars) + w.rnd.nextFloat() * 0.5f;
+            fireTimer = (1.9f - 0.22f * stars) + w.rnd.nextFloat() * 0.6f;
             aimTimer = 0.4f;
-            float spread = 0.03f + d * 0.0016f;
-            CombatUtil.shootAt(w, this, p, 3.5f + stars * 0.8f, spread);
+            // 2 Sterne: sehr ungenau, 5 Sterne: genau
+            float acc = stars <= 2 ? 2.4f : stars == 3 ? 1.6f : stars == 4 ? 1.15f : 0.8f;
+            float spread = (0.03f + d * 0.0016f) * acc;
+            CombatUtil.shootAt(w, this, p, 2f + stars * 0.9f, spread);
         }
         return false;
     }

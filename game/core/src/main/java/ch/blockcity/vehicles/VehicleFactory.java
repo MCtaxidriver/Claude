@@ -54,6 +54,7 @@ public final class VehicleFactory {
         c.police = t.police;
         if (t.style == VehicleType.STYLE_BIKE) { c.riderY = 0.09f; c.riderZ = -0.25f; c.riderLegDeg = -60f; c.riderArmDeg = -55f; }
         c.radius = MathUtils.clamp(Math.max(t.width * 0.5f + 0.15f, t.length * 0.26f), 0.8f, 2.2f);
+        if (findSafeSpot(w, x, z, c.radius, spot)) { x = spot.x; z = spot.z; }
         c.pos.set(x, w.groundHeight(x, z, 0f), z);
         c.yaw = yaw;
         w.vehicles.add(c);
@@ -61,6 +62,35 @@ public final class VehicleFactory {
     }
 
     /** Registriert das Modell des Typs in world.models (einmalig). */
+    private static final com.badlogic.gdx.math.Vector3 spot = new com.badlogic.gdx.math.Vector3();
+    private static final com.badlogic.gdx.math.Vector3 probe = new com.badlogic.gdx.math.Vector3();
+
+    /**
+     * Sucht in einer kleinen Spirale (bis ca. 40 m) die naechste Stelle ohne Gebaeude/Baum/Wasser fuer einen
+     * Kreis mit dem Radius. Schreibt das Ergebnis in out (x,z). false, wenn nichts gefunden (out unveraendert).
+     */
+    public static boolean findSafeSpot(GameWorld w, float x, float z, float radius, com.badlogic.gdx.math.Vector3 out) {
+        float step = 2f;
+        for (int ring = 0; ring <= 20; ring++) {
+            int n = ring == 0 ? 1 : ring * 8;
+            for (int i = 0; i < n; i++) {
+                float ox, oz;
+                if (ring == 0) { ox = 0; oz = 0; }
+                else {
+                    float ang = i * (MathUtils.PI2 / n);
+                    ox = MathUtils.cos(ang) * ring * step; oz = MathUtils.sin(ang) * ring * step;
+                }
+                float px = x + ox, pz = z + oz;
+                if (!w.city.isWalkable(ch.blockcity.city.CityMap.cellOf(px), ch.blockcity.city.CityMap.cellOf(pz))) continue;
+                probe.set(px, w.groundHeight(px, pz, 0f), pz);
+                if (w.city.resolveCircle(probe, radius, null)) continue;
+                out.set(px, 0, pz);
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void ensureModel(GameWorld w, VehicleType t) {
         String name = t.modelName();
         try {

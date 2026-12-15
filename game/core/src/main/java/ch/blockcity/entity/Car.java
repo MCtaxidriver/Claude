@@ -131,7 +131,8 @@ public class Car extends Vehicle {
 
         float g = grip * ch.blockcity.weather.WeatherSystem.gripFactor * (handbrake ? 0.22f : 1f);
         float sp = Math.abs(speed);
-        float steerFactor = MathUtils.clamp(sp / 5f, 0, 1) * (1f - 0.4f * sp / maxSpeed);
+        float spN = Math.min(1f, sp / maxSpeed);
+        float steerFactor = MathUtils.clamp(sp / 5f, 0, 1) * (1f - 0.62f * spN * spN - 0.1f * spN);
         float rate = -steer * turnRate * steerFactor * Math.signum(speed);
         // Maximal erlaubte Gierrate ohne Rutschen
         float maxRate = g * 0.98f / Math.max(sp, 1f);
