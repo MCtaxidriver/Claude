@@ -132,6 +132,7 @@ public class CityRenderer implements Disposable {
         instances[i] = new ModelInstance(models[i]);
         lastBuildNanos = System.nanoTime() - t0;
         maxBuildNanos = Math.max(maxBuildNanos, lastBuildNanos);
+        if (lastBuildNanos > 25_000_000L) Gdx.app.log("CityRenderer", "slow chunk build " + lastBuildNanos / 1_000_000 + " ms");
     }
 
     private void buildDetail(int chX, int chZ) {
@@ -158,6 +159,7 @@ public class CityRenderer implements Disposable {
         details[i] = inst;
         lastBuildNanos = System.nanoTime() - t0;
         maxBuildNanos = Math.max(maxBuildNanos, lastBuildNanos);
+        if (lastBuildNanos > 25_000_000L) Gdx.app.log("CityRenderer", "slow chunk build " + lastBuildNanos / 1_000_000 + " ms");
     }
 
     private static boolean inChunk(CityMap.Building bd, int x0, int z0) {
@@ -682,7 +684,7 @@ public class CityRenderer implements Disposable {
                         float hv = hash(bd.x0 * 7 + s + dir * 3, (int) (y * 0.33f) + bd.z0 * 5, 90);
                         float lit = hv < 0.45f ? 1f : (hv < 0.8f ? 0.55f : 0.25f);
                         p.setColor(lit, lit, lit, 1);
-                        vface(dir, fixed, a0, a1, y, y + 1.6f);
+                        vface(dir, fixed, a0, a1, y, y + 1.4f);
                     }
                 }
             }

@@ -175,7 +175,7 @@ public class MenuPanel {
         return true;
     }
 
-    void select(int index) {
+    public void select(int index) {
         if (index < 0 || index >= items.size) return;
         Item it = items.get(index);
         if (!it.enabled || it.action == null) return;

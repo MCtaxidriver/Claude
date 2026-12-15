@@ -57,6 +57,7 @@ public class GameScreen extends ScreenAdapter {
         touch.inVehicle = world.player.vehicle != null;
         touch.update();
         if (autopilot) { controls.moveY = 1f; controls.lookDX += 1.5f; }
+        ch.blockcity.debug.TestScenario.pre(world, controls, dt); // [DEBUG]
         if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK)) controls.menuPressed = true;
         menu.update();
         if (controls.mapPressed) hud.showBigMap = !hud.showBigMap;

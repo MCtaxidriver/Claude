@@ -1,0 +1,384 @@
+package ch.blockcity.debug;
+
+import ch.blockcity.GameScreen;
+import ch.blockcity.GameWorld;
+import ch.blockcity.aircraft.Aircraft;
+import ch.blockcity.aircraft.Airplane;
+import ch.blockcity.aircraft.Helicopter;
+import ch.blockcity.city.CityMap;
+import ch.blockcity.combat.Weapon;
+import ch.blockcity.combat.WeaponSystem;
+import ch.blockcity.economy.MenuPanel;
+import ch.blockcity.economy.MenuUi;
+import ch.blockcity.entity.Car;
+import ch.blockcity.entity.Character;
+import ch.blockcity.entity.Vehicle;
+import ch.blockcity.input.Controls;
+import ch.blockcity.missions.Jobs;
+import ch.blockcity.missions.Mission;
+import ch.blockcity.missions.MissionSystem;
+import ch.blockcity.police.Officer;
+import ch.blockcity.police.WantedSystem;
+import ch.blockcity.systems.GameSystem;
+import ch.blockcity.vehicles.VehicleFactory;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.MathUtils;
+
+/**
+ * Debug-Testmodus (nur Desktop): BLOCKCITY_SCENARIO=drive|shoot|wanted5|fly|heli|mission|shops|soak.
+ * Treibt das Spiel ueber Controls und loggt jede Sekunde den Zustand nach System.out.
+ */
+public class TestScenario implements GameSystem {
+    public static TestScenario instance;
+    private final GameWorld w;
+    private final String name;
+    private float t, logT, fpsAcc; private int fpsN;
+    private int step;
+    private float stepT;
+    private float noMoveT;
+
+    public static String env() {
+        try {
+            if (Gdx.app == null || Gdx.app.getType() != com.badlogic.gdx.Application.ApplicationType.Desktop) return null;
+        } catch (Throwable e) { return null; }
+        String s = System.getenv("BLOCKCITY_SCENARIO");
+        return s == null || s.isEmpty() ? null : s;
+    }
+
+    public static TestScenario create(GameWorld w) {
+        String s = env();
+        if (s == null) return null;
+        instance = new TestScenario(w, s);
+        return instance;
+    }
+
+    private TestScenario(GameWorld w, String name) { this.w = w; this.name = name; System.out.println("[SCN] scenario " + name); }
+
+    /** Vor world.update aufgerufen (nach Eingabequellen). */
+    public static void pre(GameWorld w, Controls c, float dt) {
+        if (instance != null) {
+            try { instance.script(c, dt); }
+            catch (RuntimeException e) { System.out.println("[SCN] EXCEPTION in script"); e.printStackTrace(System.out); }
+        }
+    }
+
+    private void log(String extra) {
+        Vehicle v = w.player.vehicle;
+        WantedSystem ws = WantedSystem.get(w);
+        System.out.printf("[SCN] t=%.0f pos=(%.0f,%.1f,%.0f) veh=%s spd=%.1f hp=%.0f $=%d wanted=%d heat=%.1f npcs=%d veh#=%d fps=%.0f %s%n",
+                t, w.player.pos.x, w.player.pos.y, w.player.pos.z, v == null ? "-" : v.getClass().getSimpleName() + ":" + v.displayName,
+                v == null ? 0f : v.speed, w.player.health, w.money, w.wantedLevel, ws == null ? 0f : ws.heat, w.npcs.size, w.vehicles.size,
+                fpsN == 0 ? 0f : fpsAcc / fpsN, extra);
+        fpsAcc = 0; fpsN = 0;
+        if (Float.isNaN(w.player.pos.x) || Float.isNaN(w.player.pos.y) || Float.isNaN(w.player.pos.z)) System.out.println("[SCN] !!! NaN player pos");
+        int nan = 0;
+        for (Vehicle x : w.vehicles) if (Float.isNaN(x.pos.x + x.pos.y + x.pos.z + x.speed)) nan++;
+        for (Character x : w.npcs) if (Float.isNaN(x.pos.x + x.pos.y + x.pos.z)) nan++;
+        if (nan > 0) System.out.println("[SCN] !!! NaN actors: " + nan);
+    }
+
+    @Override
+    public void update(GameWorld world, float dt) {
+        logT += dt;
+        fpsAcc += dt > 0 ? 1f / dt : 0; fpsN++;
+        if (logT >= 1f) { logT = 0; log(info()); }
+    }
+
+    private String info() {
+        StringBuilder sb = new StringBuilder("step=" + step);
+        MissionSystem ms = MissionSystem.get(w);
+        if (ms != null && ms.active != null) sb.append(" mission='").append(ms.active.title).append("' obj='").append(ms.active.objective).append("' st=").append(ms.active.state);
+        if (w.paused) sb.append(" PAUSED");
+        if (MenuUi.isOpen()) sb.append(" menu=").append(MenuUi.current().title);
+        return sb.toString();
+    }
+
+    private void tp(float x, float z) {
+        w.player.pos.set(x, w.groundHeight(x, z, 0), z);
+        w.player.vel.setZero();
+        w.camera.snapTo(w);
+    }
+
+    private void next() { step++; stepT = 0; }
+
+    private void script(Controls c, float dt) {
+        t += dt; stepT += dt;
+        switch (name) {
+            case "drive": drive(c); break;
+            case "shoot": shoot(c); break;
+            case "wanted5": wanted5(c); break;
+            case "fly": fly(c); break;
+            case "heli": heli(c); break;
+            case "mission": mission(c); break;
+            case "shops": shops(c); break;
+            case "soak": soak(c); break;
+            default: break;
+        }
+    }
+
+    private Car enterCar(String type) {
+        Car car = null;
+        for (Vehicle v : w.vehicles) if (v instanceof Car && !v.dead && (car == null || v.pos.dst2(w.player.pos) < car.pos.dst2(w.player.pos))) car = (Car) v;
+        if (type != null || car == null || car.pos.dst(w.player.pos) > 30) {
+            car = VehicleFactory.create(w, type == null ? "sports" : type, w.player.pos.x + 4, w.player.pos.z + 4, 0f);
+        }
+        w.player.enterVehicle(w, car);
+        return car;
+    }
+
+    // ---------------- drive ----------------
+    private void drive(Controls c) {
+        if (step == 0) { enterCar("sports"); next(); }
+        Vehicle v = w.player.vehicle;
+        if (v == null) { if (t > 3) { System.out.println("[SCN] player not in vehicle!"); } return; }
+        if (step == 1) { c.moveY = 1; c.moveX = 0.3f * MathUtils.sin(t); if (stepT > 8) next(); }
+        else if (step == 2) { c.moveY = 1; c.moveX = 0.9f; c.brake = true; if (stepT > 3) next(); }  // drift
+        else if (step == 3) { c.moveY = -1; if (stepT > 3) next(); } // reverse / brake
+        else if (step == 4) { c.moveY = 1; if (stepT > 14) next(); } // straight into whatever
+        else if (step == 5) { c.actionPressed = true; next(); }
+        else if (step == 6) { c.moveX = 0.5f; if (stepT > 3 && w.player.vehicle != null) { System.out.println("[SCN] could not exit car at speed " + v.speed); } if (w.player.vehicle == null) next(); if (stepT > 10) next(); }
+        else if (step == 7) { c.moveY = 1; if (stepT > 3) next(); }
+        else if (step == 8) { // respawn after wrecking
+            if (stepT > 1) { enterCar(null); next(); }
+        }
+        else if (step == 9) { c.moveY = 1; if (stepT > 6) { Car cc = (Car) w.player.vehicle; if (cc != null) cc.damage(5000, null); next(); } }
+        else if (step == 10) { if (stepT > 3) System.out.println("[SCN] after explosion: dead=" + w.player.dead + " veh=" + w.player.vehicle); if (stepT > 8) next(); }
+        else if (step == 11) { if (stepT == stepT && stepT > 0) { c.actionPressed = true; } }
+        if (v != null && Math.abs(v.speed) < 0.3f && step >= 1 && step <= 4 && c.moveY != 0) {
+            noMoveT += 1f / 60; if (noMoveT > 3) { System.out.println("[SCN] car stuck?! step=" + step); noMoveT = 0; }
+        } else noMoveT = 0;
+    }
+
+    // ---------------- shoot ----------------
+    private Character nearestNpc(boolean police) {
+        Character best = null;
+        for (Character n : w.npcs) {
+            if (n.dead || n.removed) continue;
+            if ((n instanceof Officer) != police) continue;
+            if (best == null || n.pos.dst2(w.player.pos) < best.pos.dst2(w.player.pos)) best = n;
+        }
+        return best;
+    }
+
+    private void shoot(Controls c) {
+        WeaponSystem wsys = WeaponSystem.get(w);
+        if (step == 0) {
+            for (int i = 0; i < Weapon.ALL.length; i++) wsys.giveWeapon(i, 200);
+            wsys.select(Weapon.PISTOL);
+            w.player.health = w.player.maxHealth = 100;
+            next();
+            System.out.println("[SCN] weapons given");
+        }
+        if (step == 1) { // teleport next to nearest ped, shoot
+            if (stepT < 0.2f) { Character n = nearestNpc(false); if (n != null) tp(n.pos.x - 6, n.pos.z); }
+            Character n = nearestNpc(false);
+            if (n == null) { if (stepT > 5) next(); return; }
+            float dx = n.pos.x - w.player.pos.x, dz = n.pos.z - w.player.pos.z;
+            if (dx * dx + dz * dz > 40 * 40) tp(n.pos.x - 6, n.pos.z);
+            w.camera.yaw = MathUtils.atan2(dx, dz);
+            c.fire = true;
+            if ((int) (stepT * 3) % 20 == 0) wsys.select(((int) stepT / 6) % 2 == 0 ? Weapon.PISTOL : Weapon.SMG);
+            if (stepT > 25 || w.wantedLevel >= 3) next();
+        } else if (step == 2) { // wait for police, stand still, fire at officers
+            Character o = nearestNpc(true);
+            if (o != null) {
+                float dx = o.pos.x - w.player.pos.x, dz = o.pos.z - w.player.pos.z;
+                w.camera.yaw = MathUtils.atan2(dx, dz);
+                c.fire = true;
+            }
+            if (w.player.dead) { System.out.println("[SCN] player died, waiting for respawn"); next(); }
+            if (stepT > 40) next();
+        } else if (step == 3) { // respawn
+            if (!w.player.dead && stepT > 1) { System.out.println("[SCN] respawned hp=" + w.player.health + " pos=" + w.player.pos); next(); }
+            if (stepT > 10) { System.out.println("[SCN] !!! never respawned"); next(); }
+        } else if (step == 4) { // kill player manually to test death
+            w.player.damage(1000, null);
+            next();
+        } else if (step == 5) {
+            if (!w.player.dead && stepT > 2) { System.out.println("[SCN] respawn2 ok money=" + w.money + " wanted=" + w.wantedLevel); next(); }
+            if (stepT > 10) { System.out.println("[SCN] !!! never respawned 2"); next(); }
+        }
+    }
+
+    // ---------------- wanted5 ----------------
+    private void wanted5(Controls c) {
+        if (step == 0 && stepT > 1) {
+            WantedSystem.addHeat(w, 500);
+            System.out.println("[SCN] heat added -> wanted=" + w.wantedLevel);
+            Car car = enterCar("sports");
+            next();
+        }
+        if (step == 1) {
+            c.moveY = 1; c.moveX = 0.4f * MathUtils.sin(t * 0.5f);
+            if ((int) t % 5 == 0 && stepT % 1 < 0.02f) {
+                int pc = 0, off = 0;
+                for (Vehicle v : w.vehicles) if (v.police) pc++;
+                for (Character n : w.npcs) if (n instanceof Officer) off++;
+                System.out.println("[SCN] policeCars=" + pc + " officers=" + off + " wanted=" + w.wantedLevel);
+            }
+            if (w.wantedLevel < 5 && stepT % 3 < 0.02f) WantedSystem.addHeat(w, 100);
+            if (stepT > 60) next();
+        } else if (step == 2) {
+            WantedSystem.clear(w);
+            if (stepT > 5) next();
+        }
+    }
+
+    // ---------------- fly ----------------
+    private Aircraft findAircraft(Class<?> cls) {
+        Aircraft best = null;
+        for (Vehicle v : w.vehicles) if (cls.isInstance(v) && !v.removed && (best == null || v.pos.dst2(w.player.pos) < best.pos.dst2(w.player.pos))) best = (Aircraft) v;
+        return best;
+    }
+
+    private void fly(Controls c) {
+        if (step == 0) {
+            CityMap.PointOfInterest ap = w.city.nearestPoi("airport", w.player.pos);
+            tp(ap.pos.x, ap.pos.z);
+            if (stepT > 1) {
+                Aircraft a = findAircraft(Airplane.class);
+                if (a == null) { System.out.println("[SCN] !!! no airplane found"); next(); step = 99; return; }
+                System.out.println("[SCN] plane at " + a.pos + " yaw=" + a.yaw + " dist=" + a.pos.dst(w.player.pos));
+                tp(a.pos.x, a.pos.z + 3);
+                w.player.enterVehicle(w, a);
+                next();
+            }
+        } else if (step == 1) {
+            c.moveY = 0; c.up = false;
+            if (stepT > 1) next();
+        } else if (step == 2) { // takeoff roll: throttle (moveY? up?)
+            c.up = true; c.moveY = 0.0f;
+            Aircraft a = (Aircraft) w.player.vehicle;
+            if (a != null && stepT > 5 && stepT % 5 < 0.02f) System.out.println("[SCN] roll spd=" + a.speed + " grounded=" + a.grounded + " alt=" + a.altAgl + " thr=" + a.throttle);
+            if (a != null && !a.grounded) { System.out.println("[SCN] airborne after " + stepT + "s"); next(); }
+            else if (stepT > 40) { System.out.println("[SCN] !!! could not take off, spd=" + (a == null ? -1 : a.speed)); next(); }
+            if (a != null && a.speed > 25) c.moveY = 0.5f; // pull up (guess)
+        } else if (step == 3) {
+            c.up = true; c.moveY = 0.4f;
+            Aircraft a = (Aircraft) w.player.vehicle;
+            if (a == null) { next(); return; }
+            if (a.altAgl > 80 || stepT > 25) { System.out.println("[SCN] climbed alt=" + a.altAgl + " spd=" + a.speed); next(); }
+        } else if (step == 4) {
+            c.up = true; c.moveX = 0.6f; c.moveY = 0;
+            if (stepT > 8) next();
+        } else if (step == 5) {
+            c.actionPressed = true; next();
+        } else if (step == 6) {
+            if (stepT > 20 || w.player.onGround) { System.out.println("[SCN] landed? onGround=" + w.player.onGround + " chute=" + ch.blockcity.aircraft.AircraftSystem.get(w).isParachuting() + " y=" + w.player.pos.y); if (stepT > 20 || stepT > 3) next(); }
+        }
+    }
+
+    // ---------------- heli ----------------
+    private void heli(Controls c) {
+        if (step == 0) {
+            CityMap.PointOfInterest ap = w.city.nearestPoi("airport", w.player.pos);
+            tp(ap.pos.x + 200, ap.pos.z + 40);
+            if (stepT > 1.5f) {
+                Aircraft a = findAircraft(Helicopter.class);
+                if (a == null) { System.out.println("[SCN] !!! no heli found"); step = 99; return; }
+                System.out.println("[SCN] heli at " + a.pos);
+                tp(a.pos.x + 2, a.pos.z);
+                w.player.enterVehicle(w, a);
+                next();
+            }
+        } else if (step == 1) { c.up = true; if (stepT > 8) next(); }
+        else if (step == 2) { c.moveY = 1; c.up = stepT < 3; if (stepT > 10) next(); }
+        else if (step == 3) { c.moveX = 1; if (stepT > 5) next(); }
+        else if (step == 4) { c.down = true; Aircraft a = (Aircraft) w.player.vehicle; if (a != null && a.grounded) next(); if (stepT > 40) { System.out.println("[SCN] !!! could not land"); next(); } }
+        else if (step == 5) { c.actionPressed = true; next(); }
+        else if (step == 6) { if (stepT > 2) { System.out.println("[SCN] after landing exit: veh=" + w.player.vehicle); next(); } }
+    }
+
+    // ---------------- mission ----------------
+    private void mission(Controls c) {
+        MissionSystem ms = MissionSystem.get(w);
+        if (step == 0) {
+            ms.begin(ms.story[0]);
+            System.out.println("[SCN] started story 0 '" + ms.story[0].title + "'");
+            next();
+        } else if (step == 1 || step == 3) {
+            Mission m = ms.active;
+            if (m == null) { System.out.println("[SCN] mission finished: completed=" + ms.completedCount() + " money=" + w.money); next(); return; }
+            if (m.hasTarget && stepT > 1.5f) {
+                if (w.player.vehicle != null && stepT < 2f) { }
+                tp(m.target.x, m.target.z);
+                stepT = 0.5f;
+            }
+            if (t > 120 + (step == 3 ? 100 : 0)) { System.out.println("[SCN] !!! mission timeout obj=" + m.objective); next(); }
+            // fight / drive helpers
+            WeaponSystem wsys = WeaponSystem.get(w);
+            if (!wsys.hasWeapon(Weapon.SMG)) wsys.giveWeapon(Weapon.SMG, 300);
+        } else if (step == 2) {
+            System.out.println("[SCN] now taxi job");
+            ms.begin(Jobs.taxi());
+            next();
+        }
+    }
+
+    // ---------------- shops ----------------
+    private int shopIdx;
+    private static final String[] SHOPS = {"weapon_shop", "car_shop", "clothes_shop", "bank"};
+
+    private void shops(Controls c) {
+        w.money = Math.max(w.money, 20000);
+        if (step == 0) {
+            if (shopIdx >= SHOPS.length) { next(); return; }
+            CityMap.PointOfInterest p = w.city.nearestPoi(SHOPS[shopIdx], w.player.pos);
+            if (p == null) { System.out.println("[SCN] !!! no poi " + SHOPS[shopIdx]); shopIdx++; return; }
+            if (stepT < 0.1f) { tp(p.pos.x, p.pos.z); }
+            else if (stepT < 0.6f) { }
+            else { c.actionPressed = true; step = 10; stepT = 0; }
+        } else if (step == 10) {
+            WeaponSystem wsys = WeaponSystem.get(w);
+            boolean weapon = SHOPS[shopIdx].equals("weapon_shop");
+            if (stepT > 0.5f && stepT < 0.6f) {
+                System.out.println("[SCN] opened " + SHOPS[shopIdx] + " menu=" + (MenuUi.isOpen() ? MenuUi.current().title : "-") + " weaponShop=" + (wsys.shopOpen != null) + " paused=" + w.paused);
+                if (weapon && wsys.shopOpen != null) {
+                    System.out.println("[SCN] buy pistol=" + wsys.buy(Weapon.PISTOL) + " armor=" + wsys.buyArmor() + " money=" + w.money);
+                }
+                if (MenuUi.isOpen()) {
+                    MenuPanel mp = MenuUi.current();
+                    int n = mp.items.size;
+                    System.out.println("[SCN] items=" + n);
+                    for (int i = 0; i < Math.min(n, 5); i++) { mp.select(i); System.out.println("[SCN]  select " + i + " money=" + w.money + " menu=" + (MenuUi.isOpen() ? MenuUi.current().title : "-")); if (!MenuUi.isOpen()) break; mp = MenuUi.current(); }
+                }
+            }
+            if (stepT > 1.2f) { c.menuPressed = true; }
+            if (stepT > 1.5f) {
+                System.out.println("[SCN] closed: menuOpen=" + MenuUi.isOpen() + " paused=" + w.paused + " weaponShop=" + (wsys.shopOpen != null));
+                if (wsys.shopOpen != null) wsys.closeShop();
+                shopIdx++; step = 0; stepT = 0;
+            }
+        } else if (step == 1) {
+            // properties: teleport to each prop poi
+            int found = 0;
+            for (CityMap.PointOfInterest p : w.city.pois) {
+                if (p.type.equals("property") || p.type.startsWith("prop")) found++;
+            }
+            System.out.println("[SCN] property pois=" + found);
+            next();
+        }
+    }
+
+    // ---------------- soak ----------------
+    private void soak(Controls c) {
+        c.moveY = 1; c.moveX = 0.3f * MathUtils.sin(t * 0.3f);
+        c.lookDX += 1.5f * MathUtils.sin(t * 0.2f);
+        if ((int) (t * 2) % 17 == 0) c.sprint = true;
+        if (stepT > 6) {
+            stepT = 0;
+            switch (w.rnd.nextInt(6)) {
+                case 0: c.actionPressed = true; break;
+                case 1: c.jump = true; break;
+                case 2: c.hornPressed = true; break;
+                case 3: WantedSystem.addHeat(w, 60); break;
+                case 4: { WeaponSystem ws = WeaponSystem.get(w); ws.giveWeapon(Weapon.PISTOL, 100); ws.select(Weapon.PISTOL); break; }
+                default: if (w.player.vehicle == null) enterCar(null); break;
+            }
+        }
+        if (w.player.vehicle == null && w.rnd.nextInt(600) == 0) c.fire = true;
+        if (w.player.vehicle != null && noMoveT > 20) { c.actionPressed = true; noMoveT = 0; }
+        noMoveT += 1f / 60;
+    }
+}

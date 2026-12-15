@@ -27,6 +27,8 @@ public class WorldRenderer implements Disposable {
     public WorldRenderer(GameWorld world) {
         city = new CityRenderer(world.city);
         if (world.dayTime == 12f) world.dayTime = 10f; // Spielstart ca. 10:00
+        String hr = System.getenv("BLOCKCITY_HOUR"); // Debug/Screenshots
+        if (hr != null) try { world.dayTime = Float.parseFloat(hr); } catch (NumberFormatException ignored) { }
         applyDayNight(world.dayTime);
         env.set(ambient);
         env.set(fog);
@@ -48,7 +50,7 @@ public class WorldRenderer implements Disposable {
     private final Color tmpSky = new Color(), tmpSun = new Color();
     private static final Color SKY_DAY = new Color(0.55f, 0.75f, 0.95f, 1), SKY_NIGHT = new Color(0.03f, 0.05f, 0.12f, 1),
             SKY_DUSK = new Color(0.95f, 0.55f, 0.35f, 1);
-    private static final Color SUN_DAY = new Color(0.78f, 0.74f, 0.66f, 1), SUN_DUSK = new Color(0.9f, 0.5f, 0.3f, 1),
+    private static final Color SUN_DAY = new Color(0.62f, 0.6f, 0.54f, 1), SUN_DUSK = new Color(0.9f, 0.5f, 0.3f, 1),
             SUN_NIGHT = new Color(0.08f, 0.1f, 0.2f, 1);
 
     /** Tag/Nacht: Himmel, Nebel, Sonne, Umgebungslicht und Fenster-/Lampenmaterial aus der Uhrzeit (0..24 h). */
@@ -61,7 +63,7 @@ public class WorldRenderer implements Disposable {
         tmpSky.set(SKY_NIGHT).lerp(SKY_DAY, day);
         tmpSky.lerp(SKY_DUSK, MathUtils.clamp(dusk * 0.55f, 0, 0.55f) * (e > -0.3f ? 1f : 0f));
         tmpSun.set(SUN_NIGHT).lerp(SUN_DAY, day).lerp(SUN_DUSK, MathUtils.clamp(dusk * 0.6f, 0, 0.6f) * day);
-        float amb = 0.14f + 0.30f * day;
+        float amb = 0.2f + 0.18f * day;
         setLighting(tmpSky, amb, tmpSun);
         float side = MathUtils.cos(ang);                     // Ost->West
         float el = Math.max(0.25f, e);                       // nachts schwaches Mondlicht von oben
