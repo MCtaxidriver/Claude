@@ -2,65 +2,391 @@ package ch.blockcity.entity;
 
 import ch.blockcity.GameWorld;
 import ch.blockcity.input.Controls;
+import ch.blockcity.vehicles.VehicleType;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Quaternion;
 import com.badlogic.gdx.math.Vector3;
 
-/** Einfaches Arcade-Auto. Das Fahrzeug-Modul erweitert/ersetzt die Fahrphysik. */
+/**
+ * Arcade-Auto: Längs-/Quergeschwindigkeit (Drift mit Handbremse), drehende Räder, Lenkung, Karosserie-Neigung,
+ * Schaden (Rauch unter 40 %, Explosion bei 0). Wird von {@code ch.blockcity.vehicles.VehicleFactory} erzeugt.
+ */
 public class Car extends Vehicle {
     public float maxSpeed = 38f;      // m/s (~137 km/h)
     public float accel = 14f;
     public float brakeDecel = 30f;
     public float turnRate = 2.2f;     // rad/s bei voller Lenkung
+    /** Max. Querbeschleunigung (m/s^2), danach rutscht das Auto. */
+    public float grip = 24f;
+    public float mass = 1300f;
+    public float wheelRadius = 0.34f;
     public String modelName = "car";
+    public VehicleType type;
+    public GameWorld world;
+    /** Querschlupf (m/s, positiv = nach links). */
+    public float slip;
+    /** true = Sirene/Blaulicht blinkt. */
+    public boolean sirenOn;
+    /** Nur für Taxi: Dachschild leuchtet. */
+    public boolean taxiFree = true;
+    /** Wird vom Verkehrssystem gesetzt. */
+    public boolean trafficOwned;
+    public Object ai;               // TrafficSystem-Zustand
+    public float lastUsedTime = -999f;
+    public float hornTimer;
+    /** Sekunden seit der Explosion. */
+    public float wreckAge;
+
+    // Darstellung
+    public float wheelSpin, steerVis, rollVis, pitchVis;
+    private float prevSpeed, steerIn, latAcc;
+    private final Node[] wheels = new Node[4];
+    private final Node[] smoke = new Node[3];
+    private final Node[] flame = new Node[2];
+    private Node barR, barB;
+    private boolean burntApplied;
     private final Vector3 normal = new Vector3();
+    private final Quaternion qa = new Quaternion(), qb = new Quaternion();
 
     public Car() { radius = 1.6f; displayName = "Auto"; }
 
     public Car initModel(GameWorld world, Color paint) {
+        this.world = world;
         instance = new ModelInstance(world.models.get(modelName));
         if (paint != null) instance.getMaterial("paint").set(ColorAttribute.createDiffuse(paint));
+        bindNodes();
         return this;
     }
 
+    /** Übernimmt Modell + Werte aus dem Typ (von der Factory aufgerufen, Modell muss bereits gesetzt sein). */
+    public void bindNodes() {
+        if (instance == null) return;
+        for (int i = 0; i < 4; i++) wheels[i] = instance.getNode("wheel" + i);
+        for (int i = 0; i < 3; i++) smoke[i] = instance.getNode("smoke" + i);
+        for (int i = 0; i < 2; i++) flame[i] = instance.getNode("flame" + i);
+        barR = instance.getNode("barR");
+        barB = instance.getNode("barB");
+        for (Node n : smoke) if (n != null) n.scale.set(0.001f, 0.001f, 0.001f);
+        for (Node n : flame) if (n != null) n.scale.set(0.001f, 0.001f, 0.001f);
+    }
+
+    // ---------------- Fahren ----------------
+
     @Override
     public void updateDriven(GameWorld world, Controls c, float dt) {
+        this.world = world;
+        lastUsedTime = world.time;
+        trafficOwned = false;
+        if (c.hornPressed) honk(true);
         drive(world, c.moveY, c.moveX, c.brake, dt);
+    }
+
+    public void honk(boolean toast) {
+        if (hornTimer > 0) return;
+        hornTimer = 0.8f;
+        if (toast && world != null) world.toast("HUP!", 0.8f, new Color(1f, 0.9f, 0.4f, 1));
     }
 
     /** Fahrlogik, auch für KI nutzbar. throttle -1..1, steer -1..1 (positiv = rechts). */
     public void drive(GameWorld world, float throttle, float steer, boolean handbrake, float dt) {
-        if (exploded) { updateIdle(world, dt); return; }
+        if (exploded || dead) { updateIdle(world, dt); return; }
+        if (hornTimer > 0) hornTimer -= dt;
+        float fx = forwardX(), fz = forwardZ();
+        float lx = fz, lz = -fx; // links
+        // Weltgeschwindigkeit aus Längs/Quer
+        float vx = fx * speed + lx * slip, vz = fz * speed + lz * slip;
+
         if (throttle > 0.05f) {
-            if (speed < 0) speed += brakeDecel * dt * throttle; else speed += accel * dt * throttle;
+            if (speed < 0) speed += brakeDecel * dt * throttle; else if (speed < maxSpeed) speed += accel * dt * throttle * (1f - 0.55f * speed / maxSpeed);
         } else if (throttle < -0.05f) {
             if (speed > 0.5f) speed -= brakeDecel * dt * -throttle; else speed += accel * 0.6f * dt * throttle;
         } else {
-            speed *= Math.max(0, 1 - 0.6f * dt);
+            speed *= Math.max(0, 1 - 0.5f * dt);
         }
-        if (handbrake) speed *= Math.max(0, 1 - 3f * dt);
-        speed = MathUtils.clamp(speed, -maxSpeed * 0.35f, maxSpeed);
-        float steerFactor = MathUtils.clamp(Math.abs(speed) / 6f, 0, 1) * (1f - 0.45f * Math.abs(speed) / maxSpeed);
-        yaw -= steer * turnRate * steerFactor * Math.signum(speed) * dt * (handbrake ? 1.6f : 1f);
+        if (speed > maxSpeed) speed -= (speed - maxSpeed) * Math.min(1f, 2f * dt);
+        if (handbrake) speed *= Math.max(0, 1 - 0.9f * dt);
+        speed = Math.max(speed, -maxSpeed * 0.35f);
+
+        float g = grip * (handbrake ? 0.22f : 1f);
+        float sp = Math.abs(speed);
+        float steerFactor = MathUtils.clamp(sp / 5f, 0, 1) * (1f - 0.4f * sp / maxSpeed);
+        float rate = -steer * turnRate * steerFactor * Math.signum(speed);
+        // Maximal erlaubte Gierrate ohne Rutschen
+        float maxRate = g * 0.98f / Math.max(sp, 1f);
+        if (handbrake) maxRate = Math.max(maxRate, 1.4f * turnRate * steerFactor);
+        rate = MathUtils.clamp(rate, -maxRate, maxRate);
+        float dyaw = rate * dt;
+        yaw += dyaw;
+
+        // Geschwindigkeit in das neue Fahrzeug-Koordinatensystem drehen
+        fx = forwardX(); fz = forwardZ(); lx = fz; lz = -fx;
+        speed = vx * fx + vz * fz;
+        slip = vx * lx + vz * lz;
+        // Seitenhaftung
+        float cut = g * dt;
+        slip -= MathUtils.clamp(slip, -cut, cut);
+        if (handbrake && Math.abs(slip) > 1f) speed *= Math.max(0, 1 - 0.4f * dt);
+        latAcc = sp * rate;
+        steerIn = steer;
         integrate(world, dt);
+        animate(world, dt);
     }
 
     protected void integrate(GameWorld world, float dt) {
-        pos.x += forwardX() * speed * dt;
-        pos.z += forwardZ() * speed * dt;
+        float fx = forwardX(), fz = forwardZ();
+        float vx = fx * speed + fz * slip, vz = fz * speed - fx * slip;
+        vel.set(vx, 0, vz);
+        pos.x += vx * dt;
+        pos.z += vz * dt;
         pos.y = world.groundHeight(pos.x, pos.z, pos.y);
         if (world.city.resolveCircle(pos, radius, normal)) {
-            float impact = Math.abs(speed);
-            if (impact > 8f) damage((impact - 8f) * 2.5f, null);
-            speed *= -0.25f;
+            float vn = vx * normal.x + vz * normal.z;
+            if (vn < 0) {
+                float impact = -vn;
+                if (impact > 6f) damage((impact - 6f) * 3.5f, null);
+                vx -= 1.25f * vn * normal.x;
+                vz -= 1.25f * vn * normal.z;
+                speed = vx * fx + vz * fz;
+                slip = vx * fz - vz * fx;
+            }
         }
     }
 
     @Override
     public void updateIdle(GameWorld world, float dt) {
-        speed *= Math.max(0, 1 - 1.5f * dt);
-        integrate(world, dt);
+        this.world = world;
+        if (hornTimer > 0) hornTimer -= dt;
+        if (exploded) wreckAge += dt;
+        if (Math.abs(speed) < 0.03f && Math.abs(slip) < 0.03f) {
+            speed = slip = 0;
+            vel.setZero();
+        } else {
+            float k = Math.max(0, 1 - (exploded ? 3f : 1.5f) * dt);
+            speed *= k;
+            float cut = grip * 0.5f * dt;
+            slip -= MathUtils.clamp(slip, -cut, cut);
+            latAcc = 0; steerIn = 0;
+            integrate(world, dt);
+        }
+        animate(world, dt);
     }
+
+    // ---------------- Kollisionen (von TrafficSystem aufgerufen) ----------------
+
+    /** Weltgeschwindigkeit setzen (nach Stössen). */
+    public void setWorldVel(float vx, float vz) {
+        float fx = forwardX(), fz = forwardZ();
+        speed = vx * fx + vz * fz;
+        slip = vx * fz - vz * fx;
+    }
+
+    public float worldVx() { return forwardX() * speed + forwardZ() * slip; }
+    public float worldVz() { return forwardZ() * speed - forwardX() * slip; }
+
+    /** Radius der beiden Stosskreise (vorn/hinten). */
+    public float bumperRadius() { return width * 0.5f * 0.95f; }
+
+    /** Löst die Kollision zweier Autos (zwei Kreise pro Auto). Gibt die Aufprallstärke zurück (0 = keine). */
+    public static float collide(Car a, Car b) {
+        float ra = a.bumperRadius(), rb = b.bumperRadius();
+        float oa = Math.max(0, a.length * 0.5f - ra), ob = Math.max(0, b.length * 0.5f - rb);
+        float afx = a.forwardX(), afz = a.forwardZ(), bfx = b.forwardX(), bfz = b.forwardZ();
+        float best = 0, bnx = 0, bnz = 0;
+        for (int i = -1; i <= 1; i += 2) {
+            float ax = a.pos.x + afx * oa * i, az = a.pos.z + afz * oa * i;
+            for (int j = -1; j <= 1; j += 2) {
+                float bx = b.pos.x + bfx * ob * j, bz = b.pos.z + bfz * ob * j;
+                float dx = ax - bx, dz = az - bz;
+                float rr = ra + rb;
+                float d2 = dx * dx + dz * dz;
+                if (d2 >= rr * rr) continue;
+                float d = (float) Math.sqrt(d2);
+                float pen = rr - d;
+                if (pen > best) {
+                    best = pen;
+                    if (d < 1e-4f) { bnx = 1; bnz = 0; } else { bnx = dx / d; bnz = dz / d; }
+                }
+            }
+        }
+        if (best <= 0) return 0;
+        float ma = a.mass, mb = b.mass, mt = ma + mb;
+        float push = Math.min(best, 1.2f);
+        a.pos.x += bnx * push * mb / mt; a.pos.z += bnz * push * mb / mt;
+        b.pos.x -= bnx * push * ma / mt; b.pos.z -= bnz * push * ma / mt;
+        float avx = a.worldVx(), avz = a.worldVz(), bvx = b.worldVx(), bvz = b.worldVz();
+        float vrel = (avx - bvx) * bnx + (avz - bvz) * bnz;
+        if (vrel >= 0) return 0;
+        float e = 0.3f;
+        float j = -(1 + e) * vrel / (1f / ma + 1f / mb);
+        a.setWorldVel(avx + bnx * j / ma, avz + bnz * j / ma);
+        b.setWorldVel(bvx - bnx * j / mb, bvz - bnz * j / mb);
+        float impact = -vrel;
+        if (impact > 4f) {
+            float dmg = (impact - 4f) * 2.6f;
+            a.damage(dmg * 2f * mb / mt, b);
+            b.damage(dmg * 2f * ma / mt, a);
+        }
+        return impact;
+    }
+
+    // ---------------- Schaden ----------------
+
+    @Override
+    protected void onDeath(Actor source) {
+        explode(source);
+    }
+
+    public void explode(Actor source) {
+        if (exploded) return;
+        exploded = true;
+        dead = true;
+        health = 0;
+        sirenOn = false;
+        speed *= 0.4f;
+        applyBurnt();
+        final GameWorld w = world;
+        if (w == null) return;
+        // Insassen
+        Character d = driver;
+        if (d != null) {
+            if (!(d instanceof Player)) { driver = null; d.vehicle = null; d.pos.set(pos); }
+            d.damage(1000f, source);
+            w.onActorKilled(d, source);
+        }
+        // Umgebung
+        float r = 7f;
+        if (!w.player.dead && w.player.vehicle != this) blast(w.player, r);
+        for (int i = 0; i < w.npcs.size; i++) {
+            Character c = w.npcs.get(i);
+            if (c.vehicle == null && !c.dead) blast(c, r);
+        }
+        for (int i = 0; i < w.vehicles.size; i++) {
+            Vehicle v = w.vehicles.get(i);
+            if (v == this || v.dead) continue;
+            float dx = v.pos.x - pos.x, dz = v.pos.z - pos.z;
+            float d2 = dx * dx + dz * dz;
+            if (d2 < 36f) {
+                float dd = (float) Math.sqrt(d2) + 0.01f;
+                v.damage(30f * (1f - dd / 6f), this);
+                if (v instanceof Car) {
+                    Car cv = (Car) v;
+                    cv.setWorldVel(cv.worldVx() + dx / dd * 4f, cv.worldVz() + dz / dd * 4f);
+                }
+            }
+        }
+    }
+
+    private void blast(Actor a, float r) {
+        float dx = a.pos.x - pos.x, dz = a.pos.z - pos.z;
+        float d2 = dx * dx + dz * dz;
+        if (d2 > r * r) return;
+        float d = (float) Math.sqrt(d2);
+        a.damage(80f * (1f - d / r), this);
+        if (a instanceof Character) {
+            Character c = (Character) a;
+            c.knockdownTimer = Math.max(c.knockdownTimer, 2.5f);
+            if (d > 0.01f) { c.vel.x += dx / d * 6f; c.vel.z += dz / d * 6f; }
+            c.vel.y = 4f;
+        }
+        if (a.dead && world != null && a != world.player) world.onActorKilled(a, this);
+    }
+
+    private void applyBurnt() {
+        if (burntApplied || instance == null) return;
+        burntApplied = true;
+        setMat("paint", 0.06f, 0.055f, 0.05f);
+        setMat("glass", 0.02f, 0.02f, 0.02f);
+        setMat("cargo", 0.08f, 0.07f, 0.06f);
+        setMat("accent", 0.1f, 0.09f, 0.08f);
+    }
+
+    private void setMat(String id, float r, float g, float b) {
+        com.badlogic.gdx.graphics.g3d.Material m = instance.getMaterial(id);
+        if (m != null) m.set(ColorAttribute.createDiffuse(r, g, b, 1f));
+    }
+
+    // ---------------- Darstellung ----------------
+
+    private void animate(GameWorld world, float dt) {
+        if (dt <= 0) return;
+        float acc = (speed - prevSpeed) / dt;
+        prevSpeed = speed;
+        wheelSpin += speed / wheelRadius * dt;
+        if (wheelSpin > 1000f) wheelSpin -= 1000f; else if (wheelSpin < -1000f) wheelSpin += 1000f;
+        float k = Math.min(1f, 8f * dt);
+        steerVis += (-steerIn * 0.5f - steerVis) * k;
+        float rollTarget = MathUtils.clamp(latAcc * 0.0045f, -0.1f, 0.1f);
+        float pitchTarget = MathUtils.clamp(-acc * 0.0025f, -0.06f, 0.06f);
+        float k2 = Math.min(1f, 6f * dt);
+        rollVis += (rollTarget - rollVis) * k2;
+        pitchVis += (pitchTarget - pitchVis) * k2;
+    }
+
+    @Override
+    public void syncInstance() {
+        if (instance == null) return;
+        float t = world != null ? world.time : 0f;
+        instance.transform.setToTranslation(pos).rotate(Vector3.Y, yaw * MathUtils.radiansToDegrees);
+        if (exploded) instance.transform.rotate(Vector3.Z, 4f);
+        else {
+            if (rollVis != 0) instance.transform.rotate(Vector3.Z, rollVis * MathUtils.radiansToDegrees);
+            if (pitchVis != 0) instance.transform.rotate(Vector3.X, pitchVis * MathUtils.radiansToDegrees);
+        }
+        float spinDeg = wheelSpin * MathUtils.radiansToDegrees;
+        for (int i = 0; i < 4; i++) {
+            Node n = wheels[i];
+            if (n == null) continue;
+            qa.setFromAxis(Vector3.X, spinDeg);
+            if (i < 2 || type != null && type.style == VehicleType.STYLE_BIKE && i == 0) {
+                qb.setFromAxis(Vector3.Y, steerVis * MathUtils.radiansToDegrees);
+                n.rotation.set(qb).mul(qa);
+            } else n.rotation.set(qa);
+        }
+        // Rauch
+        float hp = maxHealth > 0 ? health / maxHealth : 1f;
+        boolean smoking = !exploded && hp < 0.4f && hp > 0;
+        boolean fire = exploded;
+        float hy = type != null ? 0.35f + type.bodyH : 1f;
+        float hz = length * 0.28f;
+        for (int i = 0; i < 3; i++) {
+            Node n = smoke[i];
+            if (n == null) continue;
+            if (smoking || fire) {
+                float ph = (t * (fire ? 1.1f : 0.8f) + i / 3f) % 1f;
+                float s = (fire ? 0.6f : 0.25f) + ph * (fire ? 1.3f : 0.7f);
+                n.translation.set((i - 1) * 0.35f * (fire ? 1.6f : 1f), hy + ph * (fire ? 3.5f : 2.2f), hz - i * (fire ? 0.9f : 0.2f));
+                n.scale.set(s, s, s);
+            } else n.scale.set(0.001f, 0.001f, 0.001f);
+        }
+        for (int i = 0; i < 2; i++) {
+            Node n = flame[i];
+            if (n == null) continue;
+            if (fire) {
+                float f = 0.5f + 0.5f * MathUtils.sin(t * (14f + i * 5f) + i * 2f);
+                float s = 0.5f + f * 0.6f;
+                n.translation.set(i == 0 ? -0.3f : 0.3f, hy + 0.1f + f * 0.3f, hz * (i == 0 ? 0.5f : -0.5f));
+                n.scale.set(s, s * (1f + f), s);
+            } else n.scale.set(0.001f, 0.001f, 0.001f);
+        }
+        // Blaulicht
+        if (barR != null && barB != null) {
+            boolean ph = ((int) (t * 6f) & 1) == 0;
+            boolean on = sirenOn && !exploded;
+            float sr = on && ph ? 1f : 0.001f, sb = on && !ph ? 1f : 0.001f;
+            if (!on) { sr = 1f; sb = 1f; }
+            barR.scale.set(sr, sr, sr);
+            barB.scale.set(sb, sb, sb);
+        }
+        instance.calculateTransforms();
+    }
+
+    @Override
+    public float cameraDistance() { return type != null ? 7.5f + length * 0.35f : 9f; }
+
+    @Override
+    public float cameraHeight() { return type != null ? 2.6f + type.bodyH + type.cabinH * 0.5f : 3.5f; }
 }

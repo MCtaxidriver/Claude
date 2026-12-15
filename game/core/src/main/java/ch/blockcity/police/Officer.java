@@ -1,0 +1,112 @@
+package ch.blockcity.police;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.city.CityMap;
+import ch.blockcity.combat.CombatUtil;
+import ch.blockcity.entity.Actor;
+import ch.blockcity.entity.Character;
+import ch.blockcity.entity.Player;
+import ch.blockcity.npc.NpcNav;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.math.MathUtils;
+
+/** Polizist zu Fuss: verhaftet bei 1 Stern, schiesst ab 2 Sternen. */
+public class Officer extends Character {
+    private static final Color[] SKINS = {
+            new Color(0.96f, 0.80f, 0.66f, 1), new Color(0.85f, 0.64f, 0.48f, 1), new Color(0.62f, 0.43f, 0.30f, 1),
+            new Color(0.42f, 0.28f, 0.2f, 1)};
+    private static final Color SHIRT = new Color(0.10f, 0.16f, 0.40f, 1);
+    private static final Color PANTS = new Color(0.07f, 0.09f, 0.20f, 1);
+    private static final Color CAP = new Color(0.06f, 0.08f, 0.2f, 1);
+
+    public final NpcNav nav = new NpcNav();
+    public float fireTimer, arrestTimer, losTimer, deadTimer, aimTimer, age;
+    public boolean los;
+    /** Bleibt stehen (Strassensperre). */
+    public boolean standGuard;
+    /** Gehört zu einer Strassensperre. */
+    public boolean block;
+    public int variant;
+
+    public Officer() {
+        maxHealth = health = 70f;
+        radius = 0.35f;
+    }
+
+    public Officer init(GameWorld w) {
+        variant = w.rnd.nextInt(1000);
+        initModel(w, SHIRT, PANTS, SKINS[variant % SKINS.length]);
+        if (instance != null && instance.getMaterial("hair") != null)
+            instance.getMaterial("hair").set(ColorAttribute.createDiffuse(CAP));
+        return this;
+    }
+
+    @Override
+    protected boolean aimingPose() { return aimTimer > 0; }
+
+    @Override
+    protected void onDeath(Actor source) { deadTimer = 0; }
+
+    /** Liefert true, wenn die Verhaftung abgeschlossen ist. */
+    public boolean update(GameWorld w, float dt, int stars) {
+        age += dt;
+        if (dead) {
+            deadTimer += dt;
+            moveWithVelocity(w, 0, 0, dt);
+            return false;
+        }
+        if (knockdownTimer > 0) {
+            knockdownTimer -= dt;
+            moveWithVelocity(w, 0, 0, dt);
+            return false;
+        }
+        aimTimer -= dt;
+        Player p = w.player;
+        if (p.dead) { moveWithVelocity(w, 0, 0, dt); return false; }
+        float tx = p.pos.x, tz = p.pos.z;
+        float dx = tx - pos.x, dz = tz - pos.z;
+        float d = (float) Math.sqrt(dx * dx + dz * dz);
+        float pSpeed;
+        if (p.vehicle != null) pSpeed = Math.abs(p.vehicle.speed);
+        else pSpeed = (float) Math.sqrt(p.vel.x * p.vel.x + p.vel.z * p.vel.z);
+        losTimer -= dt;
+        if (losTimer <= 0) {
+            losTimer = 0.3f + w.rnd.nextFloat() * 0.2f;
+            los = d < 70f && NpcNav.canSee(w.city, pos.x, pos.y + 1.5f, pos.z, p.pos.x, p.pos.y + 1.2f, p.pos.z);
+        }
+        if (stars <= 1 && !standGuard) {
+            if (d > 1.0f) nav.moveTo(w, this, tx, tz, 6.4f, 1.0f, dt);
+            else {
+                moveWithVelocity(w, 0, 0, dt);
+                yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
+            }
+            if (d < 2.3f && pSpeed < 3.5f) arrestTimer += dt;
+            else arrestTimer = Math.max(0f, arrestTimer - dt * 1.5f);
+            return arrestTimer >= 2f;
+        }
+        arrestTimer = 0;
+        float hold = standGuard ? 0f : 14f + (variant % 4) * 3f;
+        if (!standGuard && d > hold) nav.moveTo(w, this, tx, tz, 6.8f, hold, dt);
+        else {
+            moveWithVelocity(w, 0, 0, dt);
+            if (los) yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
+        }
+        fireTimer -= dt;
+        if (stars >= 2 && los && d < 55f && fireTimer <= 0f) {
+            fireTimer = (1.25f - 0.13f * stars) + w.rnd.nextFloat() * 0.5f;
+            aimTimer = 0.4f;
+            float spread = 0.03f + d * 0.0016f;
+            CombatUtil.shootAt(w, this, p, 3.5f + stars * 0.8f, spread);
+        }
+        return false;
+    }
+
+    /** Ground y an der aktuellen Stelle (für Spawns). */
+    public void placeAt(GameWorld w, float x, float z) {
+        pos.set(x, w.groundHeight(x, z, 0.5f), z);
+        nav.reset();
+    }
+
+    static boolean walkable(CityMap c, float x, float z) { return c.isWalkable(CityMap.cellOf(x), CityMap.cellOf(z)); }
+}

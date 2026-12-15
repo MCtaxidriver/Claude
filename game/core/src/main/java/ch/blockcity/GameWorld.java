@@ -67,10 +67,8 @@ public class GameWorld {
         player.yaw = (float) Math.PI; // Blick zur Strasse (Norden)
         camera.snapTo(this);
         // Ein Startauto neben dem Spawn
-        Car start = new Car().initModel(this, new Color(0.9f, 0.75f, 0.1f, 1));
-        start.pos.set(city.playerSpawn.x + 6, 0, city.playerSpawn.z - 6);
-        start.yaw = (float) Math.PI / 2f;
-        vehicles.add(start);
+        ch.blockcity.vehicles.VehicleFactory.create(this, "sports", city.playerSpawn.x + 6, city.playerSpawn.z - 6,
+                (float) Math.PI / 2f, new Color(0.9f, 0.75f, 0.1f, 1));
         registerSystems();
         toast("Willkommen in Block City!", 4f);
     }
@@ -79,12 +77,15 @@ public class GameWorld {
     private void registerSystems() {
         // [CITY]
         // [VEHICLES]
+        systems.add(new ch.blockcity.vehicles.TrafficSystem());
         // [NPCS]
         systems.add(new ch.blockcity.npc.PickupSystem());
         systems.add(new ch.blockcity.npc.PedestrianSystem());
         // [COMBAT]
         systems.add(new ch.blockcity.combat.WeaponSystem(this));
         // [POLICE]
+        systems.add(new ch.blockcity.police.WantedSystem(this));
+        systems.add(new ch.blockcity.police.PoliceSystem(this));
         // [MISSIONS]
         // [ECONOMY]
         // [AIRCRAFT]
