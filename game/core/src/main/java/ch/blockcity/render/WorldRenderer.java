@@ -118,9 +118,26 @@ public class WorldRenderer implements Disposable {
         if (w.player.vehicle == null) {
             w.player.syncInstance();
             batch.render(w.player.instance, env);
+        } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
+            renderRider(w.player, w.player.vehicle);
         }
         for (int i = 0; i < w.systems.size; i++) w.systems.get(i).render3d(w, ctx);
         batch.end();
+    }
+
+    /** Fahrer sitzt sichtbar auf Motorrad/Boot: Figur an der Sitzposition, Beine/Arme nach vorn. */
+    private void renderRider(ch.blockcity.entity.Player p, Vehicle v) {
+        p.walkPhase = 0f;
+        p.syncInstance();
+        ModelInstance mi = p.instance;
+        mi.transform.set(v.instance.transform).translate(0, v.riderY, v.riderZ);
+        com.badlogic.gdx.graphics.g3d.model.Node n;
+        if ((n = mi.getNode("legL")) != null) n.rotation.set(Vector3.X, v.riderLegDeg);
+        if ((n = mi.getNode("legR")) != null) n.rotation.set(Vector3.X, v.riderLegDeg);
+        if ((n = mi.getNode("armL")) != null) n.rotation.set(Vector3.X, v.riderArmDeg);
+        if ((n = mi.getNode("armR")) != null) n.rotation.set(Vector3.X, v.riderArmDeg);
+        mi.calculateTransforms();
+        batch.render(mi, env);
     }
 
     private void makeLod(Character c, GameWorld w) {

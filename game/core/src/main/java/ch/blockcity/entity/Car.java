@@ -4,7 +4,9 @@ import ch.blockcity.GameWorld;
 import ch.blockcity.input.Controls;
 import ch.blockcity.vehicles.VehicleType;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.math.MathUtils;
@@ -49,6 +51,12 @@ public class Car extends Vehicle {
     private final Node[] flame = new Node[2];
     private Node barR, barB;
     private boolean burntApplied;
+    // Aussehen: Schaden, Licht
+    private final Color basePaint = new Color(0.8f, 0.1f, 0.1f, 1f);
+    private Material paintM, lightM, tailM, signM, coneM;
+    private Node coneNode;
+    private float lastHp = -1f, lastLight = -1f, lastSign = -1f;
+    private boolean lastBroken, lastCone;
     private final Vector3 normal = new Vector3();
     private final Quaternion qa = new Quaternion(), qb = new Quaternion();
 
@@ -58,6 +66,8 @@ public class Car extends Vehicle {
         this.world = world;
         instance = new ModelInstance(world.models.get(modelName));
         if (paint != null) instance.getMaterial("paint").set(ColorAttribute.createDiffuse(paint));
+        Material pm = instance.getMaterial("paint");
+        if (pm != null && pm.get(ColorAttribute.Diffuse) != null) basePaint.set(((ColorAttribute) pm.get(ColorAttribute.Diffuse)).color);
         bindNodes();
         return this;
     }
@@ -70,6 +80,13 @@ public class Car extends Vehicle {
         for (int i = 0; i < 2; i++) flame[i] = instance.getNode("flame" + i);
         barR = instance.getNode("barR");
         barB = instance.getNode("barB");
+        paintM = instance.getMaterial("paint");
+        lightM = instance.getMaterial("light");
+        tailM = instance.getMaterial("tail");
+        signM = instance.getMaterial("sign");
+        coneM = instance.getMaterial("cone");
+        coneNode = instance.getNode("cone");
+        if (coneNode != null) coneNode.scale.set(0.001f, 0.001f, 0.001f);
         for (Node n : smoke) if (n != null) n.scale.set(0.001f, 0.001f, 0.001f);
         for (Node n : flame) if (n != null) n.scale.set(0.001f, 0.001f, 0.001f);
     }
@@ -333,7 +350,7 @@ public class Car extends Vehicle {
         if (instance == null) return;
         float t = world != null ? world.time : 0f;
         instance.transform.setToTranslation(pos).rotate(Vector3.Y, yaw * MathUtils.radiansToDegrees);
-        if (exploded) instance.transform.rotate(Vector3.Z, 4f);
+        if (exploded) instance.transform.translate(0, -0.06f, 0).rotate(Vector3.Z, 7f).rotate(Vector3.X, 3f).scale(1f, 0.82f, 1f);
         else {
             if (rollVis != 0) instance.transform.rotate(Vector3.Z, rollVis * MathUtils.radiansToDegrees);
             if (pitchVis != 0) instance.transform.rotate(Vector3.X, pitchVis * MathUtils.radiansToDegrees);
@@ -383,7 +400,58 @@ public class Car extends Vehicle {
             barR.scale.set(sr, sr, sr);
             barB.scale.set(sb, sb, sb);
         }
+        updateLooks();
         instance.calculateTransforms();
+    }
+
+    @Override
+    public boolean showsRider() { return type != null && type.style == VehicleType.STYLE_BIKE && !exploded; }
+
+    /** Lack dunkler/rostiger bei Schaden, Scheinwerfer + Lichtkegel nachts, kaputte Lichter bei wenig Leben. */
+    private void updateLooks() {
+        if (world == null) return;
+        float hp = maxHealth > 0 ? health / maxHealth : 1f;
+        if (paintM != null && !burntApplied) {
+            float b = Math.round(hp * 8f) / 8f;
+            if (b != lastHp) {
+                lastHp = b;
+                float k = 0.5f + 0.5f * b, rust = Math.max(0f, 0.75f - b) * 0.9f;
+                ColorAttribute ca = (ColorAttribute) paintM.get(ColorAttribute.Diffuse);
+                if (ca != null) ca.color.set(basePaint.r * k, basePaint.g * k, basePaint.b * k, 1f).lerp(0.22f, 0.17f, 0.13f, 1f, rust);
+            }
+        }
+        float n = ch.blockcity.vehicles.VehicleLights.night(world.dayTime);
+        boolean broken = exploded || hp < 0.3f;
+        float level = driver != null && !broken ? Math.round(Math.min(1f, n * 1.6f) * 16f) / 16f : 0f;
+        if (level != lastLight || broken != lastBroken) {
+            lastLight = level; lastBroken = broken;
+            if (lightM != null) {
+                ColorAttribute d = (ColorAttribute) lightM.get(ColorAttribute.Diffuse), e = (ColorAttribute) lightM.get(ColorAttribute.Emissive);
+                if (broken) d.color.set(0.22f, 0.22f, 0.22f, 1f); else d.color.set(1f, 0.95f, 0.7f, 1f);
+                if (e != null) e.color.set(level, level * 0.95f, level * 0.7f, 1f);
+            }
+            if (tailM != null) {
+                ColorAttribute d = (ColorAttribute) tailM.get(ColorAttribute.Diffuse), e = (ColorAttribute) tailM.get(ColorAttribute.Emissive);
+                if (broken) d.color.set(0.2f, 0.05f, 0.05f, 1f); else d.color.set(0.8f, 0.05f, 0.05f, 1f);
+                if (e != null) e.color.set(level * 0.75f, 0f, 0f, 1f);
+            }
+            if (coneM != null) {
+                BlendingAttribute ba = (BlendingAttribute) coneM.get(BlendingAttribute.Type);
+                if (ba != null) ba.opacity = 0.3f * level;
+            }
+        }
+        if (coneNode != null) {
+            boolean on = lastLight > 0f && world.player.pos.dst2(pos) < 90f * 90f;
+            if (on != lastCone) { lastCone = on; float sc = on ? 1f : 0.001f; coneNode.scale.set(sc, sc, sc); }
+        }
+        if (signM != null) {
+            float sn = exploded ? 0f : Math.round(n * 8f) / 8f;
+            if (sn != lastSign) {
+                lastSign = sn;
+                ColorAttribute e = (ColorAttribute) signM.get(ColorAttribute.Emissive);
+                if (e != null) e.color.set(sn, sn * 0.9f, sn * 0.5f, 1f);
+            }
+        }
     }
 
     @Override

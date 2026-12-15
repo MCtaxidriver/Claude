@@ -82,7 +82,7 @@ public class TestScenario implements GameSystem {
     public void update(GameWorld world, float dt) {
         logT += dt;
         fpsAcc += dt > 0 ? 1f / dt : 0; fpsN++;
-        if (logT >= 1f) { logT = 0; log(info()); }
+        if (logT >= (name.equals("mission") ? 5f : 1f)) { logT = 0; log(info()); }
     }
 
     private String info() {
@@ -296,12 +296,14 @@ public class TestScenario implements GameSystem {
     }
 
     // ---------------- mission ----------------
-    private int mIdx; private String lastObj = ""; private float mT;
+    private int mIdx = argInt();
+    private static int argInt() { try { return Integer.parseInt(System.getenv("BLOCKCITY_SCN_ARG")); } catch (Exception e) { return 0; } } private String lastObj = ""; private float mT;
     private void mission(Controls c) {
         MissionSystem ms = MissionSystem.get(w);
         WeaponSystem wsys = WeaponSystem.get(w);
         if (!wsys.hasWeapon(Weapon.SMG)) wsys.giveWeapon(Weapon.SMG, 500);
         w.player.health = w.player.maxHealth;
+        if (w.player.dead) return;
         if (step == 0) {
             if (mIdx >= ms.story.length) { step = 2; stepT = 0; return; }
             ms.begin(ms.story[mIdx]); mT = 0;
@@ -311,9 +313,19 @@ public class TestScenario implements GameSystem {
             Mission m = ms.active; mT += 1f / 60;
             if (m == null) { System.out.println("[SCN] END story " + mIdx + " completed=" + ms.completedCount() + " money=" + w.money + " banner=" + ms.bannerTitle + " / " + ms.bannerText); mIdx++; step = 0; stepT = 0; return; }
             if (!m.objective.equals(lastObj)) { lastObj = m.objective; System.out.println("[SCN]   obj: " + lastObj + " target=" + m.hasTarget + (m.hasTarget ? " " + m.target : "") + " veh=" + w.player.vehicle); }
-            if (m.hasTarget && stepT > 2f) { tp(m.target.x, m.target.z); stepT = 1.0f; }
-            if (!m.hasTarget && w.player.vehicle == null && stepT > 3f) { enterCar(null); stepT = 0; }
-            if (mT > 60) { System.out.println("[SCN] !!! mission timeout idx=" + mIdx + " obj=" + m.objective + " st=" + m.state); ms.cancelActive(); mIdx++; step = 0; stepT = 0; }
+            String ol = m.objective.toLowerCase();
+            boolean wantCar = ol.contains("klaue") || ol.contains("steig") || ol.contains("auto") || ol.contains("wagen");
+            if (wantCar && w.player.vehicle == null && stepT > 2f) {
+                Vehicle best = null;
+                for (Vehicle v : w.vehicles) if (!v.dead && v.driver == null && (best == null || v.pos.dst2(m.hasTarget ? m.target : w.player.pos) < best.pos.dst2(m.hasTarget ? m.target : w.player.pos))) best = v;
+                if (best != null) { tp(best.pos.x + 2, best.pos.z); w.player.enterVehicle(w, best); System.out.println("[SCN]   entered " + best.displayName); }
+                stepT = 0;
+            } else if (m.hasTarget && ol.contains("ausschalten")) {
+                float dx = m.target.x - w.player.pos.x, dz = m.target.z - w.player.pos.z;
+                if (dx * dx + dz * dz > 20 * 20 || w.player.vehicle != null) { if (w.player.vehicle != null) w.player.exitVehicle(w); tp(m.target.x - 9, m.target.z); }
+                w.camera.yaw = MathUtils.atan2(dx, dz); c.fire = true;
+            } else if (m.hasTarget && stepT > 2f) { tp(m.target.x, m.target.z); if (w.player.vehicle != null) { w.player.vehicle.pos.set(w.player.pos); } stepT = 1.0f; }
+            if (mT > 45) { System.out.println("[SCN] !!! mission timeout idx=" + mIdx + " obj=" + m.objective + " st=" + m.state); ms.cancelActive(); mIdx++; step = 0; stepT = 0; }
         } else if (step == 2) {
             System.out.println("[SCN] now taxi job");
             Car taxi = VehicleFactory.create(w, "taxi", w.player.pos.x + 4, w.player.pos.z + 4, 0f);

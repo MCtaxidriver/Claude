@@ -91,6 +91,8 @@ public class GameWorld {
         // [ECONOMY]
         systems.add(new ch.blockcity.economy.EconomySystem(this));
         systems.add(new ch.blockcity.economy.SaveSystem(this));
+        // [BOATS]
+        systems.add(new ch.blockcity.boats.BoatSystem());
         // [AIRCRAFT]
         systems.add(new ch.blockcity.aircraft.AircraftSystem());
         // [ACTIVITIES]

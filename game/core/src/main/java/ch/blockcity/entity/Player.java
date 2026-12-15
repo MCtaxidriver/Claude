@@ -16,6 +16,10 @@ public class Player extends Character {
     public float armor; // 0..100
     /** Von Systemen jeden Frame gesetzt, wenn E gerade für etwas anderes gebraucht wird (Shop, Missionsmarker). */
     public boolean actionClaimed;
+    /** Schwimmt gerade (Wasserzelle, zu Fuss). */
+    public boolean swimming;
+    public float swimTime;
+    private boolean swimWarned;
     private final Vector3 tmp = new Vector3();
 
     public Player(GameWorld world) {
@@ -70,7 +74,8 @@ public class Player extends Character {
         float len = (float) Math.sqrt(mx * mx + my * my);
         if (len > 1) { mx /= len; my /= len; len = 1; }
         boolean run = c.sprint || len > 0.85f;
-        float speed = (run ? runSpeed : walkSpeed) * len;
+        swimming = world.city.tileAt(pos.x, pos.z) == CityMap.WATER && pos.y < 0.5f;
+        float speed = (run ? runSpeed : walkSpeed) * len * (swimming ? 0.38f : 1f);
         float cy = world.camera.yaw;
         // Kamera schaut in Richtung (sin(cy), cos(cy)); rechts davon ist (-cos(cy), sin(cy))
         float fx = MathUtils.sin(cy), fz = MathUtils.cos(cy);
@@ -84,8 +89,12 @@ public class Player extends Character {
         if (c.jump && onGround) { vel.y = 7.5f; onGround = false; }
         moveWithVelocity(world, wx, wz, dt);
         if (aiming) yaw = cy; // beim Zielen in Blickrichtung drehen
-        // Ins Wasser gefallen: langsam Schaden
-        if (world.city.tileAt(pos.x, pos.z) == CityMap.WATER && pos.y < 0.5f) damage(15f * dt, null);
+        // Im Wasser: schwimmen (langsam), erst nach ~30 s Erschöpfung gibt es Schaden
+        if (swimming) {
+            swimTime += dt;
+            if (swimTime > 22f && !swimWarned) { swimWarned = true; world.toast("Deine Kräfte lassen nach! Schwimm ans Ufer!", 3f); }
+            if (swimTime > 30f) damage(8f * dt, null);
+        } else { swimTime = Math.max(0f, swimTime - 4f * dt); if (swimTime < 5f) swimWarned = false; }
     }
 
     public void enterVehicle(GameWorld world, Vehicle v) {
@@ -115,6 +124,13 @@ public class Player extends Character {
 
     @Override
     public void syncInstance() {
+        if (swimming && vehicle == null) { // tief im Wasser: Körper abgesenkt, leichtes Wippen
+            float oy = pos.y;
+            pos.y -= 0.85f - 0.04f * MathUtils.sin(swimTime * 3f);
+            super.syncInstance();
+            pos.y = oy;
+            return;
+        }
         super.syncInstance();
     }
 }

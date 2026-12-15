@@ -15,6 +15,9 @@ public abstract class Vehicle extends Actor {
     public float speed; // aktuelle Vorwärtsgeschwindigkeit m/s (signiert)
     public float length = 4.2f, width = 1.8f;
     public boolean exploded;
+    /** Fahrer sichtbar auf dem Fahrzeug sitzen lassen (Motorrad, Boote). Sitzposition relativ zum Modell. */
+    public boolean showsRider() { return false; }
+    public float riderY, riderZ, riderLegDeg = -80f, riderArmDeg = -50f;
 
     /** Wird jeden Frame aufgerufen, wenn der Spieler fährt. */
     public abstract void updateDriven(GameWorld world, Controls c, float dt);

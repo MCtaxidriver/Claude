@@ -4,9 +4,14 @@ import ch.blockcity.GameWorld;
 import ch.blockcity.entity.Car;
 import ch.blockcity.render.Models;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.IntAttribute;
+import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.math.MathUtils;
 
@@ -47,6 +52,7 @@ public final class VehicleFactory {
         c.width = t.width;
         c.wheelRadius = t.wheelR;
         c.police = t.police;
+        if (t.style == VehicleType.STYLE_BIKE) { c.riderY = 0.09f; c.riderZ = -0.25f; c.riderLegDeg = -60f; c.riderArmDeg = -55f; }
         c.radius = MathUtils.clamp(Math.max(t.width * 0.5f + 0.15f, t.length * 0.26f), 0.8f, 2.2f);
         c.pos.set(x, w.groundHeight(x, z, 0f), z);
         c.yaw = yaw;
@@ -72,28 +78,38 @@ public final class VehicleFactory {
         Models.boxNode(mb, id, m, cx, cy, cz, 0, 0, 0, w, h, d);
     }
 
+    private static Material emissiveMat(String id, float r, float g, float b) {
+        Material m = Models.mat(id, new Color(r, g, b, 1f));
+        m.set(ColorAttribute.createEmissive(0, 0, 0, 1));
+        return m;
+    }
+
     private static Model build(Models M, VehicleType t) {
         ModelBuilder mb = M.builder();
         Material paint = mat("paint", 0.8f, 0.1f, 0.1f);
         Material glass = mat("glass", 0.13f, 0.18f, 0.25f);
         Material tire = mat("tire", 0.07f, 0.07f, 0.07f);
-        Material light = mat("light", 1f, 0.95f, 0.7f);
-        Material tail = mat("tail", 0.8f, 0.05f, 0.05f);
+        Material light = emissiveMat("light", 1f, 0.95f, 0.7f);
+        Material tail = emissiveMat("tail", 0.8f, 0.05f, 0.05f);
         Color ac = t.accent != null ? t.accent : new Color(0.9f, 0.9f, 0.9f, 1f);
         Material accent = Models.mat("accent", ac);
         Material cargo = Models.mat("cargo", t.id.equals("firetruck") ? new Color(t.paints[0]) : new Color(0.88f, 0.88f, 0.86f, 1f));
         Material dark = mat("dark", 0.1f, 0.1f, 0.11f);
+        Material chrome = mat("chrome", 0.62f, 0.64f, 0.67f);
+        Material plate = mat("plate", 0.95f, 0.95f, 0.95f);
+        Material plateY = mat("plateY", 0.95f, 0.8f, 0.1f);
         Material smoke = mat("smoke", 0.13f, 0.13f, 0.13f);
         Material flame = mat("flame", 1f, 0.5f, 0.06f);
         Material barRm = mat("barRm", 1f, 0.1f, 0.08f);
         Material barBm = mat("barBm", 0.15f, 0.3f, 1f);
-        Material sign = mat("sign", 1f, 0.95f, 0.6f);
+        Material sign = emissiveMat("sign", 1f, 0.95f, 0.6f);
 
         float L = t.length, W = t.width, R = t.wheelR, y0 = R, bh = t.bodyH, ch = t.cabinH;
         float top = y0 + bh;
         mb.begin();
         boolean bike = t.style == VehicleType.STYLE_BIKE;
-        // Räder
+        ShellBuilder s = new ShellBuilder();
+        // Raeder (eigene Nodes, drehen)
         float wxo = W / 2f - 0.14f, wf = L * 0.32f, wr = -L * 0.32f;
         if (t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS) { wf = L * 0.34f; wr = -L * 0.3f; }
         float ww = bike ? 0.16f : Math.max(0.3f, R * 0.7f);
@@ -105,71 +121,181 @@ public final class VehicleFactory {
             box(mb, "wheel1", tire, wxo, R, wf, ww, R * 2, R * 2);
             box(mb, "wheel2", tire, -wxo, R, wr, ww, R * 2, R * 2);
             box(mb, "wheel3", tire, wxo, R, wr, ww, R * 2, R * 2);
+            if (t.style != VehicleType.STYLE_TRUCK) { // Radkaesten
+                float[] wz = {wf, wr};
+                for (float z : wz) for (int sx = -1; sx <= 1; sx += 2)
+                    s.box(dark, sx * (W / 2f + 0.004f), R + 0.02f, z, 0.02f, R * 2.05f, R * 2.3f);
+            }
         }
 
+        float mirrorZ = L * 0.1f, mirrorY = top + 0.2f, mirrorX = W / 2f + 0.1f;
+        float bumpY = y0 + Math.min(bh * 0.2f, 0.25f), bumpH = Math.max(0.2f, bh * 0.32f);
+        float frontZ = L / 2f, lightY = y0 + bh * 0.55f;
         switch (t.style) {
             case VehicleType.STYLE_PICKUP: {
-                box(mb, "body", paint, 0, y0 + bh / 2f, 0, W, bh, L);
+                s.box(paint, 0, y0 + bh / 2f, 0, W, bh, L);
                 float cl = L * 0.34f, cz = L * 0.17f;
-                box(mb, "cabin", glass, 0, top + ch * 0.5f, cz, W * 0.88f, ch, cl);
-                box(mb, "roof", paint, 0, top + ch + 0.03f, cz, W * 0.88f, 0.07f, cl * 0.92f);
-                box(mb, "bedL", paint, -W / 2f + 0.05f, top + 0.15f, -L * 0.18f, 0.1f, 0.3f, L * 0.6f);
-                box(mb, "bedR", paint, W / 2f - 0.05f, top + 0.15f, -L * 0.18f, 0.1f, 0.3f, L * 0.6f);
-                box(mb, "bedB", paint, 0, top + 0.15f, -L / 2f + 0.05f, W, 0.3f, 0.1f);
-                box(mb, "bedF", paint, 0, top + 0.15f, cz - cl / 2f - 0.05f, W, 0.3f, 0.1f);
+                s.box(glass, 0, top + ch * 0.5f, cz, W * 0.88f, ch, cl);
+                s.box(paint, 0, top + ch + 0.03f, cz, W * 0.88f, 0.07f, cl * 0.92f);
+                s.box(paint, -W / 2f + 0.05f, top + 0.15f, -L * 0.18f, 0.1f, 0.3f, L * 0.6f);
+                s.box(paint, W / 2f - 0.05f, top + 0.15f, -L * 0.18f, 0.1f, 0.3f, L * 0.6f);
+                s.box(paint, 0, top + 0.15f, -L / 2f + 0.05f, W, 0.3f, 0.1f);
+                s.box(paint, 0, top + 0.15f, cz - cl / 2f - 0.05f, W, 0.3f, 0.1f);
+                s.box(dark, 0, top + 0.02f, -L * 0.18f, W - 0.2f, 0.03f, L * 0.58f); // Ladeflaeche
+                for (int sx = -1; sx <= 1; sx += 2) { // Pfosten der Kabine
+                    s.box(paint, sx * W * 0.44f, top + ch * 0.5f, cz + cl / 2f - 0.04f, 0.06f, ch, 0.08f);
+                    s.box(paint, sx * W * 0.44f, top + ch * 0.5f, cz - cl / 2f + 0.04f, 0.06f, ch, 0.08f);
+                }
+                s.box(dark, 0, top + ch + 0.12f, cz - cl * 0.3f, W * 0.7f, 0.06f, 0.1f); // Rollbuegel-Lichtleiste
+                mirrorZ = cz + cl / 2f; mirrorY = top + ch * 0.35f;
+                s.box(dark, 0, y0 + bh * 0.45f, frontZ + 0.01f, W * 0.5f, bh * 0.3f, 0.05f);
                 break;
             }
             case VehicleType.STYLE_VAN: {
-                box(mb, "body", paint, 0, y0 + bh / 2f, 0, W, bh, L);
-                box(mb, "box", paint, 0, top + ch * 0.5f, -L * 0.16f, W * 0.98f, ch, L * 0.68f);
-                box(mb, "cabin", glass, 0, top + ch * 0.31f, L * 0.28f, W * 0.9f, ch * 0.62f, L * 0.2f);
-                if (t.stripe) box(mb, "band", accent, 0, top + ch * 0.35f, -L * 0.16f, W * 0.98f + 0.03f, 0.22f, L * 0.68f);
+                s.box(paint, 0, y0 + bh / 2f, 0, W, bh, L);
+                s.box(paint, 0, top + ch * 0.5f, -L * 0.16f, W * 0.98f, ch, L * 0.68f);
+                s.box(glass, 0, top + ch * 0.31f, L * 0.28f, W * 0.9f, ch * 0.62f, L * 0.2f);
+                if (t.stripe) s.box(accent, 0, top + ch * 0.35f, -L * 0.16f, W * 0.98f + 0.03f, 0.22f, L * 0.68f);
+                // Tuerfugen und Hecktueren
+                for (int sx = -1; sx <= 1; sx += 2) {
+                    s.box(dark, sx * (W * 0.49f + 0.005f), top + ch * 0.5f, L * 0.1f, 0.02f, ch, 0.03f);
+                    s.box(dark, sx * (W * 0.49f + 0.005f), top + ch * 0.5f, -L * 0.3f, 0.02f, ch, 0.03f);
+                }
+                s.box(dark, 0, top + ch * 0.5f, -L / 2f - 0.005f, 0.03f, ch, 0.02f);
+                s.box(dark, 0, y0 + bh * 0.4f, frontZ + 0.01f, W * 0.5f, bh * 0.3f, 0.05f);
+                if (t.id.equals("ambulance")) { // Kreuze
+                    for (int sx = -1; sx <= 1; sx += 2) {
+                        s.box(accent, sx * (W * 0.49f + 0.012f), top + ch * 0.55f, -L * 0.2f, 0.02f, 0.5f, 0.14f);
+                        s.box(accent, sx * (W * 0.49f + 0.012f), top + ch * 0.55f, -L * 0.2f, 0.02f, 0.14f, 0.5f);
+                    }
+                    s.box(accent, 0, top + ch * 0.55f, -L / 2f - 0.012f, 0.5f, 0.14f, 0.02f);
+                    s.box(accent, 0, top + ch * 0.55f, -L / 2f - 0.012f, 0.14f, 0.5f, 0.02f);
+                }
+                mirrorZ = L * 0.36f; mirrorY = top + ch * 0.35f; mirrorX = W / 2f + 0.12f;
                 break;
             }
             case VehicleType.STYLE_TRUCK: {
-                box(mb, "body", dark, 0, y0 + 0.12f, 0, W * 0.8f, 0.3f, L);
+                s.box(dark, 0, y0 + 0.12f, 0, W * 0.8f, 0.3f, L);
                 float cz = L * 0.37f, cl = L * 0.26f;
-                box(mb, "cab", paint, 0, y0 + (bh + 0.55f) / 2f + 0.1f, cz, W, bh + 0.55f, cl);
-                box(mb, "cabin", glass, 0, top + 0.3f, cz + 0.05f, W + 0.02f, 0.5f, cl * 0.6f);
-                box(mb, "cargo", cargo, 0, y0 + 0.3f + (bh + ch * 0.9f) / 2f, -L * 0.16f, W, bh + ch * 0.9f, L * 0.64f);
-                if (t.siren) box(mb, "ladder", accent, 0, y0 + 0.3f + bh + ch * 0.9f + 0.08f, -L * 0.16f, 0.5f, 0.12f, L * 0.55f);
+                float cabTop = y0 + bh + 0.65f;
+                s.box(paint, 0, y0 + (bh + 0.55f) / 2f + 0.1f, cz, W, bh + 0.55f, cl);
+                s.box(glass, 0, top + 0.3f, cz + 0.05f, W + 0.02f, 0.5f, cl * 0.6f);
+                s.box(paint, 0, cabTop - 0.03f, cz + cl * 0.3f, W + 0.04f, 0.06f, 0.25f); // Sonnenblende
+                float chH = bh + ch * 0.9f;
+                float cargoY = y0 + 0.3f + chH / 2f, cargoZ = -L * 0.16f, cargoL = L * 0.64f;
+                s.box(cargo, 0, cargoY, cargoZ, W, chH, cargoL);
+                s.box(dark, 0, cargoY, cargoZ - cargoL / 2f - 0.005f, 0.04f, chH, 0.02f);
+                s.box(dark, 0, y0 + 0.3f + 0.02f, cargoZ, W + 0.02f, 0.05f, cargoL);
+                if (t.siren) {
+                    s.box(accent, 0, y0 + 0.3f + chH + 0.08f, cargoZ, 0.5f, 0.12f, L * 0.55f);
+                    for (int sx = -1; sx <= 1; sx += 2) for (int k = 0; k < 3; k++)
+                        s.box(dark, sx * (W / 2f + 0.006f), cargoY - 0.1f, cargoZ + (k - 1) * cargoL * 0.3f, 0.02f, chH * 0.55f, cargoL * 0.24f);
+                } else if (!t.id.equals("firetruck")) {
+                    s.box(accent, 0, cargoY + chH * 0.15f, cargoZ, W + 0.03f, 0.3f, cargoL * 0.9f);
+                }
+                for (int sx = -1; sx <= 1; sx += 2) {
+                    s.box(chrome, sx * (W / 2f - 0.15f), cabTop + 0.55f, cz - cl / 2f - 0.12f, 0.12f, 1.4f, 0.12f); // Auspuff
+                    s.box(chrome, sx * W * 0.46f, y0 + 0.05f, L * 0.08f, 0.4f, 0.45f, 1.2f);                       // Tank
+                    s.box(dark, sx * (W / 2f + 0.12f), y0 + bh + 0.3f, frontZ - 0.35f, 0.1f, 0.5f, 0.2f);
+                }
+                s.box(dark, 0, y0 + 0.28f, frontZ + 0.09f, W + 0.02f, 0.3f, 0.2f);
+                s.box(dark, 0, y0 + 0.75f, frontZ + 0.01f, W * 0.6f, 0.5f, 0.05f);
+                frontZ = L / 2f; lightY = y0 + 0.5f;
                 break;
             }
             case VehicleType.STYLE_BUS: {
-                box(mb, "body", paint, 0, y0 + bh / 2f, 0, W, bh, L);
-                box(mb, "cabin", glass, 0, y0 + bh * 0.62f, 0, W + 0.03f, bh * 0.36f, L * 0.9f);
-                box(mb, "band", accent, 0, y0 + bh * 0.28f, 0, W + 0.03f, 0.16f, L);
-                box(mb, "roofac", accent, 0, y0 + bh + 0.1f, -L * 0.15f, W * 0.6f, 0.2f, L * 0.3f);
-                box(mb, "wshield", glass, 0, y0 + bh * 0.6f, L / 2f + 0.01f, W * 0.9f, bh * 0.42f, 0.04f);
+                s.box(paint, 0, y0 + bh / 2f, 0, W, bh, L);
+                s.box(glass, 0, y0 + bh * 0.62f, 0, W + 0.03f, bh * 0.36f, L * 0.9f);
+                s.box(accent, 0, y0 + bh * 0.28f, 0, W + 0.03f, 0.16f, L);
+                s.box(accent, 0, y0 + bh + 0.1f, -L * 0.15f, W * 0.6f, 0.2f, L * 0.3f);
+                s.box(glass, 0, y0 + bh * 0.6f, L / 2f + 0.01f, W * 0.9f, bh * 0.42f, 0.04f);
+                for (int i = 0; i < 6; i++)
+                    for (int sx = -1; sx <= 1; sx += 2) s.box(paint, sx * (W / 2f + 0.02f), y0 + bh * 0.62f, -L * 0.4f + i * L * 0.16f, 0.03f, bh * 0.38f, 0.1f);
+                s.box(dark, -W / 2f - 0.02f, y0 + bh * 0.4f, L * 0.3f, 0.04f, bh * 0.72f, 1.0f);
+                s.box(dark, -W / 2f - 0.02f, y0 + bh * 0.4f, -L * 0.1f, 0.04f, bh * 0.72f, 1.0f);
+                s.box(sign, 0, y0 + bh * 0.92f, L / 2f + 0.03f, W * 0.7f, 0.22f, 0.04f);
+                s.box(dark, 0, y0 + bh * 0.2f, frontZ + 0.01f, W * 0.8f, bh * 0.12f, 0.05f);
+                for (int sx = -1; sx <= 1; sx += 2) s.box(dark, sx * (W / 2f + 0.15f), y0 + bh * 0.78f, L / 2f - 0.15f, 0.1f, 0.5f, 0.15f);
+                mirrorY = -10f;
                 break;
             }
             case VehicleType.STYLE_BIKE: {
-                box(mb, "body", paint, 0, y0 + 0.3f, 0.1f, 0.3f, 0.3f, L * 0.45f);
-                box(mb, "seat", dark, 0, y0 + 0.5f, -0.25f, 0.28f, 0.1f, 0.6f);
-                box(mb, "fork", dark, 0, y0 + 0.3f, L * 0.36f, 0.08f, 0.7f, 0.08f);
-                box(mb, "bar", dark, 0, y0 + 0.7f, L * 0.34f, 0.7f, 0.06f, 0.06f);
-                box(mb, "cabin", glass, 0, y0 + 0.65f, L * 0.26f, 0.3f, 0.3f, 0.06f);
+                s.box(paint, 0, y0 + 0.3f, 0.1f, 0.3f, 0.3f, L * 0.45f);
+                s.box(paint, 0, y0 + 0.56f, 0.3f, 0.3f, 0.2f, 0.5f);       // Tank
+                s.box(dark, 0, y0 + 0.5f, -0.25f, 0.28f, 0.1f, 0.6f);      // Sitz
+                s.box(dark, 0, y0 + 0.3f, L * 0.36f, 0.08f, 0.7f, 0.08f);  // Gabel
+                s.box(dark, 0, y0 + 0.7f, L * 0.34f, 0.7f, 0.06f, 0.06f);  // Lenker
+                s.box(glass, 0, y0 + 0.65f, L * 0.26f, 0.3f, 0.3f, 0.06f);
+                s.box(dark, 0, y0 + 0.15f, 0.1f, 0.3f, 0.25f, 0.35f);      // Motor
+                s.box(chrome, 0.22f, y0 + 0.12f, -0.35f, 0.08f, 0.1f, 0.8f); // Auspuff
+                s.box(paint, 0, y0 + 0.5f, -L * 0.4f, 0.2f, 0.06f, 0.5f);  // Schutzblech
+                s.box(dark, -0.38f, y0 + 0.78f, L * 0.34f, 0.1f, 0.1f, 0.06f);
+                s.box(dark, 0.38f, y0 + 0.78f, L * 0.34f, 0.1f, 0.1f, 0.06f);
                 break;
             }
             default: {
-                box(mb, "body", paint, 0, y0 + bh / 2f, 0, W, bh, L);
+                s.box(paint, 0, y0 + bh / 2f, 0, W, bh, L);
                 float cl = L * t.cabinLen, cz = L * t.cabinShift;
-                box(mb, "cabin", glass, 0, top + ch / 2f, cz, W * 0.86f, ch, cl);
-                box(mb, "roof", paint, 0, top + ch + 0.03f, cz, W * 0.86f, 0.07f, cl * 0.9f);
+                float cw = W * 0.86f;
+                s.box(glass, 0, top + ch / 2f, cz, cw, ch, cl);
+                s.box(paint, 0, top + ch + 0.03f, cz, cw, 0.07f, cl * 0.9f);
+                for (int sx = -1; sx <= 1; sx += 2) { // Dachpfosten
+                    s.box(paint, sx * cw / 2f, top + ch * 0.5f, cz + cl / 2f - 0.05f, 0.06f, ch, 0.09f);
+                    s.box(paint, sx * cw / 2f, top + ch * 0.5f, cz - cl / 2f + 0.05f, 0.06f, ch, 0.09f);
+                    s.box(paint, sx * cw / 2f, top + ch * 0.5f, cz, 0.05f, ch, 0.06f);
+                    if (t.id.equals("suv") || t.id.equals("wagon")) s.box(dark, sx * W * 0.36f, top + ch + 0.09f, cz, 0.05f, 0.05f, cl * 0.8f);
+                }
                 if (t.spoiler) {
-                    box(mb, "wing", paint, 0, top + 0.45f, -L / 2f + 0.25f, W * 0.92f, 0.06f, 0.45f);
-                    box(mb, "wingL", dark, -W * 0.3f, top + 0.22f, -L / 2f + 0.25f, 0.06f, 0.4f, 0.1f);
-                    box(mb, "wingR", dark, W * 0.3f, top + 0.22f, -L / 2f + 0.25f, 0.06f, 0.4f, 0.1f);
+                    s.box(paint, 0, top + 0.45f, -L / 2f + 0.25f, W * 0.92f, 0.06f, 0.45f);
+                    s.box(dark, -W * 0.3f, top + 0.22f, -L / 2f + 0.25f, 0.06f, 0.4f, 0.1f);
+                    s.box(dark, W * 0.3f, top + 0.22f, -L / 2f + 0.25f, 0.06f, 0.4f, 0.1f);
                 }
-                if (t.stripe && !t.police) box(mb, "stripe", accent, 0, top + 0.012f, 0, W * 0.3f, 0.02f, L * 0.98f);
+                if (t.spoiler || t.id.equals("sports")) {
+                    s.box(dark, 0, y0 + 0.04f, frontZ + 0.06f, W * 0.98f, 0.05f, 0.2f); // Frontspoiler
+                    for (int sx = -1; sx <= 1; sx += 2) s.box(dark, sx * (W / 2f + 0.005f), y0 + bh * 0.5f, -L * 0.12f, 0.02f, bh * 0.35f, 0.5f); // Lufteinlass
+                }
+                if (t.stripe && !t.police && !t.id.equals("ambulance")) s.box(accent, 0, top + 0.012f, 0, W * 0.3f, 0.02f, L * 0.98f);
                 if (t.police) {
-                    box(mb, "sideL", accent, -W / 2f - 0.006f, y0 + bh * 0.5f, 0, 0.02f, bh * 0.4f, L * 0.82f);
-                    box(mb, "sideR", accent, W / 2f + 0.006f, y0 + bh * 0.5f, 0, 0.02f, bh * 0.4f, L * 0.82f);
+                    s.box(accent, -W / 2f - 0.006f, y0 + bh * 0.5f, 0, 0.02f, bh * 0.4f, L * 0.82f);
+                    s.box(accent, W / 2f + 0.006f, y0 + bh * 0.5f, 0, 0.02f, bh * 0.4f, L * 0.82f);
+                    s.box(accent, 0, top + 0.012f, L * 0.3f, W * 0.9f, 0.02f, 0.5f); // Haube blau
                 }
+                boolean lux = t.id.equals("luxury");
+                s.box(lux ? chrome : dark, 0, y0 + bh * 0.42f, frontZ + 0.01f, W * (lux ? 0.42f : 0.5f), bh * 0.28f, 0.05f); // Kuehlergrill
+                s.box(dark, W * 0.3f, y0 + 0.08f, -L / 2f - 0.06f, 0.1f, 0.08f, 0.14f); // Auspuff
+                if (t.taxiSign || t.id.equals("taxi")) { // Schachbrett-Streifen
+                    s.box(dark, 0, y0 + bh * 0.55f, 0, W + 0.01f, 0.07f, L * 0.55f);
+                }
+                mirrorZ = cz + cl / 2f - 0.02f; mirrorY = top + 0.14f; mirrorX = cw / 2f + 0.1f;
                 break;
             }
         }
-        if (t.taxiSign) box(mb, "sign", sign, 0, top + ch + 0.2f, L * t.cabinShift, 0.55f, 0.18f, 0.28f);
+        if (t.taxiSign) s.box(sign, 0, top + ch + 0.2f, L * t.cabinShift, 0.55f, 0.18f, 0.28f);
+        if (!bike) {
+            // Stossstangen, Spiegel, Kennzeichen
+            boolean truckLike = t.style == VehicleType.STYLE_TRUCK;
+            if (!truckLike) {
+                s.box(dark, 0, bumpY, frontZ + 0.03f, W + 0.02f, bumpH, 0.14f);
+            }
+            s.box(dark, 0, bumpY, -L / 2f - 0.03f, W + 0.02f, bumpH, 0.14f);
+            if (mirrorY > 0) for (int sx = -1; sx <= 1; sx += 2) {
+                s.box(paint, sx * mirrorX, mirrorY, mirrorZ, 0.14f, 0.1f, 0.2f);
+                s.box(dark, sx * (mirrorX - 0.05f), mirrorY - 0.03f, mirrorZ - 0.02f, 0.08f, 0.04f, 0.05f);
+            }
+            s.box(plate, 0, bumpY + 0.02f, frontZ + 0.115f, 0.44f, 0.12f, 0.02f);
+            s.box(plateY, 0, bumpY + 0.02f, -L / 2f - 0.115f, 0.44f, 0.12f, 0.02f);
+            // Scheinwerfer / Ruecklichter (Material mit Emissive, nachts hell)
+            s.box(light, -W * 0.33f, lightY, frontZ + 0.01f, W * 0.22f, 0.16f, 0.05f);
+            s.box(light, W * 0.33f, lightY, frontZ + 0.01f, W * 0.22f, 0.16f, 0.05f);
+            s.box(tail, -W * 0.33f, lightY, -L / 2f - 0.01f, W * 0.22f, 0.14f, 0.05f);
+            s.box(tail, W * 0.33f, lightY, -L / 2f - 0.01f, W * 0.22f, 0.14f, 0.05f);
+        } else {
+            s.box(light, 0, y0 + 0.62f, L * 0.4f, 0.16f, 0.14f, 0.05f);
+            s.box(tail, 0, y0 + 0.45f, -L * 0.48f, 0.16f, 0.1f, 0.05f);
+            s.box(plateY, 0, y0 + 0.36f, -L * 0.5f - 0.02f, 0.2f, 0.12f, 0.02f);
+        }
+        s.build(mb, "shell");
+        // Blaulicht (eigene Nodes, blinken)
         if (t.siren && !bike) {
             float by = t.style == VehicleType.STYLE_CAR ? top + ch + 0.12f
                     : t.style == VehicleType.STYLE_TRUCK ? y0 + 0.3f + bh + ch * 0.9f + 0.3f : top + ch + 0.12f;
@@ -179,16 +305,17 @@ public final class VehicleFactory {
             box(mb, "barR", barRm, -W * 0.13f, by + 0.06f, bz, W * 0.22f, 0.12f, 0.26f);
             box(mb, "barB", barBm, W * 0.13f, by + 0.06f, bz, W * 0.22f, 0.12f, 0.26f);
         }
-        // Scheinwerfer / Rücklichter
-        if (!bike) {
-            float ly = y0 + bh * 0.55f;
-            box(mb, "lightL", light, -W * 0.33f, ly, L / 2f + 0.01f, W * 0.22f, 0.16f, 0.05f);
-            box(mb, "lightR", light, W * 0.33f, ly, L / 2f + 0.01f, W * 0.22f, 0.16f, 0.05f);
-            box(mb, "tailL", tail, -W * 0.33f, ly, -L / 2f - 0.01f, W * 0.22f, 0.14f, 0.05f);
-            box(mb, "tailR", tail, W * 0.33f, ly, -L / 2f - 0.01f, W * 0.22f, 0.14f, 0.05f);
-        } else {
-            box(mb, "lightL", light, 0, y0 + 0.62f, L * 0.4f, 0.16f, 0.14f, 0.05f);
-            box(mb, "tailL", tail, 0, y0 + 0.45f, -L * 0.48f, 0.16f, 0.1f, 0.05f);
+        // Lichtkegel auf der Strasse (additiv, nur nachts und nahe am Spieler sichtbar)
+        {
+            Material cone = new Material("cone", ColorAttribute.createDiffuse(1f, 0.93f, 0.65f, 1f),
+                    ColorAttribute.createEmissive(1f, 0.93f, 0.65f, 1f),
+                    new BlendingAttribute(GL20.GL_SRC_ALPHA, GL20.GL_ONE, 0.2f),
+                    IntAttribute.createCullFace(GL20.GL_NONE), new DepthTestAttribute(GL20.GL_LEQUAL, false));
+            float nw = bike ? 0.4f : W * 0.85f, fw = bike ? 1.8f : W * 2.2f, cl2 = t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS ? 13f : 10f;
+            float z0 = frontZ + 0.4f, z1 = z0 + cl2;
+            mb.node().id = "cone";
+            MeshPartBuilder b = mb.part("cone", GL20.GL_TRIANGLES, Models.ATTR, cone);
+            b.rect(-nw / 2f, 0.05f, z0, nw / 2f, 0.05f, z0, fw / 2f, 0.05f, z1, -fw / 2f, 0.05f, z1, 0, 1, 0);
         }
         // Rauch / Feuer (anfangs unsichtbar)
         for (int i = 0; i < 3; i++) box(mb, "smoke" + i, smoke, 0, top, L * 0.28f, 0.6f, 0.6f, 0.6f);
