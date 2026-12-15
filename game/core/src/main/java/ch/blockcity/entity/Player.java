@@ -14,6 +14,8 @@ public class Player extends Character {
     /** Wird vom Waffensystem gesetzt, wenn gerade gezielt/geschossen wird. */
     public boolean aiming;
     public float armor; // 0..100
+    /** Von Systemen jeden Frame gesetzt, wenn E gerade für etwas anderes gebraucht wird (Shop, Missionsmarker). */
+    public boolean actionClaimed;
     private final Vector3 tmp = new Vector3();
 
     public Player(GameWorld world) {
@@ -42,6 +44,8 @@ public class Player extends Character {
     }
 
     public void update(GameWorld world, Controls c, float dt) {
+        boolean claimed = actionClaimed;
+        actionClaimed = false;
         if (dead) {
             if (vehicle != null) exitVehicle(world);
             respawnTimer -= dt;
@@ -57,7 +61,7 @@ public class Player extends Character {
             if (vehicle != null && vehicle.dead) exitVehicle(world);
             return;
         }
-        if (c.actionPressed) {
+        if (c.actionPressed && !claimed) {
             Vehicle v = world.nearestVehicle(pos, 4.5f);
             if (v != null && !v.dead) { enterVehicle(world, v); return; }
         }

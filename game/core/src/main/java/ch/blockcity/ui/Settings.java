@@ -1,0 +1,96 @@
+package ch.blockcity.ui;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
+
+/**
+ * Spieler-Einstellungen (persistiert in Preferences "blockcity-settings"). Statisch, damit alle Module
+ * ohne Referenz darauf zugreifen können: z.B. {@code Settings.volume}, {@code Settings.viewDistance()}.
+ */
+public final class Settings {
+    private Settings() {}
+
+    /** Lautstärke Effekte 0..1. */
+    public static float volume = 0.8f;
+    /** Hintergrundmusik an/aus. */
+    public static boolean music = true;
+    /** Kamera-Empfindlichkeit (Faktor, 0.3..2.5). */
+    public static float sensitivity = 1f;
+    /** Vertikale Kamera-Achse invertieren. */
+    public static boolean invertLook;
+    /** Grafikqualität: 0 = niedrig, 1 = mittel, 2 = hoch (steuert Sichtweite). */
+    public static int quality = 1;
+    /** FPS-Anzeige. */
+    public static boolean showFps;
+    /** Vibration bei Treffern/Explosionen (Android). */
+    public static boolean vibration = true;
+    /** Grösse der Touch-Knöpfe (Faktor 0.8..1.3). */
+    public static float buttonScale = 1f;
+
+    public static final String[] QUALITY_NAMES = {"Niedrig", "Mittel", "Hoch"};
+    private static final float[] VIEW_DIST = {170f, 260f, 380f};
+
+    private static boolean loaded;
+
+    /** Sichtweite in Metern für die aktuelle Qualitätsstufe. */
+    public static float viewDistance() { return VIEW_DIST[Math.max(0, Math.min(2, quality))]; }
+
+    private static Preferences prefs() {
+        try {
+            return Gdx.app != null ? Gdx.app.getPreferences("blockcity-settings") : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    public static void load() {
+        if (loaded) return;
+        loaded = true;
+        // Handys: standardmässig mittlere Qualität, Desktop hoch
+        try {
+            if (Gdx.app != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop) quality = 2;
+        } catch (Throwable ignored) {}
+        Preferences p = prefs();
+        if (p == null) return;
+        try {
+            volume = clamp(p.getFloat("volume", volume), 0f, 1f);
+            music = p.getBoolean("music", music);
+            sensitivity = clamp(p.getFloat("sensitivity", sensitivity), 0.3f, 2.5f);
+            invertLook = p.getBoolean("invertLook", invertLook);
+            quality = Math.max(0, Math.min(2, p.getInteger("quality", quality)));
+            showFps = p.getBoolean("showFps", showFps);
+            vibration = p.getBoolean("vibration", vibration);
+            buttonScale = clamp(p.getFloat("buttonScale", buttonScale), 0.8f, 1.3f);
+        } catch (Throwable t) {
+            Gdx.app.error("Settings", "load failed", t);
+        }
+    }
+
+    public static void save() {
+        Preferences p = prefs();
+        if (p == null) return;
+        try {
+            p.putFloat("volume", volume);
+            p.putBoolean("music", music);
+            p.putFloat("sensitivity", sensitivity);
+            p.putBoolean("invertLook", invertLook);
+            p.putInteger("quality", quality);
+            p.putBoolean("showFps", showFps);
+            p.putBoolean("vibration", vibration);
+            p.putFloat("buttonScale", buttonScale);
+            p.flush();
+        } catch (Throwable t) {
+            Gdx.app.error("Settings", "save failed", t);
+        }
+    }
+
+    /** Kurze Vibration (nur wenn eingeschaltet und unterstützt). */
+    public static void vibrate(int millis) {
+        if (!vibration) return;
+        try {
+            if (Gdx.input != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android) Gdx.input.vibrate(millis);
+        } catch (Throwable ignored) {}
+    }
+
+    private static float clamp(float v, float a, float b) { return v < a ? a : (v > b ? b : v); }
+}

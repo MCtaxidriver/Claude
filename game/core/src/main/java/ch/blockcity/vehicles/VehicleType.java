@@ -1,0 +1,192 @@
+package ch.blockcity.vehicles;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.ObjectMap;
+
+/**
+ * Beschreibung eines Fahrzeugtyps (Masse, Fahrwerte, Preis, Modellmasse, Farben).
+ * Alle Typen sind statisch hier definiert; Zugriff über {@link #get(String)} oder {@link #all()}.
+ *
+ * IDs: compact, sedan, wagon, sports, supercar, luxury, suv, pickup, van, truck, bus,
+ *      taxi, police, ambulance, firetruck, motorbike
+ */
+public final class VehicleType {
+    // Modell-Stile
+    public static final int STYLE_CAR = 0, STYLE_PICKUP = 1, STYLE_VAN = 2, STYLE_TRUCK = 3, STYLE_BUS = 4, STYLE_BIKE = 5;
+
+    public final String id;
+    /** Anzeigename im Spiel (erfundene Marken). */
+    public final String displayName;
+    /** Kaufpreis in CHF. */
+    public final int price;
+    public float maxSpeed;      // m/s
+    public float accel;         // m/s^2
+    public float brake = 32f;   // m/s^2
+    public float grip = 24f;    // max. Querbeschleunigung m/s^2 (Haftung)
+    public float turnRate = 2.1f;
+    public float mass = 1300f;  // kg (für Stösse)
+    public float health = 100f;
+    // Modell
+    public float length, width, bodyH, cabinH, wheelR = 0.34f;
+    public int style = STYLE_CAR;
+    /** Kabinenlänge relativ zur Länge und Verschiebung der Kabine (relativ, + = nach vorne). */
+    public float cabinLen = 0.5f, cabinShift = -0.06f;
+    public boolean police, siren, taxiSign, spoiler, stripe;
+    /** Lackfarben für Zufallsauswahl. */
+    public Color[] paints;
+    /** Zweitfarbe (z.B. Streifen, Dach), optional. */
+    public Color accent;
+    /** Kommt im normalen Verkehr vor (Gewicht für Zufallsauswahl, 0 = nie). */
+    public float trafficWeight;
+    /** Kann im Autohaus gekauft werden. */
+    public boolean buyable = true;
+
+    private VehicleType(String id, String name, int price, float maxKmh, float accel,
+                        float length, float width, float bodyH, float cabinH) {
+        this.id = id; this.displayName = name; this.price = price;
+        this.maxSpeed = maxKmh / 3.6f; this.accel = accel;
+        this.length = length; this.width = width; this.bodyH = bodyH; this.cabinH = cabinH;
+    }
+
+    /** Modellname in world.models. */
+    public String modelName() { return "veh_" + id; }
+
+    public Color randomPaint(java.util.Random rnd) {
+        return paints[rnd.nextInt(paints.length)];
+    }
+
+    // ---------------- Register ----------------
+
+    private static final ObjectMap<String, VehicleType> TYPES = new ObjectMap<>();
+    private static final Array<VehicleType> LIST = new Array<>();
+
+    /** Typ nach ID (null, wenn unbekannt). */
+    public static VehicleType get(String id) { return TYPES.get(id); }
+
+    /** Alle Typen (nicht verändern). */
+    public static Array<VehicleType> all() { return LIST; }
+
+    private static VehicleType add(VehicleType t) { TYPES.put(t.id, t); LIST.add(t); return t; }
+
+    private static Color c(float r, float g, float b) { return new Color(r, g, b, 1); }
+
+    /** Typische Alltags-Lackfarben. */
+    static final Color[] CIVIL = {
+            c(0.92f, 0.92f, 0.92f), c(0.1f, 0.1f, 0.12f), c(0.62f, 0.64f, 0.67f), c(0.35f, 0.37f, 0.4f),
+            c(0.12f, 0.2f, 0.45f), c(0.65f, 0.08f, 0.08f), c(0.13f, 0.3f, 0.18f), c(0.75f, 0.68f, 0.55f),
+            c(0.3f, 0.45f, 0.7f), c(0.45f, 0.12f, 0.15f), c(0.85f, 0.85f, 0.8f), c(0.5f, 0.35f, 0.2f)
+    };
+    static final Color[] BRIGHT = {
+            c(0.9f, 0.1f, 0.08f), c(0.95f, 0.75f, 0.05f), c(0.1f, 0.55f, 0.95f), c(0.95f, 0.45f, 0.05f),
+            c(0.2f, 0.75f, 0.25f), c(0.08f, 0.08f, 0.1f), c(0.95f, 0.95f, 0.95f), c(0.6f, 0.1f, 0.7f)
+    };
+    static final Color[] WORK = {
+            c(0.92f, 0.92f, 0.92f), c(0.85f, 0.8f, 0.2f), c(0.3f, 0.4f, 0.55f), c(0.55f, 0.15f, 0.1f),
+            c(0.25f, 0.4f, 0.25f), c(0.6f, 0.62f, 0.64f)
+    };
+
+    static {
+        VehicleType t;
+        t = add(new VehicleType("compact", "Brünig Pico", 6500, 140, 11f, 3.6f, 1.7f, 0.72f, 0.68f));
+        t.wheelR = 0.3f; t.cabinLen = 0.56f; t.cabinShift = -0.04f; t.mass = 950; t.health = 85; t.grip = 23;
+        t.turnRate = 2.4f; t.paints = CIVIL; t.trafficWeight = 3;
+
+        t = add(new VehicleType("sedan", "Kessler K4 Limousine", 14000, 165, 12.5f, 4.4f, 1.8f, 0.68f, 0.62f));
+        t.mass = 1350; t.paints = CIVIL; t.trafficWeight = 4;
+
+        t = add(new VehicleType("wagon", "Kessler K4 Kombi", 16000, 160, 12f, 4.6f, 1.82f, 0.7f, 0.64f));
+        t.cabinLen = 0.62f; t.cabinShift = -0.12f; t.mass = 1450; t.paints = CIVIL; t.trafficWeight = 2;
+
+        t = add(new VehicleType("sports", "Föhn Blitz GT", 58000, 235, 19f, 4.3f, 1.92f, 0.52f, 0.48f));
+        t.wheelR = 0.33f; t.cabinLen = 0.42f; t.cabinShift = -0.1f; t.mass = 1250; t.grip = 30; t.turnRate = 2.3f;
+        t.health = 90; t.paints = BRIGHT; t.trafficWeight = 0.5f; t.stripe = true; t.accent = c(0.95f, 0.95f, 0.95f);
+
+        t = add(new VehicleType("supercar", "Föhn Orkan R", 165000, 290, 23f, 4.5f, 2.02f, 0.48f, 0.42f));
+        t.wheelR = 0.34f; t.cabinLen = 0.38f; t.cabinShift = -0.04f; t.mass = 1300; t.grip = 33; t.turnRate = 2.4f;
+        t.health = 90; t.paints = BRIGHT; t.trafficWeight = 0.15f; t.spoiler = true;
+
+        t = add(new VehicleType("luxury", "Kessler Präsident", 92000, 210, 14f, 5.1f, 1.96f, 0.74f, 0.62f));
+        t.wheelR = 0.36f; t.cabinLen = 0.5f; t.mass = 1900; t.health = 120;
+        t.paints = new Color[]{c(0.05f, 0.05f, 0.07f), c(0.85f, 0.85f, 0.86f), c(0.18f, 0.2f, 0.28f), c(0.35f, 0.08f, 0.1f)};
+        t.trafficWeight = 0.6f;
+
+        t = add(new VehicleType("suv", "Säntis Gämse 4x4", 39000, 180, 11.5f, 4.7f, 2.0f, 0.9f, 0.72f));
+        t.wheelR = 0.43f; t.cabinLen = 0.62f; t.cabinShift = -0.1f; t.mass = 2100; t.health = 130; t.grip = 21;
+        t.turnRate = 1.9f; t.paints = CIVIL; t.trafficWeight = 2;
+
+        t = add(new VehicleType("pickup", "Säntis Bauer Pickup", 28000, 165, 10.5f, 5.2f, 2.0f, 0.88f, 0.72f));
+        t.style = STYLE_PICKUP; t.wheelR = 0.44f; t.cabinLen = 0.3f; t.cabinShift = 0.12f; t.mass = 2200; t.health = 130;
+        t.grip = 20; t.turnRate = 1.8f; t.paints = WORK; t.trafficWeight = 1.2f;
+
+        t = add(new VehicleType("van", "Aarberg Kastenwagen", 24000, 145, 9f, 5.0f, 2.0f, 1.0f, 1.25f));
+        t.style = STYLE_VAN; t.wheelR = 0.38f; t.mass = 2400; t.health = 140; t.grip = 18; t.turnRate = 1.75f;
+        t.paints = WORK; t.trafficWeight = 1.5f;
+
+        t = add(new VehicleType("truck", "Gotthard Lastwagen", 68000, 110, 6.5f, 8.2f, 2.45f, 1.1f, 1.3f));
+        t.style = STYLE_TRUCK; t.wheelR = 0.52f; t.mass = 9000; t.health = 220; t.grip = 15; t.turnRate = 1.3f;
+        t.paints = WORK; t.accent = c(0.85f, 0.85f, 0.85f); t.trafficWeight = 0.6f;
+
+        t = add(new VehicleType("bus", "Gotthard Stadtbus", 180000, 95, 5.5f, 11.0f, 2.55f, 2.3f, 0f));
+        t.style = STYLE_BUS; t.wheelR = 0.5f; t.mass = 12000; t.health = 260; t.grip = 14; t.turnRate = 1.15f;
+        t.paints = new Color[]{c(0.1f, 0.35f, 0.75f), c(0.85f, 0.15f, 0.15f)}; t.accent = c(0.95f, 0.95f, 0.95f);
+        t.trafficWeight = 0.5f; t.buyable = false;
+
+        t = add(new VehicleType("taxi", "Kessler K4 Taxi", 15000, 165, 12.5f, 4.4f, 1.8f, 0.68f, 0.62f));
+        t.mass = 1350; t.taxiSign = true; t.paints = new Color[]{c(0.98f, 0.8f, 0.08f)}; t.trafficWeight = 1.2f;
+        t.buyable = false;
+
+        t = add(new VehicleType("police", "Streifenwagen", 30000, 200, 15.5f, 4.6f, 1.86f, 0.7f, 0.62f));
+        t.police = true; t.siren = true; t.mass = 1600; t.health = 150; t.grip = 27; t.turnRate = 2.2f;
+        t.paints = new Color[]{c(0.95f, 0.95f, 0.97f)}; t.accent = c(0.1f, 0.25f, 0.75f); t.stripe = true;
+        t.trafficWeight = 0; t.buyable = false;
+
+        t = add(new VehicleType("ambulance", "Ambulanz", 45000, 160, 10.5f, 5.4f, 2.1f, 1.05f, 1.35f));
+        t.style = STYLE_VAN; t.siren = true; t.wheelR = 0.4f; t.mass = 2800; t.health = 150; t.grip = 19; t.turnRate = 1.7f;
+        t.paints = new Color[]{c(0.97f, 0.97f, 0.95f)}; t.accent = c(0.9f, 0.1f, 0.1f); t.stripe = true;
+        t.trafficWeight = 0.2f; t.buyable = false;
+
+        t = add(new VehicleType("firetruck", "Feuerwehr", 120000, 120, 7f, 8.0f, 2.45f, 1.25f, 1.2f));
+        t.style = STYLE_TRUCK; t.siren = true; t.wheelR = 0.52f; t.mass = 10000; t.health = 250; t.grip = 15; t.turnRate = 1.3f;
+        t.paints = new Color[]{c(0.85f, 0.08f, 0.06f)}; t.accent = c(0.9f, 0.9f, 0.9f);
+        t.trafficWeight = 0; t.buyable = false;
+
+        t = add(new VehicleType("motorbike", "Föhn Töff 600", 12000, 210, 17f, 2.1f, 0.7f, 0.55f, 0f));
+        t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 220; t.health = 60; t.grip = 26; t.turnRate = 2.6f;
+        t.paints = BRIGHT; t.trafficWeight = 0.6f;
+    }
+
+    /** Zufälliger Verkehrstyp, gewichtet nach trafficWeight; district (CityMap.D_*) verschiebt die Mischung. */
+    public static VehicleType randomTraffic(java.util.Random rnd, byte district) {
+        float total = 0;
+        for (int i = 0; i < LIST.size; i++) total += weight(LIST.get(i), district);
+        float r = rnd.nextFloat() * total;
+        for (int i = 0; i < LIST.size; i++) {
+            r -= weight(LIST.get(i), district);
+            if (r <= 0) return LIST.get(i);
+        }
+        return TYPES.get("sedan");
+    }
+
+    private static float weight(VehicleType t, byte district) {
+        float w = t.trafficWeight;
+        if (w <= 0) return 0;
+        switch (district) {
+            case ch.blockcity.city.CityMap.D_INDUSTRIAL:
+                if (t.style == STYLE_TRUCK || t.style == STYLE_VAN || t.style == STYLE_PICKUP) w *= 3f;
+                break;
+            case ch.blockcity.city.CityMap.D_DOWNTOWN:
+                if (t.id.equals("taxi") || t.id.equals("bus")) w *= 2.5f;
+                if (t.id.equals("luxury") || t.id.equals("sports")) w *= 2f;
+                break;
+            case ch.blockcity.city.CityMap.D_SUBURB:
+                if (t.id.equals("suv") || t.id.equals("wagon") || t.id.equals("pickup")) w *= 2f;
+                break;
+            case ch.blockcity.city.CityMap.D_BEACH:
+                if (t.id.equals("sports") || t.id.equals("supercar") || t.style == STYLE_BIKE) w *= 3f;
+                break;
+            default:
+        }
+        return w;
+    }
+}
