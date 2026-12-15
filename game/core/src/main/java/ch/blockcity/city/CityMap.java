@@ -151,11 +151,29 @@ public class CityMap {
 
     /** Einfacher Raycast gegen Gebäude (für Schüsse/Kamera). Gibt die Distanz bis zum Treffer zurück oder maxDist. */
     public float raycast(Vector3 origin, Vector3 dir, float maxDist) {
-        float step = 0.5f;
-        for (float t = 0; t < maxDist; t += step) {
-            float x = origin.x + dir.x * t, y = origin.y + dir.y * t, z = origin.z + dir.z * t;
-            if (y < 0) return t;
-            if (isSolid(cellOf(x), cellOf(z), y)) return t;
+        // DDA ueber Zellen (statt 0.5-m-Schritten): pro Zelle ein Test mit der tiefsten Strahlhoehe in der Zelle.
+        float ox = origin.x, oy = origin.y, oz = origin.z;
+        float dx = dir.x, dy = dir.y, dz = dir.z;
+        if (oy < 0) return 0f;
+        int cx = cellOf(ox), cz = cellOf(oz);
+        int sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+        float tdx = Math.abs(dx) < 1e-6f ? Float.MAX_VALUE : CELL / Math.abs(dx);
+        float tdz = Math.abs(dz) < 1e-6f ? Float.MAX_VALUE : CELL / Math.abs(dz);
+        float tmx = Math.abs(dx) < 1e-6f ? Float.MAX_VALUE : ((dx > 0 ? (cx + 1) * CELL - ox : ox - cx * CELL)) / Math.abs(dx);
+        float tmz = Math.abs(dz) < 1e-6f ? Float.MAX_VALUE : ((dz > 0 ? (cz + 1) * CELL - oz : oz - cz * CELL)) / Math.abs(dz);
+        float tIn = 0f;
+        while (tIn < maxDist) {
+            float tOut = Math.min(Math.min(tmx, tmz), maxDist);
+            float yIn = oy + dy * tIn, yOut = oy + dy * tOut;
+            float yLow = Math.min(yIn, yOut);
+            if (yLow < 0) { // Boden: Schnittpunkt mit y=0 oder Zelleneintritt
+                if (yIn < 0) return tIn;
+                float tg = dy < 0 ? -oy / dy : tOut;
+                return Math.max(tIn, Math.min(tg, maxDist));
+            }
+            if (isSolid(cx, cz, yLow)) return tIn;
+            tIn = tOut;
+            if (tmx < tmz) { cx += sx; tmx += tdx; } else { cz += sz; tmz += tdz; }
         }
         return maxDist;
     }

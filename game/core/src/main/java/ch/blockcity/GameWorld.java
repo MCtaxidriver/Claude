@@ -117,7 +117,11 @@ public class GameWorld {
                 Vehicle v = vehicles.get(i);
                 if (v.driver == null) v.updateIdle(this, dt);
             }
-            for (int i = 0; i < systems.size; i++) systems.get(i).update(this, dt);
+            for (int i = 0; i < systems.size; i++) {
+                long p0 = ch.blockcity.debug.Profiler.t();
+                systems.get(i).update(this, dt);
+                ch.blockcity.debug.Profiler.addSystem(systems.get(i), p0);
+            }
             // Entfernen, was markiert ist
             for (int i = vehicles.size - 1; i >= 0; i--) if (vehicles.get(i).removed) vehicles.removeIndex(i);
             for (int i = npcs.size - 1; i >= 0; i--) if (npcs.get(i).removed) npcs.removeIndex(i);

@@ -85,8 +85,12 @@ public class CityRenderer implements Disposable {
         for (int i = 0; i < models.length; i++) if (models[i] == null) build(i % CHUNKS, i / CHUNKS);
     }
 
+    private int frameNo;
+
     public void render(RenderContext ctx) {
         int built = 0;
+        // Nach dem Start nur 1 Chunk-Build pro Frame (vermeidet Ruckler auf dem Handy)
+        int maxBuilds = ++frameNo < 120 ? 4 : 1;
         float vd = ctx.viewDistance + CHUNK * CELL;
         float lod = Math.min(lodDistance, ctx.viewDistance * 0.75f);
         for (int i = 0; i < models.length; i++) {
@@ -97,7 +101,7 @@ public class CityRenderer implements Disposable {
             if (d2 > vd * vd) continue;
             if (!ctx.cam.frustum.boundsInFrustum(b)) continue;
             if (instances[i] == null) {
-                if (built >= 2) continue;
+                if (built >= maxBuilds) continue;
                 build(i % CHUNKS, i / CHUNKS);
                 built++;
             }
@@ -105,7 +109,7 @@ public class CityRenderer implements Disposable {
             float l = lod + CHUNK * CELL * 0.5f;
             if (d2 < l * l) {
                 if (details[i] == null) {
-                    if (built >= 2) continue;
+                    if (built >= maxBuilds) continue;
                     buildDetail(i % CHUNKS, i / CHUNKS);
                     built++;
                 }

@@ -41,6 +41,7 @@ public class GameScreen extends ScreenAdapter {
         Gdx.input.setCatchKey(com.badlogic.gdx.Input.Keys.BACK, true);
         String ap = System.getenv("BLOCKCITY_AUTOPILOT");
         autopilot = ap != null && !ap.isEmpty() && Gdx.app.getType() == Application.ApplicationType.Desktop;
+        ch.blockcity.debug.Profiler.init();
         UiHooks.install(this);
         menu = new GameMenu(this);
         hud.overlays.add(menu);
@@ -52,6 +53,7 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         float dt = Math.min(delta, 1f / 20f);
+        ch.blockcity.debug.Profiler.frameBegin();
         controls.beginFrame();
         keyboard.update();
         touch.inVehicle = world.player.vehicle != null;
@@ -61,15 +63,23 @@ public class GameScreen extends ScreenAdapter {
         if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK)) controls.menuPressed = true;
         menu.update();
         if (controls.mapPressed) hud.showBigMap = !hud.showBigMap;
+        long p0 = ch.blockcity.debug.Profiler.t();
         world.update(dt);
         ch.blockcity.audio.AudioSystem.tick(world, dt);
+        ch.blockcity.debug.Profiler.addUpdate(p0);
+        p0 = ch.blockcity.debug.Profiler.t();
         renderer.render(world);
+        ch.blockcity.debug.Profiler.addRender(p0);
+        p0 = ch.blockcity.debug.Profiler.t();
         hud.render(world);
+        ch.blockcity.debug.Profiler.addHud(p0);
         controls.endFrame();
+        ch.blockcity.debug.Profiler.frameEnd(delta);
     }
 
     @Override
     public void resize(int width, int height) {
+        if (width <= 0 || height <= 0) return; // minimiert
         world.camera.resize(width, height);
         hud.resize(width, height);
     }
@@ -77,8 +87,19 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void pause() {
         // App im Hintergrund: Pausemenü öffnen
+        boolean playing = menu != null && !menu.isOpen() && !world.paused;
         if (menu != null) menu.openPause();
         Settings.save();
+        try {
+            ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(world);
+            if (playing && ss != null && !world.player.dead) ss.save();
+        } catch (RuntimeException e) { Gdx.app.error("GameScreen", "save on pause failed", e); }
+    }
+
+    @Override
+    public void resume() {
+        // GL-Kontext kann verloren gegangen sein: Touch-Zustand zuruecksetzen
+        if (touch != null) touch.update();
     }
 
     @Override

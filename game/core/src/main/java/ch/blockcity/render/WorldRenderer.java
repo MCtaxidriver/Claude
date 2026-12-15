@@ -10,7 +10,9 @@ import com.badlogic.gdx.graphics.g3d.Environment;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 
 /** Zeichnet die 3D-Welt: Stadt, Fahrzeuge, Figuren, dann die render3d-Teile der Systeme. */
@@ -87,15 +89,29 @@ public class WorldRenderer implements Disposable {
         ctx.cam.update();
         batch.begin(ctx.cam);
         city.render(ctx);
+        float vehMax = Math.min(ctx.viewDistance, 260f);
         for (Vehicle v : w.vehicles) {
             if (v.instance == null) continue;
-            if (v.pos.dst2(ctx.cam.position) > ctx.viewDistance * ctx.viewDistance) continue;
+            float vm = v.length > 9f ? ctx.viewDistance : vehMax;
+            if (v.pos.dst2(ctx.cam.position) > vm * vm) continue;
             v.syncInstance();
             ctx.draw(v.instance, v.pos, Math.max(v.length, 4f));
         }
-        for (Character c : w.npcs) {
+        float npcMax = Math.min(ctx.viewDistance, 130f);
+        Vector3 cp = ctx.cam.position;
+        for (int i = 0; i < w.npcs.size; i++) {
+            Character c = w.npcs.get(i);
             if (c.instance == null || c.vehicle != null) continue;
-            if (c.pos.dst2(ctx.cam.position) > 160f * 160f) continue;
+            float d2 = c.pos.dst2(cp);
+            if (d2 > npcMax * npcMax) continue;
+            if (d2 > 45f * 45f && c.instance.model == w.models.get("human")) { // Fern-LOD: 3 statt 7 Draw Calls
+                if (c.lod == null) makeLod(c, w);
+                if (!ctx.cam.frustum.sphereInFrustum(c.pos, 2f)) continue;
+                c.lod.transform.setToTranslation(c.pos).rotate(Vector3.Y, c.yaw * MathUtils.radiansToDegrees);
+                if (c.dead || c.knockdownTimer > 0) c.lod.transform.translate(0, 0.2f, 0).rotate(Vector3.X, -90f);
+                batch.render(c.lod, env);
+                continue;
+            }
             c.syncInstance();
             ctx.draw(c.instance, c.pos, 2f);
         }
@@ -105,6 +121,15 @@ public class WorldRenderer implements Disposable {
         }
         for (int i = 0; i < w.systems.size; i++) w.systems.get(i).render3d(w, ctx);
         batch.end();
+    }
+
+    private void makeLod(Character c, GameWorld w) {
+        c.lod = new ModelInstance(w.models.get("human_lod"));
+        String[] ids = {"shirt", "pants", "skin"};
+        for (String id : ids) {
+            com.badlogic.gdx.graphics.g3d.Material src = c.instance.getMaterial(id), dst = c.lod.getMaterial(id);
+            if (src != null && dst != null) dst.set(src.get(ColorAttribute.Diffuse));
+        }
     }
 
     @Override

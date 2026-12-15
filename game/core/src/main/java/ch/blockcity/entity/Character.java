@@ -14,6 +14,8 @@ public class Character extends Actor {
     public boolean onGround = true;
     /** Liegt am Boden (umgefahren/tot). */
     public float knockdownTimer;
+    /** Vereinfachtes Fern-Modell (3 statt 7 Teile), wird vom WorldRenderer lazy erzeugt. */
+    public ModelInstance lod;
     public Vehicle vehicle; // in welchem Fahrzeug die Figur sitzt (null = zu Fuss)
     private final Vector3 tmp = new Vector3();
 
@@ -26,6 +28,7 @@ public class Character extends Actor {
 
     public void setColors(Color shirt, Color pants, Color skin) {
         if (instance == null) return;
+        lod = null;
         if (shirt != null) instance.getMaterial("shirt").set(ColorAttribute.createDiffuse(shirt));
         if (pants != null) instance.getMaterial("pants").set(ColorAttribute.createDiffuse(pants));
         if (skin != null) instance.getMaterial("skin").set(ColorAttribute.createDiffuse(skin));

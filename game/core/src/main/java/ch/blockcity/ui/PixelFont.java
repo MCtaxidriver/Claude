@@ -79,6 +79,7 @@ public class PixelFont implements Disposable {
     private static final int COLS = 16, CW = 8, CH = 12;
 
     private Texture tex;
+    private Pixmap pixmap;
     private final TextureRegion[] reg = new TextureRegion[256];
     private final boolean[] umlaut = new boolean[256];
     private final TextureRegion white;
@@ -101,9 +102,9 @@ public class PixelFont implements Disposable {
         // weisser Block (für Kästen) in der letzten Zelle
         int wi = n, wx = (wi % COLS) * CW, wy = (wi / COLS) * CH;
         for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) pm.drawPixel(wx + 2 + x, wy + 2 + y);
-        tex = new Texture(pm);
+        tex = new Texture(new com.badlogic.gdx.graphics.glutils.PixmapTextureData(pm, null, false, false, true));
         tex.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-        pm.dispose();
+        pixmap = pm; // bleibt fuer managed Texture (GL-Kontext-Wiederherstellung)
         for (int i = 0; i < n; i++) {
             char ch = G[i * 2].charAt(0);
             reg[ch] = new TextureRegion(tex, (i % COLS) * CW, (i / COLS) * CH, GW, GH + ACC);
@@ -150,5 +151,5 @@ public class PixelFont implements Disposable {
     }
 
     @Override
-    public void dispose() { if (tex != null) tex.dispose(); }
+    public void dispose() { if (tex != null) tex.dispose(); if (pixmap != null) { pixmap.dispose(); pixmap = null; } }
 }

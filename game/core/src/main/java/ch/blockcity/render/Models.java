@@ -43,6 +43,7 @@ public class Models implements Disposable {
             case "human": return humanoid();
             case "car": return car(4.2f, 1.8f, 1.0f, 0.65f);
             case "box": return box();
+            case "human_lod": return humanoidLod();
             default: throw new IllegalArgumentException("Unbekanntes Modell: " + name);
         }
     }
@@ -77,6 +78,22 @@ public class Models implements Disposable {
         boxNode(mb, "armR", shirt, 0.36f, 1.52f, 0, 0, -0.33f, 0, 0.16f, 0.7f, 0.18f);
         boxNode(mb, "head", skin, 0, 1.6f, 0, 0, 0.2f, 0, 0.36f, 0.4f, 0.36f);
         boxNode(mb, "hair", hair, 0, 1.6f, 0, 0, 0.42f, -0.02f, 0.38f, 0.1f, 0.4f);
+        return mb.end();
+    }
+
+    /** Fern-Modell des Menschen: statisch, 3 Teile (shirt, pants, skin) = 3 Draw Calls statt 7. */
+    private Model humanoidLod() {
+        mb.begin();
+        mb.node().id = "lod";
+        MeshPartBuilder b = mb.part("pants", GL20.GL_TRIANGLES, ATTR, mat("pants", new Color(0.2f, 0.2f, 0.3f, 1)));
+        BoxShapeBuilder.build(b, -0.13f, 0.45f, 0, 0.22f, 0.9f, 0.26f);
+        BoxShapeBuilder.build(b, 0.13f, 0.45f, 0, 0.22f, 0.9f, 0.26f);
+        b = mb.part("shirt", GL20.GL_TRIANGLES, ATTR, mat("shirt", new Color(0.2f, 0.4f, 0.8f, 1)));
+        BoxShapeBuilder.build(b, 0, 1.25f, 0, 0.56f, 0.7f, 0.3f);
+        BoxShapeBuilder.build(b, -0.36f, 1.2f, 0, 0.16f, 0.7f, 0.18f);
+        BoxShapeBuilder.build(b, 0.36f, 1.2f, 0, 0.16f, 0.7f, 0.18f);
+        b = mb.part("skin", GL20.GL_TRIANGLES, ATTR, mat("skin", new Color(0.93f, 0.76f, 0.6f, 1)));
+        BoxShapeBuilder.build(b, 0, 1.8f, 0, 0.36f, 0.4f, 0.36f);
         return mb.end();
     }
 

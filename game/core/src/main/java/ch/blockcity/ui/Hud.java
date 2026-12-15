@@ -35,6 +35,7 @@ public class Hud implements Disposable {
     public final OrthographicCamera cam = new OrthographicCamera();
     public final Array<Overlay> overlays = new Array<>();
     public Texture mapTexture;
+    private Pixmap mapPixmap;
     public boolean showBigMap;
     /** Zusätzliche Kartenmarker (z.B. Missionsziel). Werden von Systemen pro Frame gesetzt und vom HUD geleert. */
     public final Array<float[]> markers = new Array<>(); // {x, z, r, g, b}
@@ -81,8 +82,10 @@ public class Hud implements Disposable {
                 }
                 pm.drawPixel(x, z, c);
             }
-        mapTexture = new Texture(pm);
-        pm.dispose();
+        // managed=true: Pixmap bleibt erhalten, damit die Textur nach GL-Kontextverlust (Android Pause/Resume) neu geladen wird
+        if (mapPixmap != null) mapPixmap.dispose();
+        mapPixmap = pm;
+        mapTexture = new Texture(new com.badlogic.gdx.graphics.glutils.PixmapTextureData(pm, null, false, false, true));
     }
 
     public void resize(int width, int height) {
@@ -399,5 +402,6 @@ public class Hud implements Disposable {
     public void dispose() {
         batch.dispose(); shapes.dispose(); font.dispose(); pf.dispose();
         if (mapTexture != null) mapTexture.dispose();
+        if (mapPixmap != null) { mapPixmap.dispose(); mapPixmap = null; }
     }
 }
