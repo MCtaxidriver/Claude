@@ -200,7 +200,7 @@ public class Hud implements Disposable {
             }
             // Fahndungssterne
             for (int i = 0; i < 5; i++) {
-                float sx = W - 0.40f * H - (20 + i * 18) * s, sy = H - 40 * s;
+                float sx = W - 0.53f * H - (20 + i * 18) * s, sy = H - 40 * s;
                 if (i < w.wantedLevel) shapes.setColor(1f, 0.85f, 0.1f, 1f); else shapes.setColor(1, 1, 1, 0.15f);
                 star(sx, sy, 7 * s);
             }
@@ -231,7 +231,7 @@ public class Hud implements Disposable {
             drawMinimap(w);
 
             batch.begin();
-            drawText(moneyStr, W - 0.40f * H, H - 8 * s, 1.25f, tmpC.set(0.4f, 1f, 0.45f, 1f), 2);
+            drawText(moneyStr, W - 0.53f * H, H - 8 * s, 1.25f, tmpC.set(0.4f, 1f, 0.45f, 1f), 2);
             for (int i = 0; i < touch.buttons.size; i++) {
                 TouchControls.TouchButton b = touch.buttons.get(i);
                 if (!touch.active(b)) continue;

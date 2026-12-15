@@ -30,6 +30,7 @@ public final class Chapter2 {
     static float runwayZ(int which) { return (CityGenerator.AP_Z0 + (which == 0 ? 20 : 55) + 2.5f) * CELL; }
 
     static Airplane plane(GameWorld w, Airplane.Spec s, int cellX, int runway, float yaw) {
+        ch.blockcity.aircraft.AircraftModels.registerAll(w.models);
         return Airplane.create(w, s, (cellX + 0.5f) * CELL, runwayZ(runway), yaw);
     }
 
@@ -495,11 +496,51 @@ public final class Chapter2 {
             if (w.wantedLevel < 3) { heat(w, 0.6f * dt + 0.05f); }
             surv += dt;
             progress = surv / need;
-            timer = need - surv + 0.0001f;
+            timer = -1f; // MissionSystem darf nicht vor succeed() ablaufen
             objective = "Überleben: " + (int) (need - surv) + " s (" + w.wantedLevel + " Sterne)";
             if (surv >= need) { timer = -1; succeed(); }
         }
     }
+
+    // ------------------------------------------------------------------ Debug (nur Testszenario)
+    /** Erzwingt den Abschluss einer Kapitel-2-Mission (Testszenario c2). */
+    public static void debugForce(Mission m, GameWorld w, float dt) {
+        ch.blockcity.entity.Player p = w.player;
+        if (m instanceof RingFlight) {
+            RingFlight r = (RingFlight) m;
+            if (r.stage == 0) { if (p.vehicle == null) p.enterVehicle(w, r.plane); }
+            else if (r.idx < r.rings.size) { Vector3 v = r.rings.get(r.idx); r.plane.pos.set(v); }
+            else { r.plane.pos.set(100f, 60f, r.plane.pos.z); }
+        } else if (m instanceof HeliPickup) {
+            HeliPickup h = (HeliPickup) m;
+            if (h.stage == 0) { if (p.vehicle == null) p.enterVehicle(w, h.heli); }
+            else if (h.stage == 1) { h.heli.pos.set(h.rx, h.roofY + h.heli.gearH, h.rz); h.heli.grounded = true; h.heli.speed = 0; }
+            else { h.heli.pos.set(h.hx, w.groundHeight(h.hx, h.hz, 0) + h.heli.gearH, h.hz); h.heli.grounded = true; h.heli.speed = 0; }
+        } else if (m instanceof BoatChase) {
+            BoatChase b = (BoatChase) m;
+            if (b.stage == 0) { if (p.vehicle == null) p.enterVehicle(w, b.mine); }
+            else { b.prey.health = 0; b.prey.dead = true; }
+        } else if (m instanceof GangWar) {
+            GangWar g = (GangWar) m;
+            if (g.stage == 0) { p.pos.set(g.turf.x - 30f, w.groundHeight(g.turf.x - 30f, g.turf.z, 0), g.turf.z); }
+            else if (g.crew != null) for (int i = 0; i < g.crew.size; i++) { g.crew.get(i).health = 0; g.crew.get(i).dead = true; }
+        } else if (m instanceof StuntRun) {
+            StuntRun s = (StuntRun) m;
+            if (s.stage == 0) { if (p.vehicle == null) p.enterVehicle(w, s.car); }
+            else { Activities a = Activities.get(w); if ((int) (m.elapsed * 2) != (int) ((m.elapsed - dt) * 2)) a.stunts.stuntsDone++; }
+        } else if (m instanceof ChuteJump) {
+            ChuteJump c = (ChuteJump) m;
+            if (c.stage == 0) { if (p.vehicle == null) p.enterVehicle(w, c.heli); }
+            else if (p.vehicle == c.heli) { c.heli.pos.set(c.rx, c.roofY + 150f, c.rz); if (c.heli.isAircraftAirborne()) w.controls.actionPressed = true; }
+            else if (!c.jumped) { /* waiting for parachute */ }
+            else if (playerDistXZ(p, c.rx, c.rz) > 6f) { p.pos.x = c.rx; p.pos.z = c.rz; }
+        } else if (m instanceof PoliceSurvive) {
+            PoliceSurvive ps = (PoliceSurvive) m;
+            if (ps.surv > 5f && ps.surv < ps.need - 3f) ps.surv = ps.need - 3f;
+        }
+    }
+
+    private static float playerDistXZ(ch.blockcity.entity.Player p, float x, float z) { float dx = p.pos.x - x, dz = p.pos.z - z; return (float) Math.sqrt(dx * dx + dz * dz); }
 
     // ------------------------------------------------------------------ Liste
     /** Die acht Missionen von Kapitel 2 (nach dem Finale von Kapitel 1). */
@@ -540,7 +581,7 @@ public final class Chapter2 {
         c6.successText = "Perfekte Dachlandung! Franz verteilt Schoggi und Respekt.";
         c6.reward = 8500;
 
-        PoliceSurvive c7 = new PoliceSurvive("c2_polizei", "Dreisternemenue", 90f);
+        PoliceSurvive c7 = new PoliceSurvive("c2_polizei", "Dreisternemenü", 90f);
         c7.giver = "Anwalt Dr. Schlauberger";
         c7.intro = "Für eine Studie muss jemand 90 Sekunden mit drei Sternen überleben. Nicht entkommen, nur überleben. Ich bin überzeugt, dass du genau der Richtige bist.";
         c7.successText = "90 Sekunden! Die Polizei ist erschöpft. Schlauberger schickt eine Rechnung für sich selbst.";

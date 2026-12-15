@@ -45,6 +45,7 @@ public class Player extends Character {
     @Override
     protected void onDeath(Actor source) {
         respawnTimer = 4f;
+        if (ch.blockcity.debug.TestScenario.instance != null) { System.out.println("[SCN] PLAYER DIED at " + pos + " source=" + (source == null ? "null" : source.getClass().getSimpleName()) + " veh=" + vehicle); new Throwable().printStackTrace(System.out); } // [DEBUG]
     }
 
     public void update(GameWorld world, Controls c, float dt) {

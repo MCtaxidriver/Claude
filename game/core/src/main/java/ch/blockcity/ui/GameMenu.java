@@ -69,6 +69,7 @@ public class GameMenu implements Hud.Overlay {
         else if (n.equals("help")) { screen = HELP; backTo = PAUSE; }
         else if (n.equals("stats")) { screen = STATS; backTo = PAUSE; buildStats(); }
         else if (n.equals("ach")) { screen = ACH; backTo = PAUSE; }
+        try { int pg = Integer.parseInt(System.getenv("BLOCKCITY_MENU_PAGE")); helpPage = Math.max(0, Math.min(HELP_PAGES.length - 1, pg)); achPage = Math.max(0, Math.min(ACH_PAGES - 1, pg)); } catch (RuntimeException ignored) { }
         pause(true);
     }
 
@@ -351,18 +352,18 @@ public class GameMenu implements Hud.Overlay {
                 String[] pg = HELP_PAGES[helpPage];
                 hud.drawText("HILFE " + (helpPage + 1) + "/" + HELP_PAGES.length + ": " + pg[0], W / 2, H * 0.95f, 1.3f, tc.set(1, 0.85f, 0.3f, 1), 1);
                 float y = H * 0.82f;
-                for (int i = 1; i < pg.length; i++) { hud.drawText(pg[i], W * 0.13f, y, 0.8f, tc.set(0.95f, 0.95f, 0.95f, 1), 0); y -= lh * 1.55f; }
+                for (int i = 1; i < pg.length; i++) { hud.drawText(pg[i], W * 0.11f, y, 1.2f, tc.set(0.95f, 0.95f, 0.95f, 1), 0); y -= hud.textHeight(1.2f) * 1.7f; }
                 break;
             }
             case ACH: {
                 Achievements ac = Achievements.get(gs.world);
                 if (ac == null) break;
                 hud.drawText("ERFOLGE " + ac.unlockedCount() + "/" + Achievements.N, W / 2, H * 0.95f, 1.5f, tc.set(1, 0.85f, 0.3f, 1), 1);
-                float y = H * 0.77f, rowH = H * 0.09f;
+                float y = H * 0.79f, rowH = H * 0.105f;
                 for (int i = achPage * ACH_PER; i < Math.min(Achievements.N, (achPage + 1) * ACH_PER); i++) {
                     boolean u = ac.unlocked(i);
-                    hud.drawText((u ? "X " : "- ") + ac.name(i), W * 0.12f, y, 0.8f, u ? tc.set(0.45f, 1f, 0.5f, 1) : tc.set(0.7f, 0.7f, 0.75f, 1), 0);
-                    hud.drawText(ac.desc(i), W * 0.12f + hud.textWidth("X ", 0.6f), y - hud.textHeight(0.8f) * 1.15f, 0.6f, tc.set(0.75f, 0.8f, 0.9f, 1), 0);
+                    hud.drawText((u ? "X " : "- ") + ac.name(i), W * 0.12f, y, 1.0f, u ? tc.set(0.45f, 1f, 0.5f, 1) : tc.set(0.7f, 0.7f, 0.75f, 1), 0);
+                    hud.drawText(ac.desc(i), W * 0.12f + hud.textWidth("X ", 1.0f), y - hud.textHeight(1.0f) * 1.5f, 0.75f, tc.set(0.75f, 0.8f, 0.9f, 1), 0);
                     y -= rowH;
                 }
                 break;

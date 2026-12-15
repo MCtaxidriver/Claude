@@ -201,6 +201,32 @@ public class HomeSystem implements GameSystem {
         }
     }
 
+    // ---------- Debug (Testszenario "home") ----------
+    private int dbgStep; private float dbgT;
+    public void debugRun(GameWorld w, float dt) {
+        dbgT += dt;
+        Home h = homes[1];
+        switch (dbgStep) {
+            case 0: // Strandhaus anschauen (nicht gekauft)
+                w.money = 100000;
+                w.player.pos.set(h.poi.pos.x, w.groundHeight(h.poi.pos.x, h.poi.pos.z, 0), h.poi.pos.z + 1f);
+                w.camera.snapTo(w); dbgStep = 1; dbgT = 0; break;
+            case 1: if (dbgT > 0.5f) { w.controls.actionPressed = true; dbgStep = 2; dbgT = 0; } break;
+            case 2: if (dbgT > 2.5f) { System.out.println("[SCN2] home menu open=" + MenuUi.isOpen() + " hint=" + hint); MenuUi.close(); openHomeDbg(h); dbgStep = 3; dbgT = 0; } break;
+            case 3: if (dbgT > 2.5f) { MenuUi.close(); world.money = 100000; if (world.spendMoney(h.price, "x")) { h.owned = true; persist(); }
+                Car c = VehicleFactory.create(w, "sports", h.garage.x + 2f, h.garage.z, 0f);
+                w.player.pos.set(c.pos.x, 0, c.pos.z + 3f); w.player.enterVehicle(w, c); dbgStep = 4; dbgT = 0; } break;
+            case 4: if (dbgT > 1.5f) { w.player.exitVehicle(w); w.controls.actionPressed = true; dbgStep = 5; dbgT = 0; } break;
+            case 5: if (dbgT > 1.5f) { System.out.println("[SCN2] garage count=" + h.count + " owned=" + h.owned);
+                w.player.pos.set(h.garage.x, w.groundHeight(h.garage.x, h.garage.z, 0), h.garage.z + 1f); openGarage(h); dbgStep = 6; dbgT = 0; } break;
+            case 6: if (dbgT > 2.5f) { retrieve(h, 0); System.out.println("[SCN2] after retrieve count=" + h.count); dbgStep = 7; dbgT = 0; } break;
+            case 7: if (dbgT > 1f) { openHome(h); dbgStep = 8; dbgT = 0; } break;
+            case 8: if (dbgT > 2.5f) { w.wantedLevel = 0; float d0 = w.dayTime; sleep(); System.out.println("[SCN2] slept dayTime " + d0 + " -> " + w.dayTime + " weather=" + WeatherSystem.get(w).name()); dbgStep = 9; } break;
+            default: break;
+        }
+    }
+    private void openHomeDbg(Home h) { openHome(h); }
+
     // ---------- Menüs ----------
     private void openHome(Home h) {
         MenuPanel m = new MenuPanel(h.name);

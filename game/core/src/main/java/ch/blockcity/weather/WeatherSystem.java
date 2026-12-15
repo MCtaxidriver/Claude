@@ -38,6 +38,10 @@ public class WeatherSystem implements GameSystem {
 
     public WeatherSystem(GameWorld w) {
         dark = 0f; fogMul = 1f; flash = 0f; rain = 0f; gripFactor = 1f;
+        String dbg = System.getenv("BLOCKCITY_WEATHER"); // nur Desktop-Debug
+        if (dbg != null) {
+            try { state = MathUtils.clamp(Integer.parseInt(dbg), 0, 4); timer = 1e9f; dark = DARK[state]; fogMul = FOGM[state]; rain = RAINI[state]; } catch (RuntimeException ignored) { }
+        }
     }
 
     public String name() { return NAMES[state]; }

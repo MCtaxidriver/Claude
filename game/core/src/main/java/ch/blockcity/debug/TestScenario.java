@@ -31,6 +31,8 @@ import com.badlogic.gdx.math.MathUtils;
  */
 public class TestScenario implements GameSystem {
     public static TestScenario instance;
+    private static final int speed = Math.max(1, argEnv("BLOCKCITY_SCN_SPEED"));
+    private static int argEnv(String k) { try { return Integer.parseInt(System.getenv(k)); } catch (Exception e) { return 1; } }
     private final GameWorld w;
     private final String name;
     private float t, logT, fpsAcc; private int fpsN;
@@ -60,6 +62,13 @@ public class TestScenario implements GameSystem {
         if (instance != null) {
             try { instance.script(c, dt); }
             catch (RuntimeException e) { System.out.println("[SCN] EXCEPTION in script"); e.printStackTrace(System.out); }
+            // Zeitraffer: zusaetzliche Welt-Updates mit denselben (gehaltenen) Eingaben
+            for (int k = 1; k < speed; k++) {
+                boolean a = c.actionPressed, wn = c.weaponNextPressed, mp = c.menuPressed, mi = c.missionPressed, h = c.hornPressed, mm = c.mapPressed;
+                c.actionPressed = c.weaponNextPressed = c.menuPressed = c.missionPressed = c.hornPressed = c.mapPressed = false;
+                try { instance.script(c, dt); w.update(dt); }
+                catch (RuntimeException e) { System.out.println("[SCN] EXCEPTION in fast update"); e.printStackTrace(System.out); }
+            }
         }
     }
 
@@ -77,9 +86,13 @@ public class TestScenario implements GameSystem {
         for (Character x : w.npcs) if (Float.isNaN(x.pos.x + x.pos.y + x.pos.z)) nan++;
         if (nan > 0) System.out.println("[SCN] !!! NaN actors: " + nan);
         int sn = 0, sv = 0, pnv = 0;
-        for (Character x : w.npcs) if (!x.dead && x.vehicle == null && w.city.isSolid(CityMap.cellOf(x.pos.x), CityMap.cellOf(x.pos.z), x.pos.y)) sn++;
-        for (Vehicle x : w.vehicles) if (!x.isAircraft() && w.city.isSolid(CityMap.cellOf(x.pos.x), CityMap.cellOf(x.pos.z), x.pos.y)) sv++;
+        for (Character x : w.npcs) if (!x.dead && x.vehicle == null && solidAt(x)) sn++;
+        for (Vehicle x : w.vehicles) if (!x.isAircraft() && solidAt(x)) sv++;
         if (sn > 0 || sv > 0) System.out.println("[SCN] !!! inside solid: npcs=" + sn + " vehicles=" + sv);
+        if (sn > 0 || sv > 0) {
+            for (Character x : w.npcs) if (!x.dead && x.vehicle == null && solidAt(x)) System.out.println("[SCN]   npc " + x.getClass().getSimpleName() + " at " + x.pos + " tile=" + w.city.tileAt(x.pos.x, x.pos.z) + " h=" + w.city.heightAt(CityMap.cellOf(x.pos.x), CityMap.cellOf(x.pos.z)));
+            for (Vehicle x : w.vehicles) if (!x.isAircraft() && solidAt(x)) System.out.println("[SCN]   veh " + x.displayName + " police=" + x.police + " at " + x.pos + " spd=" + x.speed + " dead=" + x.dead + " drv=" + x.driver + " tile=" + w.city.tileAt(x.pos.x, x.pos.z));
+        }
     }
 
     @Override
@@ -96,6 +109,11 @@ public class TestScenario implements GameSystem {
         if (w.paused) sb.append(" PAUSED");
         if (MenuUi.isOpen()) sb.append(" menu=").append(MenuUi.current().title);
         return sb.toString();
+    }
+
+    private boolean solidAt(ch.blockcity.entity.Actor x) {
+        int cx = CityMap.cellOf(x.pos.x), cz = CityMap.cellOf(x.pos.z);
+        return w.city.tile(cx, cz) != CityMap.TREE && w.city.isSolid(cx, cz, x.pos.y);
     }
 
     private void tp(float x, float z) {
@@ -118,7 +136,7 @@ public class TestScenario implements GameSystem {
             case "shops": shops(c); break;
             case "soak": soak(c); break;
             case "evade": evade(c); break;
-            default: break;
+            default: TestScenario2.run(name, w, c, dt); break;
         }
     }
 
@@ -242,12 +260,14 @@ public class TestScenario implements GameSystem {
         return best;
     }
 
+    private final int flyArg = argInt();
     private void fly(Controls c) {
         if (step == 0) {
             CityMap.PointOfInterest ap = w.city.nearestPoi("airport", w.player.pos);
             tp(ap.pos.x, ap.pos.z);
             if (stepT > 1) {
-                Aircraft a = findAircraft(Airplane.class);
+                Aircraft a = null;
+                for (Vehicle v : w.vehicles) if (v instanceof Airplane && ((Airplane) v).spec == (flyArg == 2 ? Airplane.JET : flyArg == 1 ? Airplane.STUNT : Airplane.PROP)) a = (Aircraft) v;
                 if (a == null) { System.out.println("[SCN] !!! no airplane found"); next(); step = 99; return; }
                 System.out.println("[SCN] plane at " + a.pos + " yaw=" + a.yaw + " dist=" + a.pos.dst(w.player.pos));
                 tp(a.pos.x, a.pos.z + 3);
@@ -271,6 +291,7 @@ public class TestScenario implements GameSystem {
             if (a.altAgl > 80 || stepT > 25) { System.out.println("[SCN] climbed alt=" + a.altAgl + " spd=" + a.speed); next(); }
         } else if (step == 4) {
             c.up = true; c.moveX = 0.6f; c.moveY = 0;
+            if (flyArg >= 10) { c.moveY = 1f; }
             if (stepT > 8) next();
         } else if (step == 5) {
             c.actionPressed = true; next();
