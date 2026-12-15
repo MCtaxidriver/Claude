@@ -19,5 +19,7 @@ public final class UiHooks {
         ch.blockcity.aircraft.AircraftHud.install(s.hud, s.touch);
         // [POLICE]
         ch.blockcity.police.PoliceHud.install(s.hud);
+        // [ACTIVITIES]
+        ch.blockcity.activities.PhoneHud.install(s);
     }
 }

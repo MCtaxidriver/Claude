@@ -93,6 +93,8 @@ public class GameWorld {
         systems.add(new ch.blockcity.economy.SaveSystem(this));
         // [AIRCRAFT]
         systems.add(new ch.blockcity.aircraft.AircraftSystem());
+        // [ACTIVITIES]
+        systems.add(new ch.blockcity.activities.Activities(this));
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }
         // [UI]

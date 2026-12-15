@@ -1,0 +1,93 @@
+package ch.blockcity.activities;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.combat.CombatUtil;
+import ch.blockcity.entity.Actor;
+import ch.blockcity.entity.Character;
+import ch.blockcity.entity.Player;
+import ch.blockcity.npc.NpcNav;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.math.MathUtils;
+
+/** Bandenmitglied: steht in der Gruppe herum, wird bei Provokation feindlich (schiesst oder schlägt zu). */
+public class Gangster extends Character {
+    private static final Color[] SKINS = {
+            new Color(0.96f, 0.80f, 0.66f, 1), new Color(0.85f, 0.64f, 0.48f, 1), new Color(0.62f, 0.43f, 0.30f, 1),
+            new Color(0.42f, 0.28f, 0.2f, 1)};
+
+    public Gangs.Group group;
+    public boolean armed;
+    public final NpcNav nav = new NpcNav();
+    public float fireTimer, punchTimer, deadTimer, aimTimer, losTimer, lookTimer;
+    public boolean los;
+    private float idleYaw;
+
+    public Gangster() { maxHealth = health = 60f; radius = 0.35f; }
+
+    public Gangster init(GameWorld w, Gangs.Def def) {
+        initModel(w, def.shirt, def.pants, SKINS[w.rnd.nextInt(SKINS.length)]);
+        if (instance != null && instance.getMaterial("hair") != null)
+            instance.getMaterial("hair").set(ColorAttribute.createDiffuse(def.bandana));
+        armed = w.rnd.nextFloat() < 0.65f;
+        fireTimer = 0.5f + w.rnd.nextFloat();
+        idleYaw = w.rnd.nextFloat() * MathUtils.PI2;
+        yaw = idleYaw;
+        return this;
+    }
+
+    @Override
+    protected boolean aimingPose() { return aimTimer > 0; }
+
+    @Override
+    protected void onDeath(Actor source) { deadTimer = 0; }
+
+    void update(GameWorld w, float dt) {
+        if (dead) {
+            deadTimer += dt;
+            moveWithVelocity(w, 0, 0, dt);
+            if (deadTimer > 20f) removed = true;
+            return;
+        }
+        if (knockdownTimer > 0) {
+            knockdownTimer -= dt;
+            moveWithVelocity(w, 0, 0, dt);
+            return;
+        }
+        aimTimer -= dt;
+        Player p = w.player;
+        float dx = p.pos.x - pos.x, dz = p.pos.z - pos.z;
+        float d = (float) Math.sqrt(dx * dx + dz * dz);
+        if (!group.hostile || p.dead) {
+            moveWithVelocity(w, 0, 0, dt);
+            lookTimer -= dt;
+            if (lookTimer <= 0) { lookTimer = 2f + w.rnd.nextFloat() * 3f; idleYaw = w.rnd.nextFloat() * MathUtils.PI2; }
+            float ty = d < 9f && !p.dead ? MathUtils.atan2(dx, dz) : idleYaw;
+            yaw = lerpAngle(yaw, ty, Math.min(1f, 3f * dt));
+            return;
+        }
+        losTimer -= dt;
+        if (losTimer <= 0) {
+            losTimer = 0.3f + w.rnd.nextFloat() * 0.2f;
+            los = d < 60f && NpcNav.canSee(w.city, pos.x, pos.y + 1.5f, pos.z, p.pos.x, p.pos.y + 1.2f, p.pos.z);
+            if (los) group.lastSeen = w.time;
+        }
+        float hold = armed ? 11f + (hashCode() & 3) * 2f : 1.2f;
+        if (d > hold) nav.moveTo(w, this, p.pos.x, p.pos.z, armed ? 5.2f : 6f, hold, dt);
+        else {
+            moveWithVelocity(w, 0, 0, dt);
+            if (los || !armed) yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
+        }
+        fireTimer -= dt;
+        punchTimer -= dt;
+        if (armed && los && d < 45f && fireTimer <= 0f) {
+            fireTimer = 1.0f + w.rnd.nextFloat() * 0.9f;
+            aimTimer = 0.4f;
+            CombatUtil.shootAt(w, this, p, 3.5f, 0.05f + d * 0.002f);
+        } else if (!armed && d < 1.7f && p.vehicle == null && punchTimer <= 0f) {
+            punchTimer = 0.9f;
+            p.damage(6f, this);
+            p.vel.x += dx / Math.max(d, 0.1f) * 2f; p.vel.z += dz / Math.max(d, 0.1f) * 2f;
+        }
+    }
+}

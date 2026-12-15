@@ -36,7 +36,7 @@ public class TestScenario implements GameSystem {
     private float t, logT, fpsAcc; private int fpsN;
     private int step;
     private float stepT;
-    private float noMoveT;
+    private float noMoveT; private int restarts;
 
     public static String env() {
         try {
@@ -131,7 +131,12 @@ public class TestScenario implements GameSystem {
     private void drive(Controls c) {
         if (step == 0) { enterCar("sports"); next(); }
         Vehicle v = w.player.vehicle;
-        if (v == null) { if (t > 3) { System.out.println("[SCN] player not in vehicle!"); } return; }
+        if (v == null) {
+            if (step >= 20) return;
+            if (stepT > 2 && !w.player.dead) { System.out.println("[SCN] player left vehicle at step " + step + " (dead=" + w.player.dead + ") restart"); restarts++; if (restarts > 3) step = 20; else { step = 0; stepT = 0; } }
+            return;
+        }
+        if (step == 1 && stepT > 1f && stepT < 1.03f) { Car cc = (Car) v; System.out.println("[SCN] car " + cc.pos + " dead=" + cc.dead + " expl=" + cc.exploded + " max=" + cc.maxSpeed + " acc=" + cc.accel + " mY=" + c.moveY + " spd=" + cc.speed + " slip=" + cc.slip + " yaw=" + cc.yaw + " onplayer=" + w.player.pos + " tile=" + w.city.tileAt(cc.pos.x, cc.pos.z)); }
         if (step == 1) { c.moveY = 1; c.moveX = 0.3f * MathUtils.sin(t); if (stepT > 8) next(); }
         else if (step == 2) { c.moveY = 1; c.moveX = 0.9f; c.brake = true; if (stepT > 3) next(); }  // drift
         else if (step == 3) { c.moveY = -1; if (stepT > 3) next(); } // reverse / brake

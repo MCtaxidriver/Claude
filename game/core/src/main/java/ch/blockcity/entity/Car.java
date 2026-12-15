@@ -98,9 +98,6 @@ public class Car extends Vehicle {
         if (hornTimer > 0) hornTimer -= dt;
         float fx = forwardX(), fz = forwardZ();
         float lx = fz, lz = -fx; // links
-        // Weltgeschwindigkeit aus Längs/Quer
-        float vx = fx * speed + lx * slip, vz = fz * speed + lz * slip;
-
         if (throttle > 0.05f) {
             if (speed < 0) speed += brakeDecel * dt * throttle; else if (speed < maxSpeed) speed += accel * dt * throttle * (1f - 0.55f * speed / maxSpeed);
         } else if (throttle < -0.05f) {
@@ -111,6 +108,9 @@ public class Car extends Vehicle {
         if (speed > maxSpeed) speed -= (speed - maxSpeed) * Math.min(1f, 2f * dt);
         if (handbrake) speed *= Math.max(0, 1 - 0.9f * dt);
         speed = Math.max(speed, -maxSpeed * 0.35f);
+
+        // Weltgeschwindigkeit aus Längs/Quer (nach Gas/Bremse)
+        float vx = fx * speed + lx * slip, vz = fz * speed + lz * slip;
 
         float g = grip * (handbrake ? 0.22f : 1f);
         float sp = Math.abs(speed);
@@ -255,8 +255,9 @@ public class Car extends Vehicle {
         Character d = driver;
         if (d != null) {
             if (!(d instanceof Player)) { driver = null; d.vehicle = null; d.pos.set(pos); }
-            d.damage(1000f, source);
-            w.onActorKilled(d, source);
+            // Spieler ueberlebt die Explosion meist (wird aus dem Wrack geschleudert), NPCs nicht
+            d.damage(d instanceof Player ? 65f : 1000f, source);
+            if (d.dead) w.onActorKilled(d, source);
         }
         // Umgebung
         float r = 7f;
