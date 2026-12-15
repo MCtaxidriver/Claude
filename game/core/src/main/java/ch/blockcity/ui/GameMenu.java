@@ -4,6 +4,7 @@ import ch.blockcity.GameScreen;
 import ch.blockcity.GameWorld;
 import ch.blockcity.audio.AudioSystem;
 import ch.blockcity.input.TouchControls;
+import ch.blockcity.missions.Achievements;
 import ch.blockcity.missions.MissionSystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -12,8 +13,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 /** Titelbildschirm, Pausemenü, Einstellungen, Hilfe, Statistik. Touch-freundlich (grosse Knöpfe). */
 public class GameMenu implements Hud.Overlay {
-    public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5;
-    private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_SET0 = 20;
+    public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6;
+    private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_SET0 = 20;
     private static final String[] QUALITY = {"NIEDRIG", "MITTEL", "HOCH"};
 
     public int screen = TITLE;
@@ -32,6 +33,7 @@ public class GameMenu implements Hud.Overlay {
     private boolean setDirty = true;
     private String[] statLines = new String[0];
     private float anim;
+    private int helpPage, achPage;
     private final TouchControls.MenuTouchHandler handler = this::onTouch;
 
     public GameMenu(GameScreen gs) {
@@ -66,6 +68,7 @@ public class GameMenu implements Hud.Overlay {
         else if (n.equals("settings")) { screen = SETTINGS; backTo = PAUSE; }
         else if (n.equals("help")) { screen = HELP; backTo = PAUSE; }
         else if (n.equals("stats")) { screen = STATS; backTo = PAUSE; buildStats(); }
+        else if (n.equals("ach")) { screen = ACH; backTo = PAUSE; }
         pause(true);
     }
 
@@ -95,7 +98,7 @@ public class GameMenu implements Hud.Overlay {
         switch (screen) {
             case PAUSE: click(); close(); break;
             case SETTINGS: Settings.save(); apply(); click(); screen = backTo; break;
-            case HELP: case STATS: click(); screen = backTo; break;
+            case HELP: case STATS: case ACH: click(); screen = backTo; break;
             default: break;
         }
     }
@@ -125,7 +128,12 @@ public class GameMenu implements Hud.Overlay {
         switch (id) {
             case B_PLAY: case B_RESUME: close(); break;
             case B_SETTINGS: backTo = screen; screen = SETTINGS; setDirty = true; break;
-            case B_HELP: backTo = screen; screen = HELP; break;
+            case B_HELP: backTo = screen; screen = HELP; helpPage = 0; break;
+            case B_ACH: backTo = screen; screen = ACH; achPage = 0; break;
+            case B_NEXT:
+                if (screen == HELP) helpPage = (helpPage + 1) % HELP_PAGES.length;
+                else achPage = (achPage + 1) % ACH_PAGES;
+                break;
             case B_STATS: backTo = screen; screen = STATS; buildStats(); break;
             case B_MAP: close(); gs.hud.showBigMap = true; break;
             case B_BACK: back(); break;
@@ -172,14 +180,55 @@ public class GameMenu implements Hud.Overlay {
         if (missions != null) statLines[3] = missions;
     }
 
-    private static final String[] HELP_LINES = {
-            "LINKS WISCHEN: LAUFEN / LENKEN",
-            "RECHTS WISCHEN: KAMERA DREHEN",
-            "FEUER: SCHIESSEN UND SCHLAGEN",
-            "E: EIN-/AUSSTEIGEN, LÄDEN BETRETEN",
-            "WAFFE: WECHSELN   SPRUNG: SPRINGEN",
-            "JOB: AUFTRÄGE   KARTE: GROSSE KARTE",
-            "II: PAUSE   PC: WASD, E, Q, M, ESC"
+    private static final int ACH_PER = 6, ACH_PAGES = (Achievements.N + ACH_PER - 1) / ACH_PER;
+    private static final String[][] HELP_PAGES = {
+            {"STEUERUNG",
+                    "LINKS WISCHEN: LAUFEN / LENKEN",
+                    "RECHTS WISCHEN: KAMERA DREHEN",
+                    "FEUER: SCHIESSEN UND SCHLAGEN",
+                    "E: EIN-/AUSSTEIGEN, LÄDEN BETRETEN",
+                    "WAFFE: WECHSELN   SPRUNG: SPRINGEN",
+                    "JOB: AUFTRÄGE   KARTE: GROSSE KARTE",
+                    "II: PAUSE   PC: WASD, E, Q, M, ESC"},
+            {"LÄDEN UND GELD",
+                    "LÄDEN: IN DEN EINGANG LAUFEN",
+                    "KLEIDER, WAFFEN UND AUTOS KAUFEN",
+                    "BANK: GELD SICHER EINZAHLEN (ZINS)",
+                    "IMMOBILIEN KAUFEN: BRINGEN MIETE",
+                    "GELD VERDIENEN: JOBS, MISSIONEN, RAUB",
+                    "AUTOSPEICHERUNG ALLE 60 SEKUNDEN"},
+            {"MISSIONEN UND JOBS",
+                    "GOLDENER MARKER = NÄCHSTE MISSION",
+                    "KAPITEL 1: 10 MISSIONEN",
+                    "KAPITEL 2: 8 MISSIONEN MIT FLUGZEUG,",
+                    "HELI, BOOT, FALLSCHIRM, BANDEN",
+                    "JOB-KNOPF: TAXI, PAKETE, AMBULANZ,",
+                    "STRASSENRENNEN (PASSENDES AUTO NÖTIG)",
+                    "ABBRECHEN IM JOB-MENÜ"},
+            {"BANDEN UND ZWERGE",
+                    "3 BANDEN HABEN EIGENE REVIERE",
+                    "NICHT ZIELEN IN IHREM REVIER,",
+                    "SONST GREIFEN SIE AN. BELOHNUNG",
+                    "FÜR AUSGESCHALTETE GRUPPEN.",
+                    "50 GOLDENE GARTENZWERGE VERSTECKT:",
+                    "10 / 25 / 50 GEBEN WAFFEN UND GELD",
+                    "9 STUNTRAMPEN: DRÜBERFAHREN!"},
+            {"BOOTE UND FLUGZEUGE",
+                    "BOOTE LIEGEN IM HAFEN (SÜDEN)",
+                    "FLUGHAFEN IM NORDOSTEN: FLUGZEUGE",
+                    "UND HELIS, HELIS AUCH AUF DÄCHERN",
+                    "GAS+ / GAS-: SCHUB, NACH HINTEN",
+                    "ZIEHEN = STEIGEN, NACH VORNE = SINKEN",
+                    "E IN DER LUFT = FALLSCHIRM",
+                    "LANDEN: LANGSAM, GERADE, FLACH"},
+            {"POLIZEI UND HANDY",
+                    "VERBRECHEN GEBEN STERNE (MAX. 5)",
+                    "VERSTECKEN ODER IN EIN SPRITZWERK",
+                    "FAHREN: NEUE FARBE FÜR CHF 500",
+                    "HANDY-KNOPF: TASTATUR, NOTIZEN,",
+                    "STATISTIK. CHEAT-CODES STEHEN IN DER",
+                    "NOTIZEN-APP, CODE TIPPEN UND ANRUFEN",
+                    "ERFOLGE: PAUSE-MENÜ, 22 STÜCK"},
     };
 
     private void btn(int id, String label, float x, float y, float w, float h, boolean arrows) {
@@ -199,12 +248,13 @@ public class GameMenu implements Hud.Overlay {
                 break;
             }
             case PAUSE: {
-                float h = H * 0.1f, g = H * 0.02f, w = H * 0.8f, y = H * 0.70f;
+                float h = H * 0.09f, g = H * 0.018f, w = H * 0.8f, y = H * 0.72f;
                 btn(B_RESUME, "WEITER", cx - w / 2, y, w, h, false);
                 btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - (h + g), w, h, false);
                 btn(B_MAP, "KARTE", cx - w / 2, y - 2 * (h + g), w, h, false);
                 btn(B_HELP, "HILFE", cx - w / 2, y - 3 * (h + g), w, h, false);
                 btn(B_STATS, "STATISTIK", cx - w / 2, y - 4 * (h + g), w, h, false);
+                btn(B_ACH, "ERFOLGE", cx - w / 2, y - 5 * (h + g), w, h, false);
                 break;
             }
             case SETTINGS: {
@@ -221,7 +271,11 @@ public class GameMenu implements Hud.Overlay {
             }
             default: {
                 float h = H * 0.11f, w = H * 0.6f;
-                btn(B_BACK, "ZURÜCK", cx - w / 2, H * 0.06f, w, h, false);
+                if (screen == HELP || screen == ACH) {
+                    float w2 = W * 0.4f, gp = W * 0.03f;
+                    btn(B_NEXT, "WEITER", cx + gp / 2, H * 0.06f, w2, h, false);
+                    btn(B_BACK, "ZURÜCK", cx - gp / 2 - w2, H * 0.06f, w2, h, false);
+                } else btn(B_BACK, "ZURÜCK", cx - w / 2, H * 0.06f, w, h, false);
             }
         }
     }
@@ -255,7 +309,7 @@ public class GameMenu implements Hud.Overlay {
                 sh.setColor(cols[i][0], cols[i][1], cols[i][2], 1f); sh.rect(x, y + cs * 0.3f, cs, cs * 0.7f);
                 sh.setColor(1f, 1f, 1f, 0.35f); sh.rect(x, y + cs * 0.82f, cs, cs * 0.18f);
             }
-        } else if (screen == HELP || screen == STATS) {
+        } else if (screen == HELP || screen == STATS || screen == ACH) {
             sh.setColor(0.05f, 0.07f, 0.12f, 0.8f);
             sh.rect(W * 0.1f, H * 0.2f, W * 0.8f, H * 0.62f);
         }
@@ -294,9 +348,23 @@ public class GameMenu implements Hud.Overlay {
             case PAUSE: hud.drawText("PAUSE", W / 2, H * 0.95f, 2.2f, tc.set(1, 1, 1, 1), 1); break;
             case SETTINGS: hud.drawText("EINSTELLUNGEN", W / 2, H * 0.95f, 1.8f, tc.set(1, 1, 1, 1), 1); break;
             case HELP: {
-                hud.drawText("HILFE", W / 2, H * 0.95f, 1.8f, tc.set(1, 1, 1, 1), 1);
-                float y = H * 0.78f;
-                for (String l : HELP_LINES) { hud.drawText(l, W * 0.14f, y, 0.85f, tc.set(0.95f, 0.95f, 0.95f, 1), 0); y -= lh * 1.7f; }
+                String[] pg = HELP_PAGES[helpPage];
+                hud.drawText("HILFE " + (helpPage + 1) + "/" + HELP_PAGES.length + ": " + pg[0], W / 2, H * 0.95f, 1.3f, tc.set(1, 0.85f, 0.3f, 1), 1);
+                float y = H * 0.82f;
+                for (int i = 1; i < pg.length; i++) { hud.drawText(pg[i], W * 0.13f, y, 0.8f, tc.set(0.95f, 0.95f, 0.95f, 1), 0); y -= lh * 1.55f; }
+                break;
+            }
+            case ACH: {
+                Achievements ac = Achievements.get(gs.world);
+                if (ac == null) break;
+                hud.drawText("ERFOLGE " + ac.unlockedCount() + "/" + Achievements.N, W / 2, H * 0.95f, 1.5f, tc.set(1, 0.85f, 0.3f, 1), 1);
+                float y = H * 0.77f, rowH = H * 0.09f;
+                for (int i = achPage * ACH_PER; i < Math.min(Achievements.N, (achPage + 1) * ACH_PER); i++) {
+                    boolean u = ac.unlocked(i);
+                    hud.drawText((u ? "X " : "- ") + ac.name(i), W * 0.12f, y, 0.8f, u ? tc.set(0.45f, 1f, 0.5f, 1) : tc.set(0.7f, 0.7f, 0.75f, 1), 0);
+                    hud.drawText(ac.desc(i), W * 0.12f + hud.textWidth("X ", 0.6f), y - hud.textHeight(0.8f) * 1.15f, 0.6f, tc.set(0.75f, 0.8f, 0.9f, 1), 0);
+                    y -= rowH;
+                }
                 break;
             }
             case STATS: {

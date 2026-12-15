@@ -88,6 +88,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.police.PoliceSystem(this));
         // [MISSIONS]
         systems.add(new ch.blockcity.missions.MissionSystem(this));
+        systems.add(new ch.blockcity.missions.Achievements(this));
         // [ECONOMY]
         systems.add(new ch.blockcity.economy.EconomySystem(this));
         systems.add(new ch.blockcity.economy.SaveSystem(this));

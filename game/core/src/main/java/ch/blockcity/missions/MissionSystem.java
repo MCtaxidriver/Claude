@@ -51,10 +51,17 @@ public class MissionSystem implements GameSystem, GameListener {
 
     public MissionSystem(GameWorld w) {
         this.world = w;
-        story = StoryMissions.createStory();
+        {
+            Mission[] a = StoryMissions.createStory(), b = Chapter2.create();
+            story = new Mission[a.length + b.length];
+            System.arraycopy(a, 0, story, 0, a.length);
+            System.arraycopy(b, 0, story, a.length, b.length);
+        }
         float[][] pos = {
                 {0.47f, 0.52f, 0}, {0.35f, 0.55f, 3}, {0.60f, 0.45f, 2}, {0.30f, 0.35f, 1}, {0.65f, 0.60f, 3},
-                {0.50f, 0.70f, 0}, {0.20f, 0.60f, 1}, {0.70f, 0.35f, 2}, {0.40f, 0.80f, 0}, {0.46f, 0.44f, 3}
+                {0.50f, 0.70f, 0}, {0.20f, 0.60f, 1}, {0.70f, 0.35f, 2}, {0.40f, 0.80f, 0}, {0.46f, 0.44f, 3},
+                {0.55f, 0.30f, 1}, {0.25f, 0.45f, 2}, {0.62f, 0.72f, 0}, {0.78f, 0.55f, 3},
+                {0.38f, 0.25f, 1}, {0.30f, 0.70f, 2}, {0.55f, 0.58f, 3}, {0.60f, 0.20f, 0}
         };
         starts = new Vector3[story.length];
         for (int i = 0; i < story.length; i++) {
@@ -164,7 +171,7 @@ public class MissionSystem implements GameSystem, GameListener {
         boolean in = !w.player.dead && (v == null || !v.isAircraft()) && Places.dist2d(w.player.pos, s.x, s.z) < r;
         if (in && !wasInZone) {
             Mission m = story[ni];
-            if (w.wantedLevel > 0 && !(m instanceof StoryMissions.Escape)) {
+            if (w.wantedLevel > 0 && !(m instanceof StoryMissions.Escape || m instanceof Chapter2.PoliceSurvive)) {
                 w.toast("Zu heiss! Erst die Fahndung loswerden.", 2.5f, Color.ORANGE);
             } else openDialog(m);
         }
@@ -174,7 +181,7 @@ public class MissionSystem implements GameSystem, GameListener {
     private void openDialog(Mission m) {
         MenuPanel p = new MenuPanel(m.title);
         p.text = m.giver + ":\n" + m.intro + "\n\nBelohnung: " + MenuUi.chf(m.reward);
-        p.footer = "Mission " + (completedCount() + 1) + " von " + story.length;
+        p.footer = (completedCount() >= 10 ? "Kapitel 2: " : "") + "Mission " + (completedCount() + 1) + " von " + story.length;
         p.add("Auftrag annehmen", MenuUi.chf(m.reward), pp -> begin(m));
         p.add("Später", null, pp -> MenuUi.close());
         MenuUi.open(p);

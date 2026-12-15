@@ -21,8 +21,9 @@ public class Stunts {
             RED = Boxes.rgba(0.9f, 0.15f, 0.1f);
 
     private final Activities act;
-    final float[] rx = new float[RAMPS], rz = new float[RAMPS], ryaw = new float[RAMPS], cooldown = new float[RAMPS];
-    int count;
+    public final float[] rx = new float[RAMPS], rz = new float[RAMPS], ryaw = new float[RAMPS];
+    final float[] cooldown = new float[RAMPS];
+    public int count;
     public int stuntsDone;
 
     // Flugzustand

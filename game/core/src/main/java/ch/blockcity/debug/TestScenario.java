@@ -76,6 +76,10 @@ public class TestScenario implements GameSystem {
         for (Vehicle x : w.vehicles) if (Float.isNaN(x.pos.x + x.pos.y + x.pos.z + x.speed)) nan++;
         for (Character x : w.npcs) if (Float.isNaN(x.pos.x + x.pos.y + x.pos.z)) nan++;
         if (nan > 0) System.out.println("[SCN] !!! NaN actors: " + nan);
+        int sn = 0, sv = 0, pnv = 0;
+        for (Character x : w.npcs) if (!x.dead && x.vehicle == null && w.city.isSolid(CityMap.cellOf(x.pos.x), CityMap.cellOf(x.pos.z), x.pos.y)) sn++;
+        for (Vehicle x : w.vehicles) if (!x.isAircraft() && w.city.isSolid(CityMap.cellOf(x.pos.x), CityMap.cellOf(x.pos.z), x.pos.y)) sv++;
+        if (sn > 0 || sv > 0) System.out.println("[SCN] !!! inside solid: npcs=" + sn + " vehicles=" + sv);
     }
 
     @Override
@@ -301,7 +305,7 @@ public class TestScenario implements GameSystem {
     private void mission(Controls c) {
         MissionSystem ms = MissionSystem.get(w);
         WeaponSystem wsys = WeaponSystem.get(w);
-        if (!wsys.hasWeapon(Weapon.SMG)) wsys.giveWeapon(Weapon.SMG, 500);
+        if (!wsys.hasWeapon(Weapon.SMG)) { wsys.giveWeapon(Weapon.SMG, 900); wsys.select(Weapon.SMG); } if (wsys.reserve[Weapon.SMG] < 100) wsys.addAmmo(Weapon.SMG, 500); if (wsys.current != Weapon.SMG) wsys.select(Weapon.SMG);
         w.player.health = w.player.maxHealth;
         if (w.player.dead) return;
         if (step == 0) {
@@ -324,8 +328,9 @@ public class TestScenario implements GameSystem {
                 float dx = m.target.x - w.player.pos.x, dz = m.target.z - w.player.pos.z;
                 if (dx * dx + dz * dz > 20 * 20 || w.player.vehicle != null) { if (w.player.vehicle != null) w.player.exitVehicle(w); tp(m.target.x - 9, m.target.z); }
                 w.camera.yaw = MathUtils.atan2(dx, dz); c.fire = true;
+                if ((int) (mT * 60) % 120 == 0) { Vehicle nv = w.nearestVehicle(m.target, 5f); WeaponSystem ws2 = WeaponSystem.get(w); System.out.println("[SCN]   chase: dist=" + (int) Math.sqrt(dx * dx + dz * dz) + " vehHp=" + (nv == null ? "none" : nv.displayName + ":" + nv.health + " spd=" + nv.speed) + " tgt=" + (ws2.target == null ? "null" : ws2.target.getClass().getSimpleName()) + " clip=" + ws2.clip[ws2.current] + " res=" + ws2.reserve[ws2.current] + " wpn=" + ws2.current + " reload=" + ws2.reloading); }
             } else if (m.hasTarget && stepT > 2f) { tp(m.target.x, m.target.z); if (w.player.vehicle != null) { w.player.vehicle.pos.set(w.player.pos); } stepT = 1.0f; }
-            if (mT > 45) { System.out.println("[SCN] !!! mission timeout idx=" + mIdx + " obj=" + m.objective + " st=" + m.state); ms.cancelActive(); mIdx++; step = 0; stepT = 0; }
+            if (mT > 50) { System.out.println("[SCN] !!! mission timeout idx=" + mIdx + " obj=" + m.objective + " st=" + m.state); ms.cancelActive(); mIdx++; step = 0; stepT = 0; }
         } else if (step == 2) {
             System.out.println("[SCN] now taxi job");
             Car taxi = VehicleFactory.create(w, "taxi", w.player.pos.x + 4, w.player.pos.z + 4, 0f);

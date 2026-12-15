@@ -24,7 +24,7 @@ public class Gangs {
     public static class Group {
         Def def;
         final Array<Gangster> members = new Array<>(6);
-        boolean hostile, announced, countedKills;
+        boolean hostile, announced, countedKills, war;
         int killed;
         float cx, cz, lastSeen, calmTimer;
     }
@@ -134,6 +134,7 @@ public class Gangs {
         for (int g = 0; g < groups.size; g++) {
             Group gr = groups.get(g);
             if (gr.members.size == 0) continue;
+            if (gr.war) { gr.hostile = true; gr.lastSeen = w.time; continue; }
             float dBest = 1e9f;
             boolean damaged = false, aimed = false;
             for (int i = 0; i < gr.members.size; i++) {
@@ -171,6 +172,48 @@ public class Gangs {
                 if (dx * dx + dz * dz < 70f * 70f) { o.hostile = true; o.lastSeen = w.time; }
             }
         }
+    }
+
+    // ---- Missions-API (Bandenkrieg) ----
+    public static final int N_DEFS = 3;
+
+    public String defName(int i) { return defs[i % defs.length].name; }
+
+    /** Sucht einen begehbaren Punkt im Revier der Bande i, möglichst nahe an (nx, nz). */
+    public boolean findTerritory(GameWorld w, int i, float nx, float nz, com.badlogic.gdx.math.Vector3 out) {
+        Def def = defs[i % defs.length];
+        float best = 1e12f; boolean found = false;
+        for (int t = 0; t < 1500; t++) {
+            int cx = 8 + w.rnd.nextInt(CityMap.SIZE - 16), cz = 8 + w.rnd.nextInt(CityMap.SIZE - 16);
+            float x = CityMap.cellCenter(cx), z = CityMap.cellCenter(cz);
+            if (!spotOk(w, def, x, z)) continue;
+            float d = (x - nx) * (x - nx) + (z - nz) * (z - nz);
+            if (d < best) { best = d; found = true; out.set(x, w.groundHeight(x, z, 1f), z); }
+        }
+        return found;
+    }
+
+    /** Spawnt n feindliche, bewaffnete Mitglieder der Bande i um (x, z). Bleiben feindlich bis tot. */
+    public Array<Gangster> spawnWar(GameWorld w, int i, float x, float z, int n) {
+        Def def = defs[i % defs.length];
+        Group gr = new Group();
+        gr.def = def; gr.cx = x; gr.cz = z; gr.hostile = true; gr.announced = true; gr.war = true; gr.lastSeen = w.time;
+        Array<Gangster> out = new Array<>(n);
+        for (int k = 0; k < n; k++) {
+            float mx = x, mz = z;
+            for (int q = 0; q < 10; q++) {
+                float a = w.rnd.nextFloat() * MathUtils.PI2, d = 2f + w.rnd.nextFloat() * 5f;
+                mx = x + MathUtils.cos(a) * d; mz = z + MathUtils.sin(a) * d;
+                if (w.city.isWalkable(CityMap.cellOf(mx), CityMap.cellOf(mz))) break;
+                mx = x; mz = z;
+            }
+            Gangster m = new Gangster().init(w, def);
+            m.armed = true; m.group = gr;
+            m.pos.set(mx, w.groundHeight(mx, mz, 1f), mz);
+            gr.members.add(m); w.npcs.add(m); out.add(m);
+        }
+        groups.add(gr);
+        return out;
     }
 
     void onKilled(GameWorld w, Gangster m) {

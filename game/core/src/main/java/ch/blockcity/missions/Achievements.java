@@ -1,0 +1,182 @@
+package ch.blockcity.missions;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.activities.Activities;
+import ch.blockcity.activities.Gangster;
+import ch.blockcity.aircraft.AircraftSystem;
+import ch.blockcity.aircraft.Airplane;
+import ch.blockcity.aircraft.Helicopter;
+import ch.blockcity.audio.AudioSystem;
+import ch.blockcity.boats.Boat;
+import ch.blockcity.economy.EconomySystem;
+import ch.blockcity.entity.Actor;
+import ch.blockcity.entity.Character;
+import ch.blockcity.entity.Vehicle;
+import ch.blockcity.systems.GameListener;
+import ch.blockcity.systems.GameSystem;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
+import com.badlogic.gdx.graphics.Color;
+
+/** Erfolge: ca. 22 Stück, per Ereignissen und Polling verfolgt, in Preferences "blockcity-ach" gespeichert. */
+public class Achievements implements GameSystem, GameListener {
+    public static final String PREFS = "blockcity-ach";
+
+    // Zähler (Indizes in stat[])
+    private static final int S_DRIVE = 0, S_FLY = 1, S_BOAT = 2, S_FOOT = 3, S_EARN = 4, S_JACK = 5, S_GANG = 6, S_BOATS_SUNK = 7,
+            S_CHUTE = 8, S_DEATH = 9, S_KILLS = 10, S_HELI = 11, S_STAR5 = 12, N_STATS = 13;
+
+    private static final String[] NAME = {
+            "Erster Diebstahl", "Kilometerfresser", "Stuntlehrling", "Stuntprofi", "Zwerg-Fan", "Zwerg-Meister",
+            "Fünf Sterne Hölle", "Millionär", "Reich", "Kapitel 1 geschafft", "Die ganze Story", "Pilot", "Langstreckenflieger",
+            "Bootsversenker", "Seebär", "Fallschirmspringer", "Bandenschreck", "Immobilienhai", "Erste Pleite", "Marathon",
+            "Heli-Held", "Dreisternemenü"};
+    private static final String[] DESC = {
+            "Ein Auto klauen", "100 km mit dem Auto fahren", "Einen Stuntsprung schaffen", "10 Stuntsprünge schaffen",
+            "10 Gartenzwerge finden", "Alle 50 Gartenzwerge finden", "30 s mit 5 Sternen überleben", "1000000 CHF insgesamt verdienen",
+            "100000 CHF gleichzeitig besitzen", "Die ersten 10 Missionen erledigen", "Alle Missionen erledigen",
+            "Mit einem Flugzeug abheben", "50 km fliegen", "Ein Boot versenken", "5 km mit dem Boot fahren",
+            "Mit dem Fallschirm abspringen", "10 Bandenmitglieder ausschalten", "Eine Immobilie kaufen", "Zum ersten Mal ausgeschaltet werden",
+            "10 km zu Fuss laufen", "10 km mit dem Heli fliegen", "3 Sterne Fahndung erreichen"};
+    public static final int N = NAME.length;
+
+    private final GameWorld world;
+    private final boolean[] done = new boolean[N];
+    private final float[] stat = new float[N_STATS];
+    private float lastX, lastZ, star5, slow, saveT;
+    private boolean init, dirty, wasChute;
+    private final Boat[] seenBoats = new Boat[48];
+    private int seenN;
+    private Preferences prefs;
+
+    public static Achievements get(GameWorld w) { return w.system(Achievements.class); }
+
+    public Achievements(GameWorld w) {
+        world = w;
+        try {
+            prefs = Gdx.app != null ? Gdx.app.getPreferences(PREFS) : null;
+            if (prefs != null) {
+                for (int i = 0; i < N; i++) done[i] = prefs.getBoolean("a" + i, false);
+                for (int i = 0; i < N_STATS; i++) stat[i] = prefs.getFloat("s" + i, 0f);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    public String name(int i) { return NAME[i]; }
+    public String desc(int i) { return DESC[i]; }
+    public boolean unlocked(int i) { return done[i]; }
+
+    public int unlockedCount() {
+        int n = 0;
+        for (boolean b : done) if (b) n++;
+        return n;
+    }
+
+    private void unlock(int i) {
+        if (done[i]) return;
+        done[i] = true; dirty = true;
+        world.toast("ERFOLG: " + NAME[i], 4f, new Color(1f, 0.85f, 0.2f, 1));
+        AudioSystem.play(world, "mission", 0.9f);
+        save();
+    }
+
+    private void save() {
+        dirty = false;
+        if (prefs == null) return;
+        for (int i = 0; i < N; i++) prefs.putBoolean("a" + i, done[i]);
+        for (int i = 0; i < N_STATS; i++) prefs.putFloat("s" + i, stat[i]);
+        prefs.flush();
+    }
+
+    // ---------------- Ereignisse ----------------
+    @Override public void onCarjack(GameWorld w, Vehicle v, Character prev) { stat[S_JACK]++; unlock(0); }
+
+    @Override public void onMoneyChanged(GameWorld w, int delta) {
+        if (delta > 0) { stat[S_EARN] += delta; dirty = true; if (stat[S_EARN] >= 1000000f) unlock(7); }
+    }
+
+    @Override public void onActorKilled(GameWorld w, Actor victim, Actor killer) {
+        if (killer != w.player) return;
+        stat[S_KILLS]++;
+        if (victim instanceof Gangster && ++stat[S_GANG] >= 10) unlock(16);
+        dirty = true;
+    }
+
+    @Override public void onPlayerRespawn(GameWorld w) { stat[S_DEATH]++; unlock(18); }
+
+    // ---------------- Polling ----------------
+    @Override public void update(GameWorld w, float dt) {
+        if (dt <= 0) return;
+        float px = w.player.pos.x, pz = w.player.pos.z;
+        if (!init) { init = true; lastX = px; lastZ = pz; }
+        float dx = px - lastX, dz = pz - lastZ;
+        lastX = px; lastZ = pz;
+        float d = (float) Math.sqrt(dx * dx + dz * dz);
+        if (d < 60f && !w.player.dead) {
+            Vehicle v = w.player.vehicle;
+            if (v == null) { stat[S_FOOT] += d; if (stat[S_FOOT] >= 10000f) unlock(19); }
+            else if (v instanceof ch.blockcity.aircraft.Aircraft) {
+                if (v.isAircraftAirborne()) {
+                    stat[S_FLY] += d;
+                    if (v instanceof Helicopter) { stat[S_HELI] += d; if (stat[S_HELI] >= 10000f) unlock(20); }
+                    else if (v instanceof Airplane) unlock(11);
+                    if (stat[S_FLY] >= 50000f) unlock(12);
+                }
+            } else if (v instanceof Boat) { stat[S_BOAT] += d; if (stat[S_BOAT] >= 5000f) unlock(14); }
+            else { stat[S_DRIVE] += d; if (stat[S_DRIVE] >= 100000f) unlock(1); }
+        }
+        // Wanted
+        if (w.wantedLevel >= 3) unlock(21);
+        if (w.wantedLevel >= 5 && !w.player.dead) {
+            star5 += dt;
+            if (star5 >= 30f) unlock(6);
+        } else star5 = 0f;
+        // Fallschirm
+        AircraftSystem as = AircraftSystem.get(w);
+        boolean chute = as != null && as.isParachuting();
+        if (chute && !wasChute) { stat[S_CHUTE]++; unlock(15); }
+        wasChute = chute;
+        // Geld
+        if (w.money >= 100000) unlock(8);
+
+        slow += dt;
+        if (slow >= 0.5f) {
+            slow = 0f;
+            Activities a = Activities.get(w);
+            if (a != null) {
+                if (a.stunts.stuntsDone >= 1) unlock(2);
+                if (a.stunts.stuntsDone >= 10) unlock(3);
+                if (a.collectibles.collected >= 10) unlock(4);
+                if (a.collectibles.collected >= 50) unlock(5);
+            }
+            MissionSystem ms = MissionSystem.get(w);
+            if (ms != null) {
+                int c = ms.completedCount();
+                if (c >= 10) unlock(9);
+                if (c >= ms.story.length) unlock(10);
+            }
+            pollBoats(w);
+            saveT += 0.5f;
+            if (!done[17] && saveT >= 2f) {
+                EconomySystem es = EconomySystem.get(w);
+                if (es != null && !es.ownedCsv().isEmpty()) unlock(17);
+                saveT = 0f;
+            }
+        }
+        if (dirty && (int) (w.time) % 30 == 0 && slow < 0.05f) save();
+    }
+
+    private void pollBoats(GameWorld w) {
+        for (int i = 0; i < w.vehicles.size; i++) {
+            Vehicle v = w.vehicles.get(i);
+            if (!(v instanceof Boat) || !(v.exploded || v.dead)) continue;
+            boolean seen = false;
+            for (int k = 0; k < seenN; k++) if (seenBoats[k] == v) { seen = true; break; }
+            if (seen) continue;
+            if (seenN >= seenBoats.length) seenN = 0;
+            seenBoats[seenN++] = (Boat) v;
+            float dx = v.pos.x - w.player.pos.x, dz = v.pos.z - w.player.pos.z;
+            if (dx * dx + dz * dz < 90f * 90f) { stat[S_BOATS_SUNK]++; unlock(13); }
+        }
+    }
+}
