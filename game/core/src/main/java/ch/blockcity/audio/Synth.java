@@ -14,7 +14,7 @@ final class Synth {
     /** Alle Effekt-Namen, die {@link #make(String)} kennt. */
     static final String[] NAMES = {
             "shot", "shot_heavy", "explosion", "engine", "horn", "siren", "cash", "click", "back", "step",
-            "hit", "crash", "door", "pickup", "mission", "fail", "wanted", "reload", "empty", "rocket", "splash"
+            "hit", "crash", "door", "pickup", "mission", "fail", "wanted", "reload", "empty", "rocket", "splash", "thunder"
     };
 
     float[] make(String name) {
@@ -40,6 +40,7 @@ final class Synth {
             case "empty": return click(520f, 0.05f);
             case "rocket": return rocket();
             case "splash": return splash();
+            case "thunder": return thunder();
             case "rotor": return rotor();
         }
         return new float[SR / 10];
@@ -65,6 +66,24 @@ final class Synth {
         }
         reverb(o, 0.25f);
         return normalize(o, 0.95f);
+    }
+
+    private float[] thunder() {
+        int n = (int) (3.5f * SR);
+        float[] o = new float[n];
+        float brown = 0, lp = 0;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) SR;
+            float noise = rnd.nextFloat() * 2 - 1;
+            brown = (brown + noise * 0.06f) * 0.99f;
+            lp += (noise - lp) * 0.08f;
+            float env = (t < 0.25f ? t / 0.25f : 1f) * (float) Math.exp(-t * 1.0f);
+            float roll = 0.6f + 0.4f * (float) Math.sin(t * 9f + 3f * (float) Math.sin(t * 2.3f));
+            o[i] = (brown * 3f + lp * 0.8f) * env * roll;
+        }
+        lowpass(o, 0.35f);
+        reverb(o, 0.3f);
+        return normalize(o, 0.9f);
     }
 
     private float[] explosion() {

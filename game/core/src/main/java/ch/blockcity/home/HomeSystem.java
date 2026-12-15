@@ -1,0 +1,317 @@
+package ch.blockcity.home;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.city.CityMap;
+import ch.blockcity.economy.EconomySystem;
+import ch.blockcity.economy.MenuPanel;
+import ch.blockcity.economy.MenuUi;
+import ch.blockcity.economy.SaveSystem;
+import ch.blockcity.entity.Car;
+import ch.blockcity.entity.Vehicle;
+import ch.blockcity.missions.MarkerRenderer;
+import ch.blockcity.missions.Places;
+import ch.blockcity.render.RenderContext;
+import ch.blockcity.systems.GameSystem;
+import ch.blockcity.vehicles.VehicleFactory;
+import ch.blockcity.vehicles.VehicleType;
+import ch.blockcity.weather.WeatherSystem;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
+
+/**
+ * Safehouses (POI "home") mit Garage: Speichern, Schlafen, Garderobe, Autos parken (max. 4 pro Garage).
+ * Daten in Preferences "blockcity-save" (Schlüssel home_*).
+ */
+public class HomeSystem implements GameSystem {
+    static final float ZONE = 4.5f, GARAGE_R = 5f, STORE_R = 8f;
+    static final int CAP = 4, WARD = 10;
+
+    static final class Home {
+        final String id, name, desc; final int price; final float fx, fz; final int side;
+        boolean owned;
+        CityMap.PointOfInterest poi;
+        final Vector3 garage = new Vector3();
+        float garageYaw;
+        final String[] gType = new String[CAP];
+        final int[] gPaint = new int[CAP];
+        final float[] gHp = new float[CAP];
+        int count;
+        Home(String id, String name, String desc, int price, float fx, float fz, int side) {
+            this.id = id; this.name = name; this.desc = desc; this.price = price; this.fx = fx; this.fz = fz; this.side = side;
+        }
+    }
+
+    final Home[] homes = {
+            new Home("start", "Startwohnung", "Kleine Einzimmerwohnung mit Aussicht auf die Strasse. Gratis.", 0, 0, 0, 0),
+            new Home("beach", "Strandhaus", "Holzhaus am Sand. Das Meeresrauschen ist inklusive.", 45000, 0.5f, 0.88f, Places.N),
+            new Home("penthouse", "Penthouse Zentrum", "Oberste Etage, Blick über die ganze Stadt.", 160000, 0.40f, 0.44f, Places.E),
+            new Home("villa", "Villa Sonnenhügel", "Grosser Garten, grosse Garage, grosse Rechnung.", 90000, 0.85f, 0.22f, Places.S),
+    };
+
+    private final GameWorld world;
+    private final Vector3 tmp = new Vector3();
+    private final Color tint = new Color();
+    private Vehicle prev;
+    private final int[] shirts = new int[WARD], pants = new int[WARD];
+    private int nShirts, nPants;
+    /** Hinweis für das HUD (null = keiner). */
+    public String hint;
+
+    public static HomeSystem get(GameWorld w) { return w.system(HomeSystem.class); }
+
+    public HomeSystem(GameWorld w) {
+        this.world = w;
+        CityMap city = w.city;
+        for (Home h : homes) {
+            if (h.id.equals("start")) {
+                Places.nearestWalkable(city, city.playerSpawn.x - 14f, city.playerSpawn.z, tmp);
+            } else {
+                Places.blockSide(city, h.fx, h.fz, h.side, tmp);
+            }
+            h.poi = new CityMap.PointOfInterest("home", h.name, tmp.x, tmp.z);
+            city.pois.add(h.poi);
+            Places.nearestRoad(city, tmp.x, tmp.z, h.garage);
+            h.garageYaw = Places.roadYaw(city, h.garage.x, h.garage.z);
+        }
+        homes[0].owned = true;
+        try { load(); } catch (Throwable t) { /* kaputte Daten ignorieren */ }
+    }
+
+    // ---------- Speicher ----------
+    private Preferences prefs() { return Gdx.app != null ? Gdx.app.getPreferences(SaveSystem.PREFS) : null; }
+
+    private void persist() {
+        Preferences p = prefs();
+        if (p == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (Home h : homes) if (h.owned) { if (sb.length() > 0) sb.append(','); sb.append(h.id); }
+        p.putString("home_owned", sb.toString());
+        for (int i = 0; i < homes.length; i++) {
+            Home h = homes[i];
+            sb.setLength(0);
+            for (int k = 0; k < h.count; k++) {
+                if (k > 0) sb.append(';');
+                sb.append(h.gType[k]).append(':').append(h.gPaint[k]).append(':').append((int) h.gHp[k]);
+            }
+            p.putString("home_garage" + i, sb.toString());
+        }
+        sb.setLength(0);
+        for (int i = 0; i < nShirts; i++) { if (i > 0) sb.append(','); sb.append(shirts[i]); }
+        p.putString("home_shirts", sb.toString());
+        sb.setLength(0);
+        for (int i = 0; i < nPants; i++) { if (i > 0) sb.append(','); sb.append(pants[i]); }
+        p.putString("home_pants", sb.toString());
+        p.flush();
+    }
+
+    private void load() {
+        Preferences p = prefs();
+        if (p == null) return;
+        String own = p.getString("home_owned", "");
+        if (!own.isEmpty()) for (String s : own.split(",")) for (Home h : homes) if (h.id.equals(s)) h.owned = true;
+        for (int i = 0; i < homes.length; i++) {
+            Home h = homes[i];
+            String g = p.getString("home_garage" + i, "");
+            h.count = 0;
+            if (g.isEmpty()) continue;
+            for (String e : g.split(";")) {
+                String[] kv = e.split(":");
+                if (kv.length != 3 || h.count >= CAP) continue;
+                h.gType[h.count] = kv[0];
+                h.gPaint[h.count] = Integer.parseInt(kv[1]);
+                h.gHp[h.count] = Integer.parseInt(kv[2]);
+                h.count++;
+            }
+        }
+        nShirts = parseInts(p.getString("home_shirts", ""), shirts);
+        nPants = parseInts(p.getString("home_pants", ""), pants);
+    }
+
+    private static int parseInts(String s, int[] out) {
+        int n = 0;
+        if (s.isEmpty()) return 0;
+        for (String x : s.split(",")) if (n < out.length && !x.isEmpty()) out[n++] = Integer.parseInt(x);
+        return n;
+    }
+
+    // ---------- Update ----------
+    @Override
+    public void update(GameWorld w, float dt) {
+        EconomySystem es = EconomySystem.get(w);
+        if (es != null) {
+            boolean ch = false;
+            if (es.shirt != 0 && !has(shirts, nShirts, es.shirt) && nShirts < WARD) { shirts[nShirts++] = es.shirt; ch = true; }
+            if (es.pants != 0 && !has(pants, nPants, es.pants) && nPants < WARD) { pants[nPants++] = es.pants; ch = true; }
+            if (ch) persist();
+        }
+        Vehicle cur = w.player.vehicle;
+        if (prev != null && cur == null && !w.player.dead && w.controls.actionPressed) tryStore(prev);
+        prev = cur;
+        hint = null;
+        if (w.player.dead || cur != null || MenuUi.isOpen()) return;
+        Vector3 pp = w.player.pos;
+        Home best = null; boolean garage = false;
+        float bd = Float.MAX_VALUE;
+        for (Home h : homes) {
+            float dx = h.poi.pos.x - pp.x, dz = h.poi.pos.z - pp.z, d = dx * dx + dz * dz;
+            if (d < ZONE * ZONE && d < bd) { bd = d; best = h; garage = false; }
+            if (h.owned) {
+                dx = h.garage.x - pp.x; dz = h.garage.z - pp.z; d = dx * dx + dz * dz;
+                if (d < GARAGE_R * GARAGE_R && d < bd) { bd = d; best = h; garage = true; }
+            }
+        }
+        if (best == null) return;
+        w.player.actionClaimed = true;
+        hint = garage ? "E: Garage (" + best.count + "/" + CAP + ")" : "E: " + best.name;
+        if (w.controls.actionPressed) {
+            w.controls.actionPressed = false;
+            if (garage) openGarage(best); else openHome(best);
+        }
+    }
+
+    private static boolean has(int[] a, int n, int v) {
+        for (int i = 0; i < n; i++) if (a[i] == v) return true;
+        return false;
+    }
+
+    private void tryStore(Vehicle v) {
+        if (!(v instanceof Car)) return;
+        Car c = (Car) v;
+        if (c.type == null || c.police || c.dead || c.exploded || c.removed) return;
+        for (Home h : homes) {
+            if (!h.owned) continue;
+            float dx = h.garage.x - c.pos.x, dz = h.garage.z - c.pos.z;
+            if (dx * dx + dz * dz > STORE_R * STORE_R) continue;
+            if (h.count >= CAP) { world.toast("Garage voll (" + CAP + "/" + CAP + ")", 2.5f, new Color(1f, 0.6f, 0.4f, 1)); return; }
+            int k = h.count++;
+            h.gType[k] = c.type.id;
+            h.gHp[k] = Math.max(1f, c.health);
+            Color col = new Color(0.8f, 0.8f, 0.8f, 1);
+            try { col.set(((ColorAttribute) c.instance.getMaterial("paint").get(ColorAttribute.Diffuse)).color); } catch (Throwable ignored) { }
+            h.gPaint[k] = Color.rgba8888(col);
+            c.removed = true;
+            world.controls.actionPressed = false;
+            world.toast(c.displayName + " in der Garage geparkt (" + h.count + "/" + CAP + ")", 3f, new Color(0.6f, 0.9f, 1f, 1));
+            persist();
+            return;
+        }
+    }
+
+    // ---------- Menüs ----------
+    private void openHome(Home h) {
+        MenuPanel m = new MenuPanel(h.name);
+        if (!h.owned) {
+            m.text = h.desc + "\nPreis: " + MenuUi.chf(h.price) + ". Mit Bett, Garderobe und Garage für " + CAP + " Autos.";
+            MenuPanel.Item it = m.add("Kaufen", MenuUi.chf(h.price), pp -> {
+                if (!world.spendMoney(h.price, h.name + " gekauft")) return;
+                h.owned = true;
+                world.toast(h.name + " gehört jetzt dir!", 3f, new Color(1f, 0.85f, 0.2f, 1));
+                persist();
+                SaveSystem s = SaveSystem.get(world);
+                if (s != null) s.save();
+                openHome(h);
+            });
+            it.enabled = world.money >= h.price;
+            MenuUi.open(m);
+            return;
+        }
+        m.text = h.desc + "\nStatus: in deinem Besitz. Garage: " + h.count + "/" + CAP + " Autos.";
+        m.add("Speichern", null, pp -> {
+            SaveSystem s = SaveSystem.get(world);
+            if (s != null) s.save();
+            persist();
+            world.toast("Spielstand gespeichert.", 2.5f, new Color(0.5f, 1f, 0.6f, 1));
+        });
+        m.add("Schlafen", "6 Stunden", pp -> sleep());
+        m.add("Garderobe", null, pp -> openWardrobe(h));
+        m.add("Garage", h.count + "/" + CAP, pp -> openGarage(h));
+        MenuUi.open(m);
+    }
+
+    private void sleep() {
+        if (world.wantedLevel > 0) {
+            world.toast("Mit der Polizei vor der Tür kannst du nicht schlafen!", 3f, new Color(1f, 0.6f, 0.5f, 1));
+            return;
+        }
+        world.dayTime = (world.dayTime + 6f) % 24f;
+        world.player.health = world.player.maxHealth;
+        WeatherSystem ws = WeatherSystem.get(world);
+        if (ws != null) ws.reroll();
+        world.toast("Du hast 6 Stunden geschlafen und fühlst dich topfit.", 3.5f, new Color(0.7f, 0.85f, 1f, 1));
+        MenuUi.close();
+    }
+
+    private void openWardrobe(Home h) {
+        EconomySystem es = EconomySystem.get(world);
+        MenuPanel m = new MenuPanel("Garderobe");
+        m.text = "Wechsle gratis zwischen Kleidern, die du schon gekauft hast.";
+        m.add("Standard-Outfit", "gratis", pp -> {
+            if (es != null) { es.shirt = 0; es.pants = 0; }
+            world.player.setColors(new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.15f, 0.25f, 0.55f, 1), null);
+        });
+        for (int i = 0; i < nShirts; i++) {
+            final Color c = new Color(); Color.rgba8888ToColor(c, shirts[i]);
+            final int v = shirts[i];
+            m.add("Oberteil " + (i + 1), null, pp -> { if (es != null) es.shirt = v; world.player.setColors(c, null, null); }).swatch = c;
+        }
+        for (int i = 0; i < nPants; i++) {
+            final Color c = new Color(); Color.rgba8888ToColor(c, pants[i]);
+            final int v = pants[i];
+            m.add("Hose " + (i + 1), null, pp -> { if (es != null) es.pants = v; world.player.setColors(null, c, null); }).swatch = c;
+        }
+        m.add("Zurück", null, pp -> openHome(h));
+        MenuUi.open(m);
+    }
+
+    private void openGarage(Home h) {
+        MenuPanel m = new MenuPanel("Garage " + h.name);
+        m.text = h.count == 0 ? "Die Garage ist leer. Fahr ein Auto auf den Garagenplatz und drücke E."
+                : "Wähle ein Auto. Es steht dann vor der Garage.";
+        for (int i = 0; i < h.count; i++) {
+            final int k = i;
+            VehicleType t = VehicleType.get(h.gType[i]);
+            String name = t != null ? t.displayName : h.gType[i];
+            MenuPanel.Item it = m.add(name, (int) h.gHp[i] + " HP", pp -> retrieve(h, k));
+            Color c = new Color(); Color.rgba8888ToColor(c, h.gPaint[i]);
+            it.swatch = c;
+        }
+        m.add("Schliessen", null, pp -> MenuUi.close());
+        MenuUi.open(m);
+    }
+
+    private void retrieve(Home h, int k) {
+        if (k >= h.count) return;
+        float yaw = h.garageYaw;
+        float x = h.garage.x + MathUtils.sin(yaw) * 5f, z = h.garage.z + MathUtils.cos(yaw) * 5f;
+        Color c = new Color(); Color.rgba8888ToColor(c, h.gPaint[k]);
+        Car car = VehicleFactory.create(world, h.gType[k], x, z, yaw, c);
+        car.trafficOwned = false;
+        car.health = Math.min(car.maxHealth, h.gHp[k]);
+        for (int i = k; i < h.count - 1; i++) { h.gType[i] = h.gType[i + 1]; h.gPaint[i] = h.gPaint[i + 1]; h.gHp[i] = h.gHp[i + 1]; }
+        h.count--;
+        persist();
+        MenuUi.close();
+        world.toast(car.displayName + " steht vor der Garage.", 3f, new Color(0.6f, 0.9f, 1f, 1));
+    }
+
+    // ---------- 3D ----------
+    @Override
+    public void render3d(GameWorld w, RenderContext ctx) {
+        MarkerRenderer mr = MarkerRenderer.get();
+        Vector3 pp = w.player.pos;
+        for (Home h : homes) {
+            float dx = h.poi.pos.x - pp.x, dz = h.poi.pos.z - pp.z;
+            if (dx * dx + dz * dz > 220f * 220f) continue;
+            if (h.owned) tint.set(0.3f, 0.8f, 1f, 1); else tint.set(1f, 0.9f, 0.3f, 1);
+            mr.pillar(ctx, h.poi.pos.x, 0f, h.poi.pos.z, 0.8f, 20f, tint);
+            if (h.owned) {
+                tint.set(0.55f, 0.6f, 1f, 1);
+                mr.groundRing(ctx, h.garage.x, 0f, h.garage.z, 3.4f, tint);
+            }
+        }
+    }
+}

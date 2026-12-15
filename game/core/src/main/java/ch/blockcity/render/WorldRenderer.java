@@ -73,6 +73,22 @@ public class WorldRenderer implements Disposable {
         city.setNight(1f - smooth(0.0f, 0.4f, e));
     }
 
+    /** Wetter: Himmel/Licht abdunkeln und entsättigen (dark 0..1), Blitz-Aufheller (flash 0..1). Nach applyDayNight aufrufen. */
+    public void applyWeather(float dark, float flash) {
+        if (dark <= 0.001f && flash <= 0.001f) return;
+        float lum = sky.r * 0.3f + sky.g * 0.59f + sky.b * 0.11f;
+        float k = 1f - 0.5f * dark, g = 0.6f * dark;
+        sky.set(MathUtils.clamp((sky.r + (lum - sky.r) * g) * k + flash * 0.55f, 0, 1),
+                MathUtils.clamp((sky.g + (lum - sky.g) * g) * k + flash * 0.55f, 0, 1),
+                MathUtils.clamp((sky.b + (lum - sky.b) * g) * k + flash * 0.6f, 0, 1), 1f);
+        fog.color.set(sky);
+        float ak = 1f - 0.3f * dark;
+        ambient.color.set(MathUtils.clamp(ambient.color.r * ak + flash * 0.6f, 0, 1), MathUtils.clamp(ambient.color.g * ak + flash * 0.6f, 0, 1),
+                MathUtils.clamp(ambient.color.b * ak + flash * 0.65f, 0, 1), 1f);
+        float sk = 1f - 0.75f * dark;
+        sun.color.set(sun.color.r * sk, sun.color.g * sk, sun.color.b * sk, 1f);
+    }
+
     private static float smooth(float a, float b, float v) {
         float t = MathUtils.clamp((v - a) / (b - a), 0f, 1f);
         return t * t * (3f - 2f * t);
@@ -81,7 +97,8 @@ public class WorldRenderer implements Disposable {
     public void render(GameWorld w) {
         w.dayTime = (w.dayTime + Gdx.graphics.getDeltaTime() * HOURS_PER_SECOND) % 24f;
         applyDayNight(w.dayTime);
-        ctx.viewDistance = ch.blockcity.ui.Settings.viewDistance();
+        applyWeather(ch.blockcity.weather.WeatherSystem.dark, ch.blockcity.weather.WeatherSystem.flash);
+        ctx.viewDistance = ch.blockcity.ui.Settings.viewDistance() * ch.blockcity.weather.WeatherSystem.fogMul;
         Gdx.gl.glClearColor(sky.r, sky.g, sky.b, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         ctx.cam = w.camera.cam;

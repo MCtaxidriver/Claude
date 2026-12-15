@@ -13,6 +13,9 @@ public final class UiHooks {
         ch.blockcity.missions.MissionHud.install(s);
         // [ECONOMY]
         ch.blockcity.economy.EconomyHud.install(s);
+        // [HOME]
+        ch.blockcity.home.HomeHud.install(s);
+        ch.blockcity.weather.WeatherHud.install(s);
         // [COMBAT]
         ch.blockcity.combat.CombatHud.install(s.hud, s.touch);
         // [AIRCRAFT]

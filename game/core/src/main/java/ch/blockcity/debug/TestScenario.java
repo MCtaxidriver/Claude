@@ -117,6 +117,7 @@ public class TestScenario implements GameSystem {
             case "mission": mission(c); break;
             case "shops": shops(c); break;
             case "soak": soak(c); break;
+            case "evade": evade(c); break;
             default: break;
         }
     }
@@ -392,6 +393,21 @@ public class TestScenario implements GameSystem {
                 System.out.println("[SCN] closed " + type + ": menuOpen=" + MenuUi.isOpen() + " paused=" + w.paused + " money=" + w.money);
                 shopIdx++; step = 0; stepT = 0;
             }
+        }
+    }
+
+    // ---------------- evade ----------------
+    private void evade(Controls c) {
+        if (step == 0 && stepT > 1) { WantedSystem.addHeat(w, 2.5f); System.out.println("[SCN] wanted=" + w.wantedLevel + " standing still"); next(); }
+        else if (step == 1) {
+            if (w.wantedLevel == 0) { System.out.println("[SCN] wanted cleared after " + stepT + "s standing in view"); next(); }
+            else if (stepT > 90) { System.out.println("[SCN] !!! wanted still " + w.wantedLevel + " after 90s (standing)"); next(); }
+            if (w.player.dead) { System.out.println("[SCN] died while standing, after " + stepT + "s"); next(); }
+        } else if (step == 2) {
+            if (stepT > 6) { WantedSystem.addHeat(w, 2.5f); CityMap.PointOfInterest ap = w.city.nearestPoi("airport", w.player.pos); tp(ap.pos.x + 300, ap.pos.z - 200); System.out.println("[SCN] hiding at airport, wanted=" + w.wantedLevel); next(); }
+        } else if (step == 3) {
+            if (w.wantedLevel == 0) { System.out.println("[SCN] wanted cleared after " + stepT + "s hiding"); next(); }
+            else if (stepT > 100) { System.out.println("[SCN] !!! wanted still " + w.wantedLevel + " after 100s hiding"); next(); }
         }
     }
 

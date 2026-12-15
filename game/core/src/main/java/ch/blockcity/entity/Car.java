@@ -129,7 +129,7 @@ public class Car extends Vehicle {
         // Weltgeschwindigkeit aus Längs/Quer (nach Gas/Bremse)
         float vx = fx * speed + lx * slip, vz = fz * speed + lz * slip;
 
-        float g = grip * (handbrake ? 0.22f : 1f);
+        float g = grip * ch.blockcity.weather.WeatherSystem.gripFactor * (handbrake ? 0.22f : 1f);
         float sp = Math.abs(speed);
         float steerFactor = MathUtils.clamp(sp / 5f, 0, 1) * (1f - 0.4f * sp / maxSpeed);
         float rate = -steer * turnRate * steerFactor * Math.signum(speed);
