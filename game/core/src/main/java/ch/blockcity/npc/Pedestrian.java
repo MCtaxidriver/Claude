@@ -112,6 +112,7 @@ public class Pedestrian extends Character {
         tint(instance, "skin", skin, r, 0.02f);
         if (r.nextFloat() < 0.12f) tint(instance, "hair", skin, r, 0.0f); // Glatze
         else tint(instance, "hair", HAIRS[r.nextInt(HAIRS.length)], r, 0.03f);
+        ch.blockcity.entity.HumanLook.randomize(instance, r);
     }
 
     /** Setzt die Diffusfarbe eines Materials der Instanz (mit leichter Zufallsabweichung). */

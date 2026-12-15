@@ -29,6 +29,7 @@ public class Gangster extends Character {
         initModel(w, def.shirt, def.pants, SKINS[w.rnd.nextInt(SKINS.length)]);
         if (instance != null && instance.getMaterial("hair") != null)
             instance.getMaterial("hair").set(ColorAttribute.createDiffuse(def.bandana));
+        ch.blockcity.entity.HumanLook.apply(instance, ch.blockcity.entity.HumanLook.CAP, false, false, 0, 1f, false);
         armed = w.rnd.nextFloat() < 0.65f;
         fireTimer = 0.5f + w.rnd.nextFloat();
         idleYaw = w.rnd.nextFloat() * MathUtils.PI2;

@@ -64,21 +64,53 @@ public class Models implements Disposable {
         return n;
     }
 
-    /** Mensch aus Klötzen. Nodes: hips (Wurzel), torso, head, armL, armR, legL, legR. Materialien: skin, shirt, pants, hair. */
+    /** Fügt dem letzten Node einen weiteren Part (eigenes Material) mit Boxen {x,y,z,w,h,d} hinzu. */
+    private void boxes(String id, Material m, float[]... bx) {
+        MeshPartBuilder b = mb.part(id, GL20.GL_TRIANGLES, ATTR, m);
+        for (float[] f : bx) BoxShapeBuilder.build(b, f[0], f[1], f[2], f[3], f[4], f[5]);
+    }
+
+    /**
+     * Mensch aus Klötzen. Nodes: legL, legR, torso, armL, armR, head, hair. Materialien: skin, shirt, pants, hair, dark (Schuhe, Brille), acc (Hut).
+     * Der Node "hair" enthält alle Frisuren/Bart/Hüte als Parts (h_short, h_long, h_pony, h_buzz, h_afro, h_cap, h_beard, a_glasses,
+     * a_beanie, a_hat); nicht benötigte Parts sind pro Instanz abgeschaltet (siehe entity.HumanLook).
+     */
     private Model humanoid() {
         Material skin = mat("skin", new Color(0.93f, 0.76f, 0.6f, 1));
         Material shirt = mat("shirt", new Color(0.2f, 0.4f, 0.8f, 1));
         Material pants = mat("pants", new Color(0.2f, 0.2f, 0.3f, 1));
         Material hair = mat("hair", new Color(0.25f, 0.15f, 0.08f, 1));
+        Material dark = mat("dark", new Color(0.09f, 0.08f, 0.08f, 1));
+        Material acc = mat("acc", new Color(0.55f, 0.15f, 0.15f, 1));
         mb.begin();
-        boxNode(mb, "legL", pants, -0.13f, 0.9f, 0, 0, -0.45f, 0, 0.22f, 0.9f, 0.26f);
-        boxNode(mb, "legR", pants, 0.13f, 0.9f, 0, 0, -0.45f, 0, 0.22f, 0.9f, 0.26f);
+        for (int i = 0; i < 2; i++) {
+            float x = i == 0 ? -0.13f : 0.13f;
+            boxNode(mb, i == 0 ? "legL" : "legR", pants, x, 0.9f, 0, 0, -0.39f, 0, 0.22f, 0.78f, 0.26f);
+            boxes("shoe" + i, dark, new float[]{0, -0.84f, 0.04f, 0.24f, 0.12f, 0.34f});
+        }
         boxNode(mb, "torso", shirt, 0, 0.9f, 0, 0, 0.35f, 0, 0.56f, 0.7f, 0.3f);
-        boxNode(mb, "armL", shirt, -0.36f, 1.52f, 0, 0, -0.33f, 0, 0.16f, 0.7f, 0.18f);
-        boxNode(mb, "armR", shirt, 0.36f, 1.52f, 0, 0, -0.33f, 0, 0.16f, 0.7f, 0.18f);
+        for (int i = 0; i < 2; i++) {
+            float x = i == 0 ? -0.36f : 0.36f;
+            boxNode(mb, i == 0 ? "armL" : "armR", shirt, x, 1.52f, 0, 0, -0.21f, 0, 0.17f, 0.42f, 0.19f);
+            boxes("hand" + i, skin, new float[]{0, -0.56f, 0, 0.14f, 0.28f, 0.16f});
+        }
         boxNode(mb, "head", skin, 0, 1.6f, 0, 0, 0.2f, 0, 0.36f, 0.4f, 0.36f);
-        boxNode(mb, "hair", hair, 0, 1.6f, 0, 0, 0.42f, -0.02f, 0.38f, 0.1f, 0.4f);
-        return mb.end();
+        boxNode(mb, "hair", hair, 0, 1.6f, 0, 0, 0.42f, -0.02f, 0.38f, 0.1f, 0.4f); // Part 0 = Oberseite
+        boxes("h_short_b", hair, new float[]{0, 0.25f, -0.17f, 0.38f, 0.3f, 0.06f});
+        boxes("h_long", hair, new float[]{0, 0.1f, -0.2f, 0.4f, 0.6f, 0.08f},
+                new float[]{-0.2f, 0.12f, -0.04f, 0.05f, 0.5f, 0.3f}, new float[]{0.2f, 0.12f, -0.04f, 0.05f, 0.5f, 0.3f});
+        boxes("h_pony", hair, new float[]{0, 0.18f, -0.26f, 0.12f, 0.34f, 0.12f});
+        boxes("h_afro", hair, new float[]{0, 0.45f, -0.03f, 0.52f, 0.34f, 0.52f}, new float[]{0, 0.2f, -0.2f, 0.5f, 0.3f, 0.12f});
+        boxes("h_cap", hair, new float[]{0, 0.45f, 0, 0.4f, 0.12f, 0.4f}, new float[]{0, 0.4f, 0.26f, 0.34f, 0.03f, 0.16f});
+        boxes("h_beard", hair, new float[]{0, 0.03f, 0.17f, 0.3f, 0.16f, 0.05f}, new float[]{0, 0.14f, 0.185f, 0.2f, 0.04f, 0.03f});
+        boxes("a_glasses", dark, new float[]{0, 0.24f, 0.185f, 0.4f, 0.08f, 0.02f});
+        boxes("a_beanie", acc, new float[]{0, 0.46f, 0, 0.4f, 0.14f, 0.42f}, new float[]{0, 0.35f, 0, 0.4f, 0.06f, 0.42f});
+        boxes("a_hat", acc, new float[]{0, 0.5f, 0, 0.4f, 0.14f, 0.4f}, new float[]{0, 0.43f, 0, 0.64f, 0.03f, 0.64f});
+        Model m = mb.end();
+        // Standard: nur kurze Haare (Part 0 + 1)
+        for (Node n : m.nodes) if (n.id.equals("hair"))
+            for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = i < 2;
+        return m;
     }
 
     /** Fern-Modell des Menschen: statisch, 3 Teile (shirt, pants, skin) = 3 Draw Calls statt 7. */
@@ -94,6 +126,8 @@ public class Models implements Disposable {
         BoxShapeBuilder.build(b, 0.36f, 1.2f, 0, 0.16f, 0.7f, 0.18f);
         b = mb.part("skin", GL20.GL_TRIANGLES, ATTR, mat("skin", new Color(0.93f, 0.76f, 0.6f, 1)));
         BoxShapeBuilder.build(b, 0, 1.8f, 0, 0.36f, 0.4f, 0.36f);
+        b = mb.part("hair", GL20.GL_TRIANGLES, ATTR, mat("hair", new Color(0.25f, 0.15f, 0.08f, 1)));
+        BoxShapeBuilder.build(b, 0, 2.02f, -0.02f, 0.38f, 0.1f, 0.4f);
         return mb.end();
     }
 

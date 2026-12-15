@@ -142,7 +142,7 @@ public class WorldRenderer implements Disposable {
 
     private void makeLod(Character c, GameWorld w) {
         c.lod = new ModelInstance(w.models.get("human_lod"));
-        String[] ids = {"shirt", "pants", "skin"};
+        String[] ids = {"shirt", "pants", "skin", "hair"};
         for (String id : ids) {
             com.badlogic.gdx.graphics.g3d.Material src = c.instance.getMaterial(id), dst = c.lod.getMaterial(id);
             if (src != null && dst != null) dst.set(src.get(ColorAttribute.Diffuse));

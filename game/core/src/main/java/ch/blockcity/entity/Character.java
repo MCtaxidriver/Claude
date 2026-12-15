@@ -17,6 +17,16 @@ public class Character extends Actor {
     /** Vereinfachtes Fern-Modell (3 statt 7 Teile), wird vom WorldRenderer lazy erzeugt. */
     public ModelInstance lod;
     public Vehicle vehicle; // in welchem Fahrzeug die Figur sitzt (null = zu Fuss)
+    // --- Animation (von Systemen gesetzt) ---
+    /** Läuft ab (s), solange der Schlag-Arm vorschnellt. */
+    public float punchTimer;
+    /** Läuft ab (s), Rückstoss des Zielarms nach einem Schuss. */
+    public float recoilTimer;
+    /** Langwaffe: beide Hände. */
+    public boolean twoHanded;
+    /** Schwimmpose (Kraulen). */
+    public boolean swimPose;
+    private float animT, fallT, airT;
     private final Vector3 tmp = new Vector3();
 
     public Character() { radius = 0.35f; }
@@ -66,16 +76,74 @@ public class Character extends Actor {
     @Override
     public void syncInstance() {
         if (instance == null) return;
+        float dt = Math.min(0.05f, com.badlogic.gdx.Gdx.graphics.getDeltaTime());
+        animT += dt;
+        boolean down = dead || knockdownTimer > 0;
+        // Fall-/Aufstehfortschritt 0..1 (Hinfallen ~0.35 s, Aufstehen ~0.6 s)
+        if (down) fallT = Math.min(1f, fallT + dt / (dead ? 0.5f : 0.3f)); else fallT = Math.max(0f, fallT - dt / 0.6f);
+        if (punchTimer > 0) punchTimer -= dt;
+        if (recoilTimer > 0) recoilTimer -= dt;
+        float sp = (float) Math.sqrt(vel.x * vel.x + vel.z * vel.z);
+        boolean air = !onGround && vehicle == null && !swimPose;
+        airT = air ? Math.min(1f, airT + dt * 8f) : Math.max(0f, airT - dt * 8f);
+        float run = MathUtils.clamp((sp - 2.5f) / 4f, 0f, 1f); // 0 = gehen, 1 = rennen
+
         instance.transform.setToTranslation(pos).rotate(Vector3.Y, yaw * MathUtils.radiansToDegrees);
-        if (dead || knockdownTimer > 0) {
-            // flach hinlegen
-            instance.transform.translate(0, 0.2f, 0).rotate(Vector3.X, -90f);
+        float ease = fallT * fallT * (3f - 2f * fallT);
+        if (ease > 0f) {
+            // kippt nach hinten/zur Seite um die Fussachse, Körper sinkt dabei auf den Boden
+            instance.transform.translate(0, 0.2f * ease, 0).rotate(Vector3.X, -90f * ease);
+            if (dead) instance.transform.rotate(Vector3.Z, 12f * ease);
+        } else if (swimPose) {
+            instance.transform.translate(0, 0.9f, 0).rotate(Vector3.X, 78f).translate(0, -0.9f, 0);
+        } else if (run > 0.05f && !air) {
+            instance.transform.translate(0, 0.9f, 0).rotate(Vector3.X, 12f * run).translate(0, -0.9f, 0);
         }
-        float s = MathUtils.sin(walkPhase) * 40f;
-        rot(instance.getNode("legL"), s);
-        rot(instance.getNode("legR"), -s);
-        rot(instance.getNode("armL"), -s * 0.8f);
-        rot(instance.getNode("armR"), aimingPose() ? -85f : s * 0.8f);
+
+        float s = MathUtils.sin(walkPhase);
+        float leg = 28f + 22f * run, arm = 22f + 38f * run;
+        float lL = s * leg, lR = -s * leg, aL = -s * arm, aR = s * arm;
+        // Idle: leichtes Atmen und Wiegen, solange man steht
+        float idle = 1f - MathUtils.clamp(sp * 1.5f, 0f, 1f);
+        float breath = MathUtils.sin(animT * 1.9f);
+        aL += 3f * breath * idle; aR += 3f * breath * idle;
+        Node torso = instance.getNode("torso");
+        if (torso != null) torso.scale.y = 1f + 0.012f * breath * idle;
+        // Sprung / Fall: Arme hoch, Beine versetzt
+        if (airT > 0f) {
+            float up = vel.y > 0 ? -150f : -105f;
+            aL = MathUtils.lerp(aL, up, airT); aR = MathUtils.lerp(aR, up, airT);
+            lL = MathUtils.lerp(lL, 22f, airT); lR = MathUtils.lerp(lR, -28f, airT);
+        }
+        // Schwimmen: Kraulen
+        if (swimPose) {
+            float ph = animT * 5f;
+            aL = (ph * MathUtils.radiansToDegrees) % 360f - 180f - 90f;
+            aR = ((ph + MathUtils.PI) * MathUtils.radiansToDegrees) % 360f - 180f - 90f;
+            lL = 16f * MathUtils.sin(animT * 12f); lR = -lL;
+        }
+        // Zielen / Langwaffe / Schlag / Rückstoss
+        if (aimingPose() && !swimPose) {
+            aR = -85f + (recoilTimer > 0 ? 14f * (recoilTimer / 0.14f) : 0f);
+            if (twoHanded) aL = -78f + (recoilTimer > 0 ? 10f * (recoilTimer / 0.14f) : 0f);
+        }
+        if (punchTimer > 0f) {
+            float k = 1f - punchTimer / 0.28f; // 0..1
+            aR = -20f - 85f * MathUtils.sin(MathUtils.PI * k);
+        }
+        if (ease > 0f) { // am Boden: Arme schlagen kurz herum, dann liegen sie seitlich
+            float fl = (1f - ease) * 60f;
+            aL = MathUtils.lerp(aL, -20f + fl, ease); aR = MathUtils.lerp(aR, dead ? 150f : 20f - fl, ease);
+            lL = MathUtils.lerp(lL, 8f, ease); lR = MathUtils.lerp(lR, -10f, ease);
+        }
+        rot(instance.getNode("legL"), lL);
+        rot(instance.getNode("legR"), lR);
+        rot(instance.getNode("armL"), aL);
+        rot(instance.getNode("armR"), aR);
+        if (twoHanded && aimingPose() && !swimPose && ease <= 0f) { // linke Hand greift zum Gewehr: Arm leicht nach innen
+            Node n = instance.getNode("armL");
+            if (n != null) n.rotation.setEulerAngles(22f, aL, 0f);
+        }
         instance.calculateTransforms();
     }
 

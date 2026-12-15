@@ -46,6 +46,7 @@ public class GameScreen extends ScreenAdapter {
         menu = new GameMenu(this);
         hud.overlays.add(menu);
         menu.apply();
+        ch.blockcity.ui.Tutorial.install(this);
         if (autopilot || System.getenv("BLOCKCITY_NOTITLE") != null) menu.startNow();
         if (System.getenv("BLOCKCITY_MENU") != null) menu.debugOpen(System.getenv("BLOCKCITY_MENU"));
     }

@@ -58,6 +58,7 @@ public class Player extends Character {
             return;
         }
         if (vehicle != null) {
+            swimPose = false;
             vehicle.updateDriven(world, c, dt);
             pos.set(vehicle.pos);
             yaw = vehicle.yaw;
@@ -75,6 +76,7 @@ public class Player extends Character {
         if (len > 1) { mx /= len; my /= len; len = 1; }
         boolean run = c.sprint || len > 0.85f;
         swimming = world.city.tileAt(pos.x, pos.z) == CityMap.WATER && pos.y < 0.5f;
+        swimPose = swimming;
         float speed = (run ? runSpeed : walkSpeed) * len * (swimming ? 0.38f : 1f);
         float cy = world.camera.yaw;
         // Kamera schaut in Richtung (sin(cy), cos(cy)); rechts davon ist (-cos(cy), sin(cy))

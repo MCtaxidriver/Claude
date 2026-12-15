@@ -39,6 +39,7 @@ public class Officer extends Character {
         initModel(w, SHIRT, PANTS, SKINS[variant % SKINS.length]);
         if (instance != null && instance.getMaterial("hair") != null)
             instance.getMaterial("hair").set(ColorAttribute.createDiffuse(CAP));
+        ch.blockcity.entity.HumanLook.apply(instance, ch.blockcity.entity.HumanLook.CAP, false, false, 0, 1f, false);
         return this;
     }
 

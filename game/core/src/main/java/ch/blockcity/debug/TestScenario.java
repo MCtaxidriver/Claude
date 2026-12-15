@@ -343,46 +343,50 @@ public class TestScenario implements GameSystem {
 
     // ---------------- shops ----------------
     private int shopIdx;
-    private static final String[] SHOPS = {"weapon_shop", "car_shop", "clothes_shop", "bank"};
+    private static final String[] SHOPS = {"weapon_shop", "car_shop", "clothes_shop", "bank", "property"};
 
     private void shops(Controls c) {
-        w.money = Math.max(w.money, 20000);
+        w.money = Math.max(w.money, 300000);
+        if (w.paused && !MenuUi.isOpen() && WeaponSystem.get(w).shopOpen == null) { System.out.println("[SCN] !!! paused with no menu open (stuck?)"); w.paused = false; }
+        WeaponSystem wsys = WeaponSystem.get(w);
+        if (shopIdx >= SHOPS.length) return;
+        String type = SHOPS[shopIdx];
         if (step == 0) {
-            if (shopIdx >= SHOPS.length) { next(); return; }
-            CityMap.PointOfInterest p = w.city.nearestPoi(SHOPS[shopIdx], w.player.pos);
-            if (p == null) { System.out.println("[SCN] !!! no poi " + SHOPS[shopIdx]); shopIdx++; return; }
-            if (stepT < 0.1f) { tp(p.pos.x, p.pos.z); }
-            else if (stepT < 0.6f) { }
-            else { c.actionPressed = true; step = 10; stepT = 0; }
-        } else if (step == 10) {
-            WeaponSystem wsys = WeaponSystem.get(w);
-            boolean weapon = SHOPS[shopIdx].equals("weapon_shop");
-            if (stepT > 0.5f && stepT < 0.6f) {
-                System.out.println("[SCN] opened " + SHOPS[shopIdx] + " menu=" + (MenuUi.isOpen() ? MenuUi.current().title : "-") + " weaponShop=" + (wsys.shopOpen != null) + " paused=" + w.paused);
-                if (weapon && wsys.shopOpen != null) {
-                    System.out.println("[SCN] buy pistol=" + wsys.buy(Weapon.PISTOL) + " armor=" + wsys.buyArmor() + " money=" + w.money);
-                }
-                if (MenuUi.isOpen()) {
+            CityMap.PointOfInterest p = w.city.nearestPoi(type, w.player.pos);
+            if (p == null) { System.out.println("[SCN] !!! no poi " + type); shopIdx++; return; }
+            if (stepT < 0.1f) tp(p.pos.x, p.pos.z);
+            else if (stepT > 0.6f) { c.actionPressed = true; step = 1; stepT = 0; }
+        } else if (step == 1) {
+            if (stepT > 0.4f) {
+                boolean wOpen = wsys.shopOpen != null;
+                System.out.println("[SCN] opened " + type + " menu=" + (MenuUi.isOpen() ? MenuUi.current().title : "-") + " weaponShop=" + wOpen + " paused=" + w.paused);
+                if (wOpen) {
+                    for (int i = 0; i < Weapon.ALL.length; i++) wsys.buy(i);
+                    System.out.println("[SCN] bought all weapons, armor=" + wsys.buyArmor() + " money=" + w.money + " owned=" + java.util.Arrays.toString(wsys.owned));
+                } else if (MenuUi.isOpen()) {
                     MenuPanel mp = MenuUi.current();
-                    int n = mp.items.size;
-                    System.out.println("[SCN] items=" + n);
-                    for (int i = 0; i < Math.min(n, 5); i++) { mp.select(i); System.out.println("[SCN]  select " + i + " money=" + w.money + " menu=" + (MenuUi.isOpen() ? MenuUi.current().title : "-")); if (!MenuUi.isOpen()) break; mp = MenuUi.current(); }
-                }
+                    System.out.println("[SCN] items=" + mp.items.size);
+                    for (int k = 0; k < 4 && MenuUi.isOpen(); k++) {
+                        mp = MenuUi.current();
+                        int pick = k == 0 ? 0 : Math.min(1, mp.items.size - 1);
+                        int before = w.money;
+                        mp.select(pick);
+                        System.out.println("[SCN]  select " + pick + " in '" + mp.title + "' money " + before + " -> " + w.money + " now=" + (MenuUi.isOpen() ? MenuUi.current().title : "-"));
+                    }
+                } else System.out.println("[SCN] !!! nothing opened for " + type);
+                step = 2; stepT = 0;
             }
-            if (stepT > 1.2f) { c.menuPressed = true; }
-            if (stepT > 1.5f) {
-                System.out.println("[SCN] closed: menuOpen=" + MenuUi.isOpen() + " paused=" + w.paused + " weaponShop=" + (wsys.shopOpen != null));
+        } else if (step == 2) {
+            if (stepT > 0.3f) {
+                if (MenuUi.isOpen()) c.menuPressed = true;
                 if (wsys.shopOpen != null) wsys.closeShop();
+                step = 3; stepT = 0;
+            }
+        } else if (step == 3) {
+            if (stepT > 0.5f) {
+                System.out.println("[SCN] closed " + type + ": menuOpen=" + MenuUi.isOpen() + " paused=" + w.paused + " money=" + w.money);
                 shopIdx++; step = 0; stepT = 0;
             }
-        } else if (step == 1) {
-            // properties: teleport to each prop poi
-            int found = 0;
-            for (CityMap.PointOfInterest p : w.city.pois) {
-                if (p.type.equals("property") || p.type.startsWith("prop")) found++;
-            }
-            System.out.println("[SCN] property pois=" + found);
-            next();
         }
     }
 

@@ -316,6 +316,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         if (wantFire) aimTimer = wpn.isMelee() ? 0.25f : 0.9f;
         else aimTimer -= dt;
         p.aiming = aimTimer > 0;
+        p.twoHanded = wpn.id == Weapon.SMG || wpn.id == Weapon.SHOTGUN || wpn.id == Weapon.RIFLE || wpn.id == Weapon.SNIPER || wpn.id == Weapon.ROCKET_LAUNCHER;
         firing = wantFire;
         if (target != null && p.aiming) p.yaw = MathUtils.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z);
 
@@ -412,6 +413,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     private void melee(GameWorld w, Player p, Weapon wpn) {
         cooldown = wpn.interval;
         aimTimer = 0.25f;
+        p.punchTimer = 0.28f;
         ch.blockcity.audio.AudioSystem.play(w, "punch", 0.8f);
         Actor t = target;
         if (t == null) return;
@@ -436,6 +438,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     }
 
     private void fireRanged(GameWorld w, Player p, Weapon wpn) {
+        p.recoilTimer = 0.14f;
         if (clip[current] <= 0) {
             if (reserve[current] > 0) startReload();
             else {
