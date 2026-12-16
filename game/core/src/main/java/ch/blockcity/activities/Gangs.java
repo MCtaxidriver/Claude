@@ -34,6 +34,10 @@ public class Gangs {
             new Def("Rostraben", CityMap.D_INDUSTRIAL, new Color(0.5f, 0.08f, 0.08f, 1), new Color(0.08f, 0.08f, 0.1f, 1), new Color(0.9f, 0.15f, 0.1f, 1)),
             new Def("Nebelwölfe", CityMap.D_SUBURB, new Color(0.1f, 0.5f, 0.52f, 1), new Color(0.35f, 0.36f, 0.4f, 1), new Color(0.95f, 0.85f, 0.2f, 1)),
             new Def("Strandhaie", CityMap.D_BEACH, new Color(0.95f, 0.5f, 0.1f, 1), new Color(0.92f, 0.92f, 0.88f, 1), new Color(0.15f, 0.35f, 0.85f, 1)),
+            // Inselbanden (neue Biome)
+            new Def("Moosbande", CityMap.D_FOREST, new Color(0.18f, 0.42f, 0.14f, 1), new Color(0.3f, 0.22f, 0.12f, 1), new Color(0.85f, 0.9f, 0.2f, 1)),
+            new Def("Dünenreiter", CityMap.D_DESERT, new Color(0.8f, 0.65f, 0.3f, 1), new Color(0.35f, 0.25f, 0.15f, 1), new Color(0.7f, 0.1f, 0.1f, 1)),
+            new Def("Palmenclan", CityMap.D_RESORT, new Color(0.95f, 0.95f, 0.9f, 1), new Color(0.15f, 0.55f, 0.6f, 1), new Color(0.95f, 0.3f, 0.6f, 1)),
     };
     private final Array<Group> groups = new Array<>();
     private float spawnTimer = 2f, hostTimer;
@@ -175,7 +179,7 @@ public class Gangs {
     }
 
     // ---- Missions-API (Bandenkrieg) ----
-    public static final int N_DEFS = 3;
+    public static final int N_DEFS = 3; // Missions-Banden (die 3 Stadtbanden); defs hat zusätzlich Inselbanden
 
     public String defName(int i) { return defs[i % defs.length].name; }
 

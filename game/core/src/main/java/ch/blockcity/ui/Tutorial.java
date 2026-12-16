@@ -22,11 +22,12 @@ public class Tutorial implements Hud.Overlay {
             {"UMSCHAUEN", "ZIEHE MIT DEM RECHTEN DAUMEN ÜBER DEN FREIEN", "BILDSCHIRM, UM DIE KAMERA ZU DREHEN."},
             {"EINSTEIGEN", "GEHE ZU EINEM AUTO (AUCH FAHRENDEN) UND TIPPE", "DEN TÜR-KNOPF. NOCHMAL TIPPEN = AUSSTEIGEN."},
             {"FAHREN", "PFEILE LINKS = LENKEN. RECHTS: GAS-PEDAL,", "BREMSE (RÜCKWÄRTS) UND HANDBREMSE. FAHR EIN STÜCK!"},
+            {"SCHIESSEN", "DAS FADENKREUZ IN DER MITTE ZIELT. FEUER SCHIESST,", "WAFFE WECHSELT, NACHLADEN LÄDT NEU. AUCH AUS DEM AUTO!"},
             {"KARTE", "TIPPE AUF KARTE: ZOOM MIT ZWEI FINGERN,", "TIPPEN SETZT EINEN WEGPUNKT. X SCHLIESST."},
-            {"AUFTRÄGE", "TIPPE AUF JOB: DORT STARTEST DU AUFTRÄGE UND", "SIEHST, WAS ALS NÄCHSTES ZU TUN IST."},
-            {"DEIN ERSTER AUFTRAG", "FOLGE DEM GELBEN MARKER (KARTE UND MINIMAP),", "UM DEN ERSTEN AUFTRAG ZU STARTEN. VIEL SPASS!"}};
-    private static final String[] COUNT = {"SCHRITT 1/7", "SCHRITT 2/7", "SCHRITT 3/7", "SCHRITT 4/7", "SCHRITT 5/7", "SCHRITT 6/7", "SCHRITT 7/7"};
-    private static final int N = 7;
+            {"JOB = AKTIVITÄTEN", "TIPPE AUF JOB: TAXI, ZOMBIES, BASKETBALL, BOWLING", "UND AUTOS VERSCHIEBEN. SO VERDIENST DU GELD."},
+            {"GELD AUSGEBEN", "KAUFE AUTOS IM AUTOHAUS UND WAFFEN IM WAFFENLADEN.", "DIE POLIZEI WIRST DU LOS, WENN DU DICH VERSTECKST. VIEL SPASS!"}};
+    private static final String[] COUNT = {"SCHRITT 1/8", "SCHRITT 2/8", "SCHRITT 3/8", "SCHRITT 4/8", "SCHRITT 5/8", "SCHRITT 6/8", "SCHRITT 7/8", "SCHRITT 8/8"};
+    private static final int N = 8;
 
     private final GameScreen gs;
     private final Preferences prefs;
@@ -85,8 +86,9 @@ public class Tutorial implements Hud.Overlay {
             case 1: acc += Math.abs(c.lookDX) + Math.abs(c.lookDY); done = acc > 500f; break;
             case 2: done = w.player.vehicle != null; break;
             case 3: { Vehicle v = w.player.vehicle; if (v != null && Math.abs(v.speed) > 6f) acc += dt; done = acc > 1.2f; break; }
-            case 4: done = c.mapPressed && stepTime > 0.3f; break;
-            case 5: done = c.missionPressed && stepTime > 0.3f; break;
+            case 4: if (c.fire) acc += dt; done = acc > 0.4f; break;
+            case 5: done = c.mapPressed && stepTime > 0.3f; break;
+            case 6: done = c.missionPressed && stepTime > 0.3f; break;
             default: break;
         }
         float W = hud.W(), H = hud.H(), s = hud.scale;
@@ -137,11 +139,13 @@ public class Tutorial implements Hud.Overlay {
         TouchControls tc = gs.touch;
         TouchControls.TouchButton b = null;
         switch (st) {
-            case 0: case 3: tx = 0.2f * H; ty = 0.3f * H; r = tc.joyRadius > 0 ? tc.joyRadius : 0.14f * H; break;
+            case 0: tx = 0.2f * H; ty = 0.3f * H; r = tc.joyRadius > 0 ? tc.joyRadius : 0.14f * H; break;
+            case 3: b = tc.get(tc.driveMode ? "gas" : "action"); tx = 0; ty = 0; r = 0; break;
             case 1: tx = W * 0.68f; ty = H * 0.4f; r = 0.12f * H; break;
             case 2: b = tc.get("action"); tx = 0; ty = 0; r = 0; break;
-            case 4: b = tc.get("map"); tx = 0; ty = 0; r = 0; break;
-            case 5: b = tc.get("mission"); tx = 0; ty = 0; r = 0; break;
+            case 4: b = tc.get(tc.driveMode ? "fireDrive" : "fire"); tx = 0; ty = 0; r = 0; break;
+            case 5: b = tc.get("map"); tx = 0; ty = 0; r = 0; break;
+            case 6: b = tc.get("mission"); tx = 0; ty = 0; r = 0; break;
             default: return;
         }
         if (b != null) { tx = b.x; ty = b.y; r = b.radius * 1.15f; }

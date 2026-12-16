@@ -74,6 +74,7 @@ public final class Profiler {
             long a = allocBytes();
             if (a >= 0) { sb.append(String.format(" alloc=%.0fKB/frame", (a - allocLast) / n / 1024.0)); allocLast = a; }
         }
+        sb.append(String.format(" chunks=%d cverts=%dk maxBuild=%.0fms", ch.blockcity.render.CityRenderer.statLive, ch.blockcity.render.CityRenderer.statVerts / 1000, ch.blockcity.render.CityRenderer.statMaxBuildMs));
         sb.append(" | sys(ms):");
         for (java.util.Map.Entry<String, long[]> e : sys.entrySet()) {
             float ms = e.getValue()[0] / n / 1e6f;

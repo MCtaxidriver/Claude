@@ -127,12 +127,15 @@ public class Boat extends Vehicle {
         if (x < 20f || z < 20f || x > lim || z > lim) return false;
         float fx = forwardX(), fz = forwardZ(), hl = length * 0.45f, hw = width * 0.5f;
         CityMap m = world.city;
-        return m.tileAt(x, z) == CityMap.WATER
-                && m.tileAt(x + fx * hl, z + fz * hl) == CityMap.WATER
-                && m.tileAt(x - fx * hl, z - fz * hl) == CityMap.WATER
-                && m.tileAt(x + fz * hw, z - fx * hw) == CityMap.WATER
-                && m.tileAt(x - fz * hw, z + fx * hw) == CityMap.WATER;
+        return wet(m.tileAt(x, z))
+                && wet(m.tileAt(x + fx * hl, z + fz * hl))
+                && wet(m.tileAt(x - fx * hl, z - fz * hl))
+                && wet(m.tileAt(x + fz * hw, z - fx * hw))
+                && wet(m.tileAt(x - fz * hw, z + fx * hw));
     }
+
+    /** Wasser oder Bruecke (Boote fahren unter Bruecken durch). */
+    private static boolean wet(byte t) { return t == CityMap.WATER || t == CityMap.BRIDGE; }
 
     private void integrate(float dt) {
         float fx = forwardX(), fz = forwardZ();

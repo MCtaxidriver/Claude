@@ -37,6 +37,16 @@ public class CityRenderer implements Disposable {
     private final ModelInstance[] instances = new ModelInstance[CHUNKS * CHUNKS];
     private final ModelInstance[] details = new ModelInstance[CHUNKS * CHUNKS];
     private final BoundingBox[] bounds = new BoundingBox[CHUNKS * CHUNKS];
+    /** Entfernte Baeume: sehr einfache Boxen, statt der vollen Baeume des Detail-Modells. */
+    private final Model[] farModels = new Model[CHUNKS * CHUNKS];
+    private final ModelInstance[] fars = new ModelInstance[CHUNKS * CHUNKS];
+    private final int[] baseVerts = new int[CHUNKS * CHUNKS], detailVerts = new int[CHUNKS * CHUNKS];
+    @SuppressWarnings("unchecked")
+    private final java.util.ArrayList<CityMap.Building>[] chunkBd = new java.util.ArrayList[CHUNKS * CHUNKS];
+    private int evictCursor;
+    /** Profiler-Statistik: aktuell gebaute Chunks, Vertices, laengste Build-Zeit (ms). */
+    public static int statLive, statVerts;
+    public static float statMaxBuildMs;
     private final ModelBuilder mb = new ModelBuilder();
     private final Color c = new Color();
     private final Vector3 center = new Vector3();
@@ -67,6 +77,11 @@ public class CityRenderer implements Disposable {
                         new Vector3(cx * CHUNK * CELL - pad, -1, cz * CHUNK * CELL - pad),
                         new Vector3((cx + 1) * CHUNK * CELL + pad, maxH + 14, (cz + 1) * CHUNK * CELL + pad));
             }
+        for (CityMap.Building bd : city.buildings) {
+            int ci = (bd.z0 / CHUNK) * CHUNKS + bd.x0 / CHUNK;
+            if (chunkBd[ci] == null) chunkBd[ci] = new java.util.ArrayList<>();
+            chunkBd[ci].add(bd);
+        }
         for (CityMap.Building bd : city.buildings)
             if ("Fernsehturm".equals(bd.name)) bounds[(bd.z0 / CHUNK) * CHUNKS + bd.x0 / CHUNK].max.y = 165;
         for (CityMap.Building bd : city.buildings)
@@ -101,37 +116,80 @@ public class CityRenderer implements Disposable {
     }
 
     private int frameNo;
+    private final int[] candKey = new int[4];
+    private final float[] candD = new float[4];
+    private int candN;
+
+    private void cand(int key, float d) {
+        int k;
+        if (candN < candKey.length) k = candN++;
+        else { if (candD[candKey.length - 1] <= d) return; k = candKey.length - 1; }
+        // sortiert einfuegen (kleinste Distanz zuerst)
+        while (k > 0 && candD[k - 1] > d) { candD[k] = candD[k - 1]; candKey[k] = candKey[k - 1]; k--; }
+        candD[k] = d; candKey[k] = key;
+    }
 
     public void render(RenderContext ctx) {
-        int built = 0;
-        // Nach dem Start nur 1 Chunk-Build pro Frame (vermeidet Ruckler auf dem Handy)
-        int maxBuilds = ++frameNo < 120 ? 4 : 1;
+        frameNo++;
+        candN = 0;
         ctx.batch.render(seaInst, ctx.env);
         float vd = ctx.viewDistance + CHUNK * CELL;
         float lod = Math.min(lodDistance, ctx.viewDistance * 0.75f);
+        float l = lod + CHUNK * CELL * 0.5f, l2 = l * l, vd2 = vd * vd;
+        float camX = ctx.cam.position.x, camZ = ctx.cam.position.z;
         for (int i = 0; i < models.length; i++) {
             BoundingBox b = bounds[i];
             b.getCenter(center);
-            float dx = center.x - ctx.cam.position.x, dz = center.z - ctx.cam.position.z;
+            float dx = center.x - camX, dz = center.z - camZ;
             float d2 = dx * dx + dz * dz;
-            if (d2 > vd * vd) continue;
+            if (d2 > vd2) continue;
             if (!ctx.cam.frustum.boundsInFrustum(b)) continue;
-            if (instances[i] == null) {
-                if (built >= maxBuilds) continue;
-                build(i % CHUNKS, i / CHUNKS);
-                built++;
+            if (instances[i] == null) { // fehlt noch: naechste zuerst bauen
+                cand(i * 2, d2);
+                continue;
             }
             ctx.batch.render(instances[i], ctx.env);
-            float l = lod + CHUNK * CELL * 0.5f;
-            if (d2 < l * l) {
+            if (d2 < l2) {
                 if (details[i] == null) {
-                    if (built >= maxBuilds) continue;
-                    buildDetail(i % CHUNKS, i / CHUNKS);
-                    built++;
-                }
-                ctx.batch.render(details[i], ctx.env);
-            }
+                    cand(i * 2 + 1, d2 + 40000f);
+                    if (fars[i] != null) ctx.batch.render(fars[i], ctx.env); // bis das Detail da ist
+                } else ctx.batch.render(details[i], ctx.env);
+            } else if (fars[i] != null) ctx.batch.render(fars[i], ctx.env);
         }
+        // Builds: nach dem Start mehr, danach knapp pro Frame (Ruckler auf dem Handy vermeiden)
+        long budget = frameNo < 120 ? 40_000_000L : 7_000_000L;
+        long t0 = System.nanoTime();
+        for (int k = 0; k < candN; k++) {
+            if (k > 0 && System.nanoTime() - t0 > budget) break;
+            int key = candKey[k], i = key >> 1;
+            if ((key & 1) == 0) build(i % CHUNKS, i / CHUNKS); else buildDetail(i % CHUNKS, i / CHUNKS);
+        }
+        evict(camX, camZ, vd);
+    }
+
+    /** Gibt weit entfernte Chunk-Modelle frei (Speicher), 48 Chunks pro Frame geprueft. */
+    private void evict(float camX, float camZ, float vd) {
+        float lim = vd + CHUNK * CELL * 2f;
+        lim *= lim;
+        for (int n = 0; n < 48; n++) {
+            int i = evictCursor;
+            evictCursor = (evictCursor + 1) % models.length;
+            if (models[i] == null) continue;
+            bounds[i].getCenter(center);
+            float dx = center.x - camX, dz = center.z - camZ;
+            if (dx * dx + dz * dz < lim) continue;
+            statLive--; statVerts -= baseVerts[i] + detailVerts[i];
+            models[i].dispose(); models[i] = null; instances[i] = null;
+            if (detailModels[i] != null) { detailModels[i].dispose(); detailModels[i] = null; details[i] = null; }
+            if (farModels[i] != null) { farModels[i].dispose(); farModels[i] = null; fars[i] = null; }
+            baseVerts[i] = detailVerts[i] = 0;
+        }
+    }
+
+    private static int vertsOf(Model m) {
+        int n = 0;
+        for (int k = 0; k < m.meshes.size; k++) n += m.meshes.get(k).getNumVertices();
+        return n;
     }
 
     // ------------------------------------------------------------------ build
@@ -153,14 +211,16 @@ public class CityRenderer implements Disposable {
         for (int z = z0; z < z0 + CHUNK; z++)
             for (int x = x0; x < x0 + CHUNK; x++) ground(x, z);
         if (city.roads != null) roadRibbons(x0, z0);
-        for (CityMap.Building bd : city.buildings) {
-            if (!inChunk(bd, x0, z0)) continue;
-            shell(bd);
-        }
+        java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
+        if (bl != null) for (int k = 0; k < bl.size(); k++) shell(bl.get(k));
         models[i] = mb.end();
         instances[i] = new ModelInstance(models[i]);
+        baseVerts[i] = vertsOf(models[i]);
+        statLive++; statVerts += baseVerts[i];
+        buildFar(chX, chZ);
         lastBuildNanos = System.nanoTime() - t0;
         maxBuildNanos = Math.max(maxBuildNanos, lastBuildNanos);
+        statMaxBuildMs = Math.max(statMaxBuildMs, lastBuildNanos / 1e6f);
         if (lastBuildNanos > 25_000_000L) Gdx.app.log("CityRenderer", "slow chunk build " + lastBuildNanos / 1_000_000 + " ms");
     }
 
@@ -173,14 +233,17 @@ public class CityRenderer implements Disposable {
         p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat);
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) groundProps(x, z);
         if (city.roads != null) roadProps(x0, z0);
-        for (CityMap.Building bd : city.buildings) if (inChunk(bd, x0, z0)) buildingProps(bd);
+        java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
+        if (bl != null) for (int k = 0; k < bl.size(); k++) buildingProps(bl.get(k));
         p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat);
-        for (CityMap.Building bd : city.buildings) if (inChunk(bd, x0, z0)) windows(bd);
+        if (bl != null) for (int k = 0; k < bl.size(); k++) windows(bl.get(k));
         p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat);
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) lamps(x, z);
         if (city.roads != null) roadLamps(x0, z0);
-        for (CityMap.Building bd : city.buildings) if (inChunk(bd, x0, z0)) glow(bd);
+        if (bl != null) for (int k = 0; k < bl.size(); k++) glow(bl.get(k));
         detailModels[i] = mb.end();
+        detailVerts[i] = vertsOf(detailModels[i]);
+        statVerts += detailVerts[i];
         ModelInstance inst = new ModelInstance(detailModels[i]);
         for (Node n : inst.nodes)
             for (NodePart np : n.parts) {
@@ -190,11 +253,8 @@ public class CityRenderer implements Disposable {
         details[i] = inst;
         lastBuildNanos = System.nanoTime() - t0;
         maxBuildNanos = Math.max(maxBuildNanos, lastBuildNanos);
+        statMaxBuildMs = Math.max(statMaxBuildMs, lastBuildNanos / 1e6f);
         if (lastBuildNanos > 25_000_000L) Gdx.app.log("CityRenderer", "slow chunk build " + lastBuildNanos / 1_000_000 + " ms");
-    }
-
-    private static boolean inChunk(CityMap.Building bd, int x0, int z0) {
-        return bd.x0 >= x0 && bd.x0 < x0 + CHUNK && bd.z0 >= z0 && bd.z0 < z0 + CHUNK;
     }
 
     // ------------------------------------------------------------------ helpers
@@ -282,27 +342,83 @@ public class CityRenderer implements Disposable {
         if (city.tile(x, z - 1) == WATER) vface(1, wz, wx, wx + CELL, -0.6f, y);
         if (city.tile(x + 1, z) == WATER) vface(2, wx + CELL, wz, wz + CELL, -0.6f, y);
         if (city.tile(x - 1, z) == WATER) vface(3, wx, wz, wz + CELL, -0.6f, y);
-        if (t == TREE) {
-            float cx = wx + CELL / 2, cz = wz + CELL / 2;
-            float v = hash(x, z, 5);
-            byte d = city.district[idx(x, z)];
-            if (d == D_DESERT) { cactus(cx, cz, v); return; }
-            if (d == D_RESORT || d == D_BEACH) { palm(cx + (v - 0.5f) * 3, cz + (hash(x, z, 6) - 0.5f) * 3, v); return; }
-            p.setColor(0.4f, 0.27f, 0.15f, 1);
-            BoxShapeBuilder.build(p, cx, 1.5f, cz, 0.6f, 3f, 0.6f);
-            if (d == D_FOREST) { // Tanne aus Stufen
-                p.setColor(0.1f + n, 0.33f + n * 2, 0.15f, 1);
-                BoxShapeBuilder.build(p, cx, 3.0f, cz, 3.6f + v, 1.6f, 3.6f + v);
-                BoxShapeBuilder.build(p, cx, 4.6f, cz, 2.6f, 1.6f, 2.6f);
-                BoxShapeBuilder.build(p, cx, 6.2f, cz, 1.5f, 1.6f, 1.5f);
-                BoxShapeBuilder.build(p, cx, 7.5f, cz, 0.7f, 1.2f, 0.7f);
-                return;
-            }
-            p.setColor(0.18f + n, 0.45f + n * 2, 0.15f, 1);
-            BoxShapeBuilder.build(p, cx, 4.2f, cz, 3.2f + v, 2.8f, 3.2f + v);
-            p.setColor(0.22f + n, 0.52f + n * 2, 0.17f, 1);
-            BoxShapeBuilder.build(p, cx, 6.0f, cz, 2.0f, 1.6f, 2.0f);
+    }
+
+    /** Voller Baum (Detail-Modell, nur in der Naehe). */
+    private void treeNear(int x, int z) {
+        float wx = x * CELL, wz = z * CELL, n = noise(x, z);
+        float cx = wx + CELL / 2, cz = wz + CELL / 2;
+        float v = hash(x, z, 5);
+        byte d = city.district[idx(x, z)];
+        if (d == D_DESERT) { cactus(cx, cz, v); return; }
+        if (d == D_RESORT || d == D_BEACH) { palm(cx + (v - 0.5f) * 3, cz + (hash(x, z, 6) - 0.5f) * 3, v); return; }
+        p.setColor(0.4f, 0.27f, 0.15f, 1);
+        boxNB(cx, 1.5f, cz, 0.6f, 3f, 0.6f);
+        if (d == D_FOREST) { // Tanne aus Stufen
+            p.setColor(0.1f + n, 0.33f + n * 2, 0.15f, 1);
+            BoxShapeBuilder.build(p, cx, 3.0f, cz, 3.6f + v, 1.6f, 3.6f + v);
+            BoxShapeBuilder.build(p, cx, 4.6f, cz, 2.6f, 1.6f, 2.6f);
+            BoxShapeBuilder.build(p, cx, 6.2f, cz, 1.5f, 1.6f, 1.5f);
+            BoxShapeBuilder.build(p, cx, 7.5f, cz, 0.7f, 1.2f, 0.7f);
+            return;
         }
+        p.setColor(0.18f + n, 0.45f + n * 2, 0.15f, 1);
+        BoxShapeBuilder.build(p, cx, 4.2f, cz, 3.2f + v, 2.8f, 3.2f + v);
+        p.setColor(0.22f + n, 0.52f + n * 2, 0.17f, 1);
+        BoxShapeBuilder.build(p, cx, 6.0f, cz, 2.0f, 1.6f, 2.0f);
+    }
+
+    /** Einfacher Fern-Baum: 1-2 Boxen ohne Unterseite (wenige Vertices fuer dichte Waelder). */
+    private void treeFar(int x, int z) {
+        float wx = x * CELL, wz = z * CELL, n = noise(x, z);
+        float cx = wx + CELL / 2, cz = wz + CELL / 2;
+        float v = hash(x, z, 5);
+        byte d = city.district[idx(x, z)];
+        if (d == D_DESERT) { p.setColor(0.25f, 0.55f + v * 0.1f, 0.25f, 1); boxNB(cx, 1.8f, cz, 0.9f, 3.6f, 0.9f); return; }
+        if (d == D_RESORT || d == D_BEACH) {
+            float px = cx + (v - 0.5f) * 3, pz = cz + (hash(x, z, 6) - 0.5f) * 3;
+            p.setColor(0.5f, 0.38f, 0.22f, 1); boxNB(px, 3.4f, pz, 0.55f, 6.8f, 0.55f);
+            p.setColor(0.2f, 0.55f, 0.2f, 1); boxNB(px, 7.2f, pz, 5.2f, 0.4f, 5.2f);
+            return;
+        }
+        if (d == D_FOREST) {
+            p.setColor(0.1f + n, 0.33f + n * 2, 0.15f, 1);
+            boxNB(cx, 3.0f, cz, 3.6f + v, 1.6f, 3.6f + v);
+            boxNB(cx, 5.9f, cz, 2.0f, 4.2f, 2.0f);
+            return;
+        }
+        p.setColor(0.4f, 0.27f, 0.15f, 1);
+        boxNB(cx, 1.5f, cz, 0.6f, 3f, 0.6f);
+        p.setColor(0.2f + n, 0.48f + n * 2, 0.16f, 1);
+        boxNB(cx, 4.4f, cz, 3.0f + v, 3.2f, 3.0f + v);
+    }
+
+    /** Baut das Fern-Baum-Modell eines Chunks (nur wenn er Baumzellen hat). */
+    private void buildFar(int chX, int chZ) {
+        int i = chZ * CHUNKS + chX;
+        int x0 = chX * CHUNK, z0 = chZ * CHUNK;
+        boolean any = false;
+        for (int z = z0; z < z0 + CHUNK && !any; z++)
+            for (int x = x0; x < x0 + CHUNK; x++) if (city.tiles[idx(x, z)] == TREE) { any = true; break; }
+        if (!any) return;
+        mb.begin();
+        p = mb.part("far", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, propMat);
+        for (int z = z0; z < z0 + CHUNK; z++)
+            for (int x = x0; x < x0 + CHUNK; x++) if (city.tiles[idx(x, z)] == TREE) treeFar(x, z);
+        farModels[i] = mb.end();
+        fars[i] = new ModelInstance(farModels[i]);
+        int vv = vertsOf(farModels[i]);
+        baseVerts[i] += vv; statVerts += vv;
+    }
+
+    /** Box ohne Unterseite (4 Seiten + Deckel = 20 statt 24 Vertices). */
+    private void boxNB(float cx, float cy, float cz, float w, float h, float d) {
+        float x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+        p.rect(x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0, 0, 1, 0);
+        p.rect(x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0, 0, 1);
+        p.rect(x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, 0, 0, -1);
+        p.rect(x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, 1, 0, 0);
+        p.rect(x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, -1, 0, 0);
     }
 
     private void cactus(float cx, float cz, float v) {
@@ -506,9 +622,9 @@ public class CityRenderer implements Disposable {
             float tw = w - 2 * inset, td = d - 2 * inset;
             float shade = 1f - 0.05f * k;
             p.setColor(cr * shade, cg * shade, cb * shade, 1);
-            BoxShapeBuilder.build(p, cx, (y0 + y1) / 2, cz, tw, y1 - y0, td);
+            boxNB(cx, (y0 + y1) / 2, cz, tw, y1 - y0, td);
             p.setColor(cr * 0.7f, cg * 0.7f, cb * 0.7f, 1);
-            BoxShapeBuilder.build(p, cx, y1 + 0.3f, cz, tw - 0.6f, 0.6f, td - 0.6f);
+            boxNB(cx, y1 + 0.3f, cz, tw - 0.6f, 0.6f, td - 0.6f);
         }
         if (bd.kind == D_SUBURB || bd.kind == D_FOREST) { // Satteldach aus Stufen
             float h = bd.height;
@@ -713,6 +829,7 @@ public class CityRenderer implements Disposable {
                     bush(wx + 1.5f + hash(x, z, 16) * 5, wz + 1.5f + hash(x, z, 17) * 5, hash(x, z, 18));
                 break;
             }
+            case TREE: treeNear(x, z); break;
             case BEACH: {
                 float h = hash(x, z, 19);
                 {

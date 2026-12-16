@@ -54,7 +54,7 @@ public class TrafficSystem implements GameSystem {
             for (int i = 0; i < 40 && parked < MAX_PARKED - 4; i++) spawnParked(w, 15f, 200f);
         }
         spawnT -= dt;
-        if (spawnT <= 0) {
+        if (spawnT <= 0 && !ch.blockcity.minigames.Minigames.zombieActive) { // [MINIGAMES] kein neuer Verkehr im Zombie-Modus
             spawnT = 0.3f;
             alt = !alt;
             if (alt && moving < MAX_MOVING) spawnMoving(w, SPAWN_MIN, SPAWN_MAX);

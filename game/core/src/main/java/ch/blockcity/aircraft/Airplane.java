@@ -90,7 +90,7 @@ public class Airplane extends Aircraft {
         speed += (thrust - 9.8f * MathUtils.sin(pitch) * 0.6f) * dt;
         if (grounded) {
             byte t = w.city.tileAt(pos.x, pos.z);
-            boolean paved = t == CityMap.RUNWAY || t == CityMap.PLAZA || t == CityMap.ROAD;
+            boolean paved = t == CityMap.RUNWAY || t == CityMap.PLAZA || CityMap.roadTile(t);
             speed -= (paved ? 0.8f : 3.5f) * dt;
             if (down && speed > 0) speed -= 14f * dt;
         }

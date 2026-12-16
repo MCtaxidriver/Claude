@@ -326,7 +326,7 @@ public class TestScenario implements GameSystem {
         }
         if (step == 1) {
             w.player.health = w.player.maxHealth; if (w.player.vehicle != null) w.player.vehicle.health = w.player.vehicle.maxHealth;
-            c.moveY = 1; c.moveX = 0.4f * MathUtils.sin(t * 0.5f);
+            c.moveY = 1; c.moveX = w.player.vehicle != null ? roadSteer(w.player.vehicle) : 0f;
             if ((int) t % 5 == 0 && stepT % 1 < 0.02f) {
                 int pc = 0, off = 0;
                 for (Vehicle v : w.vehicles) if (v.police) pc++;

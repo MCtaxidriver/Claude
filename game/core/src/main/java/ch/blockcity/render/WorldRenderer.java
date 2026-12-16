@@ -26,6 +26,10 @@ public class WorldRenderer implements Disposable {
     private final ColorAttribute ambient = new ColorAttribute(ColorAttribute.AmbientLight, 0.42f, 0.42f, 0.47f, 1f);
     private final ColorAttribute fog = new ColorAttribute(ColorAttribute.Fog, sky);
 
+    /** Debug (BLOCKCITY_HIDE=city,veh,npc,sys): Teile ausblenden, um Draw-Calls zuzuordnen. */
+    private static final String HIDE = System.getenv("BLOCKCITY_HIDE") == null ? "" : System.getenv("BLOCKCITY_HIDE");
+    private static final boolean H_CITY = HIDE.contains("city"), H_VEH = HIDE.contains("veh"), H_NPC = HIDE.contains("npc"), H_SYS = HIDE.contains("sys");
+
     public WorldRenderer(GameWorld world) {
         city = new CityRenderer(world.city);
         if (world.dayTime == 12f) world.dayTime = 10f; // Spielstart ca. 10:00
@@ -109,10 +113,10 @@ public class WorldRenderer implements Disposable {
         ctx.cam.far = ctx.viewDistance + 40f;
         ctx.cam.update();
         batch.begin(ctx.cam);
-        city.render(ctx);
+        if (!H_CITY) city.render(ctx);
         float vehMax = Math.min(ctx.viewDistance, 260f);
         for (Vehicle v : w.vehicles) {
-            if (v.instance == null) continue;
+            if (v.instance == null || H_VEH) continue;
             float vm = v.length > 9f ? ctx.viewDistance : vehMax;
             if (v.pos.dst2(ctx.cam.position) > vm * vm) continue;
             v.syncInstance();
@@ -122,15 +126,17 @@ public class WorldRenderer implements Disposable {
         Vector3 cp = ctx.cam.position;
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
-            if (c.instance == null || c.vehicle != null) continue;
+            if (c.instance == null || c.vehicle != null || H_NPC) continue;
             float d2 = c.pos.dst2(cp);
             if (d2 > npcMax * npcMax) continue;
-            if (d2 > 24f * 24f && c.instance.model == w.models.get("human")) { // Fern-LOD: 3 statt 7 Draw Calls
-                if (c.lod == null) makeLod(c, w);
+            if (d2 > 18f * 18f && c.instance.model == w.models.get("human")) { // Fern-LOD: 4 bzw. 2 statt ~12 Draw Calls
+                boolean far = d2 > 50f * 50f;
+                if (far ? c.lod2 == null : c.lod == null) makeLod(c, w, far);
                 if (!ctx.cam.frustum.sphereInFrustum(c.pos, 2f)) continue;
-                c.lod.transform.setToTranslation(c.pos).rotate(Vector3.Y, c.yaw * MathUtils.radiansToDegrees);
-                if (c.dead || c.knockdownTimer > 0) c.lod.transform.translate(0, 0.2f, 0).rotate(Vector3.X, -90f);
-                batch.render(c.lod, env);
+                ModelInstance li = far ? c.lod2 : c.lod;
+                li.transform.setToTranslation(c.pos).rotate(Vector3.Y, c.yaw * MathUtils.radiansToDegrees);
+                if (c.dead || c.knockdownTimer > 0) li.transform.translate(0, 0.2f, 0).rotate(Vector3.X, -90f);
+                batch.render(li, env);
                 continue;
             }
             c.syncInstance();
@@ -142,7 +148,7 @@ public class WorldRenderer implements Disposable {
         } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
             renderRider(w.player, w.player.vehicle);
         }
-        for (int i = 0; i < w.systems.size; i++) w.systems.get(i).render3d(w, ctx);
+        if (!H_SYS) for (int i = 0; i < w.systems.size; i++) w.systems.get(i).render3d(w, ctx);
         batch.end();
     }
 
@@ -161,11 +167,12 @@ public class WorldRenderer implements Disposable {
         batch.render(mi, env);
     }
 
-    private void makeLod(Character c, GameWorld w) {
-        c.lod = new ModelInstance(w.models.get("human_lod"));
+    private void makeLod(Character c, GameWorld w, boolean far) {
+        ModelInstance li = new ModelInstance(w.models.get(far ? "human_lod2" : "human_lod"));
+        if (far) c.lod2 = li; else c.lod = li;
         String[] ids = {"shirt", "pants", "skin", "hair"};
         for (String id : ids) {
-            com.badlogic.gdx.graphics.g3d.Material src = c.instance.getMaterial(id), dst = c.lod.getMaterial(id);
+            com.badlogic.gdx.graphics.g3d.Material src = c.instance.getMaterial(id), dst = li.getMaterial(id);
             if (src != null && dst != null) dst.set(src.get(ColorAttribute.Diffuse));
         }
     }
