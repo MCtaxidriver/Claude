@@ -24,7 +24,20 @@ final class TestScenario2 {
         else if (name.equals("swim")) swim(w, c, dt);
         else if (name.equals("map")) map(w, c, dt);
         else if (name.equals("misc") || name.equals("gang") || name.startsWith("event")) ch.blockcity.activities.Activities.get(w).debugRun(w, name, dt);
+        else if (name.equals("shopw") || name.equals("shopc")) shopMenu(w, c, name.equals("shopw"));
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
+    }
+
+    /** Screenshot-Hilfe: Waffenladen (mit 500 CHF und Pistole) bzw. Autohaus (3500 CHF) oeffnen. */
+    private static void shopMenu(GameWorld w, Controls c, boolean weapon) {
+        ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi(weapon ? "weapon_shop" : "car_shop", w.player.pos);
+        if (p == null) return;
+        if (step == 0) { w.money = weapon ? 500 : 3500; w.player.pos.set(p.pos.x, 0, p.pos.z); w.camera.snapTo(w); step = 1; t = 0; }
+        else if (step == 1 && t > 1f) {
+            if (weapon) { ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w); ws.openShop(p); ws.buy(ch.blockcity.combat.Weapon.PISTOL); }
+            else c.actionPressed = true;
+            step = 2;
+        }
     }
 
     /** Karten-/GPS-Test: arg 1 = Karte offen + Wegpunkt, 2 = Zielliste, 3 = nur GPS-Pfeil im Spiel, 4 = Minimap gedreht, 5 = hineingezoomt. */

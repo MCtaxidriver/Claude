@@ -14,6 +14,11 @@ public class MissionHud implements Hud.Overlay {
     private MissionSystem ms;
     private int lastSec = -1, lastDist = -1;
     private String timerStr = "", distStr = "";
+    private final Color tmp = new Color();
+    private static float fit(Hud hud, String t, float mul, float maxW) {
+        float wd = hud.textWidth(t, mul);
+        return wd > maxW ? Math.max(0.4f, mul * maxW / wd) : mul;
+    }
     private final Color gold = new Color(1f, 0.85f, 0.1f, 1);
 
     public static void install(GameScreen s) {
@@ -46,65 +51,50 @@ public class MissionHud implements Hud.Overlay {
         hud.begin();
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-        float lh = hud.font.getLineHeight();
+        float lh = hud.textHeight(0.85f) * 1.45f;
         if (m != null) {
-            float bw = Math.min(W * 0.5f, 520f * s), bh = lh * (m.info != null ? 4.3f : 3.5f) + (m.progress >= 0 ? lh * 0.5f : 0);
+            float bw = Math.min(W * 0.5f, 520f * s), bh = lh * (m.info != null ? 3.6f : 2.7f) + (m.progress >= 0 ? lh * 0.5f : 0);
             float bx = (W - bw) / 2f, by = H - bh - 6 * s;
             // Nicht ueber Geld/Sterne (rechts oben, Anker W-0.53H) und Minimap (links) legen
-            float moneyLeft = W - 0.53f * H - hud.textWidth("CHF 0'000'000", 1.25f) - 8 * s;
-            float minX = 0.35f * H;
+            float moneyLeft = W - hud.safeX() - 0.53f * H - hud.textWidth("CHF 0'000'000", 1.25f) - 8 * s;
+            float minX = Math.max(hud.miniX + hud.miniSize, Math.max(30 * s, hud.safeX() + 14 * s) + 100 * s) + 10 * s;
             if (bx + bw > moneyLeft) { bx = Math.max(minX, moneyLeft - bw); bw = Math.min(bw, moneyLeft - bx); }
-            hud.shapes.begin(ShapeRenderer.ShapeType.Filled);
-            hud.shapes.setColor(0, 0, 0, 0.55f); hud.shapes.rect(bx, by, bw, bh);
-            hud.shapes.setColor(gold); hud.shapes.rect(bx, by + bh - lh * 0.2f, bw, lh * 0.2f);
+            hud.box(bx, by, bw, bh, 0, 0, 0, 0.55f);
+            hud.box(bx, by + bh - lh * 0.2f, bw, lh * 0.2f, gold.r, gold.g, gold.b, 1f);
             if (m.progress >= 0) {
-                hud.shapes.setColor(1, 1, 1, 0.2f); hud.shapes.rect(bx + 6 * s, by + 5 * s, bw - 12 * s, lh * 0.35f);
-                hud.shapes.setColor(0.4f, 1f, 0.45f, 0.9f); hud.shapes.rect(bx + 6 * s, by + 5 * s, (bw - 12 * s) * Math.min(1f, m.progress), lh * 0.35f);
+                hud.box(bx + 6 * s, by + 5 * s, bw - 12 * s, lh * 0.35f, 1, 1, 1, 0.2f);
+                hud.box(bx + 6 * s, by + 5 * s, (bw - 12 * s) * Math.min(1f, m.progress), lh * 0.35f, 0.4f, 1f, 0.45f, 0.9f);
             }
-            hud.shapes.end();
-            hud.batch.begin();
-            float y = by + bh - lh * 0.45f;
-            hud.font.setColor(gold);
-            hud.font.draw(hud.batch, m.title, bx + 8 * s, y);
-            y -= lh * 1.05f;
-            hud.font.setColor(Color.WHITE);
-            fitDraw(hud, m.objective, bx + 8 * s, y, bw - 16 * s);
-            y -= lh * 1.05f;
+            float y = by + bh - lh * 0.4f;
+            hud.drawText(m.title, bx + 8 * s, y, 0.85f, gold, 0);
+            y -= lh;
+            hud.drawText(m.objective, bx + 8 * s, y, fit(hud, m.objective, 0.8f, bw - 16 * s), Color.WHITE, 0);
+            y -= lh;
             // Timer + Distanz
             if (m.timer >= 0) {
                 int sec = (int) Math.ceil(m.timer);
-                if (sec != lastSec) { lastSec = sec; timerStr = Mission.fmtTime(m.timer); }
-                if (m.timer < 15f) hud.font.setColor(1f, 0.3f, 0.3f, 1); else hud.font.setColor(0.7f, 0.9f, 1f, 1);
-                hud.font.draw(hud.batch, "Zeit " + timerStr, bx + 8 * s, y);
+                if (sec != lastSec) { lastSec = sec; timerStr = "ZEIT " + Mission.fmtTime(m.timer); }
+                if (m.timer < 15f) tmp.set(1f, 0.3f, 0.3f, 1); else tmp.set(0.7f, 0.9f, 1f, 1);
+                hud.drawText(timerStr, bx + 8 * s, y, 0.75f, tmp, 0);
             }
             if (m.hasTarget) {
                 int d = (int) m.target.dst(w.player.pos.x, m.target.y, w.player.pos.z);
                 if (d != lastDist) { lastDist = d; distStr = d + " m"; }
-                hud.font.setColor(1f, 0.9f, 0.5f, 1);
-                hud.layout.setText(hud.font, distStr);
-                hud.font.draw(hud.batch, distStr, bx + bw - hud.layout.width - 8 * s, y);
+                tmp.set(1f, 0.9f, 0.5f, 1);
+                hud.drawText(distStr, bx + bw - 8 * s, y, 0.75f, tmp, 2);
             }
             if (m.info != null) {
-                y -= lh * 1.0f;
-                hud.font.setColor(0.8f, 0.8f, 0.8f, 1);
-                fitDraw(hud, m.info, bx + 8 * s, y, bw - 16 * s);
+                y -= lh;
+                tmp.set(0.8f, 0.8f, 0.8f, 1);
+                hud.drawText(m.info, bx + 8 * s, y, fit(hud, m.info, 0.7f, bw - 16 * s), tmp, 0);
             }
-            hud.batch.end();
         }
         if (banner) {
             float a = Math.min(1f, ms.bannerTimer);
-            hud.batch.begin();
-            float ox = hud.font.getData().scaleX, oy = hud.font.getData().scaleY;
-            hud.font.getData().setScale(ox * 2.2f, oy * 2.2f);
-            if (ms.bannerOk) hud.font.setColor(0.4f, 1f, 0.45f, a); else hud.font.setColor(1f, 0.35f, 0.3f, a);
-            hud.layout.setText(hud.font, ms.bannerTitle);
-            hud.font.draw(hud.batch, ms.bannerTitle, (W - hud.layout.width) / 2f, H * 0.66f);
-            hud.font.getData().setScale(ox, oy);
-            hud.font.setColor(1, 1, 1, a);
-            float tw = W * 0.7f;
-            hud.font.draw(hud.batch, ms.bannerText, (W - tw) / 2f, H * 0.66f - lh * 2.6f, tw, Align.center, true);
-            hud.batch.end();
+            if (ms.bannerOk) tmp.set(0.4f, 1f, 0.45f, a); else tmp.set(1f, 0.35f, 0.3f, a);
+            hud.drawText(ms.bannerTitle, W / 2, H * 0.66f, fit(hud, ms.bannerTitle, 2f, W * 0.8f), tmp, 1);
+            tmp.set(1, 1, 1, a);
+            hud.drawText(ms.bannerText, W / 2, H * 0.66f - hud.textHeight(2f) - 10 * s, fit(hud, ms.bannerText, 0.9f, W * 0.8f), tmp, 1);
         }
-        hud.font.setColor(Color.WHITE);
     }
 }

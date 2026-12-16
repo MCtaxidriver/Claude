@@ -53,6 +53,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     public boolean open;
     private boolean pausedByMe;
     public float cx, cz;   // Kartenmitte in Zellen
+    private final float[] labR = new float[64 * 4];
     public float zoom;     // Pixel pro Zelle
     private boolean goalsOpen;
     private final CityMap.PointOfInterest[] goalPoi = new CityMap.PointOfInterest[NT];
@@ -346,11 +347,19 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         flushLetters(0.5f);
         // Ortsnamen bei starkem Zoom
         if (zoom >= 4f * s / 1.8f) {
+            int nlab = 0;
             for (int k = 0; k < w.city.pois.size; k++) {
                 CityMap.PointOfInterest p = w.city.pois.get(k);
                 if (typeIdx(p.type) < 0) continue;
                 xf.apply(p.pos.x, p.pos.z);
                 if (xf.x < 0 || xf.x > W || xf.y < 0 || xf.y > H) continue;
+                // Namen, die sich mit einem schon gezeichneten Namen ueberlappen, weglassen
+                float lw = hud.textWidth(p.name, 0.5f), lh2 = hud.textHeight(0.5f), lx0 = xf.x - lw / 2, ly0 = xf.y - ir - 3 * s - lh2;
+                boolean clash = false;
+                for (int q = 0; q < nlab && !clash; q++)
+                    if (lx0 < labR[q * 4 + 2] && lx0 + lw > labR[q * 4] && ly0 < labR[q * 4 + 3] && ly0 + lh2 > labR[q * 4 + 1]) clash = true;
+                if (clash || nlab >= 64) continue;
+                labR[nlab * 4] = lx0; labR[nlab * 4 + 1] = ly0; labR[nlab * 4 + 2] = lx0 + lw; labR[nlab * 4 + 3] = ly0 + lh2; nlab++;
                 hud.drawText(p.name, xf.x, xf.y - ir - 3 * s, 0.5f, tc.set(1f, 1f, 1f, 1f), 1);
             }
         }

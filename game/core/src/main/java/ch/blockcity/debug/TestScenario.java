@@ -501,6 +501,7 @@ public class TestScenario implements GameSystem {
         } else if (step == 3) {
             if (stepT > 0.5f) {
                 System.out.println("[SCN] closed " + type + ": menuOpen=" + MenuUi.isOpen() + " paused=" + w.paused + " money=" + w.money);
+                if (type.equals("car_shop")) { ch.blockcity.economy.EconomySystem es0 = ch.blockcity.economy.EconomySystem.get(w); System.out.println("[SCN] ownedCars=" + (es0 == null ? "-" : es0.carsCsv())); }
                 shopIdx++; step = 0; stepT = 0;
             }
         }

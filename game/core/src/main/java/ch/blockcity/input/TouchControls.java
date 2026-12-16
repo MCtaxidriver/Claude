@@ -36,6 +36,9 @@ public class TouchControls extends InputAdapter {
             float dx = px - x, dy = py - y; return dx * dx + dy * dy <= radius * radius * 1.25f; }
     }
 
+    /** Sicherer Rand (Anteil der Breite) gegen runde Ecken/Notch; HUD nutzt safeX ebenfalls. */
+    public static final float SAFE = 0.03f;
+    public float safeX;
     public final Array<TouchButton> buttons = new Array<>();
     public final Controls controls;
     public boolean inVehicle;
@@ -64,22 +67,22 @@ public class TouchControls extends InputAdapter {
         addButton("jump", "SPRUNG", -0.45f, 0.14f, 0.08f, FOOT);
         addButton("brake", "BREMSE", -0.45f, 0.14f, 0.08f, VEHICLE).hideInDrive = true;
         addButton("action", "", -0.14f, 0.58f, 0.075f, ALWAYS).icon = ICON_DOOR;
-        addButton("reload", "NACHLADEN", -0.62f, 0.36f, 0.065f, FOOT);
+        addButton("reload", "LADEN", -0.62f, 0.36f, 0.065f, FOOT);
         // Fahrzeugsteuerung (Auto/Boot): Pfeile links, Pedale rechts
         TouchButton b;
         b = addButton("steerL", "", 0.17f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_LEFT;
         b = addButton("steerR", "", 0.45f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_RIGHT;
         b = addButton("gas", "GAS", -0.17f, 0.27f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.1f; b.hh = 0.21f; b.icon = ICON_PEDAL;
         b = addButton("pedalBrake", "BREMSE", -0.41f, 0.2f, 0.08f, VEHICLE); b.driveOnly = true; b.hw = 0.085f; b.hh = 0.15f; b.icon = ICON_PEDAL;
-        b = addButton("handbrake", "HANDBR.", -0.62f, 0.12f, 0.06f, VEHICLE); b.driveOnly = true;
+        b = addButton("handbrake", "HANDBR.", -0.41f, 0.43f, 0.065f, VEHICLE); b.driveOnly = true;
         b = addButton("fireDrive", "FEUER", -0.34f, 0.62f, 0.085f, VEHICLE); b.driveOnly = true;
         addButton("weapon", "WAFFE", -0.42f, 0.38f, 0.07f, FOOT);
         addButton("sprint", "RENNEN", -0.66f, 0.12f, 0.065f, FOOT);
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
         addButton("down", "RUNTER", -0.66f, 0.12f, 0.065f, VEHICLE);
-        addButton("menu", "II", -0.07f, 0.93f, 0.055f, ALWAYS);
-        addButton("map", "KARTE", -0.2f, 0.93f, 0.055f, ALWAYS);
-        addButton("mission", "JOB", -0.33f, 0.93f, 0.055f, ALWAYS);
+        addButton("menu", "II", -0.07f, 0.905f, 0.06f, ALWAYS);
+        addButton("map", "KARTE", -0.2f, 0.905f, 0.06f, ALWAYS);
+        addButton("mission", "JOB", -0.33f, 0.905f, 0.06f, ALWAYS);
         // Hoch/Runter nur für Flugzeuge sichtbar: Aircraft-Modul setzt visible
         get("up").visible = false;
         get("down").visible = false;
@@ -108,9 +111,10 @@ public class TouchControls extends InputAdapter {
     public void layout() {
         w = Math.max(1, Gdx.graphics.getWidth());
         h = Math.max(1, Gdx.graphics.getHeight());
+        safeX = SAFE * w;
         for (TouchButton b : buttons) {
             b.radius = b.r * h;
-            b.x = b.fx < 0 ? w + b.fx * h : b.fx * h;
+            b.x = b.fx < 0 ? w - safeX + b.fx * h : safeX + b.fx * h;
             b.y = b.fy * h;
             b.rw = b.hw * h; b.rh = b.hh * h;
         }

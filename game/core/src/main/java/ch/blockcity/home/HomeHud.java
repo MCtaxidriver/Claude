@@ -14,11 +14,6 @@ public class HomeHud implements Hud.Overlay {
         HomeSystem hs = HomeSystem.get(w);
         if (hs == null || hs.hint == null || MenuUi.isOpen()) return;
         hud.begin();
-        hud.batch.begin();
-        hud.font.setColor(0.6f, 0.9f, 1f, 1);
-        hud.layout.setText(hud.font, hs.hint);
-        hud.font.draw(hud.batch, hs.hint, (hud.W() - hud.layout.width) / 2f, hud.H() * 0.3f);
-        hud.font.setColor(1f, 1f, 1f, 1f);
-        hud.batch.end();
+        hud.drawHint(hs.hint, 0.6f, 0.9f, 1f);
     }
 }

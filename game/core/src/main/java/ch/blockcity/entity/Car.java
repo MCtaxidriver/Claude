@@ -55,7 +55,8 @@ public class Car extends Vehicle {
     private final Color basePaint = new Color(0.8f, 0.1f, 0.1f, 1f);
     private Material paintM, lightM, tailM, signM, coneM;
     private Node coneNode, wheelsFar;
-    private boolean farWheels;
+    private boolean farWheels, farGlow;
+    private final com.badlogic.gdx.utils.Array<com.badlogic.gdx.graphics.g3d.model.NodePart> glowParts = new com.badlogic.gdx.utils.Array<>();
     private float lastHp = -1f, lastLight = -1f, lastSign = -1f;
     private boolean lastBroken, lastCone;
     private final Vector3 normal = new Vector3();
@@ -89,6 +90,8 @@ public class Car extends Vehicle {
         coneNode = instance.getNode("cone");
         wheelsFar = instance.getNode("wheelsFar");
         if (wheelsFar != null) for (int i = 0; i < wheelsFar.parts.size; i++) wheelsFar.parts.get(i).enabled = false;
+        glowParts.clear();
+        for (Node n : instance.nodes) collectGlow(n);
         if (coneNode != null) coneNode.scale.set(0.001f, 0.001f, 0.001f);
         for (Node n : smoke) if (n != null) n.scale.set(0.001f, 0.001f, 0.001f);
         for (Node n : flame) if (n != null) n.scale.set(0.001f, 0.001f, 0.001f);
@@ -354,6 +357,14 @@ public class Car extends Vehicle {
         pitchVis += (pitchTarget - pitchVis) * k2;
     }
 
+    private void collectGlow(Node n) {
+        for (int i = 0; i < n.parts.size; i++) {
+            Material m = n.parts.get(i).material;
+            if (m != null && (m == lightM || m == tailM)) glowParts.add(n.parts.get(i));
+        }
+        for (Node c : n.getChildren()) collectGlow(c);
+    }
+
     /** Nodes, die per Skalierung 0.001 ausgeblendet sind, gar nicht erst zeichnen (spart Draw Calls). */
     private static void vis(Node n) {
         if (n == null) return;
@@ -417,12 +428,16 @@ public class Car extends Vehicle {
             barB.scale.set(sb, sb, sb);
         }
         if (wheelsFar != null && world != null) {
-            boolean far = pos.dst2(world.camera.cam.position) > 55f * 55f;
+            boolean far = pos.dst2(world.camera.cam.position) > 40f * 40f;
             if (far != farWheels) {
                 farWheels = far;
                 for (int i = 0; i < wheelsFar.parts.size; i++) wheelsFar.parts.get(i).enabled = far;
                 for (Node n : wheels) if (n != null) for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = !far;
             }
+        }
+        if (world != null && glowParts.size > 0) { // tagsueber: Scheinwerfer/Ruecklichter in der Ferne weglassen (Draw Calls)
+            boolean off = world.dayTime > 7f && world.dayTime < 17f && pos.dst2(world.camera.cam.position) > 70f * 70f;
+            if (off != farGlow) { farGlow = off; for (int i = 0; i < glowParts.size; i++) glowParts.get(i).enabled = !off; }
         }
         vis(coneNode); vis(barR); vis(barB);
         for (Node n : smoke) vis(n);

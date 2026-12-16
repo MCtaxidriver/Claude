@@ -22,7 +22,7 @@ public class Tutorial implements Hud.Overlay {
             {"UMSCHAUEN", "ZIEHE MIT DEM RECHTEN DAUMEN ÜBER DEN FREIEN", "BILDSCHIRM, UM DIE KAMERA ZU DREHEN."},
             {"EINSTEIGEN", "GEHE ZU EINEM AUTO (AUCH FAHRENDEN) UND TIPPE", "DEN TÜR-KNOPF. NOCHMAL TIPPEN = AUSSTEIGEN."},
             {"FAHREN", "PFEILE LINKS = LENKEN. RECHTS: GAS-PEDAL,", "BREMSE (RÜCKWÄRTS) UND HANDBREMSE. FAHR EIN STÜCK!"},
-            {"SCHIESSEN", "DAS FADENKREUZ IN DER MITTE ZIELT. FEUER SCHIESST,", "WAFFE WECHSELT, NACHLADEN LÄDT NEU. AUCH AUS DEM AUTO!"},
+            {"SCHIESSEN", "DAS FADENKREUZ IN DER MITTE ZIELT. FEUER SCHIESST,", "WAFFE WECHSELT, LADEN LÄDT NEU. AUCH AUS DEM AUTO!"},
             {"KARTE", "TIPPE AUF KARTE: ZOOM MIT ZWEI FINGERN,", "TIPPEN SETZT EINEN WEGPUNKT. X SCHLIESST."},
             {"JOB = AKTIVITÄTEN", "TIPPE AUF JOB: TAXI, ZOMBIES, BASKETBALL, BOWLING", "UND AUTOS VERSCHIEBEN. SO VERDIENST DU GELD."},
             {"GELD AUSGEBEN", "KAUFE AUTOS IM AUTOHAUS UND WAFFEN IM WAFFENLADEN.", "DIE POLIZEI WIRST DU LOS, WENN DU DICH VERSTECKST. VIEL SPASS!"}};
@@ -160,6 +160,7 @@ public class Tutorial implements Hud.Overlay {
         float dl = (float) Math.sqrt(dx * dx + dy * dy);
         if (dl < 1f) return;
         dx /= dl; dy /= dl;
+        if (b != null && ty > H * 0.7f) { dx = 0f; dy = -1f; } // obere Knopfreihe: Pfeil von unten, nie ueber Nachbarknoepfe
         float tip = r + 8 * s + 8 * s * pulse, len = 46 * s, wd = 18 * s;
         float ax = tx + dx * tip, ay = ty + dy * tip;
         float bx = ax + dx * len, by = ay + dy * len;
@@ -176,7 +177,7 @@ public class Tutorial implements Hud.Overlay {
             EconomySystem e = EconomySystem.get(w);
             if (e != null && e.hint != null && w.player.vehicle == null) {
                 hintShop = true; flag("hintShop");
-                w.toast("Tipp: Mit dem Knopf rechts (SHOP/LADEN) betrittst du Läden.", 4.5f);
+                w.toast("Tipp: Mit dem Knopf rechts (SHOP) betrittst du Läden.", 4.5f);
             }
         }
         if (!hintWanted && w.wantedLevel > 0) {

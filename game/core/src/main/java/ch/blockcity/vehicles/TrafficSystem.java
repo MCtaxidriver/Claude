@@ -21,7 +21,9 @@ import com.badlogic.gdx.utils.Array;
  */
 public class TrafficSystem implements GameSystem {
     private static final float LANE = RoadNetwork.LANE, PARK_OFF = 3.7f;
-    private static final int MAX_MOVING = 24, MAX_PARKED = 18;
+    private static final int MAX_MOVING_BASE = 24, MAX_PARKED_BASE = 18;
+    private static int maxMoving() { return Math.max(6, Math.round(MAX_MOVING_BASE * ch.blockcity.ui.Settings.trafficScale())); }
+    private static int maxParked() { return Math.max(4, Math.round(MAX_PARKED_BASE * ch.blockcity.ui.Settings.trafficScale())); }
     private static final float DESPAWN = 280f, SPAWN_MIN = 110f, SPAWN_MAX = 220f;
 
     /** KI-Zustand eines Autos. */
@@ -50,15 +52,15 @@ public class TrafficSystem implements GameSystem {
         Player pl = w.player;
         if (first) {
             first = false;
-            for (int i = 0; i < 60 && moving < MAX_MOVING - 4; i++) spawnMoving(w, 30f, 200f);
-            for (int i = 0; i < 40 && parked < MAX_PARKED - 4; i++) spawnParked(w, 15f, 200f);
+            for (int i = 0; i < 60 && moving < maxMoving() - 4; i++) spawnMoving(w, 30f, 200f);
+            for (int i = 0; i < 40 && parked < maxParked() - 4; i++) spawnParked(w, 15f, 200f);
         }
         spawnT -= dt;
         if (spawnT <= 0 && !ch.blockcity.minigames.Minigames.zombieActive) { // [MINIGAMES] kein neuer Verkehr im Zombie-Modus
             spawnT = 0.3f;
             alt = !alt;
-            if (alt && moving < MAX_MOVING) spawnMoving(w, SPAWN_MIN, SPAWN_MAX);
-            else if (parked < MAX_PARKED) spawnParked(w, SPAWN_MIN, SPAWN_MAX);
+            if (alt && moving < maxMoving()) spawnMoving(w, SPAWN_MIN, SPAWN_MAX);
+            else if (parked < maxParked()) spawnParked(w, SPAWN_MIN, SPAWN_MAX);
         }
         cullT -= dt;
         if (cullT <= 0) { cullT = 0.5f; cull(w); }

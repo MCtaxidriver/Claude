@@ -193,7 +193,7 @@ public class GameMenu implements Hud.Overlay {
                     "RECHTS WISCHEN: KAMERA DREHEN",
                     "FADENKREUZ ZIELT, FEUER SCHIESST (AUCH AUTO)",
                     "TÜR-KNOPF: EIN-/AUSSTEIGEN, SHOP: LADEN",
-                    "WAFFE: WECHSELN  NACHLADEN  SPRUNG",
+                    "WAFFE: WECHSELN  LADEN  SPRUNG",
                     "JOB: AKTIVITÄTEN   KARTE: GROSSE KARTE",
                     "II: PAUSE   PC: WASD, E, Q, M, ESC"},
             {"LÄDEN UND GELD",

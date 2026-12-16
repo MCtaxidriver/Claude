@@ -26,7 +26,7 @@ public class PoliceHud implements Hud.Overlay {
             sh.setProjectionMatrix(hud.cam.combined);
             sh.begin(ShapeRenderer.ShapeType.Filled);
             sh.setColor(0.08f, 0.1f, 0.16f, 0.8f);
-            for (int i = 0; i < w.wantedLevel; i++) sh.circle(W - (20 + i * 18) * s, H - 40 * s, 9f * s, 14);
+            for (int i = 0; i < w.wantedLevel; i++) sh.circle(W - hud.safeX() - 0.53f * H - (20 + i * 18) * s, H - 40 * s, 9f * s, 14);
             sh.end();
         }
         if (ws.searching && w.wantedLevel > 0 && !w.player.dead && hud.miniSize > 0) searchCircle(w, hud, ws);

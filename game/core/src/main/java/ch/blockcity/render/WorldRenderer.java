@@ -17,7 +17,13 @@ import com.badlogic.gdx.utils.Disposable;
 
 /** Zeichnet die 3D-Welt: Stadt, Fahrzeuge, Figuren, dann die render3d-Teile der Systeme. */
 public class WorldRenderer implements Disposable {
-    public final ModelBatch batch = new ModelBatch(new ShaderSorter());
+    public final ModelBatch batch = new ModelBatch(new com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider(lowLightConfig()), new ShaderSorter());
+    /** Nur 1 Richtungslicht, keine Punkt-/Spotlichter/Bones: schlankerer Shader. */
+    private static com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config lowLightConfig() {
+        com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config c = new com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config();
+        c.numDirectionalLights = 1; c.numPointLights = 0; c.numSpotLights = 0; c.numBones = 0;
+        return c;
+    }
     public final Environment env = new Environment();
     public final CityRenderer city;
     public final RenderContext ctx = new RenderContext();
@@ -113,8 +119,11 @@ public class WorldRenderer implements Disposable {
         ctx.cam.far = ctx.viewDistance + 40f;
         ctx.cam.update();
         batch.begin(ctx.cam);
+        long tc = ch.blockcity.debug.Profiler.t();
         if (!H_CITY) city.render(ctx);
-        float vehMax = Math.min(ctx.viewDistance, 260f);
+        ch.blockcity.debug.Profiler.addSystem(city, tc);
+        float vehMax = Math.min(ctx.viewDistance, ch.blockcity.ui.Settings.vehicleDistance());
+        city.lodDistance = ch.blockcity.ui.Settings.detailDistance();
         for (Vehicle v : w.vehicles) {
             if (v.instance == null || H_VEH) continue;
             float vm = v.length > 9f ? ctx.viewDistance : vehMax;
@@ -122,7 +131,7 @@ public class WorldRenderer implements Disposable {
             v.syncInstance();
             ctx.draw(v.instance, v.pos, Math.max(v.length, 4f));
         }
-        float npcMax = Math.min(ctx.viewDistance, 130f);
+        float npcMax = Math.min(ctx.viewDistance, ch.blockcity.ui.Settings.npcDistance());
         Vector3 cp = ctx.cam.position;
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);

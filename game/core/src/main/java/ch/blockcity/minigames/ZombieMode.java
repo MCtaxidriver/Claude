@@ -72,7 +72,7 @@ final class ZombieMode {
         z.counted = true;
         if (!active) return;
         kills++;
-        int pay = 8 + wave * 2;
+        int pay = 10 + wave * 2;
         earned += pay; pendingPay += pay; // nicht hier addMoney: Listener-Iteration ist nicht verschachtelbar
     }
 
@@ -186,7 +186,7 @@ final class ZombieMode {
         int alive = 0;
         for (int i = 0; i < zs.size; i++) if (!zs.get(i).dead) alive++;
         int left = alive + toSpawn;
-        float bx = W * 0.02f, by = H * 0.5f, bh = H * 0.2f;
+        float bx = Math.max(W * 0.02f, hud.safeX()), by = H * 0.46f, bh = H * 0.2f;
         hud.box(bx, by, H * 0.42f, bh, 0, 0, 0, 0.5f);
         float ty = by + bh - H * 0.015f, st = H * 0.045f;
         if (wave != hW || left != hL || kills != hK || earned != hE) {

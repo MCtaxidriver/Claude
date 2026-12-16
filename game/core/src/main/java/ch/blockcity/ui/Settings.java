@@ -33,11 +33,22 @@ public final class Settings {
 
     public static final String[] QUALITY_NAMES = {"Niedrig", "Mittel", "Hoch"};
     private static final float[] VIEW_DIST = {220f, 320f, 420f};
+    private static final float[] VEH_DIST = {130f, 190f, 260f}, NPC_DIST = {70f, 100f, 130f}, LOD_DIST = {120f, 160f, 190f};
+    private static final float[] TRAFFIC = {0.5f, 0.75f, 1f}, PEDS = {0.5f, 0.75f, 1f};
 
     private static boolean loaded;
 
     /** Sichtweite in Metern für die aktuelle Qualitätsstufe. */
     public static float viewDistance() { return VIEW_DIST[Math.max(0, Math.min(2, quality))]; }
+
+    private static int q() { return Math.max(0, Math.min(2, quality)); }
+    /** Zeichendistanz fuer Fahrzeuge / Fussgaenger / volle Detail-Modelle (Meter). */
+    public static float vehicleDistance() { return VEH_DIST[q()]; }
+    public static float npcDistance() { return NPC_DIST[q()]; }
+    public static float detailDistance() { return LOD_DIST[q()]; }
+    /** Dichte-Faktoren (Verkehr, Passanten) je Grafikstufe. */
+    public static float trafficScale() { return TRAFFIC[q()]; }
+    public static float pedScale() { return PEDS[q()]; }
 
     private static Preferences prefs() {
         try {
@@ -67,6 +78,8 @@ public final class Settings {
             weather = p.getBoolean("weather", weather);
             rotateMinimap = p.getBoolean("rotateMinimap", rotateMinimap);
             buttonScale = clamp(p.getFloat("buttonScale", buttonScale), 0.8f, 1.3f);
+            String qe = System.getenv("BLOCKCITY_QUALITY"); // Debug (Desktop): Grafikstufe 0..2 erzwingen
+            if (qe != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop) try { quality = Math.max(0, Math.min(2, Integer.parseInt(qe))); } catch (NumberFormatException ignored) {}
         } catch (Throwable t) {
             Gdx.app.error("Settings", "load failed", t);
         }

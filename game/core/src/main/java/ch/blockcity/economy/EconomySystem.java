@@ -70,6 +70,45 @@ public class EconomySystem implements GameSystem {
         }
     }
 
+    // ---------- Gekaufte Autos (bleiben gespeichert) ----------
+    private final Array<Car> myCars = new Array<>();
+    private final Array<Integer> myPaint = new Array<>();
+    private String pendingCars = "";
+
+    /** "typ:farbe:x:z:yaw;..." der noch existierenden gekauften Autos (aktuelle Position). */
+    public String carsCsv() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = myCars.size - 1; i >= 0; i--) {
+            Car c = myCars.get(i);
+            if (c.removed || c.dead || c.type == null) { myCars.removeIndex(i); myPaint.removeIndex(i); }
+        }
+        for (int i = 0; i < myCars.size; i++) {
+            Car c = myCars.get(i);
+            if (sb.length() > 0) sb.append(';');
+            sb.append(c.type.id).append(':').append(myPaint.get(i)).append(':').append((int) c.pos.x).append(':').append((int) c.pos.z).append(':').append((int) (c.yaw * 100f));
+        }
+        return sb.toString();
+    }
+
+    public void loadCars(String csv) { pendingCars = csv == null ? "" : csv; }
+
+    private void spawnSavedCars() {
+        String csv = pendingCars;
+        pendingCars = "";
+        if (csv.isEmpty()) return;
+        for (String e : csv.split(";")) {
+            String[] kv = e.split(":");
+            if (kv.length != 5 || VehicleType.get(kv[0]) == null) continue;
+            try {
+                int rgba = Integer.parseInt(kv[1]);
+                Color col = new Color(); Color.rgba8888ToColor(col, rgba);
+                Car car = VehicleFactory.create(world, kv[0], Float.parseFloat(kv[2]), Float.parseFloat(kv[3]), Integer.parseInt(kv[4]) / 100f, col);
+                car.trafficOwned = false;
+                myCars.add(car); myPaint.add(rgba);
+            } catch (RuntimeException ex) { /* kaputter Eintrag */ }
+        }
+    }
+
     // ---------- Speicher ----------
     public String ownedCsv() {
         StringBuilder sb = new StringBuilder();
@@ -100,6 +139,7 @@ public class EconomySystem implements GameSystem {
     // ---------- Update ----------
     @Override
     public void update(GameWorld w, float dt) {
+        if (!pendingCars.isEmpty()) spawnSavedCars();
         incomeTimer += dt;
         if (incomeTimer >= 60f) {
             incomeTimer = 0;
@@ -170,6 +210,7 @@ public class EconomySystem implements GameSystem {
         Places.nearestRoad(world.city, shop.pos.x, shop.pos.z, tmp);
         Car car = VehicleFactory.create(world, t.id, tmp.x, tmp.z, Places.roadYaw(world.city, tmp.x, tmp.z), c);
         car.trafficOwned = false;
+        myCars.add(car); myPaint.add(Color.rgba8888(c));
         MenuUi.close();
         world.toast("Dein neuer " + t.displayName + " steht auf der Strasse!", 4f, new Color(0.5f, 1f, 0.6f, 1));
         SaveSystem s = SaveSystem.get(world);

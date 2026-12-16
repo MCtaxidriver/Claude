@@ -17,11 +17,6 @@ public class EconomyHud implements Hud.Overlay {
         EconomySystem es = EconomySystem.get(w);
         if (es == null || es.hint == null || MenuUi.isOpen()) return;
         hud.begin();
-        hud.batch.begin();
-        hud.font.setColor(1f, 0.95f, 0.5f, 1);
-        hud.layout.setText(hud.font, es.hint);
-        hud.font.draw(hud.batch, es.hint, (hud.W() - hud.layout.width) / 2f, hud.H() * 0.3f);
-        hud.font.setColor(Color.WHITE);
-        hud.batch.end();
+        hud.drawHint(es.hint, 1f, 0.95f, 0.5f);
     }
 }

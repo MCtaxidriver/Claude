@@ -1,6 +1,7 @@
 package ch.blockcity.combat;
 
 import ch.blockcity.GameWorld;
+import com.badlogic.gdx.graphics.Color;
 import ch.blockcity.entity.Actor;
 import ch.blockcity.input.TouchControls;
 import ch.blockcity.ui.Hud;
@@ -52,6 +53,9 @@ public class CombatHud implements Hud.Overlay {
     private float sc = 1f;
     private float s() { return sc; }
 
+    private String upName = "";
+    private static final String[] UP_NAMES = new String[Weapon.ALL.length];
+    static { for (int i = 0; i < UP_NAMES.length; i++) UP_NAMES[i] = Weapon.ALL[i].name.toUpperCase(java.util.Locale.ROOT); }
     @Override
     public void draw(GameWorld w, Hud hud) {
         WeaponSystem ws = WeaponSystem.get(w);
@@ -70,7 +74,7 @@ public class CombatHud implements Hud.Overlay {
         ShapeRenderer sh = hud.shapes;
         Weapon wpn = ws.weapon();
         ch.blockcity.input.TouchControls.TouchButton rb = touch.get("reload");
-        if (rb != null) { rb.visible = wpn.usesAmmo() && w.player.vehicle == null && ws.shopOpen == null; rb.label = ws.reloading ? "LAEDT" : "NACHLADEN"; }
+        if (rb != null) { rb.visible = wpn.usesAmmo() && w.player.vehicle == null && ws.shopOpen == null; rb.label = ws.reloading ? "LÄDT" : "LADEN"; }
 
         // Schadens-Blitz (Ränder rot)
         if (ws.damageFlash > 0.01f) {
@@ -108,7 +112,7 @@ public class CombatHud implements Hud.Overlay {
             }
             // Waffen-Symbol + Magazin-Balken unter der Munitionsanzeige
             if (wpn.id != Weapon.FISTS && !w.paused) {
-                float rx = W - 10 * s, iy = H - 112 * s;
+                float rx = W - hud.safeX(), iy = H * 0.83f - 52 * s;
                 float bw = (12f + wpn.length * 34f) * s;
                 sh.setColor(0, 0, 0, 0.5f); sh.rect(rx - bw - 3 * s, iy - 10 * s, bw + 6 * s, 20 * s);
                 sh.setColor(Math.min(1f, wpn.r + 0.35f), Math.min(1f, wpn.g + 0.35f), Math.min(1f, wpn.b + 0.35f), 1f);
@@ -120,7 +124,7 @@ public class CombatHud implements Hud.Overlay {
             }
             // Nachlade-Balken
             if (ws.reloading) {
-                float bw = 90f * s, bx = W - 10 * s - bw, by = H - 96 * s;
+                float bw = 90f * s, bx = W - hud.safeX() - bw, by = H * 0.83f - 44 * s;
                 sh.setColor(0, 0, 0, 0.55f); sh.rect(bx - 2, by - 2, bw + 4, 8 * s);
                 sh.setColor(1f, 0.8f, 0.2f, 0.95f); sh.rect(bx, by, bw * ws.reloadProgress(), 4 * s);
             }
@@ -134,21 +138,20 @@ public class CombatHud implements Hud.Overlay {
                 sb.setLength(0);
                 if (wpn.usesAmmo()) sb.append(lastClip).append(" / ").append(lastReserve);
                 ammoText = sb.toString();
+                upName = wpn.name.toUpperCase(java.util.Locale.ROOT);
             }
             hud.batch.begin();
             hud.font.setColor(1f, 1f, 1f, 0.95f);
             // Nicht im Titel/Menue und nicht in Flugzeugen/Booten (dort kann man nicht schiessen)
             ch.blockcity.entity.Vehicle pv = w.player.vehicle;
             boolean showLabel = !w.paused && !(pv != null && pv.isAircraft());
-            if (showLabel) hud.text(wpn.name, W - 10 * s, H - 62 * s, true);
+            if (showLabel) hud.drawText(upName, W - hud.safeX(), H * 0.83f, 0.8f, hud.tmpColor.set(1f, 1f, 1f, 0.95f), 2);
             if (showLabel && wpn.usesAmmo()) {
-                if (lastClip + lastReserve == 0) hud.font.setColor(1f, 0.4f, 0.3f, 1f); else hud.font.setColor(1f, 0.9f, 0.4f, 1f);
-                hud.text(ammoText, W - 10 * s, H - 80 * s, true);
+                if (lastClip + lastReserve == 0) hud.tmpColor.set(1f, 0.4f, 0.3f, 1f); else hud.tmpColor.set(1f, 0.9f, 0.4f, 1f);
+                hud.drawText(ammoText, W - hud.safeX(), H * 0.83f - 22 * s, 0.8f, hud.tmpColor, 2);
             }
             if (ws.shopNearby != null && w.player.vehicle == null) {
-                hud.font.setColor(1f, 1f, 0.5f, 1f);
-                hud.layout.setText(hud.font, "Tippe LADEN: Waffenladen");
-                hud.font.draw(hud.batch, "Tippe LADEN: Waffenladen", (W - hud.layout.width) / 2, H * 0.3f);
+                hud.drawHint("Tippe SHOP: Waffenladen", 1f, 1f, 0.5f);
             }
             hud.batch.end();
         }
@@ -187,34 +190,29 @@ public class CombatHud implements Hud.Overlay {
         sh.end();
 
         hud.batch.begin();
-        hud.font.setColor(1f, 1f, 1f, 1f);
-        hud.font.getData().setScale(hud.font.getData().scaleX * 1.4f);
-        hud.font.draw(hud.batch, "WAFFENLADEN", px + 16 * s, py + ph - 18 * s);
-        hud.font.getData().setScale(hud.font.getData().scaleX / 1.4f);
-        hud.font.setColor(0.4f, 1f, 0.45f, 1f);
-        hud.font.draw(hud.batch, "Dein Geld: CHF " + w.money, px + 16 * s, py + ph - 52 * s);
+        Color tc = hud.tmpColor;
+        hud.drawText("WAFFENLADEN", px + 16 * s, py + ph - 14 * s, 1.3f, tc.set(1f, 1f, 1f, 1f), 0);
+        hud.drawText("DEIN GELD: CHF " + w.money, px + 16 * s, py + ph - 14 * s - hud.textHeight(1.3f) - 8 * s, 0.8f, tc.set(0.4f, 1f, 0.45f, 1f), 0);
+        float l1 = hud.textHeight(0.8f) + 8 * s, lh = hud.textHeight(0.65f) + 6 * s;
         for (int i = 0; i < COLS * ROWS; i++) {
-            float bx = px + gx + (i % COLS) * (cw + gx) + 14 * s, by = py + ph - 90f * s - gy - (i / COLS) * (chh + gy);
-            hud.font.setColor(1f, 1f, 1f, 1f);
+            float bx = px + gx + (i % COLS) * (cw + gx) + 14 * s, by = py + ph - 90f * s - gy - (i / COLS) * (chh + gy) - 8 * s;
             if (i == 8) {
-                hud.font.draw(hud.batch, "Schutzweste", bx, by - 10 * s);
-                hud.font.setColor(0.9f, 0.9f, 0.9f, 1f);
-                hud.font.draw(hud.batch, "CHF " + WeaponSystem.ARMOR_PRICE, bx, by - 34 * s);
-                hud.font.draw(hud.batch, w.player.armor >= 99f ? "voll" : "Kaufen", bx, by - 58 * s);
+                hud.drawText("SCHUTZWESTE", bx, by, 0.8f, tc.set(1f, 1f, 1f, 1f), 0);
+                hud.drawText("CHF " + WeaponSystem.ARMOR_PRICE, bx, by - l1, 0.65f, tc.set(0.9f, 0.9f, 0.9f, 1f), 0);
+                hud.drawText(w.player.armor >= 99f ? "VOLL" : "KAUFEN", bx, by - l1 - lh, 0.65f, tc.set(0.6f, 0.9f, 1f, 1f), 0);
                 continue;
             }
             Weapon wp = Weapon.get(Weapon.BAT + i);
             boolean owned = ws.owned[wp.id];
-            hud.font.draw(hud.batch, wp.name, bx, by - 10 * s);
-            hud.font.setColor(0.9f, 0.9f, 0.9f, 1f);
+            hud.drawText(UP_NAMES[wp.id], bx, by, 0.7f, tc.set(1f, 1f, 1f, 1f), 0);
             if (!owned) {
-                hud.font.draw(hud.batch, "CHF " + wp.price, bx, by - 34 * s);
-                hud.font.draw(hud.batch, "Kaufen", bx, by - 58 * s);
+                hud.drawText("KAUFEN CHF " + wp.price, bx, by - l1, 0.65f, tc.set(1f, 0.95f, 0.6f, 1f), 0);
+                if (wp.usesAmmo()) hud.drawText("+" + wp.ammoPack + " SCHUSS", bx, by - l1 - lh, 0.65f, tc.set(0.8f, 0.8f, 0.8f, 1f), 0);
             } else if (wp.usesAmmo()) {
-                hud.font.draw(hud.batch, "Munition: " + ws.totalAmmo(wp.id), bx, by - 34 * s);
-                hud.font.draw(hud.batch, "+" + wp.ammoPack + " Schuss  CHF " + wp.ammoPrice, bx, by - 58 * s);
+                hud.drawText("MUNI " + ws.totalAmmo(wp.id), bx, by - l1, 0.65f, tc.set(0.9f, 0.9f, 0.9f, 1f), 0);
+                hud.drawText("+" + wp.ammoPack + " = CHF " + wp.ammoPrice, bx, by - l1 - lh, 0.65f, tc.set(1f, 0.95f, 0.6f, 1f), 0);
             } else {
-                hud.font.draw(hud.batch, "Im Besitz", bx, by - 34 * s);
+                hud.drawText("IM BESITZ", bx, by - l1, 0.65f, tc.set(0.9f, 0.9f, 0.9f, 1f), 0);
             }
         }
         hud.batch.end();

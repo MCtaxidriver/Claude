@@ -46,6 +46,8 @@ public class Hud implements Disposable {
     public boolean hideHud;
     private final TouchControls touch;
     private final Color tmpC = new Color();
+    /** Wiederverwendbare Farbe fuer Overlays (kein Allokieren pro Frame). */
+    public final Color tmpColor = new Color();
     private static final Color SHADOW = new Color(0f, 0f, 0f, 0.75f);
     private final StringBuilder sb = new StringBuilder(32);
     private float shownMoney = Float.NaN;
@@ -114,6 +116,16 @@ public class Hud implements Disposable {
         shapes.setProjectionMatrix(cam.combined);
     }
 
+    /** Hinweis mittig unten (Laeden/Garage), in Blockschrift mit Kasten; darf mit oder ohne laufenden Batch aufgerufen werden. */
+    public void drawHint(String text, float r, float g, float b) {
+        if (text == null || text.isEmpty()) return;
+        float s = scale, size = 0.8f, th = textHeight(size), pad = 6 * s;
+        float tw = textWidth(text, size), cx = W() / 2f, top = H() * 0.2f;
+        box(cx - tw / 2 - pad, top - th - pad, tw + 2 * pad, th + 2 * pad, 0, 0, 0, 0.55f);
+        drawText(text, cx, top, size, tmpColor.set(r, g, b, 1f), 1);
+    }
+
+    public float safeX() { return touch.safeX; }
     public float W() { return Gdx.graphics.getWidth(); }
     public float H() { return Gdx.graphics.getHeight(); }
 
@@ -181,7 +193,7 @@ public class Hud implements Disposable {
 
             // Balken und Touch-Knöpfe
             shapes.begin(ShapeRenderer.ShapeType.Filled);
-            float bx = 30 * s, by = H - 20 * s, bw = 100 * s, bh = 9 * s;
+            float bx = Math.max(30 * s, touch.safeX + 14 * s), by = H - 20 * s, bw = 100 * s, bh = 9 * s;
             shapes.setColor(0, 0, 0, 0.55f); shapes.rect(bx - 2, by - 2, bw + 4, bh + 4);
             float hp = Math.max(0f, Math.min(1f, w.player.health / w.player.maxHealth));
             shapes.setColor(hp < 0.3f ? 1f : 0.9f, 0.15f, 0.15f, 0.95f); shapes.rect(bx, by, bw * hp, bh);
@@ -212,7 +224,7 @@ public class Hud implements Disposable {
             }
             // Fahndungssterne
             for (int i = 0; i < 5; i++) {
-                float sx = W - 0.53f * H - (20 + i * 18) * s, sy = H - 40 * s;
+                float sx = W - touch.safeX - 0.53f * H - (20 + i * 18) * s, sy = H - 40 * s;
                 if (i < w.wantedLevel) shapes.setColor(1f, 0.85f, 0.1f, 1f); else shapes.setColor(1, 1, 1, 0.15f);
                 star(sx, sy, 7 * s);
             }
@@ -243,7 +255,7 @@ public class Hud implements Disposable {
             drawMinimap(w);
 
             batch.begin();
-            drawText(moneyStr, W - 0.53f * H, H - 8 * s, 1.25f, tmpC.set(0.4f, 1f, 0.45f, 1f), 2);
+            drawText(moneyStr, W - touch.safeX - 0.53f * H, H - 8 * s, 1.25f, tmpC.set(0.4f, 1f, 0.45f, 1f), 2);
             for (int i = 0; i < touch.buttons.size; i++) {
                 TouchControls.TouchButton b = touch.buttons.get(i);
                 if (!touch.active(b)) continue;
@@ -261,7 +273,7 @@ public class Hud implements Disposable {
             }
             if (pv != null) {
                 drawText(speedStr, W / 2 - 4 * s, 10 * s + 40 * s - 6 * s, 1.1f, tmpC.set(1, 1, 1, 1), 2);
-                drawText("KM/H", W / 2 - 1 * s, 10 * s + 40 * s - 6 * s - 4 * s + pf.height(PixelFont.px(s, 0.6f)) * 0.5f, 0.6f, tmpC.set(0.8f, 0.8f, 0.8f, 1), 0);
+                drawText("KM/H", W / 2 + 2 * s, 10 * s + 40 * s - 6 * s - 4 * s + pf.height(PixelFont.px(s, 0.6f)) * 0.5f, 0.6f, tmpC.set(0.8f, 0.8f, 0.8f, 1), 0);
                 drawText(pv.displayName, W / 2, 10 * s + 40 * s + 4 * s + pf.height(PixelFont.px(s, 0.6f)), 0.6f, tmpC.set(1, 1, 1, 0.85f), 1);
             }
             if (Settings.showFps) {
@@ -351,7 +363,7 @@ public class Hud implements Disposable {
     public float miniRot;
 
     private void drawMinimap(GameWorld w) {
-        float s = scale, size = 95 * s, mx = 10 * s, my = H() - 30 * s - size;
+        float s = scale, size = 95 * s, mx = Math.max(10 * s, touch.safeX), my = H() - 30 * s - size;
         int cells = 48; // sichtbarer Radius in Zellen
         miniX = mx; miniY = my; miniSize = size; miniCells = cells;
         float px = w.player.pos.x / CityMap.CELL, pz = w.player.pos.z / CityMap.CELL;

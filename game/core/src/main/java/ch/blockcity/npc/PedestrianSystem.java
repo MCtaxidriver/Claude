@@ -83,7 +83,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
                     int cx = CityMap.cellOf(px + i * 14f), cz = CityMap.cellOf(pz + j * 14f);
                     if (w.city.heightAt(cx, cz) > 14f) tall++;
                 }
-            targetCount = MIN_COUNT + Math.round((MAX_COUNT - MIN_COUNT) * Math.min(1f, tall / 8f));
+            targetCount = Math.round((MIN_COUNT + Math.round((MAX_COUNT - MIN_COUNT) * Math.min(1f, tall / 8f))) * ch.blockcity.ui.Settings.pedScale());
         }
 
         // Update + Despawn

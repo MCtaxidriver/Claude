@@ -24,7 +24,7 @@ public class AndroidLauncher extends AndroidApplication {
         config.g = 8;
         config.b = 8;
         config.a = 8;
-        config.depth = 16;
+        config.depth = 24; // 16 Bit: Z-Fighting bei Strassenmarkierungen (near 0.3, far 460)
         initialize(new BlockCityGame(), config);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }

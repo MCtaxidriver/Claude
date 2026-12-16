@@ -74,7 +74,7 @@ public final class Jobs {
                 }
             } else if (playerAtTarget() && playerSpeed() < 7f) {
                 float d = Places.dist2d(spot, dest.x, dest.z);
-                int pay = (ambulance ? 120 : 40) + (int) (d * (ambulance ? 0.25f : 0.18f)) + (int) (Math.max(0, timer) * 2f);
+                int pay = (ambulance ? 150 : 70) + (int) (d * (ambulance ? 0.3f : 0.3f)) + (int) (Math.max(0, timer) * 2f);
                 w.addMoney(pay, ambulance ? "Patient geliefert" : "Fahrt");
                 earned += pay; fares++;
                 nextPassenger();

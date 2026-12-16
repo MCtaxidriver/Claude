@@ -134,6 +134,7 @@ public class CityRenderer implements Disposable {
         candN = 0;
         ctx.batch.render(seaInst, ctx.env);
         float vd = ctx.viewDistance + CHUNK * CELL;
+        float far = ctx.viewDistance + 40f, far2 = far * far, half = CHUNK * CELL * 0.5f;
         float lod = Math.min(lodDistance, ctx.viewDistance * 0.75f);
         float l = lod + CHUNK * CELL * 0.5f, l2 = l * l, vd2 = vd * vd;
         float camX = ctx.cam.position.x, camZ = ctx.cam.position.z;
@@ -143,6 +144,8 @@ public class CityRenderer implements Disposable {
             float dx = center.x - camX, dz = center.z - camZ;
             float d2 = dx * dx + dz * dz;
             if (d2 > vd2) continue;
+            float ex = Math.max(0f, Math.abs(dx) - half), ez = Math.max(0f, Math.abs(dz) - half);
+            if (ex * ex + ez * ez > far2) continue; // jenseits des Nebelendes
             if (!ctx.cam.frustum.boundsInFrustum(b)) continue;
             if (instances[i] == null) { // fehlt noch: naechste zuerst bauen
                 cand(i * 2, d2);
@@ -1102,6 +1105,7 @@ public class CityRenderer implements Disposable {
     public void dispose() {
         for (Model m : models) if (m != null) m.dispose();
         for (Model m : detailModels) if (m != null) m.dispose();
+        for (Model m : farModels) if (m != null) m.dispose();
         if (seaModel != null) seaModel.dispose();
     }
 }

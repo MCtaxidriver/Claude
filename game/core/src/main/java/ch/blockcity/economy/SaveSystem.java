@@ -41,6 +41,7 @@ public class SaveSystem implements GameSystem {
             p.putInteger("shirt", es.shirt);
             p.putInteger("pants", es.pants);
             p.putInteger("bank", es.bank);
+            p.putString("mycars", es.carsCsv());
         }
         p.putFloat("armor", w.player.armor);
         WeaponSystem ws = WeaponSystem.get(w);
@@ -64,7 +65,7 @@ public class SaveSystem implements GameSystem {
         MissionSystem ms = MissionSystem.get(w);
         if (ms != null) ms.loadCompleted(p.getString("missions", ""));
         EconomySystem es = EconomySystem.get(w);
-        if (es != null) es.load(p.getString("props", ""), p.getInteger("shirt", 0), p.getInteger("pants", 0), p.getInteger("bank", 0));
+        if (es != null) { es.load(p.getString("props", ""), p.getInteger("shirt", 0), p.getInteger("pants", 0), p.getInteger("bank", 0)); es.loadCars(p.getString("mycars", "")); }
         w.player.armor = p.getFloat("armor", 0f);
         WeaponSystem ws = WeaponSystem.get(w);
         String wp = p.getString("weapons", "");

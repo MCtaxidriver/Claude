@@ -200,7 +200,7 @@ final class Basketball implements Minigames.Game {
     private void endRound() {
         phase = RESULT;
         w.player.aiming = false;
-        reward = score * 10;
+        reward = score * 18;
         if (reward > 0) w.addMoney(reward, "Basketball");
         newRecord = score > Minigames.bestBasket;
         if (newRecord) Minigames.bestBasket = score;
@@ -211,7 +211,7 @@ final class Basketball implements Minigames.Game {
 
     @Override public void onBack() {
         if (phase != RESULT) { // vorzeitiger Abbruch: bis hier verdientes Geld auszahlen
-            reward = score * 10;
+            reward = score * 18;
             if (reward > 0) w.addMoney(reward, "Basketball");
             if (score > Minigames.bestBasket) Minigames.bestBasket = score;
         }

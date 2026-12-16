@@ -127,7 +127,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         s.hud.overlays.add(mg);
         MgScenario sc = MgScenario.create(mg);
         if (sc != null) s.hud.overlays.add(sc);
-        TouchControls.TouchButton b = s.touch.addButton("zombieEnd", "ENDE", 0.09f, 0.42f, 0.05f, TouchControls.ALWAYS);
+        TouchControls.TouchButton b = s.touch.addButton("zombieEnd", "ENDE", 0.1f, 0.35f, 0.06f, TouchControls.ALWAYS);
         b.visible = false;
     }
 
