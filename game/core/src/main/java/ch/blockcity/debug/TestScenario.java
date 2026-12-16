@@ -31,6 +31,7 @@ import com.badlogic.gdx.math.MathUtils;
  */
 public class TestScenario implements GameSystem {
     public static TestScenario instance;
+    public static ch.blockcity.input.TouchControls touchRef;
     private static final int speed = Math.max(1, argEnv("BLOCKCITY_SCN_SPEED"));
     private static int argEnv(String k) { try { return Integer.parseInt(System.getenv(k)); } catch (Exception e) { return 1; } }
     private final GameWorld w;
@@ -184,6 +185,7 @@ public class TestScenario implements GameSystem {
             case "view": break;
             case "worldtour": worldtour(); break;
             case "drive": drive(c); break;
+            case "drivetouch": driveTouch(); break;
             case "shoot": shoot(c); break;
             case "wanted5": wanted5(c); break;
             case "fly": fly(c); break;
@@ -202,13 +204,39 @@ public class TestScenario implements GameSystem {
         Car car = null;
         for (Vehicle v : w.vehicles) if (v instanceof Car && !v.dead && (car == null || v.pos.dst2(w.player.pos) < car.pos.dst2(w.player.pos))) car = (Car) v;
         if (type != null || car == null || car.pos.dst(w.player.pos) > 30) {
-            car = VehicleFactory.create(w, type == null ? "sports" : type, w.player.pos.x + 4, w.player.pos.z + 4, 0f);
+            com.badlogic.gdx.math.Vector3 rp = ch.blockcity.missions.Places.nearestRoad(w.city, w.player.pos.x, w.player.pos.z, new com.badlogic.gdx.math.Vector3());
+            car = VehicleFactory.create(w, type == null ? "sports" : type, rp.x, rp.z, ch.blockcity.missions.Places.roadYaw(w.city, rp.x, rp.z));
         }
+        if (type != null && "drive".equals(name)) // freie Strecke: Verkehr rundherum entfernen
+            for (Vehicle ov : w.vehicles) if (ov != car && ov.pos.dst2(car.pos) < 45f * 45f) ov.removed = true;
         w.player.enterVehicle(w, car);
         return car;
     }
 
     // ---------------- drive ----------------
+    /** Lenkung entlang der Strasse (Tangente an der naechsten Strassenkante), fuer Fahr-Szenarien. */
+    private float roadSteer(Vehicle v) {
+        float ry = ch.blockcity.missions.Places.roadYaw(w.city, v.pos.x, v.pos.z);
+        float d = MathUtils.atan2(MathUtils.sin(ry - v.yaw), MathUtils.cos(ry - v.yaw));
+        if (d > MathUtils.HALF_PI) d -= MathUtils.PI; else if (d < -MathUtils.HALF_PI) d += MathUtils.PI;
+        return MathUtils.clamp(d * 2.5f, -1f, 1f);
+    }
+
+    /** Echte Touch-Pedale (GAS) per TouchControls-API druecken: Auto muss beschleunigen. */
+    private boolean gasDown;
+    private void driveTouch() {
+        if (step == 0) { enterCar("sports"); next(); return; }
+        if (step == 99) return;
+        Vehicle v = w.player.vehicle;
+        if (v == null || touchRef == null) return;
+        ch.blockcity.input.TouchControls.TouchButton gas = touchRef.get("gas"), sr = touchRef.get("steerR"), sl = touchRef.get("steerL"), pb = touchRef.get("pedalBrake");
+        if (!gasDown) { gasDown = true; touchRef.layout(); boolean r = touchRef.touchDown((int) gas.x, (int) (com.badlogic.gdx.Gdx.graphics.getHeight() - gas.y), 7, 0); System.out.println("[SCN] real touchDown on GAS -> handled=" + r + " held=" + gas.held); }
+        if (stepT >= 6f && stepT <= 9f) { if (gas.held) touchRef.touchUp(0, 0, 7, 0); pb.held = true; } else { pb.held = false; if (stepT > 9f) gas.held = true; }
+        float rs = roadSteer(v); sr.held = rs > 0.2f; sl.held = rs < -0.2f;
+        if (stepT > 1f && stepT < 1.03f) System.out.println("[SCN] touch gas held=" + gas.held + " driveMode=" + touchRef.driveMode + " active=" + touchRef.active(gas) + " speed=" + v.speed);
+        if (stepT > 12f) { System.out.println("[SCN] touchdrive end speed=" + v.speed); step = 99; stepT = 0; }
+    }
+
     private void drive(Controls c) {
         if (step == 0) { enterCar("sports"); next(); }
         Vehicle v = w.player.vehicle;
@@ -218,10 +246,10 @@ public class TestScenario implements GameSystem {
             return;
         }
         if (step == 1 && stepT > 1f && stepT < 1.03f) { Car cc = (Car) v; System.out.println("[SCN] car " + cc.pos + " dead=" + cc.dead + " expl=" + cc.exploded + " max=" + cc.maxSpeed + " acc=" + cc.accel + " mY=" + c.moveY + " spd=" + cc.speed + " slip=" + cc.slip + " yaw=" + cc.yaw + " onplayer=" + w.player.pos + " tile=" + w.city.tileAt(cc.pos.x, cc.pos.z)); }
-        if (step == 1) { c.moveY = 1; c.moveX = 0.3f * MathUtils.sin(t); if (stepT > 8) next(); }
+        if (step == 1) { c.moveY = 1; c.moveX = roadSteer(v); if (stepT > 8) next(); }
         else if (step == 2) { c.moveY = 1; c.moveX = 0.9f; c.brake = true; if (stepT > 3) next(); }  // drift
         else if (step == 3) { c.moveY = -1; if (stepT > 3) next(); } // reverse / brake
-        else if (step == 4) { c.moveY = 1; if (stepT > 14) next(); } // straight into whatever
+        else if (step == 4) { c.moveY = 1; c.moveX = roadSteer(v); if (stepT > 14) next(); } // der Strasse folgen
         else if (step == 5) { c.actionPressed = true; next(); }
         else if (step == 6) { c.moveX = 0.5f; if (stepT > 3 && w.player.vehicle != null) { System.out.println("[SCN] could not exit car at speed " + v.speed); } if (w.player.vehicle == null) next(); if (stepT > 10) next(); }
         else if (step == 7) { c.moveY = 1; if (stepT > 3) next(); }
@@ -415,7 +443,8 @@ public class TestScenario implements GameSystem {
             if (mT > 50) { System.out.println("[SCN] !!! mission timeout idx=" + mIdx + " obj=" + m.objective + " st=" + m.state); ms.cancelActive(); mIdx++; step = 0; stepT = 0; }
         } else if (step == 2) {
             System.out.println("[SCN] now taxi job");
-            Car taxi = VehicleFactory.create(w, "taxi", w.player.pos.x + 4, w.player.pos.z + 4, 0f);
+            com.badlogic.gdx.math.Vector3 rp2 = ch.blockcity.missions.Places.nearestRoad(w.city, w.player.pos.x, w.player.pos.z, new com.badlogic.gdx.math.Vector3());
+            Car taxi = VehicleFactory.create(w, "taxi", rp2.x, rp2.z, ch.blockcity.missions.Places.roadYaw(w.city, rp2.x, rp2.z));
             w.player.enterVehicle(w, taxi);
             ms.begin(Jobs.taxi());
             step = 3; stepT = 0; mT = 0;

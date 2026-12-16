@@ -38,8 +38,10 @@ public class PoliceHud implements Hud.Overlay {
     /** Roter, halbtransparenter Suchkreis auf der Minimap (auf deren Rand zugeschnitten). */
     private void searchCircle(GameWorld w, Hud hud, WantedSystem ws) {
         float size = hud.miniSize, cells = hud.miniCells, k = size / (cells * 2f);
-        float cx = hud.miniX + size / 2 + ((ws.lastX - w.player.pos.x) / CityMap.CELL) * k;
-        float cy = hud.miniY + size / 2 - ((ws.lastZ - w.player.pos.z) / CityMap.CELL) * k;
+        float ox = ((ws.lastX - w.player.pos.x) / CityMap.CELL) * k, oy = -((ws.lastZ - w.player.pos.z) / CityMap.CELL) * k;
+        float rc = (float) Math.cos(hud.miniRot), rs = (float) Math.sin(hud.miniRot); // Minimap kann gedreht sein
+        float cx = hud.miniX + size / 2 + ox * rc - oy * rs;
+        float cy = hud.miniY + size / 2 + ox * rs + oy * rc;
         float r = ws.searchRadius / CityMap.CELL * k;
         Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
         Gdx.gl.glScissor((int) hud.miniX, (int) hud.miniY, (int) size, (int) size);

@@ -24,6 +24,8 @@ public final class UiHooks {
         ch.blockcity.police.PoliceHud.install(s.hud);
         // [MINIGAMES]
         ch.blockcity.minigames.Minigames.install(s);
+        // [NAV]
+        ch.blockcity.nav.MapScreen.install(s);
         // [ACTIVITIES]
         ch.blockcity.activities.PhoneHud.install(s);
     }

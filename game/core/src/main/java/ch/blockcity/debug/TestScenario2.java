@@ -22,8 +22,45 @@ final class TestScenario2 {
         else if (name.equals("boat") && arg() == 1) boatexit(w);
         else if (name.equals("menuclose")) { if (t > 2f && step == 0) { w.controls.menuPressed = true; step = 1; } if (t > 1f && t - lastLog > 1f) { lastLog = t; System.out.println("[SCN2] menu paused=" + w.paused + " t=" + (int) t); } }
         else if (name.equals("swim")) swim(w, c, dt);
+        else if (name.equals("map")) map(w, c, dt);
         else if (name.equals("misc") || name.equals("gang") || name.startsWith("event")) ch.blockcity.activities.Activities.get(w).debugRun(w, name, dt);
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
+    }
+
+    /** Karten-/GPS-Test: arg 1 = Karte offen + Wegpunkt, 2 = Zielliste, 3 = nur GPS-Pfeil im Spiel, 4 = Minimap gedreht, 5 = hineingezoomt. */
+    private static void map(GameWorld w, Controls c, float dt) {
+        ch.blockcity.nav.Navigator nav = ch.blockcity.nav.Navigator.get(w);
+        ch.blockcity.nav.MapScreen ms = ch.blockcity.nav.MapScreen.instance;
+        int a = arg();
+        if (step == 0 && t > 1f) {
+            ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi(a == 3 ? "car_shop" : "weapon_shop", w.player.pos);
+            if (a == 4) { ch.blockcity.ui.Settings.rotateMinimap = true; w.player.yaw = 1.2f; w.camera.yaw = 1.2f; }
+            if (p != null) { nav.setWaypoint(p.pos.x, p.pos.z, p.name); nav.refresh(w); System.out.println("[SCN2] map wp=" + p.name + " route=" + nav.rn + " ok=" + nav.routeOk + " rem=" + nav.remaining); }
+            if (a == 1 || a == 2 || a == 5 || a == 6) { ms.debugOpen(true); step = 1; t = 1.2f; } else step = 2;
+        } else if (step == 1 && t > 1.5f) {
+            if (a == 5) ms.debugZoom(14f); else ms.debugZoom(a == 1 ? 3f : 5f);
+            if (a == 2) ms.debugGoals(true);
+            step = 2;
+            System.out.println("[SCN2] map open paused=" + w.paused);
+        }
+        if (a == 6) mapInput(w, c, nav, ms);
+        if (step == 2 && t - lastLog > 1f) { lastLog = t; System.out.println("[SCN2] map t=" + (int) t + " paused=" + w.paused + " rem=" + (int) nav.remaining + " active=" + nav.active); }
+    }
+
+    private static int mi; private static float mt0;
+    /** Simuliert Touch-Eingaben auf der Karte: Pinch, Pan, Tippen (Wegpunkt setzen/loeschen), Zurueck-Taste. */
+    private static void mapInput(GameWorld w, Controls c, ch.blockcity.nav.Navigator nav, ch.blockcity.nav.MapScreen ms) {
+        if (step != 2) return;
+        float W = com.badlogic.gdx.Gdx.graphics.getWidth(), H = com.badlogic.gdx.Gdx.graphics.getHeight();
+        if (mi == 0) { nav.clearWaypoint(); nav.refresh(w); mt0 = t; mi = 1; System.out.println("[SCN2] input start zoom=" + ms.zoom + " open=" + ms.open + " paused=" + w.paused); }
+        else if (mi == 1 && t - mt0 > 0.3f) { ms.down(W / 2 - 40, H / 2, 0); ms.down(W / 2 + 40, H / 2, 1); mi = 2; mt0 = t; }
+        else if (mi == 2 && t - mt0 > 0.2f) { ms.drag(W / 2 - 120, H / 2, 0); ms.drag(W / 2 + 120, H / 2, 1); mi = 3; mt0 = t; }
+        else if (mi == 3 && t - mt0 > 0.2f) { ms.up(W / 2 - 120, H / 2, 0); ms.up(W / 2 + 120, H / 2, 1); System.out.println("[SCN2] after pinch zoom=" + ms.zoom); mi = 4; mt0 = t; }
+        else if (mi == 4 && t - mt0 > 0.2f) { float cx0 = ms.cx; ms.down(500, 300, 0); ms.drag(560, 300, 0); ms.drag(620, 340, 0); ms.up(620, 340, 0); System.out.println("[SCN2] pan cx " + cx0 + " -> " + ms.cx + " wp=" + nav.hasWp); mi = 5; mt0 = t; }
+        else if (mi == 5 && t - mt0 > 0.2f) { ms.down(W / 2 + 100, H / 2 - 80, 0); ms.up(W / 2 + 100, H / 2 - 80, 0); System.out.println("[SCN2] tap -> wp=" + nav.hasWp + " " + nav.wpName + " rem=" + nav.remaining + " routeOk=" + nav.routeOk); mi = 6; mt0 = t; }
+        else if (mi == 6 && t - mt0 > 0.5f) { ms.mapTap(W / 2 + 100, H / 2 - 80); System.out.println("[SCN2] pin tap -> wp=" + nav.hasWp); mi = 7; mt0 = t; }
+        else if (mi == 7 && t - mt0 > 0.5f) { c.menuPressed = true; mi = 8; mt0 = t; }
+        else if (mi == 8 && t - mt0 > 0.5f) { System.out.println("[SCN2] after back: open=" + ms.open + " paused=" + w.paused + " mapHandler=" + (ch.blockcity.GameScreen.current.touch.mapHandler != null) + " hideHud=" + ch.blockcity.GameScreen.current.hud.hideHud); mi = 9; }
     }
 
     private static void swim(GameWorld w, Controls c, float dt) {

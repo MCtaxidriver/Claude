@@ -51,7 +51,7 @@ public class WorldRenderer implements Disposable {
     private static final float HOURS_PER_SECOND = 24f / (20f * 60f);
     private final Color tmpSky = new Color(), tmpSun = new Color();
     private static final Color SKY_DAY = new Color(0.55f, 0.75f, 0.95f, 1), SKY_NIGHT = new Color(0.03f, 0.05f, 0.12f, 1),
-            SKY_DUSK = new Color(0.95f, 0.55f, 0.35f, 1);
+            SKY_DUSK = new Color(0.95f, 0.6f, 0.4f, 1), SKY_TWI = new Color(0.2f, 0.24f, 0.45f, 1);
     private static final Color SUN_DAY = new Color(0.62f, 0.6f, 0.54f, 1), SUN_DUSK = new Color(0.9f, 0.5f, 0.3f, 1),
             SUN_NIGHT = new Color(0.08f, 0.1f, 0.2f, 1);
 
@@ -62,10 +62,13 @@ public class WorldRenderer implements Disposable {
         float day = smooth(-0.05f, 0.35f, e);                // 0 Nacht .. 1 Tag
         float dusk = 1f - Math.abs(MathUtils.clamp(e * 4f, -1f, 1f)); // 1 am Horizont
         dusk *= smooth(-0.35f, -0.02f, e) * 0.9f + 0.1f * day;
-        tmpSky.set(SKY_NIGHT).lerp(SKY_DAY, day);
-        tmpSky.lerp(SKY_DUSK, MathUtils.clamp(dusk * 0.55f, 0, 0.55f) * (e > -0.3f ? 1f : 0f));
+        // Himmel nach Sonnenhoehe: Tag -> orange Abenddaemmerung -> blaue Daemmerung -> Nacht (nie dunkelrot)
+        if (e >= 0.35f) tmpSky.set(SKY_DAY);
+        else if (e >= 0.04f) tmpSky.set(SKY_DUSK).lerp(SKY_DAY, smooth(0.04f, 0.35f, e));
+        else if (e >= -0.12f) tmpSky.set(SKY_TWI).lerp(SKY_DUSK, smooth(-0.12f, 0.04f, e));
+        else tmpSky.set(SKY_NIGHT).lerp(SKY_TWI, smooth(-0.32f, -0.12f, e));
         tmpSun.set(SUN_NIGHT).lerp(SUN_DAY, day).lerp(SUN_DUSK, MathUtils.clamp(dusk * 0.6f, 0, 0.6f) * day);
-        float amb = 0.2f + 0.18f * day;
+        float amb = 0.23f + 0.16f * day;
         setLighting(tmpSky, amb, tmpSun);
         float side = MathUtils.cos(ang);                     // Ost->West
         float el = Math.max(0.25f, e);                       // nachts schwaches Mondlicht von oben
@@ -94,6 +97,7 @@ public class WorldRenderer implements Disposable {
         return t * t * (3f - 2f * t);
     }
 
+    
     public void render(GameWorld w) {
         w.dayTime = (w.dayTime + Gdx.graphics.getDeltaTime() * HOURS_PER_SECOND) % 24f;
         applyDayNight(w.dayTime);

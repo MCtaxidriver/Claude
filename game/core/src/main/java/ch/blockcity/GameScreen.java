@@ -31,6 +31,7 @@ public class GameScreen extends ScreenAdapter {
         this.game = game;
         touch = new TouchControls(controls);
         keyboard = new KeyboardControls(controls);
+        ch.blockcity.debug.TestScenario.touchRef = touch; // [DEBUG]
         long seed = 20261215L;
         Settings.load();
         world = new GameWorld(controls, seed);

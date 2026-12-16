@@ -62,35 +62,43 @@ public class Hud implements Disposable {
         buildMapTexture(w);
     }
 
+    /** Texturaufloesung relativ zur Zellenkarte (2 = 1024x1024). */
+    public static final int MAPRES = 2;
+
+    private static int mapColor(GameWorld w, int x, int z) {
+        byte t = w.city.tile(x, z);
+        switch (t) {
+            case CityMap.ROAD: return 0xece6d2ff;
+            case CityMap.SIDEWALK: return 0xb4b0a4ff;
+            case CityMap.BUILDING: return 0x8f8b86ff;
+            case CityMap.WATER: return 0x2a6ab0ff;
+            case CityMap.BEACH: return 0xe8d8a0ff;
+            case CityMap.PARK: case CityMap.TREE: { byte d = w.city.district[CityMap.idx(x, z)]; return d == CityMap.D_FOREST ? 0x2f6a30ff : d == CityMap.D_DESERT ? 0xc8a060ff : 0x4a9a40ff; }
+            case CityMap.RUNWAY: return 0x55555cff;
+            case CityMap.PLAZA: return 0xc4bca8ff;
+            case CityMap.BRIDGE: return 0xf0b050ff;
+            case CityMap.LOT: return 0x7aa062ff;
+            default: {
+                byte dd = w.city.district[CityMap.idx(x, z)];
+                return dd == CityMap.D_DESERT ? 0xd8b070ff : dd == CityMap.D_FOREST ? 0x3a7a3aff : dd == CityMap.D_RESORT ? 0x80b858ff : 0x6a9a58ff;
+            }
+        }
+    }
+
     public void buildMapTexture(GameWorld w) {
         if (mapTexture != null) mapTexture.dispose();
-        Pixmap pm = new Pixmap(CityMap.SIZE, CityMap.SIZE, Pixmap.Format.RGBA8888);
+        int n = CityMap.SIZE * MAPRES;
+        Pixmap pm = new Pixmap(n, n, Pixmap.Format.RGBA8888);
         for (int z = 0; z < CityMap.SIZE; z++)
             for (int x = 0; x < CityMap.SIZE; x++) {
-                byte t = w.city.tile(x, z);
-                int c;
-                switch (t) {
-                    case CityMap.ROAD: c = 0x3a3a40ff; break;
-                    case CityMap.SIDEWALK: c = 0x9a9a96ff; break;
-                    case CityMap.BUILDING: c = 0xc8c0b0ff; break;
-                    case CityMap.WATER: c = 0x2a6ab0ff; break;
-                    case CityMap.BEACH: c = 0xe8d8a0ff; break;
-                    case CityMap.PARK: case CityMap.TREE: c = w.city.district[CityMap.idx(x, z)] == CityMap.D_FOREST ? 0x2f6a30ff : w.city.district[CityMap.idx(x, z)] == CityMap.D_DESERT ? 0xc8a060ff : 0x4a9a40ff; break;
-                    case CityMap.RUNWAY: c = 0x303034ff; break;
-                    case CityMap.PLAZA: c = 0x8a8680ff; break;
-                    case CityMap.BRIDGE: c = 0x5a5a62ff; break;
-                    case CityMap.LOT: c = 0x7aa062ff; break;
-                    default: {
-                        byte dd = w.city.district[CityMap.idx(x, z)];
-                        c = dd == CityMap.D_DESERT ? 0xd8b070ff : dd == CityMap.D_FOREST ? 0x3a7a3aff : dd == CityMap.D_RESORT ? 0x80b858ff : 0x6a9a58ff;
-                    }
-                }
-                pm.drawPixel(x, z, c);
+                int c = mapColor(w, x, z);
+                for (int dz = 0; dz < MAPRES; dz++) for (int dx = 0; dx < MAPRES; dx++) pm.drawPixel(x * MAPRES + dx, z * MAPRES + dz, c);
             }
         // managed=true: Pixmap bleibt erhalten, damit die Textur nach GL-Kontextverlust (Android Pause/Resume) neu geladen wird
         if (mapPixmap != null) mapPixmap.dispose();
         mapPixmap = pm;
-        mapTexture = new Texture(new com.badlogic.gdx.graphics.glutils.PixmapTextureData(pm, null, false, false, true));
+        mapTexture = new Texture(new com.badlogic.gdx.graphics.glutils.PixmapTextureData(pm, null, true, false, true));
+        mapTexture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
     }
 
     public void resize(int width, int height) {
@@ -268,7 +276,6 @@ public class Hud implements Disposable {
         }
 
         for (int i = 0; i < overlays.size; i++) overlays.get(i).draw(w, this);
-        if (showBigMap && !hideHud) drawBigMap(w);
         markers.clear();
     }
 
@@ -338,45 +345,88 @@ public class Hud implements Disposable {
     /** Geometrie der Minimap (Pixel), von drawMinimap gesetzt; Overlays (Fahndungskreis) nutzen sie. */
     public float miniX, miniY, miniSize, miniCells;
 
+    private final ch.blockcity.nav.MapXf miniXf = new ch.blockcity.nav.MapXf();
+    private final com.badlogic.gdx.graphics.g2d.TextureRegion miniReg = new com.badlogic.gdx.graphics.g2d.TextureRegion();
+    /** Aktuelle Drehung der Minimap (Radiant, 0 = Norden oben); Overlays mit eigenen Minimap-Zeichnungen muessen sie beachten. */
+    public float miniRot;
+
     private void drawMinimap(GameWorld w) {
         float s = scale, size = 95 * s, mx = 10 * s, my = H() - 30 * s - size;
         int cells = 48; // sichtbarer Radius in Zellen
         miniX = mx; miniY = my; miniSize = size; miniCells = cells;
         float px = w.player.pos.x / CityMap.CELL, pz = w.player.pos.z / CityMap.CELL;
+        float k = size / (cells * 2f);
+        float cx = mx + size / 2, cy = my + size / 2;
+        float rot = 0f;
+        if (Settings.rotateMinimap) {
+            float cyaw = w.camera.yaw;
+            rot = (float) (Math.PI / 2 - Math.atan2(-Math.cos(cyaw), Math.sin(cyaw)));
+        }
+        miniRot = rot;
+        miniXf.set(w.player.pos.x, w.player.pos.z, cx, cy, k / CityMap.CELL, rot);
+        Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
+        Gdx.gl.glScissor((int) mx, (int) my, (int) size, (int) size);
+        // Karte: ueberdimensioniertes Quadrat (deckt gedrehte Ecken ab), um die Mitte gedreht
+        float ext = cells * 1.5f, inv = 1f / CityMap.SIZE;
+        miniReg.setRegion(mapTexture);
+        miniReg.setRegion((px - ext) * inv, (pz - ext) * inv, (px + ext) * inv, (pz + ext) * inv);
+        float qs = size * 1.5f;
         batch.begin();
-        batch.setColor(1, 1, 1, 0.85f);
-        // Karte: z wächst nach "unten" auf der Karte (Süden), Texturzeile z
-        batch.draw(mapTexture, mx, my, size, size,
-                (int) (px - cells), (int) (pz - cells), cells * 2, cells * 2, false, false);
+        batch.setColor(1, 1, 1, 0.9f);
+        batch.draw(miniReg, cx - qs / 2, cy - qs / 2, qs / 2, qs / 2, qs, qs, 1f, 1f, rot * 57.29578f);
         batch.setColor(Color.WHITE);
         batch.end();
+        Gdx.gl.glEnable(GL20.GL_BLEND);
         shapes.begin(ShapeRenderer.ShapeType.Filled);
-        float k = size / (cells * 2f);
+        ch.blockcity.nav.Navigator nav = ch.blockcity.nav.Navigator.get(w);
+        if (nav != null) nav.drawRoute(shapes, miniXf, Math.max(2.5f, 1.8f * s));
         // POIs
         for (CityMap.PointOfInterest p : w.city.pois) {
             float dx = p.pos.x / CityMap.CELL - px, dz = p.pos.z / CityMap.CELL - pz;
-            if (Math.abs(dx) > cells || Math.abs(dz) > cells) continue;
+            if (Math.abs(dx) > cells * 1.1f || Math.abs(dz) > cells * 1.1f) continue;
+            miniXf.apply(p.pos.x, p.pos.z);
             poiColor(p.type);
-            shapes.rect(mx + size / 2 + dx * k - 3 * s, my + size / 2 - dz * k - 3 * s, 6 * s, 6 * s);
+            shapes.rect(miniXf.x - 3 * s, miniXf.y - 3 * s, 6 * s, 6 * s);
         }
+        float half = size / 2 - 5 * s;
         for (float[] m : markers) {
-            float dx = m[0] / CityMap.CELL - px, dz = m[1] / CityMap.CELL - pz;
-            dx = Math.max(-cells, Math.min(cells, dx)); dz = Math.max(-cells, Math.min(cells, dz));
+            miniXf.apply(m[0], m[1]);
+            float ox = miniXf.x - cx, oy = miniXf.y - cy;
+            float ex = Math.max(-half, Math.min(half, ox)), ey = Math.max(-half, Math.min(half, oy));
             shapes.setColor(m[2], m[3], m[4], 1);
-            shapes.circle(mx + size / 2 + dx * k, my + size / 2 - dz * k, 4 * s, 12);
+            shapes.circle(cx + ex, cy + ey, 4 * s, 12);
         }
-        // Spieler-Pfeil (Blickrichtung: yaw, z nach unten)
+        // Wegpunkt: Pin, am Rand als Kreis
+        if (nav != null && nav.hasWp) {
+            miniXf.apply(nav.wpX, nav.wpZ);
+            float ox = miniXf.x - cx, oy = miniXf.y - cy;
+            if (Math.abs(ox) <= half && Math.abs(oy) <= half) ch.blockcity.nav.Navigator.drawPin(shapes, miniXf.x, miniXf.y, 3.6f * s);
+            else {
+                float t = Math.min(half / Math.max(1f, Math.abs(ox)), half / Math.max(1f, Math.abs(oy)));
+                shapes.setColor(0f, 0f, 0f, 0.8f); shapes.circle(cx + ox * t, cy + oy * t, 5.5f * s, 14);
+                shapes.setColor(1f, 0.25f, 0.2f, 1f); shapes.circle(cx + ox * t, cy + oy * t, 4.2f * s, 14);
+            }
+        }
+        // Spieler-Pfeil (Blickrichtung: yaw, z nach unten), mit Rotation der Karte
         float fx = (float) Math.sin(w.player.yaw), fz = (float) Math.cos(w.player.yaw);
-        float cx = mx + size / 2, cy = my + size / 2, r = 6 * s;
+        miniXf.dir(fx, fz);
+        float dxs = miniXf.x, dys = miniXf.y, r = 6.5f * s;
+        float nxs = -dys, nys = dxs;
+        shapes.setColor(0f, 0f, 0f, 0.9f);
+        shapes.triangle(cx + dxs * (r + 1.5f * s), cy + dys * (r + 1.5f * s), cx - dxs * r * 0.7f + nxs * (r * 0.75f), cy - dys * r * 0.7f + nys * (r * 0.75f), cx - dxs * r * 0.7f - nxs * (r * 0.75f), cy - dys * r * 0.7f - nys * (r * 0.75f));
         shapes.setColor(1, 1, 1, 1);
-        shapes.triangle(cx + fx * r, cy - fz * r, cx - fz * r * 0.6f - fx * r * 0.6f, cy - fx * r * 0.6f + fz * r * 0.6f,
-                cx + fz * r * 0.6f - fx * r * 0.6f, cy + fx * r * 0.6f + fz * r * 0.6f);
+        shapes.triangle(cx + dxs * r, cy + dys * r, cx - dxs * r * 0.6f + nxs * (r * 0.6f), cy - dys * r * 0.6f + nys * (r * 0.6f), cx - dxs * r * 0.6f - nxs * (r * 0.6f), cy - dys * r * 0.6f - nys * (r * 0.6f));
+        shapes.setColor(0.2f, 0.5f, 1f, 1f);
+        shapes.circle(cx, cy, 2.2f * s, 10);
         shapes.end();
+        Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
         shapes.begin(ShapeRenderer.ShapeType.Line);
         shapes.setColor(0, 0, 0, 0.8f);
         shapes.rect(mx, my, size, size);
         shapes.end();
-        drawText("N", mx + size / 2, my + size - 2 * s, 0.7f, tmpC.set(1f, 0.9f, 0.3f, 1f), 1);
+        // Norden: bei Drehung wandert das N
+        float nxp = cx - (float) Math.sin(rot) * (size / 2 - 5 * s), nyp = cy + (float) Math.cos(rot) * (size / 2 - 5 * s);
+        drawText("N", nxp, nyp + pf.height(PixelFont.px(s, 0.7f)) / 2, 0.7f, tmpC.set(1f, 0.9f, 0.3f, 1f), 1);
     }
 
     public void poiColor(String type) {
@@ -389,55 +439,6 @@ public class Hud implements Disposable {
             case "mission": shapes.setColor(1f, 0.6f, 0f, 1); break;
             default: shapes.setColor(0.8f, 0.4f, 1f, 1);
         }
-    }
-
-    private void drawBigMap(GameWorld w) {
-        float H = H(), W = W();
-        float size = H * 0.92f, mx = (W - size) / 2, my = (H - size) / 2;
-        shapes.begin(ShapeRenderer.ShapeType.Filled);
-        shapes.setColor(0, 0, 0, 0.7f); shapes.rect(0, 0, W, H);
-        shapes.end();
-        batch.begin();
-        batch.draw(mapTexture, mx, my, size, size, 0, 0, CityMap.SIZE, CityMap.SIZE, false, false);
-        batch.end();
-        shapes.begin(ShapeRenderer.ShapeType.Filled);
-        float k = size / CityMap.SIZE;
-        for (CityMap.PointOfInterest p : w.city.pois) {
-            poiColor(p.type);
-            shapes.circle(mx + p.pos.x / CityMap.CELL * k, my + size - p.pos.z / CityMap.CELL * k, 5 * scale, 12);
-        }
-        for (float[] m : markers) {
-            shapes.setColor(m[2], m[3], m[4], 1);
-            shapes.circle(mx + m[0] / CityMap.CELL * k, my + size - m[1] / CityMap.CELL * k, 6 * scale, 12);
-        }
-        shapes.setColor(1, 1, 1, 1);
-        shapes.circle(mx + w.player.pos.x / CityMap.CELL * k, my + size - w.player.pos.z / CityMap.CELL * k, 6 * scale, 12);
-        shapes.end();
-        batch.begin();
-        for (CityMap.PointOfInterest p : w.city.pois) {
-            if (p.type.equals("spawn")) continue;
-            drawText(p.name, mx + p.pos.x / CityMap.CELL * k + 8 * scale, my + size - p.pos.z / CityMap.CELL * k + 5 * scale,
-                    0.6f, tmpC.set(1, 1, 1, 1), 0);
-        }
-        // Legende
-        String[] names = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Flughafen", "Auftrag", "Anderes"};
-        String[] types = {"weapon_shop", "car_shop", "hospital", "police", "airport", "mission", "other"};
-        float lx = 14 * scale, ly = H - 20 * scale, rowH = pf.height(PixelFont.px(scale, 0.7f)) + 8 * scale;
-        batch.end();
-        shapes.begin(ShapeRenderer.ShapeType.Filled);
-        for (int i = 0; i < types.length; i++) {
-            poiColor(types[i]);
-            shapes.circle(lx + 5 * scale, ly - i * rowH - rowH / 2 + 4 * scale, 5 * scale, 12);
-        }
-        shapes.setColor(1, 1, 1, 1);
-        shapes.circle(lx + 5 * scale, ly - types.length * rowH - rowH / 2 + 4 * scale, 5 * scale, 12);
-        shapes.end();
-        batch.begin();
-        for (int i = 0; i < names.length; i++)
-            drawText(names[i], lx + 16 * scale, ly - i * rowH, 0.7f, tmpC.set(1, 1, 1, 1), 0);
-        drawText("DU", lx + 16 * scale, ly - names.length * rowH, 0.7f, tmpC.set(1, 1, 1, 1), 0);
-        drawText("KARTE: TIPPE AUF KARTE-KNOPF ZUM SCHLIESSEN", W / 2, 14 * scale + pf.height(PixelFont.px(scale, 0.6f)), 0.6f, tmpC.set(0.8f, 0.8f, 0.8f, 1), 1);
-        batch.end();
     }
 
     @Override

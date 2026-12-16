@@ -963,7 +963,31 @@ public class CityGenerator {
         int[] sb = nearestBlock(CX, CZ);
         if (sb != null) m.playerSpawn.set(cellCenter(sb[0] + 3), 0, cellCenter(sb[1]));
         else m.playerSpawn.set(CX * CELL, 0, CZ * CELL);
+        freeSpawn();
         m.pois.add(new PointOfInterest("spawn", "Start", m.playerSpawn.x, m.playerSpawn.z));
+    }
+
+    /** Spawn auf ein freies Trottoir/Platz-Feld verschieben: 2 Zellen Abstand zu Gebaeuden (Vordaecher/Schilder verdecken sonst die Kamera), Strasse in der Naehe. */
+    private void freeSpawn() {
+        int sx = CityMap.cellOf(m.playerSpawn.x), sz = CityMap.cellOf(m.playerSpawn.z);
+        int bestX = -1, bestZ = -1, best = Integer.MAX_VALUE;
+        for (int dz = -60; dz <= 60; dz++)
+            for (int dx = -60; dx <= 60; dx++) {
+                int x = sx + dx, z = sz + dz;
+                byte t = m.tile(x, z);
+                if (t != CityMap.SIDEWALK && t != CityMap.PLAZA && t != CityMap.PARK && t != CityMap.LOT) continue;
+                boolean ok = true, road = false;
+                for (int zz = -2; zz <= 2 && ok; zz++)
+                    for (int xx = -2; xx <= 2; xx++) {
+                        byte n = m.tile(x + xx, z + zz);
+                        if (n == CityMap.BUILDING || n == CityMap.TREE || n == CityMap.WATER) { ok = false; break; }
+                        if (CityMap.roadTile(n)) road = true;
+                    }
+                if (!ok) continue;
+                int score = dx * dx + dz * dz + (road ? 0 : 400);
+                if (score < best) { best = score; bestX = x; bestZ = z; }
+            }
+        if (bestX >= 0) m.playerSpawn.set(cellCenter(bestX), 0, cellCenter(bestZ));
     }
 
     private int signFor(String type) {
