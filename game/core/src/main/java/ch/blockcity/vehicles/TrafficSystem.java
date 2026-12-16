@@ -2,6 +2,8 @@ package ch.blockcity.vehicles;
 
 import ch.blockcity.GameWorld;
 import ch.blockcity.city.CityMap;
+import ch.blockcity.city.RoadFollower;
+import ch.blockcity.city.RoadNetwork;
 import ch.blockcity.entity.Actor;
 import ch.blockcity.entity.Car;
 import ch.blockcity.entity.Character;
@@ -18,19 +20,15 @@ import com.badlogic.gdx.utils.Array;
  * Allokationsfrei im Update (ausser beim Spawnen).
  */
 public class TrafficSystem implements GameSystem {
-    private static final int BORDER = 6, BLOCK = 9;
-    private static final float LANE = 1.6f, PARK_OFF = 3.7f;
+    private static final float LANE = RoadNetwork.LANE, PARK_OFF = 3.7f;
     private static final int MAX_MOVING = 24, MAX_PARKED = 18;
     private static final float DESPAWN = 280f, SPAWN_MIN = 110f, SPAWN_MAX = 220f;
 
     /** KI-Zustand eines Autos. */
     static final class Ai {
         Character driverChar;
-        int dx, dz;               // aktuelle Fahrtrichtung (Achse)
-        int turn, ndx, ndz;       // 1 = Abbiegen geplant
-        float px, pz;             // Eckpunkt des Abbiegens
-        int decidedKey = -1;
-        float cruise;
+        final RoadFollower fol = new RoadFollower();
+        float cruise, reattachT;
         float blockedT, ghostT, honkCd, stuckT, revT, revSteer;
         int stuckCount;
     }
@@ -83,19 +81,7 @@ public class TrafficSystem implements GameSystem {
         if (pl.knockdownTimer > 0 && pl.vehicle == null && !pl.dead) pl.knockdownTimer -= dt;
     }
 
-    // ---------------- Strassenraster ----------------
-
-    private static float roadCenter(float c) {
-        float k = (c / CityMap.CELL - 0.5f - BORDER) / BLOCK;
-        return (BORDER + MathUtils.round(k) * BLOCK + 0.5f) * CityMap.CELL;
-    }
-
-    /** Mittelpunkt der nächsten Querstrasse in Richtung dir (+1/-1) vor c. */
-    private static float nextCenter(float c, int dir) {
-        float k = (c / CityMap.CELL - 0.5f - BORDER) / BLOCK;
-        int m = dir > 0 ? MathUtils.floor(k) + 1 : MathUtils.ceil(k) - 1;
-        return (BORDER + m * BLOCK + 0.5f) * CityMap.CELL;
-    }
+    private final RoadNetwork.Hit hit = new RoadNetwork.Hit();
 
     // ---------------- Spawnen ----------------
 
@@ -110,32 +96,23 @@ public class TrafficSystem implements GameSystem {
     }
 
     private boolean spawnMoving(GameWorld w, float minD, float maxD) {
-        float ang = w.rnd.nextFloat() * MathUtils.PI2;
-        float d = minD + w.rnd.nextFloat() * (maxD - minD);
-        float x = w.player.pos.x + MathUtils.sin(ang) * d, z = w.player.pos.z + MathUtils.cos(ang) * d;
-        boolean alongZ = w.rnd.nextBoolean();
-        int sgn = w.rnd.nextBoolean() ? 1 : -1;
-        int dx = alongZ ? 0 : sgn, dz = alongZ ? sgn : 0;
-        float px, pz;
-        if (alongZ) {
-            px = roadCenter(x) - dz * LANE;
-            pz = z;
-            if (Math.abs(pz - roadCenter(pz)) < 11f) return false;
-        } else {
-            pz = roadCenter(z) + dx * LANE;
-            px = x;
-            if (Math.abs(px - roadCenter(px)) < 11f) return false;
-        }
         CityMap city = w.city;
-        if (city.tileAt(px, pz) != CityMap.ROAD) return false;
+        RoadNetwork net = city.roads;
+        if (net == null || !net.randomPointNear(w.player.pos.x, w.player.pos.z, minD, maxD, w.rnd, hit)) return false;
+        float len = net.eLen[hit.edge];
+        if (len < 24f || hit.s < 10f || hit.s > len - 10f) return false;
+        int dir = w.rnd.nextBoolean() ? 0 : 1;
+        float tx = dir == 0 ? hit.tx : -hit.tx, tz = dir == 0 ? hit.tz : -hit.tz;
+        float px = hit.x - tz * LANE, pz = hit.z + tx * LANE;
+        if (!CityMap.roadTile(city.tileAt(px, pz))) return false;
         if (!free(w, px, pz, 9f)) return false;
         VehicleType t = VehicleType.randomTraffic(w.rnd, city.districtAt(px, pz));
-        Car car = VehicleFactory.create(w, t.id, px, pz, MathUtils.atan2(dx, dz));
+        Car car = VehicleFactory.create(w, t.id, px, pz, MathUtils.atan2(tx, tz));
         car.trafficOwned = true;
         Ai ai = new Ai();
-        ai.dx = dx; ai.dz = dz;
+        ai.fol.attachAt(net, hit, dir);
         ai.cruise = Math.min(t.maxSpeed * 0.6f, 9f + w.rnd.nextFloat() * 6f);
-        car.speed = ai.cruise * 0.7f;
+        car.speed = Math.min(ai.cruise, net.eSpeed[hit.edge]) * 0.7f;
         Character drv = new Character();
         drv.initModel(w, randomColor(w), randomColor(w), null);
         drv.vehicle = car;
@@ -149,26 +126,21 @@ public class TrafficSystem implements GameSystem {
     }
 
     private boolean spawnParked(GameWorld w, float minD, float maxD) {
-        float ang = w.rnd.nextFloat() * MathUtils.PI2;
-        float d = minD + w.rnd.nextFloat() * (maxD - minD);
-        float x = w.player.pos.x + MathUtils.sin(ang) * d, z = w.player.pos.z + MathUtils.cos(ang) * d;
-        boolean alongZ = w.rnd.nextBoolean();
-        int sgn = w.rnd.nextBoolean() ? 1 : -1;
-        int dx = alongZ ? 0 : sgn, dz = alongZ ? sgn : 0;
-        float px, pz;
-        if (alongZ) {
-            px = roadCenter(x) - dz * PARK_OFF; pz = z;
-            if (Math.abs(pz - roadCenter(pz)) < 12f) return false;
-        } else {
-            pz = roadCenter(z) + dx * PARK_OFF; px = x;
-            if (Math.abs(px - roadCenter(px)) < 12f) return false;
-        }
-        byte tile = w.city.tileAt(px, pz);
+        CityMap city = w.city;
+        RoadNetwork net = city.roads;
+        if (net == null || !net.randomPointNear(w.player.pos.x, w.player.pos.z, minD, maxD, w.rnd, hit)) return false;
+        float len = net.eLen[hit.edge];
+        if (len < 28f || hit.s < 12f || hit.s > len - 12f || net.eBridge[hit.edge]) return false;
+        float side = w.rnd.nextBoolean() ? 1f : -1f;
+        float tx = hit.tx * side, tz = hit.tz * side; // Fahrtrichtung dieser Seite, rechts = parkiert
+        float off = net.eWidth[hit.edge] * 0.5f - 0.45f - 0.9f;
+        float px = hit.x - tz * off, pz = hit.z + tx * off;
+        byte tile = city.tileAt(px, pz);
         if (tile != CityMap.ROAD && tile != CityMap.SIDEWALK) return false;
         if (!free(w, px, pz, 6f)) return false;
-        VehicleType t = VehicleType.randomTraffic(w.rnd, w.city.districtAt(px, pz));
+        VehicleType t = VehicleType.randomTraffic(w.rnd, city.districtAt(px, pz));
         if (t.style == VehicleType.STYLE_BUS || t.style == VehicleType.STYLE_TRUCK) t = VehicleType.get("sedan");
-        Car car = VehicleFactory.create(w, t.id, px, pz, MathUtils.atan2(dx, dz));
+        Car car = VehicleFactory.create(w, t.id, px, pz, MathUtils.atan2(tx, tz));
         car.trafficOwned = true;
         parked++;
         return true;
@@ -245,66 +217,41 @@ public class TrafficSystem implements GameSystem {
         }
     }
 
-    private void decide(GameWorld w, Ai ai, int icx, int icz, float cx, float cz, int key) {
-        ai.decidedKey = key;
-        int dx = ai.dx, dz = ai.dz;
-        int rx = -dz, rz = dx, lx = dz, lz = -dx;
-        CityMap m = w.city;
-        boolean st = m.isRoad(icx + dx, icz + dz), ri = m.isRoad(icx + rx, icz + rz), le = m.isRoad(icx + lx, icz + lz);
-        float ws = st ? 0.55f : 0, wr = ri ? 0.22f : 0, wl = le ? 0.23f : 0;
-        float tot = ws + wr + wl;
-        if (tot <= 0) { // Sackgasse: wenden
-            ai.dx = -dx; ai.dz = -dz;
-            return;
-        }
-        float r = w.rnd.nextFloat() * tot;
-        if (r < ws) return; // geradeaus
-        int ndx, ndz;
-        if (r < ws + wr) { ndx = rx; ndz = rz; } else { ndx = lx; ndz = lz; }
-        ai.turn = 1; ai.ndx = ndx; ai.ndz = ndz;
-        ai.px = cx + rx * LANE + (-ndz) * LANE;
-        ai.pz = cz + rz * LANE + ndx * LANE;
-    }
-
     private void aiDrive(GameWorld w, Car car, Ai ai, float dt) {
         float px = car.pos.x, pz = car.pos.z;
         float spd = car.speed;
-        int dx = ai.dx, dz = ai.dz;
-        float cx, cz;
-        if (dx == 0) { cx = roadCenter(px); cz = nextCenter(pz, dz); } else { cz = roadCenter(pz); cx = nextCenter(px, dx); }
-        float s = dx != 0 ? (cx - px) * dx : (cz - pz) * dz;
-        int icx = CityMap.cellOf(cx), icz = CityMap.cellOf(cz);
-        int key = icx * 1024 + icz;
-        if (ai.turn == 0 && s < 16f && key != ai.decidedKey) {
-            decide(w, ai, icx, icz, cx, cz, key);
-            dx = ai.dx; dz = ai.dz;
+        RoadNetwork net = w.city.roads;
+        RoadFollower f = ai.fol;
+        ai.reattachT -= dt;
+        if (!f.attached() || ai.reattachT <= 0f) {
+            ai.reattachT = 2.5f;
+            boolean off = !f.attached();
+            if (!off) {
+                net.sample(f.edge, f.dir, f.s, hit);
+                float dx = hit.x - px, dz = hit.z - pz;
+                off = dx * dx + dz * dz > 14f * 14f;
+            }
+            if (off && !f.attach(net, px, pz, car.forwardX(), car.forwardZ(), 60f)) {
+                float ddx = px - w.player.pos.x, ddz = pz - w.player.pos.z;
+                if (ddx * ddx + ddz * ddz > 3600f) { remove(car); return; }
+                car.drive(w, 0f, 0f, true, dt);
+                return;
+            }
         }
-        // Ziel (Pure Pursuit)
+        f.update(net, px, pz, w.rnd, false, 0f, 0f);
         float look = 6f + Math.min(Math.abs(spd), 12f) * 0.5f;
-        float tx, tz;
-        boolean turning = false;
-        if (ai.turn == 1) {
-            float along = (ai.px - px) * dx + (ai.pz - pz) * dz;
-            if (along > look) {
-                if (dx == 0) { tx = roadCenter(px) - dz * LANE; tz = pz + dz * look; }
-                else { tx = px + dx * look; tz = roadCenter(pz) + dx * LANE; }
-            } else {
-                float rem = look - along;
-                tx = ai.px + ai.ndx * rem; tz = ai.pz + ai.ndz * rem;
-                turning = true;
-            }
-            if ((px - ai.px) * ai.ndx + (pz - ai.pz) * ai.ndz > 3f) {
-                ai.dx = ai.ndx; ai.dz = ai.ndz; ai.turn = 0;
-            }
-        } else if (dx == 0) { tx = roadCenter(px) - dz * LANE; tz = pz + dz * look; }
-        else { tx = px + dx * look; tz = roadCenter(pz) + dx * LANE; }
-
+        f.target(net, look, LANE);
+        float tx = f.tx, tz = f.tz;
+        float rem = f.remaining(net);
+        boolean turning = f.curve > 0.5f;
         float err = Character.lerpAngle(car.yaw, MathUtils.atan2(tx - px, tz - pz), 1f) - car.yaw;
         float steer = MathUtils.clamp(-err * 1.8f, -1f, 1f);
 
         // Zielgeschwindigkeit
-        float vT = ai.cruise;
-        if (s < 14f && s > 0) vT = Math.min(vT, ai.turn == 1 ? 6f : 9f);
+        float vT = Math.min(ai.cruise, net.eSpeed[f.edge]);
+        vT /= 1f + f.curve * 2.0f;
+        vT = Math.max(vT, Math.min(ai.cruise, 4.5f));
+        if (rem < 14f) vT = Math.min(vT, f.curve > 0.4f ? 6f : 9f);
         if (turning) vT = Math.min(vT, 6f);
         float gap = obstacle(w, car, Math.abs(spd));
         boolean blocked = false;

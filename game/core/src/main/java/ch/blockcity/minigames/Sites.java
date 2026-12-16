@@ -1,0 +1,183 @@
+package ch.blockcity.minigames;
+
+import ch.blockcity.city.CityMap;
+import ch.blockcity.GameWorld;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.VertexAttributes.Usage;
+import com.badlogic.gdx.graphics.g3d.Material;
+import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
+import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
+import com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder;
+import com.badlogic.gdx.graphics.g3d.utils.shapebuilders.SphereShapeBuilder;
+import com.badlogic.gdx.math.MathUtils;
+
+/** Standortsuche (freie Bloecke auf Land) und Klötzchen-Modelle fuer Basketballplatz, Bowlingbahn, Autoverwertung. */
+final class Sites {
+    private Sites() {}
+
+    /** Belegte Rechtecke (Zellen) */
+    private static final int[][] taken = new int[8][4];
+    private static int nTaken;
+
+    static boolean open(CityMap m, int cx, int cz) {
+        if (!CityMap.inside(cx, cz)) return false;
+        byte t = m.tile(cx, cz);
+        if (t != CityMap.GRASS && t != CityMap.SIDEWALK && t != CityMap.PARK && t != CityMap.PLAZA && t != CityMap.LOT && t != CityMap.BEACH) return false;
+        return m.heightAt(cx, cz) <= 0.01f;
+    }
+
+    private static boolean blockFree(CityMap m, int x0, int z0, int cw, int ch) {
+        for (int i = 0; i < nTaken; i++) {
+            int[] r = taken[i];
+            if (x0 < r[2] + 1 && x0 + cw > r[0] - 1 && z0 < r[3] + 1 && z0 + ch > r[1] - 1) return false;
+        }
+        for (int z = z0; z < z0 + ch; z++) for (int x = x0; x < x0 + cw; x++) if (!open(m, x, z)) return false;
+        return true;
+    }
+
+    /**
+     * Sucht einen freien cw x ch Zellen grossen Block in Ringen um (ax, az), Mindestradius rMin Zellen.
+     * districtOnly >= 0: Mittelzelle muss in diesem Bezirk liegen. Ergebnis (Mittelpunkt in Weltmetern) in out[0..1].
+     */
+    static boolean find(CityMap m, float ax, float az, int cw, int ch, int rMin, int rMax, int districtOnly, float[] out) {
+        int acx = CityMap.cellOf(ax), acz = CityMap.cellOf(az);
+        for (int r = rMin; r <= rMax; r++) {
+            for (int dz = -r; dz <= r; dz++) {
+                boolean edge = dz == -r || dz == r;
+                for (int dx = -r; dx <= r; dx += edge ? 1 : 2 * r) {
+                    int x0 = acx + dx, z0 = acz + dz;
+                    if (!blockFree(m, x0, z0, cw, ch)) continue;
+                    if (districtOnly >= 0 && m.district[CityMap.idx(x0 + cw / 2, z0 + ch / 2)] != districtOnly) continue;
+                    if (nTaken < taken.length) { taken[nTaken][0] = x0; taken[nTaken][1] = z0; taken[nTaken][2] = x0 + cw; taken[nTaken][3] = z0 + ch; nTaken++; }
+                    out[0] = (x0 + cw / 2f) * CityMap.CELL;
+                    out[1] = (z0 + ch / 2f) * CityMap.CELL;
+                    return true;
+                }
+                if (r == 0) break;
+            }
+        }
+        return false;
+    }
+
+    static void reset() { nTaken = 0; }
+
+    // ---------------- Modelle ----------------
+    private static final long ATTR = Usage.Position | Usage.Normal;
+    private static ModelBuilder mb = new ModelBuilder();
+    static Model court, hoop, ball, lane, pin, chop;
+
+    private static Material mat(float r, float g, float b) { return new Material(ColorAttribute.createDiffuse(new Color(r, g, b, 1f))); }
+    private static Material matE(float r, float g, float b, float e) {
+        return new Material(ColorAttribute.createDiffuse(new Color(r, g, b, 1f)), ColorAttribute.createEmissive(new Color(r * e, g * e, b * e, 1f)));
+    }
+
+    private static void box(MeshPartBuilder b, float x, float y, float z, float w, float h, float d) { BoxShapeBuilder.build(b, x, y, z, w, h, d); }
+
+    static void build() {
+        if (court != null) return;
+        // ---- Basketballplatz: Ursprung = Platzmitte, Korb bei +Z ----
+        mb.begin();
+        MeshPartBuilder b = mb.part("floor", GL20.GL_TRIANGLES, ATTR, mat(0.78f, 0.42f, 0.2f));
+        box(b, 0, 0.05f, 0, 14.6f, 0.1f, 21f);
+        b = mb.part("key", GL20.GL_TRIANGLES, ATTR, mat(0.2f, 0.3f, 0.62f));
+        box(b, 0, 0.11f, 6.4f, 4.4f, 0.04f, 5.8f);
+        b = mb.part("lines", GL20.GL_TRIANGLES, ATTR, mat(0.96f, 0.96f, 0.96f));
+        float lw = 0.12f, hy = 0.14f;
+        box(b, -7f, hy, 0, lw, 0.03f, 20.6f); box(b, 7f, hy, 0, lw, 0.03f, 20.6f);
+        box(b, 0, hy, -10.2f, 14f, 0.03f, lw); box(b, 0, hy, 10.2f, 14f, 0.03f, lw);
+        box(b, -2.2f, hy, 6.4f, lw, 0.03f, 5.8f); box(b, 2.2f, hy, 6.4f, lw, 0.03f, 5.8f);
+        box(b, 0, hy, 3.5f, 4.4f, 0.03f, lw);
+        // Dreierlinie: Bogen um den Korb (Radius 6.75)
+        for (int i = 0; i <= 24; i++) {
+            float a = MathUtils.PI * (i / 24f);
+            float x = MathUtils.cos(a) * 6.75f, z = 8.2f - MathUtils.sin(a) * 6.75f;
+            box(b, x, hy, z, 0.3f, 0.03f, 0.3f);
+        }
+        court = mb.end();
+        // Korb (Ursprung = Platzmitte; Ring bei (0, 3.05, 8.2))
+        mb.begin();
+        b = mb.part("pole", GL20.GL_TRIANGLES, ATTR, mat(0.25f, 0.27f, 0.3f));
+        box(b, 0, 1.75f, 9.7f, 0.22f, 3.5f, 0.22f);
+        box(b, 0, 3.35f, 9.25f, 0.18f, 0.18f, 1.1f);
+        b = mb.part("board", GL20.GL_TRIANGLES, ATTR, mat(0.93f, 0.95f, 0.98f));
+        box(b, 0, 3.5f, 8.7f, 1.9f, 1.1f, 0.08f);
+        b = mb.part("boardm", GL20.GL_TRIANGLES, ATTR, mat(0.9f, 0.2f, 0.15f));
+        box(b, 0, 3.3f, 8.65f, 0.7f, 0.45f, 0.04f);
+        b = mb.part("ring", GL20.GL_TRIANGLES, ATTR, mat(0.95f, 0.45f, 0.1f));
+        for (int i = 0; i < 16; i++) {
+            float a = i * MathUtils.PI2 / 16f;
+            box(b, MathUtils.cos(a) * 0.45f, 3.05f, 8.2f + MathUtils.sin(a) * 0.45f, 0.1f, 0.08f, 0.1f);
+        }
+        b = mb.part("net", GL20.GL_TRIANGLES, ATTR, mat(0.97f, 0.97f, 0.97f));
+        for (int i = 0; i < 8; i++) {
+            float a = i * MathUtils.PI2 / 8f;
+            box(b, MathUtils.cos(a) * 0.36f, 2.82f, 8.2f + MathUtils.sin(a) * 0.36f, 0.035f, 0.46f, 0.035f);
+        }
+        box(b, 0, 2.62f, 8.2f, 0.5f, 0.03f, 0.03f); box(b, 0, 2.62f, 8.2f, 0.03f, 0.03f, 0.5f);
+        hoop = mb.end();
+        // Ball
+        mb.begin();
+        b = mb.part("ball", GL20.GL_TRIANGLES, ATTR, mat(0.95f, 0.5f, 0.12f));
+        SphereShapeBuilder.build(b, 0.4f, 0.4f, 0.4f, 10, 8);
+        ball = mb.end();
+        // ---- Bowlingbahn: Ursprung = Mitte der Foullinie, Bahn bei +Z (18 m) ----
+        mb.begin();
+        b = mb.part("approach", GL20.GL_TRIANGLES, ATTR, mat(0.55f, 0.38f, 0.22f));
+        box(b, 0, 0.05f, -1.6f, 5f, 0.1f, 4.4f);
+        b = mb.part("lane", GL20.GL_TRIANGLES, ATTR, mat(0.86f, 0.68f, 0.42f));
+        box(b, 0, 0.06f, 6.8f, 1.7f, 0.12f, 14.8f);
+        b = mb.part("dots", GL20.GL_TRIANGLES, ATTR, mat(0.35f, 0.22f, 0.12f));
+        for (int i = 0; i < 7; i++) box(b, (i - 3) * 0.2f, 0.13f, 4.5f, 0.07f, 0.02f, 0.07f);
+        box(b, 0, 0.13f, 0.2f, 1.7f, 0.02f, 0.06f);
+        b = mb.part("gutter", GL20.GL_TRIANGLES, ATTR, mat(0.12f, 0.12f, 0.14f));
+        box(b, -1.1f, 0.02f, 6.8f, 0.5f, 0.04f, 14.8f); box(b, 1.1f, 0.02f, 6.8f, 0.5f, 0.04f, 14.8f);
+        b = mb.part("side", GL20.GL_TRIANGLES, ATTR, mat(0.5f, 0.12f, 0.15f));
+        box(b, -1.65f, 0.25f, 6.8f, 0.5f, 0.5f, 14.8f); box(b, 1.65f, 0.25f, 6.8f, 0.5f, 0.5f, 14.8f);
+        b = mb.part("pit", GL20.GL_TRIANGLES, ATTR, mat(0.05f, 0.05f, 0.07f));
+        box(b, 0, 0.0f, 14.7f, 3.2f, 0.06f, 1.2f);
+        b = mb.part("back", GL20.GL_TRIANGLES, ATTR, mat(0.16f, 0.17f, 0.3f));
+        box(b, 0, 1.2f, 15.4f, 3.8f, 2.4f, 0.3f);
+        b = mb.part("banner", GL20.GL_TRIANGLES, ATTR, matE(0.95f, 0.75f, 0.1f, 0.5f));
+        box(b, 0, 2.1f, 15.2f, 3.2f, 0.4f, 0.1f);
+        b = mb.part("rack", GL20.GL_TRIANGLES, ATTR, mat(0.3f, 0.3f, 0.34f));
+        box(b, 1.2f, 0.4f, -0.2f, 0.5f, 0.8f, 0.5f); box(b, 1.9f, 0.4f, -0.2f, 0.5f, 0.8f, 0.5f);
+        lane = mb.end();
+        // Kegel (Ursprung = Standfläche)
+        mb.begin();
+        b = mb.part("pw", GL20.GL_TRIANGLES, ATTR, mat(0.97f, 0.97f, 0.95f));
+        box(b, 0, 0.08f, 0, 0.2f, 0.16f, 0.2f); box(b, 0, 0.26f, 0, 0.26f, 0.22f, 0.26f); box(b, 0, 0.5f, 0, 0.16f, 0.26f, 0.16f);
+        box(b, 0, 0.7f, 0, 0.2f, 0.14f, 0.2f);
+        b = mb.part("pr", GL20.GL_TRIANGLES, ATTR, mat(0.85f, 0.1f, 0.1f));
+        box(b, 0, 0.4f, 0, 0.175f, 0.05f, 0.175f); box(b, 0, 0.35f, 0, 0.17f, 0.04f, 0.17f);
+        pin = mb.end();
+        // ---- Autoverwertung: Ursprung = Mitte der Zone ----
+        mb.begin();
+        b = mb.part("yard", GL20.GL_TRIANGLES, ATTR, mat(0.28f, 0.27f, 0.25f));
+        box(b, 0, 0.03f, 0, 15f, 0.06f, 15f);
+        b = mb.part("hall", GL20.GL_TRIANGLES, ATTR, mat(0.45f, 0.48f, 0.52f));
+        box(b, 0, 2.2f, -9.5f, 15f, 4.4f, 3f);
+        b = mb.part("roof", GL20.GL_TRIANGLES, ATTR, mat(0.7f, 0.15f, 0.12f));
+        box(b, 0, 4.55f, -9.5f, 15.6f, 0.3f, 3.6f);
+        b = mb.part("stripe", GL20.GL_TRIANGLES, ATTR, matE(0.95f, 0.8f, 0.1f, 0.45f));
+        for (int i = -3; i <= 3; i++) box(b, i * 2.1f, 0.1f, 7.4f, 1.0f, 0.04f, 0.5f);
+        box(b, -7.4f, 1.5f, 6f, 0.3f, 3f, 0.3f); box(b, 7.4f, 1.5f, 6f, 0.3f, 3f, 0.3f); box(b, 0, 3.1f, 6f, 15f, 0.4f, 0.3f);
+        b = mb.part("wreck", GL20.GL_TRIANGLES, ATTR, mat(0.38f, 0.3f, 0.26f));
+        box(b, -5.5f, 0.5f, -5f, 3.4f, 0.9f, 1.6f); box(b, -5.2f, 1.3f, -5f, 1.8f, 0.7f, 1.4f);
+        box(b, 5.5f, 0.5f, -5f, 3.2f, 0.9f, 1.6f); box(b, 5.8f, 1.35f, -5.1f, 3f, 0.8f, 1.5f);
+        b = mb.part("crane", GL20.GL_TRIANGLES, ATTR, mat(0.9f, 0.7f, 0.1f));
+        box(b, 0, 3f, -6f, 0.4f, 6f, 0.4f); box(b, 1.8f, 5.8f, -6f, 4f, 0.35f, 0.35f); box(b, 3.6f, 4.6f, -6f, 0.15f, 2.2f, 0.15f);
+        chop = mb.end();
+    }
+
+    static void dispose() {
+        Model[] all = {court, hoop, ball, lane, pin, chop};
+        for (Model m : all) if (m != null) m.dispose();
+        court = hoop = ball = lane = pin = chop = null;
+    }
+
+    /** Ursprungshoehe der Modelle: leicht ueber dem Trottoir (0.12), damit nichts im Boden versinkt. */
+    static float ground(GameWorld w, float x, float z) { return w.groundHeight(x, z, 0f) + 0.1f; }
+}

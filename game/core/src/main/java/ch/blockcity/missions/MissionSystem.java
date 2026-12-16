@@ -51,12 +51,8 @@ public class MissionSystem implements GameSystem, GameListener {
 
     public MissionSystem(GameWorld w) {
         this.world = w;
-        {
-            Mission[] a = StoryMissions.createStory(), b = Chapter2.create();
-            story = new Mission[a.length + b.length];
-            System.arraycopy(a, 0, story, 0, a.length);
-            System.arraycopy(b, 0, story, a.length, b.length);
-        }
+        // [MINIGAMES] Keine Story-Missionen mehr: Aktivitaeten laufen ueber ch.blockcity.minigames.Minigames
+        story = new Mission[0];
         float[][] pos = {
                 {0.47f, 0.52f, 0}, {0.35f, 0.55f, 3}, {0.60f, 0.45f, 2}, {0.30f, 0.35f, 1}, {0.65f, 0.60f, 3},
                 {0.50f, 0.70f, 0}, {0.20f, 0.60f, 1}, {0.70f, 0.35f, 2}, {0.40f, 0.80f, 0}, {0.46f, 0.44f, 3},
@@ -70,6 +66,9 @@ public class MissionSystem implements GameSystem, GameListener {
             starts[i].y = w.groundHeight(starts[i].x, starts[i].z, 0);
         }
     }
+
+    /** [MINIGAMES] true, wenn gerade ein Job (z.B. Taxi) laeuft. */
+    public boolean jobActive() { return active != null; }
 
     // ---------- Fortschritt ----------
     public boolean isCompleted(String id) { return completed.contains(id); }
@@ -140,7 +139,8 @@ public class MissionSystem implements GameSystem, GameListener {
         if (cooldown > 0) cooldown -= dt;
         if (w.controls.missionPressed && !MenuUi.isOpen()) {
             w.controls.missionPressed = false;
-            openJobMenu();
+            ch.blockcity.minigames.Minigames mg = ch.blockcity.minigames.Minigames.get(w);
+            if (mg != null) mg.openMenu(); else openJobMenu();
             return;
         }
         Mission m = active;

@@ -1,6 +1,7 @@
 package ch.blockcity.render;
 
 import ch.blockcity.city.CityMap;
+import ch.blockcity.city.RoadNetwork;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -50,6 +51,9 @@ public class CityRenderer implements Disposable {
     public float lodDistance = 190f;
     public long lastBuildNanos, maxBuildNanos;
     private MeshPartBuilder p;
+    private final int[] segBuf = new int[2048];
+    private Model seaModel;
+    private ModelInstance seaInst;
 
     public CityRenderer(CityMap city) {
         this.city = city;
@@ -65,6 +69,17 @@ public class CityRenderer implements Disposable {
             }
         for (CityMap.Building bd : city.buildings)
             if ("Fernsehturm".equals(bd.name)) bounds[(bd.z0 / CHUNK) * CHUNKS + bd.x0 / CHUNK].max.y = 165;
+        for (CityMap.Building bd : city.buildings)
+            if (bd.height + 14 > bounds[(bd.z0 / CHUNK) * CHUNKS + bd.x0 / CHUNK].max.y)
+                bounds[(bd.z0 / CHUNK) * CHUNKS + bd.x0 / CHUNK].max.y = bd.height + 14;
+        // grosse Meeresflaeche bis zum Horizont
+        mb.begin();
+        MeshPartBuilder sp = mb.part("sea", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, material);
+        sp.setColor(0.15f, 0.42f, 0.72f, 1);
+        float R = 6000f, W0 = -R, W1 = WORLD_SIZE + R;
+        sp.rect(W0, -1.1f, W1, W1, -1.1f, W1, W1, -1.1f, W0, W0, -1.1f, W0, 0, 1, 0);
+        seaModel = mb.end();
+        seaInst = new ModelInstance(seaModel);
     }
 
     /** nightFactor 0 = Tag, 1 = Nacht: Fenster- und Lampenfarben. */
@@ -91,6 +106,7 @@ public class CityRenderer implements Disposable {
         int built = 0;
         // Nach dem Start nur 1 Chunk-Build pro Frame (vermeidet Ruckler auf dem Handy)
         int maxBuilds = ++frameNo < 120 ? 4 : 1;
+        ctx.batch.render(seaInst, ctx.env);
         float vd = ctx.viewDistance + CHUNK * CELL;
         float lod = Math.min(lodDistance, ctx.viewDistance * 0.75f);
         for (int i = 0; i < models.length; i++) {
@@ -126,8 +142,17 @@ public class CityRenderer implements Disposable {
         mb.begin();
         p = mb.part("c", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, material);
         int x0 = chX * CHUNK, z0 = chZ * CHUNK;
+        boolean anyWater = false;
+        for (int z = z0; z < z0 + CHUNK && !anyWater; z++)
+            for (int x = x0; x < x0 + CHUNK; x++) { byte t = city.tiles[idx(x, z)]; if (t == WATER || t == BRIDGE) { anyWater = true; break; } }
+        if (anyWater) {
+            p.setColor(0.15f, 0.42f, 0.72f, 1);
+            p.rect(x0 * CELL, -0.6f, (z0 + CHUNK) * CELL, (x0 + CHUNK) * CELL, -0.6f, (z0 + CHUNK) * CELL,
+                    (x0 + CHUNK) * CELL, -0.6f, z0 * CELL, x0 * CELL, -0.6f, z0 * CELL, 0, 1, 0);
+        }
         for (int z = z0; z < z0 + CHUNK; z++)
             for (int x = x0; x < x0 + CHUNK; x++) ground(x, z);
+        if (city.roads != null) roadRibbons(x0, z0);
         for (CityMap.Building bd : city.buildings) {
             if (!inChunk(bd, x0, z0)) continue;
             shell(bd);
@@ -147,11 +172,13 @@ public class CityRenderer implements Disposable {
         mb.begin();
         p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat);
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) groundProps(x, z);
+        if (city.roads != null) roadProps(x0, z0);
         for (CityMap.Building bd : city.buildings) if (inChunk(bd, x0, z0)) buildingProps(bd);
         p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat);
         for (CityMap.Building bd : city.buildings) if (inChunk(bd, x0, z0)) windows(bd);
         p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat);
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) lamps(x, z);
+        if (city.roads != null) roadLamps(x0, z0);
         for (CityMap.Building bd : city.buildings) if (inChunk(bd, x0, z0)) glow(bd);
         detailModels[i] = mb.end();
         ModelInstance inst = new ModelInstance(detailModels[i]);
@@ -219,49 +246,236 @@ public class CityRenderer implements Disposable {
         }
     }
 
+    private void grassColor(int x, int z, float n) {
+        switch (city.district[idx(x, z)]) {
+            case D_DESERT: c.set(0.84f + n, 0.7f + n, 0.46f, 1); break;
+            case D_FOREST: c.set(0.19f + n, 0.4f + n * 1.5f, 0.2f, 1); break;
+            case D_RESORT: c.set(0.38f + n, 0.7f + n, 0.3f, 1); break;
+            default: c.set(0.35f + n, 0.58f + n, 0.3f, 1);
+        }
+    }
+
     private void ground(int x, int z) {
         byte t = city.tiles[idx(x, z)];
+        if (t == WATER || t == BRIDGE) return; // Wasserflaeche je Chunk, Bruecke aus Band-Mesh
         float n = noise(x, z);
         float y = tileY(t);
         switch (t) {
-            case ROAD: c.set(0.22f + n, 0.22f + n, 0.24f + n, 1); break;
             case SIDEWALK: c.set(0.62f + n, 0.62f + n, 0.6f + n, 1); break;
             case PLAZA: c.set(0.66f + n, 0.6f + n, 0.5f + n, 1); break;
-            case PARK: case TREE: c.set(0.3f + n, 0.6f + n, 0.25f, 1); break;
-            case WATER: c.set(0.15f, 0.4f + n, 0.7f + n, 1); break;
+            case PARK: c.set(0.3f + n, 0.6f + n, 0.25f, 1); if (city.district[idx(x, z)] == D_FOREST) c.set(0.28f + n, 0.52f + n, 0.2f, 1); break;
+            case TREE: grassColor(x, z, n); if (city.district[idx(x, z)] == D_FOREST || city.district[idx(x, z)] == D_SUBURB) c.set(0.22f + n, 0.5f + n, 0.2f, 1); break;
             case BEACH: c.set(0.93f + n, 0.85f + n, 0.6f, 1); break;
             case RUNWAY: c.set(0.18f + n, 0.18f + n, 0.2f, 1); break;
             case LOT: c.set(0.45f + n, 0.55f + n, 0.38f, 1); break;
             case BUILDING: c.set(0.4f, 0.4f, 0.4f, 1); break;
-            default: c.set(0.35f + n, 0.58f + n, 0.3f, 1);
+            default: grassColor(x, z, n); // GRASS und ROAD (Asphalt kommt aus den Band-Meshes)
+        }
+        if (t == BUILDING && city.buildingId[idx(x, z)] >= 0 && "Rock".equals(city.buildings.get(city.buildingId[idx(x, z)]).name)) {
+            grassColor(x, z, n);
         }
         p.setColor(c);
         float wx = x * CELL, wz = z * CELL;
         p.rect(wx, y, wz + CELL, wx + CELL, y, wz + CELL, wx + CELL, y, wz, wx, y, wz, 0, 1, 0);
-        if (t != WATER) { // Uferkante
-            p.setColor(0.42f, 0.4f, 0.38f, 1);
-            if (city.tile(x, z + 1) == WATER) vface(0, wz + CELL, wx, wx + CELL, -0.6f, y);
-            if (city.tile(x, z - 1) == WATER) vface(1, wz, wx, wx + CELL, -0.6f, y);
-            if (city.tile(x + 1, z) == WATER) vface(2, wx + CELL, wz, wz + CELL, -0.6f, y);
-            if (city.tile(x - 1, z) == WATER) vface(3, wx, wz, wz + CELL, -0.6f, y);
-        }
-        if (t == ROAD) {
-            boolean horiz = city.tile(x - 1, z) == ROAD && city.tile(x + 1, z) == ROAD && city.tile(x, z - 1) != ROAD;
-            boolean vert = city.tile(x, z - 1) == ROAD && city.tile(x, z + 1) == ROAD && city.tile(x - 1, z) != ROAD;
-            p.setColor(0.95f, 0.85f, 0.2f, 1);
-            float yy = 0.02f;
-            if (horiz) p.rect(wx + 1, yy, wz + CELL / 2 + 0.1f, wx + 5, yy, wz + CELL / 2 + 0.1f, wx + 5, yy, wz + CELL / 2 - 0.1f, wx + 1, yy, wz + CELL / 2 - 0.1f, 0, 1, 0);
-            if (vert) p.rect(wx + CELL / 2 - 0.1f, yy, wz + 5, wx + CELL / 2 + 0.1f, yy, wz + 5, wx + CELL / 2 + 0.1f, yy, wz + 1, wx + CELL / 2 - 0.1f, yy, wz + 1, 0, 1, 0);
-        }
+        p.setColor(0.42f, 0.4f, 0.38f, 1); // Uferkante
+        if (city.tile(x, z + 1) == WATER) vface(0, wz + CELL, wx, wx + CELL, -0.6f, y);
+        if (city.tile(x, z - 1) == WATER) vface(1, wz, wx, wx + CELL, -0.6f, y);
+        if (city.tile(x + 1, z) == WATER) vface(2, wx + CELL, wz, wz + CELL, -0.6f, y);
+        if (city.tile(x - 1, z) == WATER) vface(3, wx, wz, wz + CELL, -0.6f, y);
         if (t == TREE) {
             float cx = wx + CELL / 2, cz = wz + CELL / 2;
             float v = hash(x, z, 5);
+            byte d = city.district[idx(x, z)];
+            if (d == D_DESERT) { cactus(cx, cz, v); return; }
+            if (d == D_RESORT || d == D_BEACH) { palm(cx + (v - 0.5f) * 3, cz + (hash(x, z, 6) - 0.5f) * 3, v); return; }
             p.setColor(0.4f, 0.27f, 0.15f, 1);
             BoxShapeBuilder.build(p, cx, 1.5f, cz, 0.6f, 3f, 0.6f);
+            if (d == D_FOREST) { // Tanne aus Stufen
+                p.setColor(0.1f + n, 0.33f + n * 2, 0.15f, 1);
+                BoxShapeBuilder.build(p, cx, 3.0f, cz, 3.6f + v, 1.6f, 3.6f + v);
+                BoxShapeBuilder.build(p, cx, 4.6f, cz, 2.6f, 1.6f, 2.6f);
+                BoxShapeBuilder.build(p, cx, 6.2f, cz, 1.5f, 1.6f, 1.5f);
+                BoxShapeBuilder.build(p, cx, 7.5f, cz, 0.7f, 1.2f, 0.7f);
+                return;
+            }
             p.setColor(0.18f + n, 0.45f + n * 2, 0.15f, 1);
             BoxShapeBuilder.build(p, cx, 4.2f, cz, 3.2f + v, 2.8f, 3.2f + v);
             p.setColor(0.22f + n, 0.52f + n * 2, 0.17f, 1);
             BoxShapeBuilder.build(p, cx, 6.0f, cz, 2.0f, 1.6f, 2.0f);
+        }
+    }
+
+    private void cactus(float cx, float cz, float v) {
+        p.setColor(0.25f, 0.55f + v * 0.1f, 0.25f, 1);
+        BoxShapeBuilder.build(p, cx, 1.8f, cz, 0.9f, 3.6f, 0.9f);
+        BoxShapeBuilder.build(p, cx + 0.8f, 2.4f, cz, 0.7f, 0.5f, 0.5f);
+        BoxShapeBuilder.build(p, cx + 1.05f, 3.0f, cz, 0.45f, 1.5f, 0.45f);
+        if (v > 0.4f) {
+            BoxShapeBuilder.build(p, cx - 0.8f, 1.9f, cz, 0.7f, 0.5f, 0.5f);
+            BoxShapeBuilder.build(p, cx - 1.05f, 2.5f, cz, 0.45f, 1.2f, 0.45f);
+        }
+    }
+
+    // ------------------------------------------------------------------ Strassenbaender (Graph)
+
+    private static final float RY = 0.06f;
+    private float rtx, rtz;
+
+    /** Tangente am Punkt j der Kante e (gemittelt). */
+    private void ptTangent(RoadNetwork n, int e, int j) {
+        int p0 = n.ePt0[e], pe = p0 + n.ePtN[e] - 1;
+        int a = Math.max(p0, j - 1), b = Math.min(pe, j + 1);
+        float tx = n.ptX[b] - n.ptX[a], tz = n.ptZ[b] - n.ptZ[a];
+        float l = (float) Math.sqrt(tx * tx + tz * tz);
+        if (l < 1e-5f) { tx = 0; tz = 1; l = 1; }
+        rtx = tx / l; rtz = tz / l;
+    }
+
+    private void quadXZ(float ax, float az, float bx, float bz, float cx, float cz, float dx, float dz, float y) {
+        float cr = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+        if (cr > 0) p.rect(ax, y, az, dx, y, dz, cx, y, cz, bx, y, bz, 0, 1, 0);
+        else p.rect(ax, y, az, bx, y, bz, cx, y, cz, dx, y, dz, 0, 1, 0);
+    }
+
+    /** Senkrechte Flaeche von A nach B, beidseitig sichtbar. */
+    private void vquad(float ax, float az, float bx, float bz, float y0, float y1) {
+        float rx = bx - ax, rz = bz - az, l = (float) Math.sqrt(rx * rx + rz * rz);
+        if (l < 1e-5f) return;
+        float nx = -rz / l, nz = rx / l;
+        p.rect(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az, nx, 0, nz);
+        p.rect(bx, y0, bz, ax, y0, az, ax, y1, az, bx, y1, bz, -nx, 0, -nz);
+    }
+
+    private void roadRibbons(int x0, int z0) {
+        RoadNetwork n = city.roads;
+        int cnt = n.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segBuf);
+        for (int k = 0; k < cnt; k++) {
+            int i = segBuf[k];
+            int e = n.edgeOfSegment(i);
+            int p0 = n.ePt0[e];
+            float hw = n.eWidth[e] * 0.5f;
+            boolean bridge = n.eBridge[e] && (city.tileAt(n.ptX[i], n.ptZ[i]) == BRIDGE || city.tileAt(n.ptX[i + 1], n.ptZ[i + 1]) == BRIDGE
+                    || city.tileAt(n.ptX[i], n.ptZ[i]) == WATER);
+            boolean grid = n.eGrid[e];
+            ptTangent(n, e, i);
+            float t0x = rtx, t0z = rtz;
+            ptTangent(n, e, i + 1);
+            float t1x = rtx, t1z = rtz;
+            float ax = n.ptX[i], az = n.ptZ[i], bx = n.ptX[i + 1], bz = n.ptZ[i + 1];
+            // links = (-tz, tx)
+            float l0x = ax - t0z * hw, l0z = az + t0x * hw, r0x = ax + t0z * hw, r0z = az - t0x * hw;
+            float l1x = bx - t1z * hw, l1z = bz + t1x * hw, r1x = bx + t1z * hw, r1z = bz - t1x * hw;
+            float g = 0.22f + hash(i, 3, 2) * 0.02f;
+            if (bridge) g = 0.3f;
+            p.setColor(g, g, g + 0.02f, 1);
+            quadXZ(l0x, l0z, l1x, l1z, r1x, r1z, r0x, r0z, RY);
+            if (bridge) {
+                p.setColor(0.58f, 0.58f, 0.6f, 1);
+                vquad(l0x, l0z, l1x, l1z, -0.55f, RY);
+                vquad(r1x, r1z, r0x, r0z, -0.55f, RY);
+                p.setColor(0.78f, 0.78f, 0.8f, 1);
+                vquad(l0x - t0z * 0.1f, l0z + t0x * 0.1f, l1x - t1z * 0.1f, l1z + t1x * 0.1f, RY, 1.0f);
+                vquad(r1x + t1z * 0.1f, r1z - t1x * 0.1f, r0x + t0z * 0.1f, r0z - t0x * 0.1f, RY, 1.0f);
+                p.setColor(0.4f, 0.4f, 0.42f, 1);
+                float ox = -t0z * 0.1f, oz = t0x * 0.1f;
+                quadXZ(l0x + ox, l0z + oz, l1x + ox, l1z + oz, l1x - ox, l1z - oz, l0x - ox, l0z - oz, 1.0f);
+                quadXZ(r0x + ox, r0z + oz, r1x + ox, r1z + oz, r1x - ox, r1z - oz, r0x - ox, r0z - oz, 1.0f);
+                if (((i - p0) & 7) == 0) { // Stuetze
+                    p.setColor(0.55f, 0.55f, 0.57f, 1);
+                    BoxShapeBuilder.build(p, ax, -0.3f, az, hw * 2f - 1.5f, 0.5f, 1.6f);
+                }
+            }
+            float s0 = n.ptS[i] - n.ptS[p0], s1 = n.ptS[i + 1] - n.ptS[p0], len = n.eLen[e];
+            boolean nearA = s0 < 6f && n.degree(n.eFrom[e]) >= 3, nearB = s1 > len - 6f && n.degree(n.eTo[e]) >= 3;
+            if (!grid || bridge) {
+                if (!nearA && !nearB) {
+                    p.setColor(0.92f, 0.92f, 0.9f, 1);
+                    float e0 = hw - 0.55f, w = 0.09f;
+                    for (int sd = -1; sd <= 1; sd += 2) {
+                        float o1 = (e0 - w) * sd, o2 = (e0 + w) * sd;
+                        quadXZ(ax - t0z * o1, az + t0x * o1, bx - t1z * o1, bz + t1x * o1, bx - t1z * o2, bz + t1x * o2, ax - t0z * o2, az + t0x * o2, RY + 0.012f);
+                    }
+                }
+            }
+            if (((i - p0) & 3) < 2 && s0 > 6f && s1 < len - 6f) {
+                if (grid && !bridge) p.setColor(0.95f, 0.85f, 0.2f, 1); else p.setColor(0.95f, 0.95f, 0.9f, 1);
+                float w = 0.11f;
+                quadXZ(ax - t0z * w, az + t0x * w, bx - t1z * w, bz + t1x * w, bx + t1z * w, bz - t1x * w, ax + t0z * w, az - t0x * w, RY + 0.02f);
+            }
+        }
+        // Knotenflecken an Kurven-Kreuzungen
+        for (int nd = 0; nd < n.nodeCount; nd++) {
+            float x = n.nx[nd], z = n.nz[nd];
+            if (x < x0 * CELL || x >= (x0 + CHUNK) * CELL || z < z0 * CELL || z >= (z0 + CHUNK) * CELL) continue;
+            if (n.degree(nd) < 3) continue;
+            boolean allGrid = true; float hw = 4f;
+            for (int q = 0; q < n.degree(nd); q++) { int e = n.edgeAt(nd, q); if (!n.eGrid[e]) allGrid = false; hw = Math.max(hw, n.eWidth[e] * 0.5f); }
+            if (allGrid) continue;
+            p.setColor(0.23f, 0.23f, 0.25f, 1);
+            float r = hw + 0.3f, d = r * 0.7071f;
+            quadXZ(x - r, z - r * 0.4f, x + r, z - r * 0.4f, x + r, z + r * 0.4f, x - r, z + r * 0.4f, RY + 0.004f);
+            quadXZ(x - r * 0.4f, z - r, x + r * 0.4f, z - r, x + r * 0.4f, z + r, x - r * 0.4f, z + r, RY + 0.006f);
+            quadXZ(x - d, z, x, z - d, x + d, z, x, z + d, RY + 0.008f);
+        }
+    }
+
+    /** Zebrastreifen an Rasterkreuzungen und Lampenmasten an Kurvenstrassen (Detail-Pass, Props-Material). */
+    private void roadProps(int x0, int z0) {
+        RoadNetwork n = city.roads;
+        int cnt = n.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segBuf);
+        for (int k = 0; k < cnt; k++) {
+            int i = segBuf[k];
+            int e = n.edgeOfSegment(i);
+            int p0 = n.ePt0[e];
+            float len = n.eLen[e];
+            float s0 = n.ptS[i] - n.ptS[p0], s1 = n.ptS[i + 1] - n.ptS[p0];
+            float hw = n.eWidth[e] * 0.5f;
+            if (n.eGrid[e]) {
+                for (int end = 0; end < 2; end++) {
+                    float sc = end == 0 ? 5.6f : len - 5.6f;
+                    if (sc < s0 || sc >= s1) continue;
+                    int node = end == 0 ? n.eFrom[e] : n.eTo[e];
+                    if (n.degree(node) < 3) continue;
+                    ptTangent(n, e, i);
+                    float f = (sc - s0) / Math.max(1e-3f, s1 - s0);
+                    float cx = n.ptX[i] + (n.ptX[i + 1] - n.ptX[i]) * f, cz = n.ptZ[i] + (n.ptZ[i + 1] - n.ptZ[i]) * f;
+                    p.setColor(0.9f, 0.9f, 0.9f, 1);
+                    for (int q = 0; q < 7; q++) {
+                        float o = -3.3f + q * 1.1f;
+                        float px = cx - rtz * o, pz = cz + rtx * o;
+                        float ux = rtx * 1.3f, uz = rtz * 1.3f, vx = -rtz * 0.27f, vz = rtx * 0.27f;
+                        quadXZ(px - ux - vx, pz - uz - vz, px + ux - vx, pz + uz - vz, px + ux + vx, pz + uz + vz, px - ux + vx, pz - uz + vz, 0.075f);
+                    }
+                }
+            } else if (((i - p0) % 14) == 7 && s0 > 8f && s1 < len - 8f) {
+                ptTangent(n, e, i);
+                int side = ((i - p0) / 14 & 1) == 0 ? 1 : -1;
+                float o = (hw + 1.4f) * side;
+                float px = n.ptX[i] - rtz * o, pz = n.ptZ[i] + rtx * o;
+                boolean bridge = city.tileAt(n.ptX[i], n.ptZ[i]) == BRIDGE;
+                box(px, 3.1f, pz, 0.22f, 6.2f, 0.22f, 0.18f, 0.18f, 0.2f);
+                box(px - rtz * -0.0f, 6.0f, pz, 0.4f, 0.2f, 0.4f, 0.18f, 0.18f, 0.2f);
+            }
+        }
+    }
+
+    private void roadLamps(int x0, int z0) {
+        RoadNetwork n = city.roads;
+        int cnt = n.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segBuf);
+        for (int k = 0; k < cnt; k++) {
+            int i = segBuf[k];
+            int e = n.edgeOfSegment(i);
+            if (n.eGrid[e]) continue;
+            int p0 = n.ePt0[e];
+            float len = n.eLen[e];
+            float s0 = n.ptS[i] - n.ptS[p0], s1 = n.ptS[i + 1] - n.ptS[p0];
+            if (((i - p0) % 14) != 7 || s0 <= 8f || s1 >= len - 8f) continue;
+            ptTangent(n, e, i);
+            int side = ((i - p0) / 14 & 1) == 0 ? 1 : -1;
+            float o = (n.eWidth[e] * 0.5f + 1.4f) * side;
+            float px = n.ptX[i] - rtz * o, pz = n.ptZ[i] + rtx * o;
+            p.setColor(1f, 0.95f, 0.75f, 1);
+            box(px, 6.35f, pz, 0.9f, 0.3f, 0.9f);
         }
     }
 
@@ -281,6 +495,7 @@ public class CityRenderer implements Disposable {
                 case "Crane": crane(cx, cz); return;
                 case "Ship": ship(bd, cx, cz, w, d); return;
                 case "Container": containers(bd, cx, cz, w, d); return;
+                case "Rock": rock(bd, cx, cz, w, d); return;
                 default: break;
             }
         }
@@ -295,7 +510,7 @@ public class CityRenderer implements Disposable {
             p.setColor(cr * 0.7f, cg * 0.7f, cb * 0.7f, 1);
             BoxShapeBuilder.build(p, cx, y1 + 0.3f, cz, tw - 0.6f, 0.6f, td - 0.6f);
         }
-        if (bd.kind == D_SUBURB) { // Satteldach aus Stufen
+        if (bd.kind == D_SUBURB || bd.kind == D_FOREST) { // Satteldach aus Stufen
             float h = bd.height;
             float r = 0.55f + hash(bd.x0, bd.z0, 7) * 0.2f;
             p.setColor(r, r * 0.45f, r * 0.35f, 1);
@@ -316,6 +531,22 @@ public class CityRenderer implements Disposable {
     }
 
     private static float snap(float v) { return Math.max(3f, Math.round(v / 3f) * 3f); }
+
+    private void rock(CityMap.Building bd, float cx, float cz, float w, float d) {
+        Color.rgba8888ToColor(c, bd.color);
+        float h = bd.height;
+        float j = hash(bd.x0, bd.z0, 21);
+        p.setColor(c.r, c.g, c.b, 1);
+        BoxShapeBuilder.build(p, cx, h * 0.3f, cz, w - 0.5f - j, h * 0.6f, d - 0.5f);
+        if (h > 4f) {
+            p.setColor(c.r * 0.92f, c.g * 0.9f, c.b * 0.88f, 1);
+            BoxShapeBuilder.build(p, cx + (j - 0.5f), h * 0.72f, cz, Math.max(1.5f, w - 2.4f), h * 0.44f, Math.max(1.5f, d - 2.0f));
+        }
+        if (h > 9f && Math.min(w, d) > 5f) {
+            p.setColor(c.r * 0.85f, c.g * 0.83f, c.b * 0.8f, 1);
+            BoxShapeBuilder.build(p, cx, h * 0.9f, cz, Math.max(1.5f, w - 4.8f), h * 0.2f, Math.max(1.5f, d - 4.4f));
+        }
+    }
 
     private void stadium(CityMap.Building bd, float cx, float cz, float w, float d) {
         // Rasen mit Streifen
@@ -404,7 +635,7 @@ public class CityRenderer implements Disposable {
     // ------------------------------------------------------------------ detail: Boden-Props
 
     private boolean isIntersection(int x, int z) {
-        return city.tile(x, z) == ROAD && city.tile(x - 1, z) == ROAD && city.tile(x + 1, z) == ROAD
+        return (x - BO) % BL == 0 && (z - BO) % BL == 0 && city.tile(x, z) == ROAD && city.tile(x - 1, z) == ROAD && city.tile(x + 1, z) == ROAD
                 && city.tile(x, z - 1) == ROAD && city.tile(x, z + 1) == ROAD;
     }
 
@@ -484,7 +715,7 @@ public class CityRenderer implements Disposable {
             }
             case BEACH: {
                 float h = hash(x, z, 19);
-                if (z > BEACH_Z0 + 1) {
+                {
                     if (h < 0.035f) palm(wx + 1 + h * 100, wz + 1 + hash(x, z, 20) * 6, h);
                     else if (h < 0.06f) umbrella(wx + 1 + hash(x, z, 21) * 6, wz + 1 + hash(x, z, 22) * 6, h);
                 }
@@ -494,7 +725,6 @@ public class CityRenderer implements Disposable {
         }
     }
 
-    private static final int BEACH_Z0 = SIZE - 34;
 
     private void bench(float x, float z, boolean alongX) {
         float w = alongX ? 1.9f : 0.55f, d = alongX ? 0.55f : 1.9f;
@@ -531,7 +761,7 @@ public class CityRenderer implements Disposable {
         String nm = bd.name;
         float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
         float cx = bd.x0 * CELL + w / 2, cz = bd.z0 * CELL + d / 2;
-        if (nm != null && (nm.equals("Stadion") || nm.equals("Fernsehturm") || nm.equals("Crane") || nm.equals("Ship") || nm.equals("Container"))) {
+        if (nm != null && (nm.equals("Stadion") || nm.equals("Fernsehturm") || nm.equals("Crane") || nm.equals("Ship") || nm.equals("Container") || nm.equals("Rock"))) {
             if (nm.equals("Stadion"))
                 for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2)
                     box(cx + a * (w / 2 + 1.2f), 11f, cz + b * (d / 2 + 1.2f), 1.1f, 22f, 1.1f, 0.5f, 0.5f, 0.55f);
@@ -567,7 +797,7 @@ public class CityRenderer implements Disposable {
         if (bd.kind == D_SUBURB) {
             box(cx + w * 0.25f, h + 3.6f, cz, 1.2f, 2.4f, 1.2f, 0.5f, 0.3f, 0.25f);
             box(cx, 1.2f, bd.z0 * CELL - 0.06f, 1.4f, 2.4f, 0.12f, 0.4f, 0.25f, 0.15f); // Haustuer
-            fence(bd);
+            if (city.tile(bd.x0 - 1, bd.z0) == LOT || city.tile(bd.x1, bd.z0) == LOT || city.tile(bd.x0, bd.z0 - 1) == LOT || city.tile(bd.x0, bd.z1) == LOT) fence(bd);
         }
         // Schild
         if (bd.sign != SIGN_NONE) {
@@ -656,7 +886,7 @@ public class CityRenderer implements Disposable {
                 }
                 return;
             }
-            if (nm.equals("Stadion") || nm.equals("Crane") || nm.equals("Ship") || nm.equals("Container")) return;
+            if (nm.equals("Stadion") || nm.equals("Crane") || nm.equals("Ship") || nm.equals("Container") || nm.equals("Rock")) return;
         }
         if (bd.kind == D_INDUSTRIAL) return;
         float[][] tiers = tiers(bd, w, d);
@@ -737,7 +967,7 @@ public class CityRenderer implements Disposable {
         } else if ("Crane".equals(nm)) {
             p.setColor(1f, 0.3f, 0.2f, 1);
             box(cx, 26.2f, cz + 26, 0.8f, 0.8f, 0.8f);
-        } else if (nm == null || !(nm.equals("Ship") || nm.equals("Container"))) {
+        } else if (nm == null || !(nm.equals("Ship") || nm.equals("Container") || nm.equals("Rock"))) {
             if (bd.kind == D_DOWNTOWN && bd.height >= 33) {
                 p.setColor(1f, 0.15f, 0.1f, 1);
                 float[][] tiers = tiers(bd, w, d);
@@ -755,5 +985,6 @@ public class CityRenderer implements Disposable {
     public void dispose() {
         for (Model m : models) if (m != null) m.dispose();
         for (Model m : detailModels) if (m != null) m.dispose();
+        if (seaModel != null) seaModel.dispose();
     }
 }

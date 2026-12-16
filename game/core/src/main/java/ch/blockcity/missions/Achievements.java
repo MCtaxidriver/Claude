@@ -28,16 +28,16 @@ public class Achievements implements GameSystem, GameListener {
 
     private static final String[] NAME = {
             "Erster Diebstahl", "Kilometerfresser", "Stuntlehrling", "Stuntprofi", "Zwerg-Fan", "Zwerg-Meister",
-            "Fünf Sterne Hölle", "Millionär", "Reich", "Kapitel 1 geschafft", "Die ganze Story", "Pilot", "Langstreckenflieger",
+            "Fünf Sterne Hölle", "Millionär", "Reich", "Korbjäger", "Strike!", "Pilot", "Langstreckenflieger",
             "Bootsversenker", "Seebär", "Fallschirmspringer", "Bandenschreck", "Immobilienhai", "Erste Pleite", "Marathon",
-            "Heli-Held", "Dreisternemenü"};
+            "Heli-Held", "Dreisternemenü", "Zombiejäger", "Autoverwerter"};
     private static final String[] DESC = {
             "Ein Auto klauen", "100 km mit dem Auto fahren", "Einen Stuntsprung schaffen", "10 Stuntsprünge schaffen",
             "10 Gartenzwerge finden", "Alle 50 Gartenzwerge finden", "30 s mit 5 Sternen überleben", "1000000 CHF insgesamt verdienen",
-            "100000 CHF gleichzeitig besitzen", "Die ersten 10 Missionen erledigen", "Alle Missionen erledigen",
+            "100000 CHF gleichzeitig besitzen", "10 Punkte in einer Basketball-Runde", "Im Bowling einen Strike werfen",
             "Mit einem Flugzeug abheben", "50 km fliegen", "Ein Boot versenken", "5 km mit dem Boot fahren",
             "Mit dem Fallschirm abspringen", "10 Bandenmitglieder ausschalten", "Eine Immobilie kaufen", "Zum ersten Mal ausgeschaltet werden",
-            "10 km zu Fuss laufen", "10 km mit dem Heli fliegen", "3 Sterne Fahndung erreichen"};
+            "10 km zu Fuss laufen", "10 km mit dem Heli fliegen", "3 Sterne Fahndung erreichen", "Welle 5 im Zombie-Modus erreichen", "5 Autos in der Autoverwertung verkaufen"};
     public static final int N = NAME.length;
 
     private final GameWorld world;
@@ -149,12 +149,11 @@ public class Achievements implements GameSystem, GameListener {
                 if (a.collectibles.collected >= 10) unlock(4);
                 if (a.collectibles.collected >= 50) unlock(5);
             }
-            MissionSystem ms = MissionSystem.get(w);
-            if (ms != null) {
-                int c = ms.completedCount();
-                if (c >= 10) unlock(9);
-                if (c >= ms.story.length) unlock(10);
-            }
+            // [MINIGAMES] Minigame-Erfolge
+            if (ch.blockcity.minigames.Minigames.bestBasket >= 10) unlock(9);
+            if (ch.blockcity.minigames.Minigames.strikesTotal >= 1) unlock(10);
+            if (ch.blockcity.minigames.Minigames.bestWave >= 5) unlock(22);
+            if (ch.blockcity.minigames.Minigames.carsSold >= 5) unlock(23);
             pollBoats(w);
             saveT += 0.5f;
             if (!done[17] && saveT >= 2f) {

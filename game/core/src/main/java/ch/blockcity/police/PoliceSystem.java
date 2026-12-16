@@ -188,16 +188,21 @@ public class PoliceSystem implements GameSystem {
         return c;
     }
 
+    private final ch.blockcity.city.RoadNetwork.Hit hit = new ch.blockcity.city.RoadNetwork.Hit();
+
     private void spawnCar(GameWorld w) {
         Player p = w.player;
         CityMap city = w.city;
         for (int t = 0; t < 16; t++) {
-            float a = w.rnd.nextFloat() * MathUtils.PI2, r = 80f + w.rnd.nextFloat() * 70f;
-            float x = p.pos.x + MathUtils.cos(a) * r, z = p.pos.z + MathUtils.sin(a) * r;
-            if (city.tileAt(x, z) != CityMap.ROAD) continue;
+            if (city.roads == null || !city.roads.randomPointNear(p.pos.x, p.pos.z, 80f, 150f, w.rnd, hit)) continue;
+            float x = hit.x, z = hit.z;
+            float r = (float) Math.sqrt((x - p.pos.x) * (x - p.pos.x) + (z - p.pos.z) * (z - p.pos.z));
+            if (city.tileAt(x, z) == CityMap.BRIDGE && r > 100f) continue;
             if (r < 130f && visible(w, x, 1.5f, z, 3f)) continue;
             if (nearVehicle(w, x, z, 7f)) continue;
-            float yaw = alignedYaw(p.pos.x - x, p.pos.z - z);
+            float sg = (hit.tx * (p.pos.x - x) + hit.tz * (p.pos.z - z)) >= 0 ? 1f : -1f;
+            float yaw = MathUtils.atan2(hit.tx * sg, hit.tz * sg);
+            x += -hit.tz * sg * 1.6f; z += hit.tx * sg * 1.6f; // rechte Spur
             Vehicle v = makeCar(w, x, z, yaw);
             PCar c = track(w, v);
             Officer drv = new Officer().init(w);
@@ -241,17 +246,15 @@ public class PoliceSystem implements GameSystem {
         CityMap city = w.city;
         for (float dist = 120f; dist <= 180f; dist += 8f) {
             float x = p.pos.x + fx * dist, z = p.pos.z + fz * dist;
-            int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
-            if (city.tile(cx, cz) != CityMap.ROAD) continue;
-            if (nearVehicle(w, CityMap.cellCenter(cx), CityMap.cellCenter(cz), 10f)) return;
-            boolean alongX = city.tile(cx - 1, cz) == CityMap.ROAD && city.tile(cx + 1, cz) == CityMap.ROAD
-                    && !(city.tile(cx, cz - 1) == CityMap.ROAD && city.tile(cx, cz + 1) == CityMap.ROAD);
-            float cxw = CityMap.cellCenter(cx), czw = CityMap.cellCenter(cz);
-            // Strasse längs x: Autos quer (Längsachse z), nebeneinander in z; sonst umgekehrt
-            float yaw = alongX ? 0f : MathUtils.HALF_PI;
+            if (city.roads == null || !city.roads.nearestEdgePoint(x, z, 8f, hit)) continue;
+            if (city.tileAt(hit.x, hit.z) == CityMap.BRIDGE) continue;
+            float cxw = hit.x, czw = hit.z;
+            if (nearVehicle(w, cxw, czw, 10f)) return;
+            // Autos quer zur Strasse, nebeneinander entlang der Querachse
+            float nxq = -hit.tz, nzq = hit.tx;
+            float yaw = MathUtils.atan2(nxq, nzq);
             for (int k = -1; k <= 1; k++) {
-                float ox = alongX ? 0 : k * 5.2f, oz = alongX ? k * 5.2f : 0;
-                float px = cxw + ox, pz = czw + oz;
+                float px = cxw + nxq * k * 5.2f, pz = czw + nzq * k * 5.2f;
                 if (city.tileAt(px, pz) == CityMap.BUILDING || city.tileAt(px, pz) == CityMap.WATER) continue;
                 Vehicle v = makeCar(w, px, pz, yaw + (k == 0 ? 0.12f : 0f));
                 PCar c = track(w, v);
@@ -262,7 +265,7 @@ public class PoliceSystem implements GameSystem {
                 o.standGuard = true; o.block = true;
                 float sx = fx * 3.5f, sz = fz * 3.5f;
                 float lateral = (k == 0 ? -2.2f : 2.2f);
-                o.placeAt(w, cxw + sx + (alongX ? 0 : lateral), czw + sz + (alongX ? lateral : 0));
+                o.placeAt(w, cxw + sx + nxq * lateral, czw + sz + nzq * lateral);
                 o.yaw = MathUtils.atan2(-fx, -fz);
                 officers.add(o);
                 w.npcs.add(o);
@@ -417,8 +420,8 @@ public class PoliceSystem implements GameSystem {
             byte t2 = city.tileAt(v.pos.x + sx * look2, v.pos.z + sz * look2);
             byte t0 = city.tileAt(v.pos.x + sx * 5f, v.pos.z + sz * 5f);
             if (bad(t0)) score -= 5f;
-            if (bad(t1)) score -= 3f; else if (t1 != CityMap.ROAD) score -= 0.5f * k;
-            if (bad(t2)) score -= 1.5f; else if (t2 != CityMap.ROAD) score -= 0.3f * k;
+            if (bad(t1)) score -= 3f; else if (!CityMap.roadTile(t1)) score -= 0.5f * k;
+            if (bad(t2)) score -= 1.5f; else if (!CityMap.roadTile(t2)) score -= 0.3f * k;
             // aktuelle Richtung leicht bevorzugen
             float dd = h - v.yaw;
             while (dd > MathUtils.PI) dd -= MathUtils.PI2;

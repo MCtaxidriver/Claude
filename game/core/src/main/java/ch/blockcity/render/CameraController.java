@@ -35,6 +35,11 @@ public class CameraController {
     private final Vector3 target = new Vector3(), desired = new Vector3(), dir = new Vector3(), smoothTarget = new Vector3();
     private boolean hasSmooth;
 
+    // [MINIGAMES] Kamera-Override (Basketball/Bowling): feste Kamera statt Verfolgerkamera
+    public boolean override;
+    public final Vector3 overridePos = new Vector3(), overrideLook = new Vector3();
+    public float overrideFov = 60f;
+
     public CameraController() {
         cam = new PerspectiveCamera(67, 1280, 720);
         cam.near = 0.3f;
@@ -68,6 +73,15 @@ public class CameraController {
 
     public void update(GameWorld w, float dt) {
         if (orbit) { updateOrbit(dt); return; }
+        if (override) { // [MINIGAMES]
+            cam.position.set(overridePos);
+            cam.direction.set(overrideLook).sub(overridePos).nor();
+            cam.up.set(Vector3.Y);
+            cam.fieldOfView = overrideFov;
+            hasSmooth = false;
+            cam.update();
+            return;
+        }
         float sens = 0.005f * Settings.sensitivity;
         if (w.controls.lookDX != 0 || w.controls.lookDY != 0) sinceLook = 0; else sinceLook += dt;
         yaw -= w.controls.lookDX * sens;

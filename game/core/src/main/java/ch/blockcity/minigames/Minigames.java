@@ -1,0 +1,417 @@
+package ch.blockcity.minigames;
+
+import ch.blockcity.GameScreen;
+import ch.blockcity.GameWorld;
+import ch.blockcity.city.CityMap;
+import ch.blockcity.economy.MenuPanel;
+import ch.blockcity.economy.MenuUi;
+import ch.blockcity.entity.Actor;
+import ch.blockcity.entity.Vehicle;
+import ch.blockcity.input.TouchControls;
+import ch.blockcity.missions.Jobs;
+import ch.blockcity.missions.MarkerRenderer;
+import ch.blockcity.missions.MissionSystem;
+import ch.blockcity.missions.VehicleSpawner;
+import ch.blockcity.render.RenderContext;
+import ch.blockcity.systems.GameListener;
+import ch.blockcity.systems.GameSystem;
+import ch.blockcity.ui.Hud;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.Preferences;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
+
+/**
+ * Aktivitaeten statt Story-Missionen: Taxi, Autoverwertung, Basketball, Bowling, Zombie-Modus.
+ * Basketball/Bowling laufen als Overlay-Spiele bei pausierter Welt (eigener Update im Overlay-Zeichnen),
+ * Zombie-Modus laeuft in der normalen Welt.
+ */
+public class Minigames implements GameSystem, GameListener, Hud.Overlay {
+    public static final String PREFS = "blockcity-minigames";
+    /** Wird vom PedestrianSystem (und sollte vom TrafficSystem) gelesen: waehrend des Zombie-Modus keine Passanten. */
+    public static boolean zombieActive;
+    // Rekorde / Statistik (auch fuer Achievements)
+    public static int bestBasket, bestBowl, bestWave, bestKills, carsSold, strikesTotal, basketsTotal;
+
+    /** Ein pausierendes Overlay-Spiel. */
+    interface Game {
+        void begin();
+        void layout(float W, float H);
+        void update(float dt);
+        void draw(Hud hud);
+        void render3d(RenderContext ctx);
+        void onBack();
+    }
+
+    public static Minigames get(GameWorld w) { return w.system(Minigames.class); }
+
+    final GameWorld w;
+    GameScreen screen;
+    Preferences prefs;
+    Game active;
+    Basketball basketball;
+    Bowling bowling;
+    final ZombieMode zombies;
+    final ChopShop chop;
+    final Color tmpC = new Color();
+
+    // Standorte (Mitte in Weltmetern); site*Ok = gefunden
+    final float[] courtPos = new float[2], lanePos = new float[2];
+    boolean courtOk, laneOk;
+    private ModelInstance courtInst, hoopInst, laneInst;
+
+    // GPS
+    int gpsType = -1; // 0 Taxi(Fahrzeug) 1 Autoverwertung 2 Basketball 3 Bowling
+    Vehicle gpsVehicle;
+    private final float[][] markerPool = new float[8][5];
+    private int markerUsed;
+    private final Color gpsColor = new Color(1f, 0.85f, 0.1f, 1);
+    private boolean wasZEnd;
+    private float menuCd;
+
+    // Eingabe (Overlay-Spiele)
+    static final int MAXP = 4;
+    private final float[] ptx = new float[MAXP], pty = new float[MAXP];
+    private final boolean[] pd = new boolean[MAXP], pdPrev = new boolean[MAXP];
+    /** Rechtecke {x0,y0,x1,y1} in Pixeln (y oben = gross), vom Spiel in layout() gesetzt. */
+    final float[] rMain = new float[4], rAlt = new float[4], rLeft = new float[4], rRight = new float[4], rExit = new float[4];
+    boolean mainDown, mainPressed, mainReleased, altPressed, leftDown, rightDown, exitPressed;
+    private boolean mainWasDown;
+
+    float settleDummy;
+    private final TouchControls.MenuTouchHandler handler = (x, y) -> active != null;
+
+    public Minigames(GameWorld world) {
+        this.w = world;
+        try { prefs = Gdx.app != null ? Gdx.app.getPreferences(PREFS) : null; } catch (Throwable ignored) { }
+        if (prefs != null) {
+            bestBasket = prefs.getInteger("bb", 0); bestBowl = prefs.getInteger("bowl", 0); bestWave = prefs.getInteger("wave", 0);
+            bestKills = prefs.getInteger("kills", 0); carsSold = prefs.getInteger("sold", 0); strikesTotal = prefs.getInteger("strikes", 0);
+            basketsTotal = prefs.getInteger("baskets", 0);
+        }
+        zombieActive = false;
+        Sites.build();
+        Sites.reset();
+        CityMap city = world.city;
+        Vector3 anchor = new Vector3(city.playerSpawn);
+        CityMap.PointOfInterest sp = city.nearestPoi("spawn", anchor);
+        if (sp != null) anchor.set(sp.pos);
+        float[] o = new float[2];
+        if (Sites.find(city, anchor.x, anchor.z, 3, 3, 3, 140, -1, o)) {
+            courtOk = true; courtPos[0] = o[0]; courtPos[1] = o[1];
+            city.pois.add(new CityMap.PointOfInterest("basketball", "Basketballplatz", o[0], o[1]));
+            courtInst = new ModelInstance(Sites.court); hoopInst = new ModelInstance(Sites.hoop);
+            courtInst.transform.setToTranslation(o[0], Sites.ground(w, o[0], o[1]), o[1]);
+            hoopInst.transform.set(courtInst.transform);
+        }
+        if (Sites.find(city, anchor.x, anchor.z, 2, 3, 4, 160, -1, o)) {
+            laneOk = true; lanePos[0] = o[0]; lanePos[1] = o[1] - 8f; // Foullinie: Bahn laeuft in +Z (Block 24 m lang)
+            city.pois.add(new CityMap.PointOfInterest("bowling", "Bowlingbahn", lanePos[0], lanePos[1]));
+            laneInst = new ModelInstance(Sites.lane);
+            laneInst.transform.setToTranslation(lanePos[0], Sites.ground(w, lanePos[0], lanePos[1]), lanePos[1]);
+        }
+        chop = new ChopShop(this);
+        zombies = new ZombieMode(this);
+        basketball = new Basketball(this);
+        bowling = new Bowling(this);
+    }
+
+    // ---------------- Installation ----------------
+    public static void install(GameScreen s) {
+        Minigames mg = get(s.world);
+        if (mg == null) return;
+        mg.screen = s;
+        s.hud.overlays.add(mg);
+        MgScenario sc = MgScenario.create(mg);
+        if (sc != null) s.hud.overlays.add(sc);
+        TouchControls.TouchButton b = s.touch.addButton("zombieEnd", "ENDE", 0.09f, 0.42f, 0.05f, TouchControls.ALWAYS);
+        b.visible = false;
+    }
+
+    // ---------------- Prefs ----------------
+    void save() {
+        if (prefs == null) return;
+        prefs.putInteger("bb", bestBasket); prefs.putInteger("bowl", bestBowl); prefs.putInteger("wave", bestWave);
+        prefs.putInteger("kills", bestKills); prefs.putInteger("sold", carsSold); prefs.putInteger("strikes", strikesTotal);
+        prefs.putInteger("baskets", basketsTotal);
+        prefs.flush();
+    }
+
+    // ---------------- Spiele starten / beenden ----------------
+    void startGame(Game g) {
+        if (active != null || screen == null) return;
+        MenuUi.close();
+        active = g;
+        w.paused = true;
+        screen.touch.menuHandler = handler;
+        screen.hud.hideHud = true;
+        screen.hud.showBigMap = false;
+        for (TouchControls.TouchButton b : screen.touch.buttons) { b.held = false; }
+        screen.touch.joyPointer = -1;
+        w.camera.override = true;
+        for (int i = 0; i < MAXP; i++) { pd[i] = pdPrev[i] = Gdx.input.isTouched(i); }
+        mainWasDown = false;
+        g.begin();
+    }
+
+    void endGame() {
+        if (active == null) return;
+        active = null;
+        w.paused = false;
+        w.player.aiming = false;
+        if (screen != null) {
+            if (screen.touch.menuHandler == handler) screen.touch.menuHandler = null;
+            screen.hud.hideHud = false;
+        }
+        w.camera.override = false;
+        w.camera.snapTo(w);
+        save();
+    }
+
+    public void startBasketball() { if (courtOk) startGame(basketball); }
+    public void startBowling() { if (laneOk) startGame(bowling); }
+    public void startZombies() { MenuUi.close(); zombies.start(); }
+
+    // ---------------- Update (Welt laeuft) ----------------
+    @Override
+    public void update(GameWorld world, float dt) {
+        if (menuCd > 0) menuCd -= dt;
+        // Zombie-Ende-Knopf (Rising Edge, da TouchButton.pressed vor update zurueckgesetzt wird)
+        if (screen != null) {
+            TouchControls.TouchButton zb = screen.touch.get("zombieEnd");
+            if (zb != null) {
+                zb.visible = zombies.active && active == null;
+                boolean h = zb.held && zb.visible;
+                if (h && !wasZEnd) zombies.end(false);
+                wasZEnd = h;
+            }
+        }
+        zombies.update(dt);
+        chop.update(dt);
+        if (w.player.dead || w.player.vehicle != null || zombies.active || active != null) { checkTaxi(); return; }
+        float px = w.player.pos.x, pz = w.player.pos.z;
+        if (courtOk) {
+            float dx = px - courtPos[0], dz = pz - courtPos[1];
+            if (Math.abs(dx) < 7.5f && Math.abs(dz) < 10.5f) {
+                w.player.claimAction("BASKETBALL");
+                if (w.controls.actionPressed) { w.controls.actionPressed = false; startBasketball(); return; }
+            }
+        }
+        if (laneOk) {
+            float dx = px - lanePos[0], dz = pz - lanePos[1];
+            if (Math.abs(dx) < 3.5f && dz > -4.5f && dz < 2.5f) {
+                w.player.claimAction("BOWLING");
+                if (w.controls.actionPressed) { w.controls.actionPressed = false; startBowling(); return; }
+            }
+        }
+    }
+
+    private void checkTaxi() {
+        // Marker auf ein gerufenes Taxi entfernen, sobald man drin sitzt
+        if (gpsType == 0 && (gpsVehicle == null || gpsVehicle.removed || w.player.vehicle == gpsVehicle)) { gpsType = -1; gpsVehicle = null; }
+    }
+
+    // ---------------- Ereignisse ----------------
+    @Override
+    public void onActorKilled(GameWorld world, Actor victim, Actor killer) {
+        zombies.onKilled(victim, killer);
+    }
+
+    @Override
+    public void onPlayerEnteredVehicle(GameWorld world, Vehicle v) {
+        if (zombies.active || active != null) return;
+        if (VehicleSpawner.isTaxi(v)) {
+            MissionSystem ms = MissionSystem.get(world);
+            if (ms != null && ms.active == null) {
+                ms.begin(Jobs.taxi());
+                world.toast("Taxi-Job: Fahrgäste abholen", 3.5f, new Color(1f, 0.9f, 0.3f, 1));
+            }
+        }
+    }
+
+    @Override
+    public void onPlayerRespawn(GameWorld world) { }
+
+    // ---------------- Menue ----------------
+    public void openMenu() {
+        if (zombies.active) { w.toast("Zombie-Modus läuft: ENDE-Knopf zum Beenden", 2.5f); return; }
+        MenuPanel p = new MenuPanel("Aktivitäten");
+        p.text = "Verdiene Geld und kaufe damit Autos im Autohaus und Waffen im Waffenladen. Wähle eine Aktivität:";
+        p.add("Taxi fahren", "Fahrgäste", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);
+        p.add("Autos verschieben", "Autoverwertung", pp -> detail(1));
+        p.add("Basketball", courtOk ? "Rekord " + bestBasket : "–", pp -> detail(2)).enabled = courtOk;
+        p.add("Bowling", laneOk ? "Rekord " + bestBowl : "–", pp -> detail(3)).enabled = laneOk;
+        p.add("Zombie-Modus", "Welle " + bestWave, pp -> detail(4));
+        MenuUi.open(p);
+    }
+
+    private void detail(int type) {
+        MenuPanel p;
+        switch (type) {
+            case 0:
+                p = new MenuPanel("Taxi fahren");
+                p.text = "Steige in ein Taxi, dann startet der Job von selbst: Fahrgäste am Strassenrand abholen und zum Ziel bringen. Je schneller, desto mehr Trinkgeld.";
+                p.add("Taxi rufen", "Marker setzen", pp -> { callTaxi(); MenuUi.close(); });
+                if (VehicleSpawner.isTaxi(w.player.vehicle)) p.add("Schicht jetzt starten", "Los!", pp -> {
+                    MissionSystem ms = MissionSystem.get(w);
+                    MenuUi.close();
+                    if (ms != null) { ms.begin(Jobs.taxi()); w.toast("Taxi-Job: Fahrgäste abholen", 3.5f); }
+                });
+                break;
+            case 1:
+                p = new MenuPanel("Autos verschieben");
+                p.text = chop.menuText();
+                p.onRefresh = () -> { p.text = chop.menuText(); };
+                p.add("Navigation zur Autoverwertung", chop.ok ? "GPS" : "–", pp -> { setGps(1, null); MenuUi.close(); }).enabled = chop.ok;
+                break;
+            case 2:
+                p = new MenuPanel("Basketball");
+                p.text = "60 Sekunden Körbe werfen. Halte den Wurf-Knopf, lass im grünen Bereich los. Nahe Würfe geben 2 Punkte, von weit weg 3. Belohnung: Punkte mal 10 CHF.\nRekord: " + bestBasket + " Punkte";
+                p.add("Navigation zum Basketballplatz", courtOk ? "GPS" : "–", pp -> { setGps(2, null); MenuUi.close(); }).enabled = courtOk;
+                break;
+            case 3:
+                p = new MenuPanel("Bowling");
+                p.text = "5 Runden. Ziele mit den Pfeilen, wähle Drall und Kraft mit je einem Tipp. Strike und Spare geben Bonus. Belohnung nach Punkten.\nRekord: " + bestBowl + " Punkte";
+                p.add("Navigation zur Bowlingbahn", laneOk ? "GPS" : "–", pp -> { setGps(3, null); MenuUi.close(); }).enabled = laneOk;
+                break;
+            default:
+                p = new MenuPanel("Zombie-Modus");
+                p.text = "Überlebe immer stärkere Zombie-Wellen. Erst schleichen sie, später rennen sie. Du bekommst eine Pistole mit Munition, Geld pro Zombie und pro Welle. Passanten verschwinden.\nRekord: Welle " + bestWave + ", " + bestKills + " Zombies";
+                p.add("Zombie-Modus starten", "Los!", pp -> startZombies());
+                break;
+        }
+        if (gpsType >= 0) p.add("Marker entfernen", null, pp -> { gpsType = -1; gpsVehicle = null; MenuUi.close(); });
+        p.add("Zurück", null, pp -> openMenu());
+        MenuUi.open(p);
+    }
+
+    void setGps(int type, Vehicle v) {
+        gpsType = type; gpsVehicle = v;
+        String[] n = {"Taxi", "Autoverwertung", "Basketballplatz", "Bowlingbahn"};
+        w.toast("Marker gesetzt: " + n[type], 2.5f, gpsColor);
+    }
+
+    private void callTaxi() {
+        Vector3 p = w.player.pos;
+        float yaw = 0;
+        boolean ok = false;
+        float x = p.x, z = p.z;
+        for (int i = 0; i < 60 && !ok; i++) {
+            float a = w.rnd.nextFloat() * MathUtils.PI2, d = 35f + w.rnd.nextFloat() * 70f;
+            x = p.x + MathUtils.cos(a) * d; z = p.z + MathUtils.sin(a) * d;
+            int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
+            if (w.city.tile(cx, cz) != CityMap.ROAD) continue;
+            boolean ew = w.city.isRoad(cx - 1, cz) && w.city.isRoad(cx + 1, cz);
+            boolean ns = w.city.isRoad(cx, cz - 1) && w.city.isRoad(cx, cz + 1);
+            if (!ew && !ns) continue;
+            yaw = ew ? MathUtils.PI / 2f : 0f;
+            x = CityMap.cellCenter(cx); z = CityMap.cellCenter(cz);
+            ok = true;
+        }
+        if (!ok) { w.toast("Kein Taxi in der Nähe frei.", 2.5f); return; }
+        Vehicle t = VehicleSpawner.spawnCar(w, "taxi", x, z, yaw, null);
+        setGps(0, t);
+    }
+
+    // ---------------- Eingabe-Poll ----------------
+    private static boolean inRect(float[] r, float x, float y) { return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; }
+
+    private void poll(float H) {
+        boolean anyMain = false, pressMain = false, anyLeft = false, anyRight = false;
+        altPressed = false; exitPressed = false;
+        for (int i = 0; i < MAXP; i++) {
+            pdPrev[i] = pd[i];
+            pd[i] = Gdx.input.isTouched(i);
+            if (pd[i]) { ptx[i] = Gdx.input.getX(i); pty[i] = H - Gdx.input.getY(i); }
+            if (!pd[i]) continue;
+            boolean fresh = !pdPrev[i];
+            float x = ptx[i], y = pty[i];
+            if (inRect(rMain, x, y)) { anyMain = true; if (fresh) pressMain = true; }
+            if (inRect(rLeft, x, y)) anyLeft = true;
+            if (inRect(rRight, x, y)) anyRight = true;
+            if (fresh && inRect(rAlt, x, y)) altPressed = true;
+            if (fresh && inRect(rExit, x, y)) exitPressed = true;
+        }
+        Input in = Gdx.input;
+        if (in.isKeyPressed(Input.Keys.SPACE)) { anyMain = true; if (in.isKeyJustPressed(Input.Keys.SPACE)) pressMain = true; }
+        if (in.isKeyJustPressed(Input.Keys.TAB) || in.isKeyJustPressed(Input.Keys.O)) altPressed = true;
+        if (in.isKeyPressed(Input.Keys.LEFT) || in.isKeyPressed(Input.Keys.A)) anyLeft = true;
+        if (in.isKeyPressed(Input.Keys.RIGHT) || in.isKeyPressed(Input.Keys.D)) anyRight = true;
+        mainPressed = pressMain;
+        mainReleased = mainWasDown && !anyMain;
+        mainWasDown = anyMain;
+        mainDown = anyMain;
+        leftDown = anyLeft; rightDown = anyRight;
+    }
+
+    /** Fuer Skripttests: Eingaben direkt setzen (ueberschreibt naechsten poll nicht, daher separat genutzt). */
+    boolean scripted;
+
+    // ---------------- Overlay (Zeichnen + pausierte Spiele) ----------------
+    @Override
+    public void draw(GameWorld world, Hud hud) {
+        if (active != null) {
+            float W = hud.W(), H = hud.H();
+            if (world.controls.menuPressed) { world.controls.menuPressed = false; active.onBack(); }
+            if (active == null) return;
+            active.layout(W, H);
+            if (!scripted) poll(H);
+            float dt = Math.min(Gdx.graphics.getDeltaTime(), 0.05f);
+            world.paused = true;
+            active.update(dt);
+            if (active != null) active.draw(hud);
+            return;
+        }
+        zombies.drawHud(hud);
+        chop.drawHud(hud);
+    }
+
+    // ---------------- 3D + Karte ----------------
+    private void marker(Hud hud, float x, float z, float r, float g, float b) {
+        if (hud == null || markerUsed >= markerPool.length) return;
+        float[] m = markerPool[markerUsed++];
+        m[0] = x; m[1] = z; m[2] = r; m[3] = g; m[4] = b;
+        hud.markers.add(m);
+    }
+
+    @Override
+    public void render3d(GameWorld world, RenderContext ctx) {
+        markerUsed = 0;
+        Hud hud = screen != null ? screen.hud : null;
+        if (courtOk) {
+            ctx.draw(courtInst, tmp3(courtPos[0], courtPos[1]), 20f);
+            ctx.draw(hoopInst, tmp3(courtPos[0], courtPos[1] + 8f), 8f);
+            marker(hud, courtPos[0], courtPos[1], 1f, 0.55f, 0.15f);
+        }
+        if (laneOk) {
+            ctx.draw(laneInst, tmp3(lanePos[0], lanePos[1] + 9f), 16f);
+            marker(hud, lanePos[0], lanePos[1], 0.9f, 0.3f, 0.5f);
+        }
+        chop.render3d(ctx, hud);
+        if (active != null) active.render3d(ctx);
+        zombies.render3d(ctx);
+        // GPS
+        if (gpsType >= 0 && active == null) {
+            float gx, gz;
+            if (gpsType == 0) {
+                if (gpsVehicle == null || gpsVehicle.removed) { gpsType = -1; return; }
+                gx = gpsVehicle.pos.x; gz = gpsVehicle.pos.z;
+            } else if (gpsType == 1) { gx = chop.x; gz = chop.z; }
+            else if (gpsType == 2) { gx = courtPos[0]; gz = courtPos[1]; }
+            else { gx = lanePos[0]; gz = lanePos[1]; }
+            float dx = gx - world.player.pos.x, dz = gz - world.player.pos.z;
+            if (dx * dx + dz * dz < 10f * 10f && gpsType != 0) { gpsType = -1; return; }
+            MarkerRenderer mr = MarkerRenderer.get();
+            float gy = world.groundHeight(gx, gz, 0f);
+            mr.pillar(ctx, gx, gy, gz, 1.5f, 90f, gpsColor);
+            mr.arrow(ctx, gx, gy + 6f, gz, 1.5f, gpsColor);
+            marker(hud, gx, gz, 1f, 0.9f, 0.1f);
+        }
+    }
+
+    private final Vector3 t3 = new Vector3();
+    Vector3 tmp3(float x, float z) { return t3.set(x, 0, z); }
+}

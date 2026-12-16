@@ -128,11 +128,53 @@ public class TestScenario implements GameSystem {
         w.camera.snapTo(w);
     }
 
+    private boolean tpDone;
+    private int tourIdx; private float tourT = 99f;
+    private static final int[][] TOUR = {{262, 259}, {95, 100}, {462, 215}, {400, 415}, {410, 64}, {233, 378}, {140, 200}, {262, 100}};
+
+    /** Debug: BLOCKCITY_SCENARIO=worldtour besucht alle Inseln und meldet Verkehr auf der Strasse. */
+    private void worldtour() {
+        tourT += 1f / 60f;
+        if (tourT < 12f) return;
+        if (tourIdx > 0) {
+            int ai = 0, on = 0, parked = 0;
+            for (Vehicle v : w.vehicles) {
+                if (!(v instanceof Car)) continue;
+                Car cc = (Car) v;
+                if (cc.ai != null) { ai++; if (CityMap.roadTile(w.city.tileAt(cc.pos.x, cc.pos.z))) on++; } else parked++;
+            }
+            System.out.println("[TOUR] " + tourIdx + " at " + w.player.pos + " aiCars=" + ai + " onRoad=" + on + " other=" + parked + " npcs=" + w.npcs.size);
+        }
+        if (tourIdx >= TOUR.length) { tourT = -1e9f; return; }
+        tourT = 0;
+        int[] p = TOUR[tourIdx++];
+        tp((p[0] + 0.5f) * CityMap.CELL, (p[1] + 0.5f) * CityMap.CELL);
+    }
+
     private void next() { step++; stepT = 0; }
 
     private void script(Controls c, float dt) {
         t += dt; stepT += dt;
+        if (!tpDone) { // Debug: BLOCKCITY_TP=zelleX,zelleZ[,radius,hoehe,winkel] teleportiert (mit Radius: Orbit-Kamera)
+            tpDone = true;
+            String tpe = System.getenv("BLOCKCITY_TP");
+            if (tpe != null) {
+                try {
+                    String[] a = tpe.split(",");
+                    float wx = (Float.parseFloat(a[0]) + 0.5f) * CityMap.CELL, wz = (Float.parseFloat(a[1]) + 0.5f) * CityMap.CELL;
+                    tp(wx, wz);
+                    if (a.length >= 4) {
+                        w.camera.orbit = true;
+                        w.camera.orbitCenter.set(wx, 1f, wz);
+                        w.camera.orbitRadius = Float.parseFloat(a[2]); w.camera.orbitHeight = Float.parseFloat(a[3]);
+                        w.camera.orbitSpeed = 0f; w.camera.orbitAngle = a.length >= 5 ? Float.parseFloat(a[4]) : 0.5f;
+                    }
+                } catch (RuntimeException e) { System.out.println("[SCN] bad BLOCKCITY_TP"); }
+            }
+        }
         switch (name) {
+            case "view": break;
+            case "worldtour": worldtour(); break;
             case "drive": drive(c); break;
             case "shoot": shoot(c); break;
             case "wanted5": wanted5(c); break;

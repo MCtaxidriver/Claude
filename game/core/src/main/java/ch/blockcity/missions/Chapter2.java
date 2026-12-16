@@ -238,12 +238,13 @@ public final class Chapter2 {
 
         @Override protected void onStart() {
             stage = 0; closeT = 0; haveWp = false;
-            float zc = (CityGenerator.BEACH_START + 21f) * CELL;
-            if (!findWater(244.5f * CELL, zc, tmp)) { fail("Kein Hafenbecken gefunden."); return; }
+            CityMap.PointOfInterest bp = w.city.nearestPoi("boat_slot", w.player.pos);
+            if (bp == null || !findWater(bp.pos.x, bp.pos.z - 2f * CELL, tmp)) { fail("Kein Hafenbecken gefunden."); return; }
+            float zc = bp.pos.z;
             mine = Boat.create(w, Boat.SPEED, tmp.x, tmp.z, MathUtils.PI);
             ownVehicles.add(mine);
             float px = tmp.x, pz = tmp.z;
-            if (!findWater(284.5f * CELL, zc + 4f * CELL, tmp)) tmp.set(px + 40f, 0, pz + 20f);
+            if (!findWater(px + 6f * CELL, zc + 4f * CELL, tmp)) tmp.set(px + 40f, 0, pz + 20f);
             prey = Boat.create(w, Boat.JET, tmp.x, tmp.z, MathUtils.PI);
             prey.displayName = "Fluchtboot";
             ownVehicles.add(prey);
@@ -251,8 +252,8 @@ public final class Chapter2 {
             prey.maxHealth = prey.health = 110f;
             setTarget(mine.pos.x, mine.pos.z, 6f);
             targetPillar = true;
-            objective = "Hafen im Süden: steig ins Rennboot";
-            w.toast("Das Boot liegt im Hafenbecken (Süden).", 3f);
+            objective = "Steig ins Rennboot am Steg";
+            w.toast("Das Boot liegt am nächsten Steg.", 3f);
         }
 
         private void steerPrey(float dt) {

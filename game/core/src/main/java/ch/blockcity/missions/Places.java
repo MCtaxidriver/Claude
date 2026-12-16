@@ -2,6 +2,7 @@ package ch.blockcity.missions;
 
 import ch.blockcity.city.CityGenerator;
 import ch.blockcity.city.CityMap;
+import ch.blockcity.city.RoadNetwork;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 
@@ -13,18 +14,25 @@ public final class Places {
 
     public static final int N = 0, E = 1, S = 2, W = 3;
 
-    /** Erste Zelle des Blocks (Trottoir-Ring), in dem der Kartenanteil (fx, fz) liegt. */
-    public static int blockCell(float f) {
-        int c = MathUtils.round(f * CityMap.SIZE);
-        return CityGenerator.BORDER + 1 + Math.max(0, (c - CityGenerator.BORDER - 1)) / CityGenerator.BLOCK * CityGenerator.BLOCK;
+    /** Erste Zelle des Blocks (Trottoir-Ring), in dem die Zelle c liegt. */
+    private static int blockOf(int c) {
+        return CityGenerator.BORDER + 1 + Math.floorDiv(c - CityGenerator.BORDER - 1, CityGenerator.BLOCK) * CityGenerator.BLOCK;
     }
 
     /**
-     * Trottoir-Position an der Mitte einer Blockseite (N/E/S/W) für den Block bei Kartenanteil (fx, fz).
-     * Liegt dort kein Trottoir (z.B. Flughafen), wird die nächste begehbare Zelle gesucht.
+     * Trottoir-Position an der Mitte einer Blockseite (N/E/S/W) fuer den Block nahe dem Kartenanteil (fx, fz)
+     * (bezogen auf die Hauptinsel). Liegt dort kein Trottoir, wird die naechste begehbare Zelle gesucht.
      */
     public static Vector3 blockSide(CityMap city, float fx, float fz, int side, Vector3 out) {
-        int bx = blockCell(fx), bz = blockCell(fz);
+        int tx = CityGenerator.MAIN_X0 + Math.round(fx * CityGenerator.MAIN_W), tz = CityGenerator.MAIN_Z0 + Math.round(fz * CityGenerator.MAIN_H);
+        int bx = blockOf(tx), bz = blockOf(tz);
+        outer:
+        for (int r = 0; r < 60; r++)
+            for (int dz = -r; dz <= r; dz++)
+                for (int dx = -r; dx <= r; dx++) {
+                    if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
+                    if (city.tile(tx + dx, tz + dz) == CityMap.SIDEWALK) { bx = blockOf(tx + dx); bz = blockOf(tz + dz); break outer; }
+                }
         int cx, cz;
         switch (side) {
             case N: cx = bx + 4; cz = bz; break;
@@ -55,22 +63,26 @@ public final class Places {
         return out.set(x, 0, z);
     }
 
-    /** Nächste Strassenzelle (Mitte). */
+    private static final RoadNetwork.Hit HIT = new RoadNetwork.Hit();
+
+    /** Naechster Punkt auf der Strassenmittellinie. */
     public static Vector3 nearestRoad(CityMap city, float x, float z, Vector3 out) {
+        if (city.roads != null && city.roads.nearestEdgePoint(x, z, 400f, HIT)) return out.set(HIT.x, 0, HIT.z);
         int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
         for (int r = 0; r < 40; r++) {
             for (int dz = -r; dz <= r; dz++)
                 for (int dx = -r; dx <= r; dx++) {
                     if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
-                    if (city.tile(cx + dx, cz + dz) == CityMap.ROAD)
+                    if (city.isRoad(cx + dx, cz + dz))
                         return out.set(CityMap.cellCenter(cx + dx), 0, CityMap.cellCenter(cz + dz));
                 }
         }
         return out.set(x, 0, z);
     }
 
-    /** Richtung (yaw) entlang der Strasse an dieser Stelle (x- oder z-Achse). */
+    /** Richtung (yaw) entlang der Strasse an dieser Stelle. */
     public static float roadYaw(CityMap city, float x, float z) {
+        if (city.roads != null && city.roads.nearestEdgePoint(x, z, 60f, HIT)) return MathUtils.atan2(HIT.tx, HIT.tz);
         int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
         boolean alongX = city.isRoad(cx - 1, cz) && city.isRoad(cx + 1, cz);
         return alongX ? MathUtils.HALF_PI : 0f;
@@ -95,21 +107,23 @@ public final class Places {
      * Zufälliger Strassenpunkt in einem Ring [minD, maxD] um (x, z). Gibt false zurück, wenn nichts gefunden.
      */
     public static boolean randomRoadAround(CityMap city, Random rnd, float x, float z, float minD, float maxD, Vector3 out) {
-        for (int i = 0; i < 80; i++) {
-            float a = rnd.nextFloat() * MathUtils.PI2;
-            float d = minD + rnd.nextFloat() * (maxD - minD);
-            float px = x + MathUtils.cos(a) * d, pz = z + MathUtils.sin(a) * d;
-            if (px < 60 || pz < 60 || px > CityMap.WORLD_SIZE - 60 || pz > CityMap.WORLD_SIZE - 60) continue;
-            int cx = CityMap.cellOf(px), cz = CityMap.cellOf(pz);
-            // auf die nächste Rasterstrasse schnappen
-            if (rnd.nextBoolean()) cx = snapGrid(cx); else cz = snapGrid(cz);
-            if (city.tile(cx, cz) == CityMap.ROAD) { out.set(CityMap.cellCenter(cx), 0, CityMap.cellCenter(cz)); return true; }
+        if (city.roads != null) {
+            for (int i = 0; i < 6; i++) {
+                if (!city.roads.randomPointNear(x, z, minD, maxD, rnd, HIT)) continue;
+                if (HIT.x < 60 || HIT.z < 60 || HIT.x > CityMap.WORLD_SIZE - 60 || HIT.z > CityMap.WORLD_SIZE - 60) continue;
+                out.set(HIT.x, 0, HIT.z);
+                return true;
+            }
         }
         return false;
     }
 
+    private static boolean curbOk(byte t) {
+        return t == CityMap.SIDEWALK || t == CityMap.GRASS || t == CityMap.PLAZA || t == CityMap.BEACH || t == CityMap.PARK || t == CityMap.LOT;
+    }
+
     /**
-     * Zufälliger Abhol-/Zielpunkt: Trottoirzelle direkt neben einer Strasse, im Ring [minD, maxD] um (x, z).
+     * Zufälliger Abhol-/Zielpunkt direkt neben einer Strasse (Trottoir oder Wiese), im Ring [minD, maxD] um (x, z).
      */
     public static boolean randomCurbAround(CityMap city, Random rnd, float x, float z, float minD, float maxD, Vector3 out) {
         for (int i = 0; i < 12; i++) {
@@ -122,6 +136,14 @@ public final class Places {
                 if (city.tile(cx + o[0], cz + o[1]) == CityMap.SIDEWALK) {
                     out.set(CityMap.cellCenter(cx + o[0]), 0, CityMap.cellCenter(cz + o[1]));
                     return true;
+                }
+            }
+            // Kurvenstrasse ohne Trottoir: seitlich neben der Fahrbahn
+            if (city.roads != null && city.roads.nearestEdgePoint(out.x, out.z, 20f, HIT)) {
+                float side = rnd.nextBoolean() ? 1f : -1f;
+                for (int k = 0; k < 2; k++, side = -side) {
+                    float px = HIT.x - HIT.tz * side * 6.5f, pz = HIT.z + HIT.tx * side * 6.5f;
+                    if (curbOk(city.tileAt(px, pz)) && !city.isSolid(CityMap.cellOf(px), CityMap.cellOf(pz), 0.5f)) { out.set(px, 0, pz); return true; }
                 }
             }
         }

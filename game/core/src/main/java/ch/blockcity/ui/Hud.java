@@ -75,10 +75,15 @@ public class Hud implements Disposable {
                     case CityMap.BUILDING: c = 0xc8c0b0ff; break;
                     case CityMap.WATER: c = 0x2a6ab0ff; break;
                     case CityMap.BEACH: c = 0xe8d8a0ff; break;
-                    case CityMap.PARK: case CityMap.TREE: c = 0x4a9a40ff; break;
+                    case CityMap.PARK: case CityMap.TREE: c = w.city.district[CityMap.idx(x, z)] == CityMap.D_FOREST ? 0x2f6a30ff : w.city.district[CityMap.idx(x, z)] == CityMap.D_DESERT ? 0xc8a060ff : 0x4a9a40ff; break;
                     case CityMap.RUNWAY: c = 0x303034ff; break;
                     case CityMap.PLAZA: c = 0x8a8680ff; break;
-                    default: c = 0x6a9a58ff;
+                    case CityMap.BRIDGE: c = 0x5a5a62ff; break;
+                    case CityMap.LOT: c = 0x7aa062ff; break;
+                    default: {
+                        byte dd = w.city.district[CityMap.idx(x, z)];
+                        c = dd == CityMap.D_DESERT ? 0xd8b070ff : dd == CityMap.D_FOREST ? 0x3a7a3aff : dd == CityMap.D_RESORT ? 0x80b858ff : 0x6a9a58ff;
+                    }
                 }
                 pm.drawPixel(x, z, c);
             }

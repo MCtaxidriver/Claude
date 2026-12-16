@@ -162,8 +162,13 @@ public class Car extends Vehicle {
         float fx = forwardX(), fz = forwardZ();
         float vx = fx * speed + fz * slip, vz = fz * speed - fx * slip;
         vel.set(vx, 0, vz);
+        float ox = pos.x, oz = pos.z;
         pos.x += vx * dt;
         pos.z += vz * dt;
+        if (world.city.tileAt(pos.x, pos.z) == ch.blockcity.city.CityMap.WATER && world.city.tileAt(ox, oz) != ch.blockcity.city.CityMap.WATER) {
+            pos.x = ox; pos.z = oz; // Autos fahren nicht ins Meer (Bruecken/Stege sind befahrbar)
+            speed *= -0.25f; slip = 0; vx = vz = 0;
+        }
         pos.y = world.groundHeight(pos.x, pos.z, pos.y);
         if (world.city.resolveCircle(pos, radius, normal)) {
             float vn = vx * normal.x + vz * normal.z;

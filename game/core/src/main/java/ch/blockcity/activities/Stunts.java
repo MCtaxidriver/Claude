@@ -43,28 +43,28 @@ public class Stunts {
     private void generate(GameWorld w) {
         CityMap c = w.city;
         Random r = new Random(c.seed * 17 + 99);
-        int B = CityGenerator.BORDER, K = CityGenerator.BLOCK;
+        ch.blockcity.city.RoadNetwork net = c.roads;
+        if (net == null || net.edgeCount == 0) return;
+        ch.blockcity.city.RoadNetwork.Hit h = new ch.blockcity.city.RoadNetwork.Hit(), h2 = new ch.blockcity.city.RoadNetwork.Hit();
         int tries = 0;
-        while (count < RAMPS && tries++ < 40000) {
-            int cx = 20 + r.nextInt(CityMap.SIZE - 40), cz = 20 + r.nextInt(CityMap.SIZE - 40);
-            if (c.tile(cx, cz) != CityMap.ROAD) continue;
-            boolean gx = (cx - B) % K == 0, gz = (cz - B) % K == 0;
-            if (gx == gz) continue; // Kreuzung oder keine Rasterstrasse
-            boolean alongX = gz; // Strasse verläuft entlang x
-            int along = alongX ? (cx - B) % K : (cz - B) % K;
-            if (Math.abs(along - K / 2) > 1) continue;
-            boolean straight = true;
-            for (int k = -4; k <= 4 && straight; k++) {
-                int ax = alongX ? cx + k : cx, az = alongX ? cz : cz + k;
-                if (c.tile(ax, az) != CityMap.ROAD) straight = false;
-            }
-            if (!straight) continue;
-            float px = CityMap.cellCenter(cx), pz = CityMap.cellCenter(cz);
+        while (count < RAMPS && tries++ < 20000) {
+            int e = r.nextInt(net.edgeCount);
+            float len = net.eLen[e];
+            if (len < 70f || net.eBridge[e]) continue;
+            float s = len * (0.4f + r.nextFloat() * 0.2f);
+            net.sampleForward(e, s, h);
+            net.sampleForward(e, Math.max(0f, s - 18f), h2);
+            float d1 = h.tx * h2.tx + h.tz * h2.tz;
+            net.sampleForward(e, Math.min(len, s + 18f), h2);
+            float d2 = h.tx * h2.tx + h.tz * h2.tz;
+            if (d1 < 0.995f || d2 < 0.995f) continue; // nur gerade Stuecke
+            if (!c.isRoad(CityMap.cellOf(h.x), CityMap.cellOf(h.z)) || c.tileAt(h.x, h.z) == CityMap.BRIDGE) continue;
+            float px = h.x, pz = h.z;
             boolean far = true;
             for (int k = 0; k < count; k++) { float dx = rx[k] - px, dz = rz[k] - pz; if (dx * dx + dz * dz < 250f * 250f) { far = false; break; } }
             if (!far) continue;
             rx[count] = px; rz[count] = pz;
-            ryaw[count] = (alongX ? MathUtils.HALF_PI : 0f) + (r.nextBoolean() ? 0f : MathUtils.PI);
+            ryaw[count] = MathUtils.atan2(h.tx, h.tz) + (r.nextBoolean() ? 0f : MathUtils.PI);
             count++;
         }
     }

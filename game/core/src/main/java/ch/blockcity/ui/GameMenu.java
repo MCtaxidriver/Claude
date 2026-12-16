@@ -14,7 +14,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 /** Titelbildschirm, Pausemenü, Einstellungen, Hilfe, Statistik. Touch-freundlich (grosse Knöpfe). */
 public class GameMenu implements Hud.Overlay {
     public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6;
-    private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_SET0 = 20;
+    private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_ZOMBIE = 10, B_SET0 = 20;
     private static final String[] QUALITY = {"NIEDRIG", "MITTEL", "HOCH"};
 
     public int screen = TITLE;
@@ -139,6 +139,7 @@ public class GameMenu implements Hud.Overlay {
             case B_STATS: backTo = screen; screen = STATS; buildStats(); break;
             case B_MAP: close(); gs.hud.showBigMap = true; break;
             case B_BACK: back(); break;
+            case B_ZOMBIE: close(); { ch.blockcity.minigames.Minigames mg = ch.blockcity.minigames.Minigames.get(gs.world); if (mg != null) mg.startZombies(); } break;
             default:
                 if (id >= B_SET0) { changeSetting(id - B_SET0, dir); setDirty = true; apply(); }
         }
@@ -174,8 +175,7 @@ public class GameMenu implements Hud.Overlay {
         int t = (int) w.time, m = t / 60, s = t % 60;
         String missions = null;
         try {
-            MissionSystem ms = MissionSystem.get(w);
-            if (ms != null) missions = "AUFTRÄGE: " + ms.completedCount() + " / " + ms.story.length;
+            missions = "REKORDE: BASKET " + ch.blockcity.minigames.Minigames.bestBasket + "  BOWLING " + ch.blockcity.minigames.Minigames.bestBowl + "  ZOMBIES WELLE " + ch.blockcity.minigames.Minigames.bestWave;
         } catch (Throwable ignored) {}
         statLines = new String[missions != null ? 4 : 3];
         statLines[0] = "GELD: CHF " + w.money;
@@ -201,14 +201,14 @@ public class GameMenu implements Hud.Overlay {
                     "IMMOBILIEN KAUFEN: BRINGEN MIETE",
                     "GELD VERDIENEN: JOBS, MISSIONEN, RAUB",
                     "AUTOSPEICHERUNG ALLE 60 SEKUNDEN"},
-            {"MISSIONEN UND JOBS",
-                    "GOLDENER MARKER = NÄCHSTE MISSION",
-                    "KAPITEL 1: 10 MISSIONEN",
-                    "KAPITEL 2: 8 MISSIONEN MIT FLUGZEUG,",
-                    "HELI, BOOT, FALLSCHIRM, BANDEN",
-                    "JOB-KNOPF: TAXI, PAKETE, AMBULANZ,",
-                    "STRASSENRENNEN (PASSENDES AUTO NÖTIG)",
-                    "ABBRECHEN IM JOB-MENÜ"},
+            {"AKTIVITÄTEN",
+                    "JOB-KNOPF: LISTE MIT GPS-MARKER",
+                    "TAXI: EINSTEIGEN, FAHRGÄSTE FAHREN",
+                    "AUTOS KLAUEN UND IN DER AUTOVERWERTUNG",
+                    "VERKAUFEN (WUNSCHLISTE GIBT BONUS)",
+                    "BASKETBALL: HALTEN UND LOSLASSEN",
+                    "BOWLING: ZIELEN, DRALL, KRAFT TIPPEN",
+                    "ZOMBIES: PAUSE-MENÜ ODER JOB-KNOPF"},
             {"BANDEN UND ZWERGE",
                     "3 BANDEN HABEN EIGENE REVIERE",
                     "NICHT ZIELEN IN IHREM REVIER,",
@@ -232,7 +232,7 @@ public class GameMenu implements Hud.Overlay {
                     "HANDY-KNOPF: TASTATUR, NOTIZEN,",
                     "STATISTIK. CHEAT-CODES STEHEN IN DER",
                     "NOTIZEN-APP, CODE TIPPEN UND ANRUFEN",
-                    "ERFOLGE: PAUSE-MENÜ, 22 STÜCK"},
+                    "ERFOLGE: IM PAUSE-MENÜ"},
     };
 
     private void btn(int id, String label, float x, float y, float w, float h, boolean arrows) {
@@ -259,6 +259,7 @@ public class GameMenu implements Hud.Overlay {
                 btn(B_HELP, "HILFE", cx - w / 2, y - 3 * (h + g), w, h, false);
                 btn(B_STATS, "STATISTIK", cx - w / 2, y - 4 * (h + g), w, h, false);
                 btn(B_ACH, "ERFOLGE", cx - w / 2, y - 5 * (h + g), w, h, false);
+                btn(B_ZOMBIE, "ZOMBIES", cx - w / 2, y - 6 * (h + g), w, h, false);
                 break;
             }
             case SETTINGS: {

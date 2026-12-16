@@ -1,39 +1,27 @@
 package ch.blockcity.missions;
 
 import ch.blockcity.GameWorld;
-import ch.blockcity.city.CityGenerator;
 import ch.blockcity.city.CityMap;
+import ch.blockcity.city.RoadFollower;
+import ch.blockcity.city.RoadNetwork;
 import ch.blockcity.entity.Car;
 import ch.blockcity.entity.Character;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 
 /**
- * Einfache Fahr-KI für Missionsautos: fährt von Kreuzung zu Kreuzung auf dem Strassenraster.
+ * Einfache Fahr-KI für Missionsautos: folgt dem Strassengraph (Kurven, Kreuzungen, Brücken) in der rechten Spur.
  * Optional flüchtet sie vor einem Punkt (Verfolgungsjagd).
  */
 public class RoadDriver {
     public final Car car;
     /** Zielgeschwindigkeit in m/s. */
     public float cruise = 16f;
-    public int gx, gz;      // Ziel-Kreuzung (Zellen)
-    private int dirX, dirZ; // aktuelle Fahrrichtung
-    private float stuckTimer, reverseTimer;
-    private final Vector3 tmp = new Vector3();
+    private final RoadFollower fol = new RoadFollower();
+    private float stuckTimer, reverseTimer, reattachT;
 
     public RoadDriver(Car car) {
         this.car = car;
-        int cx = CityMap.cellOf(car.pos.x), cz = CityMap.cellOf(car.pos.z);
-        gx = Places.snapGrid(cx);
-        gz = Places.snapGrid(cz);
-        dirX = Math.round(MathUtils.sin(car.yaw));
-        dirZ = Math.round(MathUtils.cos(car.yaw));
-        if (dirX != 0 && dirZ != 0) dirZ = 0;
-        if (dirX == 0 && dirZ == 0) dirZ = 1;
-        // Erste Kreuzung in Fahrtrichtung voraus
-        gx = Places.snapGrid(cx + dirX * 5);
-        gz = Places.snapGrid(cz + dirZ * 5);
-        if (dirX != 0) gz = Places.snapGrid(cz); else gx = Places.snapGrid(cx);
     }
 
     /** Setzt einen Fahrer (für Optik), der nicht in world.npcs ist. */
@@ -49,24 +37,35 @@ public class RoadDriver {
      */
     public void update(GameWorld w, float dt, Vector3 flee, float speedScale) {
         if (car.dead || car.exploded) { car.updateIdle(w, dt); return; }
-        float tx = CityMap.cellCenter(gx), tz = CityMap.cellCenter(gz);
-        float dx = tx - car.pos.x, dz = tz - car.pos.z;
-        float d2 = dx * dx + dz * dz;
-        if (d2 < 7f * 7f) {
-            chooseNext(w, flee);
-            tx = CityMap.cellCenter(gx); tz = CityMap.cellCenter(gz);
-            dx = tx - car.pos.x; dz = tz - car.pos.z;
+        RoadNetwork net = w.city.roads;
+        if (net == null) { car.drive(w, 0f, 0f, true, dt); return; }
+        reattachT -= dt;
+        if (!fol.attached() || reattachT <= 0f) {
+            // alle paar Sekunden prüfen, ob wir noch auf der Strasse sind (z.B. nach Rammen)
+            boolean off = true;
+            if (fol.attached()) {
+                net.sample(fol.edge, fol.dir, fol.s, tmpHit);
+                float dx = tmpHit.x - car.pos.x, dz = tmpHit.z - car.pos.z;
+                off = dx * dx + dz * dz > 30f * 30f;
+            }
+            reattachT = 3f;
+            if (off && !fol.attach(net, car.pos.x, car.pos.z, car.forwardX(), car.forwardZ(), 200f)) { car.drive(w, 0f, 0f, true, dt); return; }
         }
+        fol.update(net, car.pos.x, car.pos.z, w.rnd, flee != null, flee != null ? flee.x : 0f, flee != null ? flee.z : 0f);
+        float look = 7f + Math.min(Math.abs(car.speed), 18f) * 0.55f;
+        fol.target(net, look, RoadNetwork.LANE);
+        float dx = fol.tx - car.pos.x, dz = fol.tz - car.pos.z;
         float desired = MathUtils.atan2(dx, dz);
         float diff = desired - car.yaw;
         while (diff > MathUtils.PI) diff -= MathUtils.PI2;
         while (diff < -MathUtils.PI) diff += MathUtils.PI2;
         float steer = MathUtils.clamp(-diff * 2.2f, -1f, 1f);
-        float target = cruise * speedScale * (Math.abs(diff) > 0.6f ? 0.45f : 1f);
+        float target = cruise * speedScale * (Math.abs(diff) > 0.6f ? 0.45f : 1f) / (1f + fol.curve * 1.6f);
+        if (fol.remaining(net) < 12f) target = Math.min(target, 9f);
         float throttle = car.speed < target ? 1f : (car.speed > target + 3 ? -0.6f : 0.1f);
         // Festgefahren? kurz rückwärts
         if (Math.abs(car.speed) < 1.2f && throttle > 0) stuckTimer += dt; else stuckTimer = 0;
-        if (stuckTimer > 1.2f) { reverseTimer = 1.0f; stuckTimer = 0; }
+        if (stuckTimer > 1.2f) { reverseTimer = 1.0f; stuckTimer = 0; reattachT = 0f; }
         if (reverseTimer > 0) {
             reverseTimer -= dt;
             car.drive(w, -1f, -steer, false, dt);
@@ -75,30 +74,5 @@ public class RoadDriver {
         car.drive(w, throttle, steer, false, dt);
     }
 
-    private void chooseNext(GameWorld w, Vector3 flee) {
-        CityMap city = w.city;
-        int b = CityGenerator.BLOCK;
-        int bestX = 0, bestZ = 0;
-        float bestScore = -1e9f;
-        int[] dxs = {1, -1, 0, 0}, dzs = {0, 0, 1, -1};
-        for (int i = 0; i < 4; i++) {
-            int ddx = dxs[i], ddz = dzs[i];
-            if (!Places.segmentOpen(city, gx, gz, ddx, ddz)) continue;
-            float score = w.rnd.nextFloat() * 2f;
-            if (ddx == -dirX && ddz == -dirZ) score -= 6f; // keine Wende, ausser Sackgasse
-            if (ddx == dirX && ddz == dirZ) score += 1f;
-            if (flee != null) {
-                float nx = CityMap.cellCenter(gx + ddx * b), nz = CityMap.cellCenter(gz + ddz * b);
-                float dNow = Places.dist2d(flee, CityMap.cellCenter(gx), CityMap.cellCenter(gz));
-                float dNext = Places.dist2d(flee, nx, nz);
-                score += (dNext - dNow) / 20f;
-            }
-            if (score > bestScore) { bestScore = score; bestX = ddx; bestZ = ddz; }
-        }
-        if (bestScore < -1e8f) { // keine offene Strasse: umdrehen
-            bestX = -dirX; bestZ = -dirZ;
-        }
-        dirX = bestX; dirZ = bestZ;
-        gx += dirX * b; gz += dirZ * b;
-    }
+    private final RoadNetwork.Hit tmpHit = new RoadNetwork.Hit();
 }

@@ -35,13 +35,12 @@ public class BoatSystem implements GameSystem {
         inited = true;
         BoatModels.registerAll(w.models);
         for (int i = 0; i < POOL; i++) { inst[i] = new ModelInstance(w.models.get("box")); age[i] = life[i] = 0; }
-        int[] piers = {214, 234, 254, 274, 294};
-        int zc = CityGenerator.BEACH_START + 20; // erste Wasserzeile = SIZE-BORDER-8 = 370
-        for (int i = 0; i < piers.length; i++)
-            addSlot(w, i % 3, (piers[i] - 0.5f) * CityMap.CELL, (zc + 3.5f) * CityMap.CELL, MathUtils.PI);
-        int[] beach = {40, 90, 140, 180, 330, 360};
-        for (int i = 0; i < beach.length; i++)
-            addSlot(w, (i + 1) % 3, (beach[i] + 0.5f) * CityMap.CELL, (zc + 2.5f + (i % 2)) * CityMap.CELL, MathUtils.PI * 0.5f * (i % 4));
+        int n = 0;
+        for (CityMap.PointOfInterest poi : w.city.pois) {
+            if (!"boat_slot".equals(poi.type)) continue;
+            addSlot(w, n % 3, poi.pos.x, poi.pos.z, MathUtils.PI * 0.5f * (n % 4));
+            n++;
+        }
         for (int i = 0; i < slots.size; i++) spawn(w, slots.get(i));
     }
 
@@ -78,7 +77,7 @@ public class BoatSystem implements GameSystem {
                 dbgDone = true;
                 int start = 0;
                 try { start = Integer.parseInt(System.getenv("BLOCKCITY_VSLICE")); } catch (RuntimeException ignored) { }
-                float rz = (CityGenerator.BEACH_START - 0.5f) * CityMap.CELL, rx = 100f * CityMap.CELL;
+                float rz = (CityGenerator.CZ + 20f) * CityMap.CELL, rx = (CityGenerator.CX - 30f) * CityMap.CELL;
                 int k = 0;
                 for (ch.blockcity.vehicles.VehicleType vt : ch.blockcity.vehicles.VehicleType.all()) {
                     ch.blockcity.entity.Car cc = ch.blockcity.vehicles.VehicleFactory.create(w, vt.id, rx + k * 6.5f, rz, MathUtils.PI * 0.75f);

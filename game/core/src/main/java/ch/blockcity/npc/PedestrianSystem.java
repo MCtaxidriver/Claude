@@ -108,7 +108,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
 
         // Spawn
         spawnTimer -= dt;
-        if (spawnTimer <= 0 && peds.size < targetCount) {
+        if (spawnTimer <= 0 && peds.size < targetCount && !ch.blockcity.minigames.Minigames.zombieActive) { // [MINIGAMES] keine Passanten im Zombie-Modus
             spawnTimer = fails > 10 ? 0.5f : 0.08f;
             if (spawnNear(w, px, pz)) fails = 0; else fails++;
         }
