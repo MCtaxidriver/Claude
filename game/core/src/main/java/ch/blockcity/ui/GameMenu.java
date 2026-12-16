@@ -156,6 +156,7 @@ public class GameMenu implements Hud.Overlay {
             case 6: Settings.vibration = !Settings.vibration; if (Settings.vibration) Settings.vibrate(40); break;
             case 7: Settings.weather = !Settings.weather; break;
             case 8: Settings.rotateMinimap = !Settings.rotateMinimap; break;
+            case 9: Settings.gpsArrow = !Settings.gpsArrow; break;
         }
     }
 
@@ -164,11 +165,12 @@ public class GameMenu implements Hud.Overlay {
         setLabels[1] = "MUSIK: " + (Settings.music ? "AN" : "AUS");
         setLabels[2] = "KAMERA: " + (Math.round(Settings.sensitivity * 10) / 10f);
         setLabels[3] = "Y-ACHSE UMKEHREN: " + (Settings.invertLook ? "JA" : "NEIN");
-        setLabels[4] = "SICHTWEITE: " + QUALITY[Math.max(0, Math.min(2, Settings.quality))];
+        setLabels[4] = "GRAFIK: " + QUALITY[Math.max(0, Math.min(2, Settings.quality))];
         setLabels[5] = "FPS ANZEIGEN: " + (Settings.showFps ? "JA" : "NEIN");
         setLabels[6] = "VIBRATION: " + (Settings.vibration ? "AN" : "AUS");
         setLabels[7] = "WETTER: " + (Settings.weather ? "AN" : "AUS");
         setLabels[8] = "MINIMAP DREHEN: " + (Settings.rotateMinimap ? "JA" : "NEIN");
+        setLabels[9] = "GPS-PFEIL: " + (Settings.gpsArrow ? "AN" : "AUS");
         setDirty = false;
     }
 
@@ -266,14 +268,14 @@ public class GameMenu implements Hud.Overlay {
             }
             case SETTINGS: {
                 if (setDirty) buildSettingLabels();
-                float h = H * 0.11f, g = H * 0.025f, colW = W * 0.44f, gap = W * 0.03f;
+                float h = H * 0.10f, g = H * 0.02f, colW = W * 0.44f, gap = W * 0.03f;
                 float y0 = H * 0.80f - h;
-                for (int i = 0; i < 9; i++) {
+                for (int i = 0; i < 10; i++) {
                     int col = i < 5 ? 0 : 1, row = i < 5 ? i : i - 5;
                     float x = col == 0 ? cx - gap / 2 - colW : cx + gap / 2;
                     btn(B_SET0 + i, setLabels[i], x, y0 - row * (h + g), colW, h, i == 0 || i == 2 || i == 4);
                 }
-                btn(B_BACK, "ZURÜCK", cx + gap / 2, y0 - 4 * (h + g), colW, h, false);
+                btn(B_BACK, "ZURÜCK", cx - colW / 2, y0 - 5 * (h + g), colW, h, false);
                 break;
             }
             default: {

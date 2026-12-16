@@ -30,6 +30,8 @@ public final class Settings {
     public static boolean rotateMinimap;
     /** Grösse der Touch-Knöpfe (Faktor 0.8..1.3). */
     public static float buttonScale = 1f;
+    /** GPS-Leitpfeil ueber dem Spieler. */
+    public static boolean gpsArrow = true;
 
     public static final String[] QUALITY_NAMES = {"Niedrig", "Mittel", "Hoch"};
     private static final float[] VIEW_DIST = {220f, 320f, 420f};
@@ -78,6 +80,7 @@ public final class Settings {
             weather = p.getBoolean("weather", weather);
             rotateMinimap = p.getBoolean("rotateMinimap", rotateMinimap);
             buttonScale = clamp(p.getFloat("buttonScale", buttonScale), 0.8f, 1.3f);
+            gpsArrow = p.getBoolean("gpsArrow", gpsArrow);
             String qe = System.getenv("BLOCKCITY_QUALITY"); // Debug (Desktop): Grafikstufe 0..2 erzwingen
             if (qe != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop) try { quality = Math.max(0, Math.min(2, Integer.parseInt(qe))); } catch (NumberFormatException ignored) {}
         } catch (Throwable t) {
@@ -99,6 +102,7 @@ public final class Settings {
             p.putBoolean("weather", weather);
             p.putBoolean("rotateMinimap", rotateMinimap);
             p.putFloat("buttonScale", buttonScale);
+            p.putBoolean("gpsArrow", gpsArrow);
             p.flush();
         } catch (Throwable t) {
             Gdx.app.error("Settings", "save failed", t);

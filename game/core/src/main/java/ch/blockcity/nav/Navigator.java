@@ -212,11 +212,13 @@ public class Navigator implements GameSystem {
         Material m = new Material("navarrow", ColorAttribute.createDiffuse(1f, 0.85f, 0.1f, 1f), ColorAttribute.createEmissive(0.6f, 0.45f, 0f, 1f));
         mb.begin();
         MeshPartBuilder b = mb.part("a", GL20.GL_TRIANGLES, com.badlogic.gdx.graphics.VertexAttributes.Usage.Position | com.badlogic.gdx.graphics.VertexAttributes.Usage.Normal, m);
-        BoxShapeBuilder.build(b, 0f, 0f, -0.85f, 0.55f, 0.3f, 1.5f);   // Schaft
-        BoxShapeBuilder.build(b, 0f, 0f, 0.15f, 2.0f, 0.3f, 0.55f);    // Kopf in Stufen
-        BoxShapeBuilder.build(b, 0f, 0f, 0.65f, 1.4f, 0.3f, 0.55f);
-        BoxShapeBuilder.build(b, 0f, 0f, 1.15f, 0.8f, 0.3f, 0.55f);
-        BoxShapeBuilder.build(b, 0f, 0f, 1.6f, 0.3f, 0.3f, 0.4f);
+        // Winkel (Chevron) nach +Z, in Stufen; Ränder je 0.22 breit
+        float[][] st = {{0.50f, -0.36f}, {0.36f, -0.12f}, {0.22f, 0.12f}, {0.08f, 0.36f}};
+        for (float[] r : st) {
+            BoxShapeBuilder.build(b, -r[0], 0f, r[1], 0.26f, 0.2f, 0.28f);
+            BoxShapeBuilder.build(b, r[0], 0f, r[1], 0.26f, 0.2f, 0.28f);
+        }
+        BoxShapeBuilder.build(b, 0f, 0f, 0.56f, 0.2f, 0.16f, 0.2f);   // Spitze
         arrowModel = mb.end();
         arrowInst = new ModelInstance(arrowModel);
     }
@@ -251,15 +253,16 @@ public class Navigator implements GameSystem {
         while (d > MathUtils.PI) d -= MathUtils.PI2;
         while (d < -MathUtils.PI) d += MathUtils.PI2;
         arrowYaw += d * 0.25f;
+        if (!ch.blockcity.ui.Settings.gpsArrow) return;
         boolean veh = w.player.vehicle != null;
-        float bob = MathUtils.sin(w.time * 4f) * 0.18f;
-        // vor dem Spieler (in Kamerarichtung), damit der Pfeil im Bild liegt; zeigt in Richtung Ziel
-        float cy = w.camera.yaw;
-        float ahead = veh ? 5.5f : 3.6f;
-        float ax = px + MathUtils.sin(cy) * ahead, az = pz + MathUtils.cos(cy) * ahead;
-        float y = w.player.pos.y + (veh ? 2.9f : 2.3f) + bob;
-        float sc = veh ? 1.6f : 1.25f;
-        arrowInst.transform.setToTranslation(ax, y, az).rotate(Vector3.Y, arrowYaw * MathUtils.radiansToDegrees).scale(sc, sc, sc);
+        float bob = MathUtils.sin(w.time * 3.5f) * 0.1f;
+        float ax = px, az = pz, y;
+        float sc;
+        if (veh) {
+            ch.blockcity.entity.Vehicle v = w.player.vehicle;
+            ax = v.pos.x; az = v.pos.z; y = v.pos.y + 2.5f + bob; sc = 1.5f;
+        } else { y = w.player.pos.y + 2.65f + bob; sc = 1.35f; }
+        arrowInst.transform.setToTranslation(ax, y, az).rotate(Vector3.Y, arrowYaw * MathUtils.radiansToDegrees).rotate(Vector3.X, 35f).scale(sc, sc, sc);
         tmp.set(ax, y, az);
         ctx.draw(arrowInst, tmp, 3f);
     }
