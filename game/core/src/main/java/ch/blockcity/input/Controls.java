@@ -20,6 +20,7 @@ public class Controls {
     public boolean menuPressed;        // Pause/Menü
     public boolean missionPressed;     // Mission starten / Missionsmenü
     public boolean hornPressed;
+    public boolean reloadPressed;      // nachladen
     public boolean mapPressed;         // grosse Karte
 
     /** Zu Beginn jedes Frames: gehaltene Werte zurücksetzen (Eingabequellen addieren danach neu). */
@@ -30,6 +31,6 @@ public class Controls {
 
     public void endFrame() {
         lookDX = lookDY = 0;
-        actionPressed = weaponNextPressed = menuPressed = missionPressed = hornPressed = mapPressed = false;
+        actionPressed = weaponNextPressed = menuPressed = missionPressed = hornPressed = mapPressed = reloadPressed = false;
     }
 }

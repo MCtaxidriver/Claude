@@ -10,8 +10,8 @@ import com.badlogic.gdx.utils.Array;
  */
 public class CityMap {
     public static final float CELL = 8f;
-    /** Anzahl Zellen pro Seite. 384 * 8 m = 3072 m, also gut 3 x 3 km. */
-    public static final int SIZE = 384;
+    /** Anzahl Zellen pro Seite. 512 * 8 m = 4096 m: Inselwelt, ca. 4 x 4 km. */
+    public static final int SIZE = 512;
     public static final float WORLD_SIZE = SIZE * CELL;
 
     // Zelltypen
@@ -26,6 +26,10 @@ public class CityMap {
     public static final byte PLAZA = 8;
     public static final byte LOT = 9;      // Hof/Parkplatz/Garten zwischen Gebäuden
     public static final byte TREE = 10;    // Baum (blockiert wie ein dünnes Hindernis)
+    public static final byte BRIDGE = 11;  // Brücke über Wasser: befahrbar/begehbar wie Strasse
+
+    /** Strasse oder Brücke (befahrbar). */
+    public static boolean roadTile(byte t) { return t == ROAD || t == BRIDGE; }
 
     // Bezirke
     public static final byte D_DOWNTOWN = 0;
@@ -35,6 +39,9 @@ public class CityMap {
     public static final byte D_AIRPORT = 4;
     public static final byte D_BEACH = 5;
     public static final byte D_SUBURB = 6;
+    public static final byte D_FOREST = 7;
+    public static final byte D_DESERT = 8;
+    public static final byte D_RESORT = 9;
 
     public final byte[] tiles = new byte[SIZE * SIZE];
     public final byte[] district = new byte[SIZE * SIZE];
@@ -46,6 +53,8 @@ public class CityMap {
     /** Interessante Orte (Shops, Spawn, Spital, Flughafen ...), von Generator und Systemen genutzt. */
     public final Array<PointOfInterest> pois = new Array<>();
     public final Vector3 playerSpawn = new Vector3();
+    /** Strassengraph (Kreuzungen, Kurven, Brücken); wird vom CityGenerator gebaut. */
+    public RoadNetwork roads;
     public long seed;
 
     public static class Building {
@@ -83,7 +92,7 @@ public class CityMap {
     }
     public float heightAt(int cx, int cz) { return inside(cx, cz) ? height[idx(cx, cz)] : 0f; }
 
-    public boolean isRoad(int cx, int cz) { byte t = tile(cx, cz); return t == ROAD; }
+    public boolean isRoad(int cx, int cz) { byte t = tile(cx, cz); return t == ROAD || t == BRIDGE; }
     public boolean isWalkable(int cx, int cz) {
         byte t = tile(cx, cz);
         return t != BUILDING && t != WATER && t != TREE;
@@ -191,9 +200,10 @@ public class CityMap {
 
     /** Sucht eine zufällige Strassenzelle (für Verkehr/Spawns). */
     public boolean randomRoadCell(Vector3 out, java.util.Random rnd) {
+        if (roads != null && roads.randomPointOnRoad(out, rnd)) return true;
         for (int i = 0; i < 200; i++) {
             int cx = rnd.nextInt(SIZE), cz = rnd.nextInt(SIZE);
-            if (tile(cx, cz) == ROAD) { out.set(cellCenter(cx), 0, cellCenter(cz)); return true; }
+            if (roadTile(tile(cx, cz))) { out.set(cellCenter(cx), 0, cellCenter(cz)); return true; }
         }
         return false;
     }

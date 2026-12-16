@@ -69,6 +69,8 @@ public class CombatHud implements Hud.Overlay {
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         ShapeRenderer sh = hud.shapes;
         Weapon wpn = ws.weapon();
+        ch.blockcity.input.TouchControls.TouchButton rb = touch.get("reload");
+        if (rb != null) { rb.visible = wpn.usesAmmo() && w.player.vehicle == null && ws.shopOpen == null; rb.label = ws.reloading ? "LAEDT" : "NACHLADEN"; }
 
         // Schadens-Blitz (Ränder rot)
         if (ws.damageFlash > 0.01f) {
@@ -82,35 +84,38 @@ public class CombatHud implements Hud.Overlay {
         boolean live = !w.player.dead && w.player.vehicle == null || w.player.vehicle != null && ws.crosshair;
         if (live && ws.shopOpen == null) {
             sh.begin(ShapeRenderer.ShapeType.Filled);
-            // Ziel-Markierung
-            Actor t = ws.target;
-            if (t != null && !t.dead) {
-                tmp.set(t.pos).add(0, 2.1f, 0);
-                w.camera.cam.project(tmp);
-                if (tmp.z < 1f && tmp.x > 0 && tmp.x < W && tmp.y > 0 && tmp.y < H) {
-                    float m = 7f * s;
-                    sh.setColor(1f, 0.2f, 0.15f, 0.9f);
-                    sh.triangle(tmp.x - m, tmp.y + m, tmp.x + m, tmp.y + m, tmp.x, tmp.y);
+            // Fadenkreuz: fest auf dem Bildschirm (leicht ueber der Mitte)
+            if (ws.crosshair) {
+                float cx = W * WeaponSystem.CROSS_X, cy = H * WeaponSystem.CROSS_Y;
+                float g = (ws.firing ? 10f : 6f) * s, l = 8f * s, th = 1.8f * s;
+                boolean onT = ws.target != null;
+                sh.setColor(0f, 0f, 0f, 0.45f);
+                sh.rect(cx - g - l - 1, cy - th / 2 - 1, l + 2, th + 2); sh.rect(cx + g - 1, cy - th / 2 - 1, l + 2, th + 2);
+                sh.rect(cx - th / 2 - 1, cy - g - l - 1, th + 2, l + 2); sh.rect(cx - th / 2 - 1, cy + g - 1, th + 2, l + 2);
+                sh.setColor(1f, onT ? 0.3f : 1f, onT ? 0.3f : 1f, 0.95f);
+                sh.rect(cx - g - l, cy - th / 2, l, th); sh.rect(cx + g, cy - th / 2, l, th);
+                sh.rect(cx - th / 2, cy - g - l, th, l); sh.rect(cx - th / 2, cy + g, th, l);
+                sh.rect(cx - th / 2, cy - th / 2, th, th);
+                // Treffer-Markierung
+                if (ws.hitMarker > 0 || ws.hitMarkerKill > 0) {
+                    if (ws.hitMarkerKill > 0) sh.setColor(1f, 0.15f, 0.1f, 1f); else sh.setColor(1f, 1f, 1f, 1f);
+                    float d = 13f * s;
+                    sh.rectLine(cx - d, cy - d, cx - d * 0.45f, cy - d * 0.45f, th * 1.5f);
+                    sh.rectLine(cx + d, cy - d, cx + d * 0.45f, cy - d * 0.45f, th * 1.5f);
+                    sh.rectLine(cx - d, cy + d, cx - d * 0.45f, cy + d * 0.45f, th * 1.5f);
+                    sh.rectLine(cx + d, cy + d, cx + d * 0.45f, cy + d * 0.45f, th * 1.5f);
                 }
             }
-            // Fadenkreuz
-            if (ws.crosshair) {
-                tmp.set(ws.aimPoint);
-                w.camera.cam.project(tmp);
-                if (tmp.z < 1f) {
-                    float cx = tmp.x, cy = tmp.y, g = (ws.firing ? 9f : 6f) * s, l = 7f * s, th = 1.6f * s;
-                    sh.setColor(1f, ws.target != null ? 0.3f : 1f, ws.target != null ? 0.3f : 1f, 0.9f);
-                    sh.rect(cx - g - l, cy - th / 2, l, th); sh.rect(cx + g, cy - th / 2, l, th);
-                    sh.rect(cx - th / 2, cy - g - l, th, l); sh.rect(cx - th / 2, cy + g, th, l);
-                    // Treffer-Markierung
-                    if (ws.hitMarker > 0 || ws.hitMarkerKill > 0) {
-                        if (ws.hitMarkerKill > 0) sh.setColor(1f, 0.15f, 0.1f, 1f); else sh.setColor(1f, 1f, 1f, 1f);
-                        float d = 12f * s;
-                        sh.rectLine(cx - d, cy - d, cx - d * 0.45f, cy - d * 0.45f, th * 1.5f);
-                        sh.rectLine(cx + d, cy - d, cx + d * 0.45f, cy - d * 0.45f, th * 1.5f);
-                        sh.rectLine(cx - d, cy + d, cx - d * 0.45f, cy + d * 0.45f, th * 1.5f);
-                        sh.rectLine(cx + d, cy + d, cx + d * 0.45f, cy + d * 0.45f, th * 1.5f);
-                    }
+            // Waffen-Symbol + Magazin-Balken unter der Munitionsanzeige
+            if (wpn.id != Weapon.FISTS && !w.paused) {
+                float rx = W - 10 * s, iy = H - 112 * s;
+                float bw = (12f + wpn.length * 34f) * s;
+                sh.setColor(0, 0, 0, 0.5f); sh.rect(rx - bw - 3 * s, iy - 10 * s, bw + 6 * s, 20 * s);
+                sh.setColor(Math.min(1f, wpn.r + 0.35f), Math.min(1f, wpn.g + 0.35f), Math.min(1f, wpn.b + 0.35f), 1f);
+                sh.rect(rx - bw, iy, bw, 5 * s); sh.rect(rx - bw * 0.35f, iy - 7 * s, 4 * s, 8 * s);
+                if (wpn.usesAmmo() && wpn.clip > 1) {
+                    float f = Math.min(1f, ws.clip[ws.current] / (float) wpn.clip);
+                    sh.setColor(1f, 0.85f, 0.3f, 0.95f); sh.rect(rx - bw, iy - 9 * s, bw * f, 2.5f * s);
                 }
             }
             // Nachlade-Balken
@@ -134,7 +139,7 @@ public class CombatHud implements Hud.Overlay {
             hud.font.setColor(1f, 1f, 1f, 0.95f);
             // Nicht im Titel/Menue und nicht in Flugzeugen/Booten (dort kann man nicht schiessen)
             ch.blockcity.entity.Vehicle pv = w.player.vehicle;
-            boolean showLabel = !w.paused && !(pv != null && (pv.isAircraft() || pv instanceof ch.blockcity.boats.Boat));
+            boolean showLabel = !w.paused && !(pv != null && pv.isAircraft());
             if (showLabel) hud.text(wpn.name, W - 10 * s, H - 62 * s, true);
             if (showLabel && wpn.usesAmmo()) {
                 if (lastClip + lastReserve == 0) hud.font.setColor(1f, 0.4f, 0.3f, 1f); else hud.font.setColor(1f, 0.9f, 0.4f, 1f);
@@ -142,8 +147,8 @@ public class CombatHud implements Hud.Overlay {
             }
             if (ws.shopNearby != null && w.player.vehicle == null) {
                 hud.font.setColor(1f, 1f, 0.5f, 1f);
-                hud.layout.setText(hud.font, "E: Waffenladen");
-                hud.font.draw(hud.batch, "E: Waffenladen", (W - hud.layout.width) / 2, H * 0.3f);
+                hud.layout.setText(hud.font, "Tippe LADEN: Waffenladen");
+                hud.font.draw(hud.batch, "Tippe LADEN: Waffenladen", (W - hud.layout.width) / 2, H * 0.3f);
             }
             hud.batch.end();
         }

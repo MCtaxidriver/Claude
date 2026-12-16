@@ -187,11 +187,11 @@ public class GameMenu implements Hud.Overlay {
     private static final int ACH_PER = 6, ACH_PAGES = (Achievements.N + ACH_PER - 1) / ACH_PER;
     private static final String[][] HELP_PAGES = {
             {"STEUERUNG",
-                    "LINKS WISCHEN: LAUFEN / LENKEN",
+                    "LINKS: JOYSTICK / IM AUTO PFEILE UND PEDALE",
                     "RECHTS WISCHEN: KAMERA DREHEN",
                     "FEUER: SCHIESSEN UND SCHLAGEN",
-                    "E: EIN-/AUSSTEIGEN, LÄDEN BETRETEN",
-                    "WAFFE: WECHSELN   SPRUNG: SPRINGEN",
+                    "TÜR-KNOPF: EIN-/AUSSTEIGEN, SHOP: LADEN",
+                    "WAFFE: WECHSELN  NACHLADEN  SPRUNG",
                     "JOB: AUFTRÄGE   KARTE: GROSSE KARTE",
                     "II: PAUSE   PC: WASD, E, Q, M, ESC"},
             {"LÄDEN UND GELD",
@@ -223,7 +223,7 @@ public class GameMenu implements Hud.Overlay {
                     "UND HELIS, HELIS AUCH AUF DÄCHERN",
                     "GAS+ / GAS-: SCHUB, NACH HINTEN",
                     "ZIEHEN = STEIGEN, NACH VORNE = SINKEN",
-                    "E IN DER LUFT = FALLSCHIRM",
+                    "TÜR-KNOPF IN DER LUFT = FALLSCHIRM",
                     "LANDEN: LANGSAM, GERADE, FLACH"},
             {"POLIZEI UND HANDY",
                     "VERBRECHEN GEBEN STERNE (MAX. 5)",

@@ -183,12 +183,11 @@ public class Hud implements Disposable {
             for (int i = 0; i < touch.buttons.size; i++) {
                 TouchControls.TouchButton b = touch.buttons.get(i);
                 if (!touch.active(b)) continue;
-                shapes.setColor(0, 0, 0, b.held ? 0.35f : 0.18f);
-                shapes.circle(b.x, b.y, b.radius * 1.04f, 28);
-                shapes.setColor(1, 1, 1, b.held ? 0.5f : 0.24f);
-                shapes.circle(b.x, b.y, b.radius, 28);
+                drawTouchButton(b, s);
             }
-            if (touch.joyPointer >= 0) {
+            if (touch.driveMode) {
+                // keine Joystick-Markierung im Fahrzeug
+            } else if (touch.joyPointer >= 0) {
                 shapes.setColor(1, 1, 1, 0.18f); shapes.circle(touch.joyOriginX, touch.joyOriginY, touch.joyRadius, 32);
                 shapes.setColor(1, 1, 1, 0.45f);
                 float dx = touch.joyX - touch.joyOriginX, dy = touch.joyY - touch.joyOriginY;
@@ -235,8 +234,10 @@ public class Hud implements Disposable {
             for (int i = 0; i < touch.buttons.size; i++) {
                 TouchControls.TouchButton b = touch.buttons.get(i);
                 if (!touch.active(b)) continue;
-                float tp = pf.height(PixelFont.px(s, 0.65f));
-                drawText(b.label, b.x, b.y + tp / 2, 0.65f, tmpC.set(1, 1, 1, 0.95f), 1);
+                if (b.label == null || b.label.isEmpty()) continue;
+                float ls = b.rw > 0 ? 0.85f : (b.label.length() > 7 ? 0.55f : 0.65f);
+                float tp = pf.height(PixelFont.px(s, ls));
+                drawText(b.label, b.x, b.rw > 0 ? b.y - b.rh * 0.45f + tp / 2 : b.y + tp / 2, ls, tmpC.set(1, 1, 1, 0.95f), 1);
             }
             ty = H * 0.78f;
             for (int i = 0; i < w.toasts.size; i++) {
@@ -269,6 +270,38 @@ public class Hud implements Disposable {
     public void text(String s, float x, float y, boolean alignRight) {
         if (alignRight) { layout.setText(font, s); x -= layout.width; }
         font.draw(batch, s, x, y);
+    }
+
+    /** Touch-Knopf als Form: Kreis, Pedal (Rechteck), Pfeil oder Autotuer. */
+    private void drawTouchButton(TouchControls.TouchButton b, float s) {
+        float a = b.held ? 0.5f : 0.24f;
+        if (b.rw > 0) {
+            shapes.setColor(0, 0, 0, b.held ? 0.4f : 0.22f);
+            shapes.rect(b.x - b.rw - 2 * s, b.y - b.rh - 2 * s, 2 * b.rw + 4 * s, 2 * b.rh + 4 * s);
+            shapes.setColor(1, 1, 1, a);
+            shapes.rect(b.x - b.rw, b.y - b.rh, 2 * b.rw, 2 * b.rh);
+            shapes.setColor(0, 0, 0, 0.2f);
+            for (int k = -2; k <= 2; k++) shapes.rect(b.x - b.rw * 0.8f, b.y + k * b.rh * 0.3f + b.rh * 0.1f, b.rw * 1.6f, 3 * s);
+            return;
+        }
+        shapes.setColor(0, 0, 0, b.held ? 0.35f : 0.18f);
+        shapes.circle(b.x, b.y, b.radius * 1.04f, 28);
+        shapes.setColor(1, 1, 1, a);
+        shapes.circle(b.x, b.y, b.radius, 28);
+        float r = b.radius;
+        if (b.icon == TouchControls.ICON_LEFT || b.icon == TouchControls.ICON_RIGHT) {
+            float d = b.icon == TouchControls.ICON_LEFT ? -1f : 1f;
+            shapes.setColor(1, 1, 1, b.held ? 1f : 0.8f);
+            shapes.triangle(b.x + d * r * 0.55f, b.y, b.x - d * r * 0.4f, b.y + r * 0.55f, b.x - d * r * 0.4f, b.y - r * 0.55f);
+        } else if (b.icon == TouchControls.ICON_DOOR) {
+            float dw = r * 0.62f, dh = r * 0.95f;
+            shapes.setColor(1, 1, 1, 0.9f);
+            shapes.rect(b.x - dw * 0.5f, b.y - dh * 0.5f, dw, dh);
+            shapes.setColor(0.15f, 0.2f, 0.3f, 0.95f);
+            shapes.rect(b.x - dw * 0.36f, b.y + dh * 0.02f, dw * 0.72f, dh * 0.38f); // Fenster
+            shapes.setColor(0.15f, 0.2f, 0.3f, 0.95f);
+            shapes.rect(b.x + dw * 0.05f, b.y - dh * 0.12f, dw * 0.32f, dh * 0.07f); // Griff
+        }
     }
 
     private void heart(float x, float y, float r) {

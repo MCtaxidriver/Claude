@@ -168,8 +168,8 @@ public class HomeSystem implements GameSystem {
             }
         }
         if (best == null) return;
-        w.player.actionClaimed = true;
-        hint = garage ? "E: Garage (" + best.count + "/" + CAP + ")" : "E: " + best.name;
+        w.player.claimAction(garage ? "GARAGE" : "HAUS");
+        hint = garage ? "Tippe: Garage (" + best.count + "/" + CAP + ")" : "Tippe: " + best.name;
         if (w.controls.actionPressed) {
             w.controls.actionPressed = false;
             if (garage) openGarage(best); else openHome(best);

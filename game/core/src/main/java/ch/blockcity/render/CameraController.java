@@ -20,6 +20,9 @@ public class CameraController {
     public float baseFov = 67f;
     /** Zusätzliches FOV, das Module pro Frame setzen können (z.B. Zielen = negativ). Wird jeden Frame auf 0 zurückgesetzt. */
     public float fovOffset;
+    /** Vom Waffensystem pro Frame gesetzt: Über-die-Schulter-Kamera (zielen). */
+    public boolean shoulderWanted;
+    private float shoulder;
 
     /** Orbit-Modus (Titelbildschirm): Kamera kreist langsam um orbitCenter. */
     public boolean orbit;
@@ -87,6 +90,7 @@ public class CameraController {
             dist += Math.min(2.5f, sp * 0.05f);
         } else {
             target.set(w.player.pos).add(0, 1.6f, 0);
+            dist = MathUtils.lerp(dist, 3.1f, shoulder); h = MathUtils.lerp(h, 1.3f, shoulder);
         }
         // Ziel leicht glätten (gegen Ruckeln bei Stufen/Kollisionen), aber nicht seitlich schwammig
         if (!hasSmooth || dt >= 1f || smoothTarget.dst2(target) > 100f) { smoothTarget.set(target); hasSmooth = true; }
@@ -97,6 +101,9 @@ public class CameraController {
             smoothTarget.y += (target.y - smoothTarget.y) * ky;
         }
         target.set(smoothTarget);
+        shoulder += ((shoulderWanted && v == null ? 1f : 0f) - shoulder) * Math.min(1f, 7f * Math.min(dt, 0.1f));
+        shoulderWanted = false;
+        if (shoulder > 0.005f) { target.x -= MathUtils.cos(yaw) * 0.85f * shoulder; target.z += MathUtils.sin(yaw) * 0.85f * shoulder; }
 
         float cp = MathUtils.cos(pitch), sp = MathUtils.sin(pitch);
         dir.set(-MathUtils.sin(yaw) * cp, sp, -MathUtils.cos(yaw) * cp); // vom Ziel zur Kamera

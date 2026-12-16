@@ -122,8 +122,8 @@ public class EconomySystem implements GameSystem {
             if (d < bd) { bd = d; near = p; }
         }
         if (near == null || MenuUi.isOpen()) return;
-        w.player.actionClaimed = true;
-        hint = "E: " + near.name;
+        w.player.claimAction("SHOP");
+        hint = "Tippe: " + near.name;
         if (w.controls.actionPressed) {
             w.controls.actionPressed = false;
             open(near);

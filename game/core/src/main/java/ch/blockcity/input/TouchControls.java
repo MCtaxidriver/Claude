@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.Array;
  */
 public class TouchControls extends InputAdapter {
     public static final int FOOT = 1, VEHICLE = 2, ALWAYS = 3, MENU_ONLY = 4;
+    public static final int ICON_NONE = 0, ICON_LEFT = 1, ICON_RIGHT = 2, ICON_DOOR = 3, ICON_PEDAL = 4;
 
     public static class TouchButton {
         public final String id;
@@ -20,16 +21,26 @@ public class TouchControls extends InputAdapter {
         public float x, y, radius; // berechnet (Pixel, y-oben)
         public boolean held, pressed;
         public boolean visible = true; // zusätzlich von aussen steuerbar
+        /** Nur bei Auto/Boot-Steuerung sichtbar bzw. dort versteckt. */
+        public boolean driveOnly, hideInDrive;
+        /** Halbe Breite/Höhe in Bildschirmhöhen für rechteckige Knöpfe (0 = Kreis). */
+        public float hw, hh;
+        public float rw, rh; // berechnet (Pixel)
+        public int icon;
         int pointer = -1;
         TouchButton(String id, String label, float fx, float fy, float r, int mode) {
             this.id = id; this.label = label; this.fx = fx; this.fy = fy; this.r = r; this.mode = mode;
         }
-        boolean hit(float px, float py) { float dx = px - x, dy = py - y; return dx * dx + dy * dy <= radius * radius * 1.25f; }
+        boolean hit(float px, float py) {
+            if (rw > 0) return Math.abs(px - x) <= rw * 1.08f && Math.abs(py - y) <= rh * 1.08f;
+            float dx = px - x, dy = py - y; return dx * dx + dy * dy <= radius * radius * 1.25f; }
     }
 
     public final Array<TouchButton> buttons = new Array<>();
     public final Controls controls;
     public boolean inVehicle;
+    /** In Auto/Motorrad/Boot: Pfeile + Pedale statt Joystick. */
+    public boolean driveMode;
     /** Wenn ein Menü offen ist, gehen Touches an das Menü (siehe menuTouch). */
     public MenuTouchHandler menuHandler;
 
@@ -45,10 +56,19 @@ public class TouchControls extends InputAdapter {
 
     public TouchControls(Controls controls) {
         this.controls = controls;
-        addButton("fire", "FEUER", -0.2f, 0.3f, 0.12f, ALWAYS);
+        addButton("fire", "FEUER", -0.2f, 0.3f, 0.12f, ALWAYS).hideInDrive = true;
         addButton("jump", "SPRUNG", -0.45f, 0.14f, 0.08f, FOOT);
-        addButton("brake", "BREMSE", -0.45f, 0.14f, 0.08f, VEHICLE);
-        addButton("action", "E", -0.14f, 0.58f, 0.075f, ALWAYS);
+        addButton("brake", "BREMSE", -0.45f, 0.14f, 0.08f, VEHICLE).hideInDrive = true;
+        addButton("action", "", -0.14f, 0.58f, 0.075f, ALWAYS).icon = ICON_DOOR;
+        addButton("reload", "NACHLADEN", -0.62f, 0.36f, 0.065f, FOOT);
+        // Fahrzeugsteuerung (Auto/Boot): Pfeile links, Pedale rechts
+        TouchButton b;
+        b = addButton("steerL", "", 0.17f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_LEFT;
+        b = addButton("steerR", "", 0.45f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_RIGHT;
+        b = addButton("gas", "GAS", -0.17f, 0.27f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.1f; b.hh = 0.21f; b.icon = ICON_PEDAL;
+        b = addButton("pedalBrake", "BREMSE", -0.41f, 0.2f, 0.08f, VEHICLE); b.driveOnly = true; b.hw = 0.085f; b.hh = 0.15f; b.icon = ICON_PEDAL;
+        b = addButton("handbrake", "HANDBR.", -0.62f, 0.12f, 0.06f, VEHICLE); b.driveOnly = true;
+        b = addButton("fireDrive", "FEUER", -0.34f, 0.62f, 0.085f, VEHICLE); b.driveOnly = true;
         addButton("weapon", "WAFFE", -0.42f, 0.38f, 0.07f, FOOT);
         addButton("sprint", "RENNEN", -0.66f, 0.12f, 0.065f, FOOT);
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
@@ -75,6 +95,8 @@ public class TouchControls extends InputAdapter {
 
     public boolean active(TouchButton b) {
         if (!b.visible) return false;
+        if (b.driveOnly) return driveMode;
+        if (b.hideInDrive && driveMode) return false;
         if (b.mode == ALWAYS) return true;
         return inVehicle ? (b.mode & VEHICLE) != 0 : (b.mode & FOOT) != 0;
     }
@@ -86,6 +108,7 @@ public class TouchControls extends InputAdapter {
             b.radius = b.r * h;
             b.x = b.fx < 0 ? w + b.fx * h : b.fx * h;
             b.y = b.fy * h;
+            b.rw = b.hw * h; b.rh = b.hh * h;
         }
         joyRadius = 0.14f * h;
     }
@@ -93,7 +116,13 @@ public class TouchControls extends InputAdapter {
     /** Pro Frame: Button-Zustände in Controls übertragen. */
     public void update() {
         if (w != Gdx.graphics.getWidth() || h != Gdx.graphics.getHeight()) layout();
-        controls.fire |= held("fire");
+        controls.fire |= held("fire") | held("fireDrive");
+        controls.reloadPressed |= pressed("reload");
+        if (held("steerL")) controls.moveX -= 1f;
+        if (held("steerR")) controls.moveX += 1f;
+        if (held("gas")) controls.moveY += 1f;
+        if (held("pedalBrake")) controls.moveY -= 1f;
+        controls.brake |= held("handbrake");
         controls.jump |= held("jump");
         controls.brake |= held("brake");
         controls.sprint |= held("sprint");
@@ -104,13 +133,34 @@ public class TouchControls extends InputAdapter {
         controls.menuPressed |= pressed("menu");
         controls.mapPressed |= pressed("map");
         controls.missionPressed |= pressed("mission");
-        if (joyPointer >= 0) {
+        if (joyPointer >= 0 && !driveMode) {
             float dx = (joyX - joyOriginX) / joyRadius, dy = (joyY - joyOriginY) / joyRadius;
             float l = (float) Math.sqrt(dx * dx + dy * dy);
             if (l > 1) { dx /= l; dy /= l; }
             controls.moveX += dx; controls.moveY += dy;
         }
         for (TouchButton b : buttons) b.pressed = false;
+    }
+
+    /** Pro Frame vor update(): Fahrmodus und Aktionsknopf (Tuer / Kontext) aus dem Spielzustand ableiten. */
+    public void configure(ch.blockcity.GameWorld world) {
+        ch.blockcity.entity.Player p = world.player;
+        inVehicle = p.vehicle != null;
+        boolean was = driveMode;
+        driveMode = inVehicle && !p.vehicle.isAircraft();
+        if (was != driveMode) releaseAll();
+        TouchButton a = get("action");
+        if (a == null) return;
+        if (p.dead) { a.visible = false; return; }
+        if (inVehicle) { a.visible = true; a.icon = ICON_DOOR; a.label = ""; }
+        else if (p.actionContext) { a.visible = true; a.icon = ICON_NONE; a.label = p.actionContextLabel != null ? p.actionContextLabel : "OK"; }
+        else if (p.reachVehicle != null) { a.visible = true; a.icon = ICON_DOOR; a.label = ""; }
+        else a.visible = false;
+    }
+
+    private void releaseAll() {
+        for (TouchButton b : buttons) { b.held = false; b.pointer = -1; }
+        joyPointer = -1;
     }
 
     private boolean held(String id) { TouchButton b = get(id); return b != null && b.held && active(b); }
@@ -123,7 +173,7 @@ public class TouchControls extends InputAdapter {
         for (TouchButton b : buttons) {
             if (active(b) && b.hit(x, y)) { b.held = true; b.pressed = true; b.pointer = pointer; return true; }
         }
-        if (x < w * 0.42f && y < h * 0.75f && joyPointer < 0) {
+        if (!driveMode && x < w * 0.42f && y < h * 0.75f && joyPointer < 0) {
             joyPointer = pointer; joyOriginX = joyX = x; joyOriginY = joyY = y;
             return true;
         }

@@ -196,6 +196,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         if (!w.usesAmmo() || reserve[current] <= 0 || clip[current] >= w.clip) return;
         reloading = true;
         reloadTimer = w.reload;
+        ch.blockcity.audio.AudioSystem.play(world, "reload", 0.6f);
     }
 
     private void finishReload() {
@@ -299,36 +300,78 @@ public class WeaponSystem implements GameSystem, GameListener {
         if (killed) hitMarkerKill = 0.45f;
     }
 
+    /** Fadenkreuz-Position auf dem Bildschirm (Anteil der Breite/Höhe, y nach oben). */
+    public static final float CROSS_X = 0.5f, CROSS_Y = 0.56f;
+    private final Vector3 rayO = new Vector3(), rayD = new Vector3();
+    /** Letzte Kamera-Strahl-Richtung durch das Fadenkreuz (für andere Module). */
+    public Vector3 aimDirection() { return rayD; }
+
+    /** Kamerastrahl durch das Fadenkreuz: rayO/rayD. */
+    private void camRay(GameWorld w) {
+        com.badlogic.gdx.graphics.PerspectiveCamera cam = w.camera.cam;
+        rayO.set(cam.position);
+        v3.set(CROSS_X * com.badlogic.gdx.Gdx.graphics.getWidth(), (1f - CROSS_Y) * com.badlogic.gdx.Gdx.graphics.getHeight(), 1f);
+        cam.unproject(v3);
+        rayD.set(v3).sub(rayO).nor();
+    }
+
+    /**
+     * Fadenkreuz-Zielen: Strahl der Kamera durch das Fadenkreuz gegen Gebäude/Figuren/Fahrzeuge.
+     * Setzt aimPoint, target (nur Markierung, kein Auto-Aim) und dir (von from zum Zielpunkt).
+     */
+    private void crosshairAim(GameWorld w, Actor shooter, Actor ignoreB, Vector3 from, float range) {
+        camRay(w);
+        CombatUtil.Hit h = CombatUtil.raycast(w, rayO, rayD, range, shooter, ignoreB);
+        float d = Math.min(h.dist, range);
+        aimPoint.set(rayO).mulAdd(rayD, d);
+        target = h.actor != null && !h.actor.dead ? h.actor : null;
+        v3.set(aimPoint).sub(from);
+        if (v3.dot(rayD) < 0.8f) { // Treffer hinter/neben der Mündung (Wand dicht an der Figur)
+            aimPoint.set(from).mulAdd(rayD, Math.max(6f, range * 0.5f));
+            v3.set(rayD);
+        }
+        dir.set(v3).nor();
+    }
+
     private void updateOnFoot(GameWorld w, Player p, Controls c, float dt) {
         Weapon wpn = weapon();
         boolean wantFire = c.fire;
-        // Ziel suchen
+        if (c.reloadPressed) manualReload(w);
         float cy = w.camera.yaw;
         float fx = MathUtils.sin(cy), fz = MathUtils.cos(cy);
         v1.set(p.pos).add(0, 1.4f, 0);
-        if (wpn.isMelee()) {
+        boolean gun = !wpn.isMelee();
+        if (!gun) {
+            // Nahkampf: trifft, was vor dem Spieler (in Blickrichtung) ist
             target = findTarget(w, v1, fx, fz, wpn.range + 0.8f, 0.5f, null, false);
-        } else {
-            float range = Math.min(wpn.range, wpn.id == Weapon.SNIPER ? 160f : 55f);
-            target = findTarget(w, v1, fx, fz, range, wpn.id == Weapon.SNIPER ? 0.95f : 0.87f, null, true);
         }
         lastTarget = target;
         if (wantFire) aimTimer = wpn.isMelee() ? 0.25f : 0.9f;
         else aimTimer -= dt;
-        p.aiming = aimTimer > 0;
+        p.aiming = gun || aimTimer > 0;
+        if (gun) w.camera.shoulderWanted = true;
         p.twoHanded = wpn.id == Weapon.SMG || wpn.id == Weapon.SHOTGUN || wpn.id == Weapon.RIFLE || wpn.id == Weapon.SNIPER || wpn.id == Weapon.ROCKET_LAUNCHER;
         firing = wantFire;
-        if (target != null && p.aiming) p.yaw = MathUtils.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z);
+        if (!gun && target != null && p.aiming) p.yaw = MathUtils.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z);
 
         // Zielrichtung bestimmen
         computeAim(w, p, wpn);
-        crosshair = !wpn.isMelee();
+        crosshair = gun;
 
         if (wantFire && cooldown <= 0) {
             if (wpn.isMelee()) melee(w, p, wpn);
             else if (!reloading) fireRanged(w, p, wpn);
         }
         if (!reloading && wpn.usesAmmo() && clip[current] == 0 && reserve[current] > 0) startReload();
+    }
+
+    /** NACHLADEN-Knopf. */
+    private void manualReload(GameWorld w) {
+        Weapon wpn = weapon();
+        if (!wpn.usesAmmo() || reloading) return;
+        if (clip[current] >= wpn.clip) { w.toast("Magazin ist voll", 1.2f); return; }
+        if (reserve[current] <= 0) { w.toast("Keine Reservemunition", 1.5f, new Color(1f, 0.5f, 0.4f, 1)); return; }
+        startReload();
     }
 
     /** Berechnet Ursprung (v2 = Brust), Mündung (muzzle) und Richtung (dir) für den Spieler zu Fuss. */
@@ -339,19 +382,15 @@ public class WeaponSystem implements GameSystem, GameListener {
         float hx = 0.36f, hz = 0.62f + wpn.length + 0.08f;
         v2.set(p.pos.x + hx * co, p.pos.y + 1.45f, p.pos.z - hx * s);
         muzzle.set(p.pos.x + hx * co + hz * s, p.pos.y + 1.5f, p.pos.z - hx * s + hz * co);
-        if (target != null) {
-            aimCenter(target, v3);
-            dir.set(v3).sub(v2).nor();
-            aimPoint.set(v3);
-        } else {
-            float pitch = MathUtils.clamp((0.32f - w.camera.pitch) * 1.3f, -0.5f, 0.9f);
-            float cy = w.camera.yaw;
-            float cp = MathUtils.cos(pitch);
-            dir.set(MathUtils.sin(cy) * cp, MathUtils.sin(pitch), MathUtils.cos(cy) * cp);
-            float range = Math.min(wpn.range, 80f);
-            float d = w.city.raycast(v2, dir, range);
-            aimPoint.set(v2).mulAdd(dir, Math.max(4f, d));
+        if (wpn.isMelee()) {
+            if (target != null) { aimCenter(target, v3); dir.set(v3).sub(v2).nor(); aimPoint.set(v3); }
+            else { dir.set(MathUtils.sin(w.camera.yaw), 0, MathUtils.cos(w.camera.yaw)); aimPoint.set(v2).mulAdd(dir, 2f); }
+            return;
         }
+        float range = Math.min(wpn.range, wpn.id == Weapon.SNIPER ? 220f : 100f);
+        crosshairAim(w, p, null, muzzle, range);
+        // Strahl startet an der Mündung (v2), nicht in der Brust: sonst schneidet er Ecken
+        v2.set(muzzle).mulAdd(dir, -0.3f);
     }
 
     /** Mittelpunkt, auf den man bei einem Actor zielt. */
@@ -443,6 +482,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             if (reserve[current] > 0) startReload();
             else {
                 if (noAmmoToast <= 0) { w.toast("Keine Munition für " + wpn.name, 2f, new Color(1f, 0.5f, 0.4f, 1)); noAmmoToast = 3f; }
+                ch.blockcity.audio.AudioSystem.play(w, "empty", 0.6f);
                 cooldown = 0.4f;
             }
             return;
@@ -478,21 +518,21 @@ public class WeaponSystem implements GameSystem, GameListener {
     private void updateDriveBy(GameWorld w, Player p, Controls c) {
         Vehicle veh = p.vehicle;
         target = null;
-        if (veh.isAircraft() || !c.fire) return;
+        if (veh.isAircraft()) return;
+        if (c.reloadPressed) manualReload(w);
         int wid = -1;
-        if (owned[Weapon.SMG] && totalAmmo(Weapon.SMG) > 0) wid = Weapon.SMG;
+        Weapon cw = weapon();
+        if ((current == Weapon.PISTOL || current == Weapon.SMG) && totalAmmo(current) > 0) wid = current;
+        else if (owned[Weapon.SMG] && totalAmmo(Weapon.SMG) > 0) wid = Weapon.SMG;
         else if (owned[Weapon.PISTOL] && totalAmmo(Weapon.PISTOL) > 0) wid = Weapon.PISTOL;
+        crosshair = wid >= 0;
+        if (!c.fire) return;
         if (wid < 0) {
-            if (noAmmoToast <= 0) { w.toast("Keine Pistole/MP mit Munition für Drive-by", 2f, new Color(1f, 0.5f, 0.4f, 1)); noAmmoToast = 4f; }
+            if (noAmmoToast <= 0) { w.toast("Keine Pistole/MP mit Munition", 2f, new Color(1f, 0.5f, 0.4f, 1)); noAmmoToast = 4f; ch.blockcity.audio.AudioSystem.play(w, "empty", 0.6f); }
             return;
         }
         firing = true;
         Weapon wpn = Weapon.ALL[wid];
-        float cy = w.camera.yaw;
-        float fx = MathUtils.sin(cy), fz = MathUtils.cos(cy);
-        v1.set(veh.pos).add(0, 1.3f, 0);
-        target = findTarget(w, v1, fx, fz, 45f, 0.82f, veh, true);
-        lastTarget = target;
         if (cooldown > 0) return;
         if (clip[wid] <= 0) {
             // im Auto: schnelles Nachladen aus der Reserve
@@ -503,17 +543,14 @@ public class WeaponSystem implements GameSystem, GameListener {
         }
         clip[wid]--;
         cooldown = wpn.interval * 1.25f;
-        if (target != null) {
-            aimCenter(target, v3);
-            dir.set(v3).sub(v1).nor();
-        } else {
-            dir.set(fx, 0.02f, fz).nor();
-        }
+        camRay(w);
+        float hl = (float) Math.sqrt(rayD.x * rayD.x + rayD.z * rayD.z);
+        float hx = hl > 1e-4f ? rayD.x / hl : 0, hz = hl > 1e-4f ? rayD.z / hl : 1;
         float side = veh.width * 0.5f + 0.25f;
-        float hx = dir.x, hz = dir.z, hl = (float) Math.sqrt(hx * hx + hz * hz);
-        if (hl > 1e-4f) { hx /= hl; hz /= hl; }
-        v2.set(veh.pos.x + hx * side, veh.pos.y + 1.3f, veh.pos.z + hz * side);
-        muzzle.set(v2).mulAdd(dir, 0.3f);
+        muzzle.set(veh.pos.x + hx * side, veh.pos.y + 1.3f, veh.pos.z + hz * side);
+        crosshairAim(w, p, veh, muzzle, Math.min(wpn.range, 90f));
+        v2.set(muzzle);
+        muzzle.mulAdd(dir, 0.3f);
         v3.set(dir);
         CombatUtil.scatter(v3, wpn.spread * 1.5f);
         CombatUtil.fireBullet(w, p, v2, muzzle, v3, wpn.range, wpn.damage, veh);
@@ -553,18 +590,13 @@ public class WeaponSystem implements GameSystem, GameListener {
         pr.active = true; pr.rocket = false;
         pr.pos.set(muzzle);
         float g = 20f;
-        if (target != null) {
-            aimCenter(target, v3);
-            float dx = v3.x - muzzle.x, dz = v3.z - muzzle.z, dy = (target.pos.y + 0.2f) - muzzle.y;
+        {
+            float dx = aimPoint.x - muzzle.x, dz = aimPoint.z - muzzle.z, dy = aimPoint.y - muzzle.y;
             float dist = (float) Math.sqrt(dx * dx + dz * dz);
+            if (dist > 40f) { dx *= 40f / dist; dz *= 40f / dist; dy *= 40f / dist; dist = 40f; }
             float T = MathUtils.clamp(dist / 15f, 0.35f, 1.6f);
             pr.vel.set(dx / T, (dy + 0.5f * g * T * T) / T, dz / T);
             pr.life = T + 0.5f;
-        } else {
-            float pitch = MathUtils.clamp((0.32f - w.camera.pitch) * 1.3f + 0.35f, -0.2f, 1.1f);
-            float cy = w.camera.yaw;
-            pr.vel.set(MathUtils.sin(cy) * MathUtils.cos(pitch), MathUtils.sin(pitch), MathUtils.cos(cy) * MathUtils.cos(pitch)).scl(16f);
-            pr.life = 2.2f;
         }
         pr.vel.add(p.vel.x * 0.5f, 0, p.vel.z * 0.5f);
         pr.damage = wpn.damage; pr.radius = wpn.blastRadius;
@@ -707,7 +739,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             if (dx * dx + dz * dz < r2) { shopNearby = s; break; }
         }
         if (shopNearby != null) {
-            p.actionClaimed = true; // E öffnet den Laden statt einzusteigen
+            p.claimAction("LADEN"); // Knopf öffnet den Laden statt einzusteigen
             if (c.actionPressed) openShop(shopNearby);
         }
     }
@@ -750,6 +782,17 @@ public class WeaponSystem implements GameSystem, GameListener {
     // ---------- Ereignisse ----------
 
     @Override
+    public void onActorKilled(GameWorld w, Actor victim, Actor killer) {
+        boolean armedNpc = victim instanceof ch.blockcity.police.Officer
+                || victim instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) victim).armed;
+        if (!armedNpc || killer != w.player) return;
+        boolean smg = victim instanceof ch.blockcity.police.Officer ? ((ch.blockcity.police.Officer) victim).variant % 4 == 0
+                : (System.identityHashCode(victim) >> 4) % 3 == 0;
+        ch.blockcity.npc.PickupSystem ps = w.system(ch.blockcity.npc.PickupSystem.class);
+        if (ps != null) ps.spawn(w, "ammo", victim.pos.x, victim.pos.z, smg ? 30 : 12, smg ? "smg" : "pistol", 60f);
+    }
+
+    @Override
     public void onPlayerRespawn(GameWorld w) {
         Weapon wpn = weapon();
         if (wpn.usesAmmo() && totalAmmo(current) > 0) {
@@ -777,9 +820,26 @@ public class WeaponSystem implements GameSystem, GameListener {
             Node arm = p.instance.getNode("armR");
             if (wi != null && arm != null) {
                 wi.transform.set(p.instance.transform).mul(arm.globalTransform)
-                        .translate(0, -0.62f, 0.02f).rotate(Vector3.X, 90f);
+                        .translate(0, -0.62f, 0.02f).rotate(Vector3.X, 90f).scale(1.4f, 1.4f, 1.4f);
                 ctx.batch.render(wi, ctx.env);
             }
+        }
+        // Waffen in den Händen von Polizisten und bewaffneten Gangstern
+        for (int i = 0, n = w.npcs.size; i < n; i++) {
+            Character c = w.npcs.get(i);
+            int wid;
+            if (c instanceof ch.blockcity.police.Officer) wid = ((ch.blockcity.police.Officer) c).variant % 4 == 0 ? Weapon.SMG : Weapon.PISTOL;
+            else if (c instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) c).armed) wid = (System.identityHashCode(c) >> 4) % 3 == 0 ? Weapon.SMG : Weapon.PISTOL;
+            else continue;
+            if (c.dead || c.removed || c.vehicle != null || c.instance == null || c.knockdownTimer > 0) continue;
+            float dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z;
+            if (dx * dx + dz * dz > 3600f) continue;
+            c.twoHanded = wid == Weapon.SMG;
+            ModelInstance wi = weaponInstances[wid];
+            Node arm = c.instance.getNode("armR");
+            if (wi == null || arm == null) continue;
+            wi.transform.set(c.instance.transform).mul(arm.globalTransform).translate(0, -0.62f, 0.02f).rotate(Vector3.X, 90f).scale(1.4f, 1.4f, 1.4f);
+            ctx.batch.render(wi, ctx.env);
         }
         // Projektile
         for (Projectile pr : projectiles) {

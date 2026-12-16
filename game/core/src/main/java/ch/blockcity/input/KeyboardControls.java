@@ -22,14 +22,15 @@ public class KeyboardControls extends InputAdapter {
         c.brake |= Gdx.input.isKeyPressed(Keys.SPACE);
         c.sprint |= Gdx.input.isKeyPressed(Keys.SHIFT_LEFT);
         c.fire |= Gdx.input.isKeyPressed(Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Keys.J);
-        c.up |= Gdx.input.isKeyPressed(Keys.R);
         c.down |= Gdx.input.isKeyPressed(Keys.F);
+        c.up |= Gdx.input.isKeyPressed(Keys.R);
     }
 
     @Override
     public boolean keyDown(int k) {
         switch (k) {
             case Keys.E: c.actionPressed = true; return true;
+            case Keys.T: c.reloadPressed = true; return true;
             case Keys.Q: c.weaponNextPressed = true; return true;
             case Keys.M: c.mapPressed = true; return true;
             case Keys.ESCAPE: case Keys.P: c.menuPressed = true; return true;

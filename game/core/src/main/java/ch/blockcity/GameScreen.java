@@ -57,7 +57,7 @@ public class GameScreen extends ScreenAdapter {
         ch.blockcity.debug.Profiler.frameBegin();
         controls.beginFrame();
         keyboard.update();
-        touch.inVehicle = world.player.vehicle != null;
+        touch.configure(world);
         touch.update();
         if (autopilot) { controls.moveY = 1f; controls.lookDX += 1.5f; }
         ch.blockcity.debug.TestScenario.pre(world, controls, dt); // [DEBUG]

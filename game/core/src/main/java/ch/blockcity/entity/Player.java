@@ -16,6 +16,14 @@ public class Player extends Character {
     public float armor; // 0..100
     /** Von Systemen jeden Frame gesetzt, wenn E gerade für etwas anderes gebraucht wird (Shop, Missionsmarker). */
     public boolean actionClaimed;
+    /** Beschriftung des Aktionsknopfs, wenn ein System die Aktion beansprucht (z.B. "LADEN"). */
+    public String actionLabel;
+    /** Aus dem Vorframe: Aktion ist beansprucht (fuer den Touch-Knopf) und deren Label. */
+    public boolean actionContext;
+    public String actionContextLabel;
+    /** Fahrzeug in Reichweite zum Einsteigen (zu Fuss) oder null. */
+    public Vehicle reachVehicle;
+    public static final float ENTER_RANGE = 4.5f, ENTER_MAX_SPEED = 19.5f;
     /** Schwimmt gerade (Wasserzelle, zu Fuss). */
     public boolean swimming;
     public float swimTime;
@@ -26,6 +34,29 @@ public class Player extends Character {
         initModel(world, new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.15f, 0.25f, 0.55f, 1), null);
         instance.getMaterial("hair").set(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.createDiffuse(new Color(0.1f, 0.07f, 0.05f, 1)));
         maxHealth = health = 100;
+    }
+
+    /** Systeme rufen das statt actionClaimed = true auf: Aktion beanspruchen, Knopf zeigt dann das Label. */
+    public void claimAction(String label) { actionClaimed = true; actionLabel = label; }
+
+    /** Naechstes einsteigbares Fahrzeug (auch fahrende bis ca. 70 km/h; Position leicht vorausgesagt). */
+    public Vehicle findEnterable(GameWorld world) {
+        Vehicle best = null; float bd = ENTER_RANGE * ENTER_RANGE;
+        for (int i = 0, n = world.vehicles.size; i < n; i++) {
+            Vehicle v = world.vehicles.get(i);
+            if (v.dead || v.removed || v == vehicle) continue;
+            if (Math.abs(v.speed) > ENTER_MAX_SPEED) continue;
+            float look = 0.35f * v.speed;
+            float cx = v.pos.x + v.forwardX() * look, cz = v.pos.z + v.forwardZ() * look;
+            float dx = cx - pos.x, dz = cz - pos.z;
+            float d2 = dx * dx + dz * dz;
+            float dy = v.pos.y - pos.y;
+            if (dy > 3f || dy < -3f) continue;
+            float d0x = v.pos.x - pos.x, d0z = v.pos.z - pos.z;
+            d2 = Math.min(d2, d0x * d0x + d0z * d0z);
+            if (d2 < bd) { bd = d2; best = v; }
+        }
+        return best;
     }
 
     @Override
@@ -50,7 +81,9 @@ public class Player extends Character {
 
     public void update(GameWorld world, Controls c, float dt) {
         boolean claimed = actionClaimed;
-        actionClaimed = false;
+        actionContext = claimed; actionContextLabel = actionLabel;
+        actionClaimed = false; actionLabel = null;
+        reachVehicle = null;
         if (dead) {
             if (vehicle != null) exitVehicle(world);
             respawnTimer -= dt;
@@ -63,14 +96,16 @@ public class Player extends Character {
             vehicle.updateDriven(world, c, dt);
             pos.set(vehicle.pos);
             yaw = vehicle.yaw;
-            if (c.actionPressed && Math.abs(vehicle.speed) < 8f && !vehicle.isAircraftAirborne()) exitVehicle(world);
+            if (c.actionPressed && !vehicle.isAircraftAirborne()) {
+                if (Math.abs(vehicle.speed) < 8f) exitVehicle(world);
+                else world.toast("Zu schnell zum Aussteigen!", 1.2f);
+            }
             if (vehicle != null && vehicle.dead) exitVehicle(world);
             return;
         }
-        if (c.actionPressed && !claimed) {
-            Vehicle v = world.nearestVehicle(pos, 4.5f);
-            if (v != null && !v.dead) { enterVehicle(world, v); return; }
-        }
+        Vehicle reach = findEnterable(world);
+        reachVehicle = reach;
+        if (c.actionPressed && !claimed && reach != null) { enterVehicle(world, reach); return; }
         // Laufen relativ zur Kamera
         float mx = c.moveX, my = c.moveY;
         float len = (float) Math.sqrt(mx * mx + my * my);
