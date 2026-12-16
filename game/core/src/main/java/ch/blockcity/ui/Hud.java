@@ -335,9 +335,13 @@ public class Hud implements Disposable {
         }
     }
 
+    /** Geometrie der Minimap (Pixel), von drawMinimap gesetzt; Overlays (Fahndungskreis) nutzen sie. */
+    public float miniX, miniY, miniSize, miniCells;
+
     private void drawMinimap(GameWorld w) {
         float s = scale, size = 95 * s, mx = 10 * s, my = H() - 30 * s - size;
         int cells = 48; // sichtbarer Radius in Zellen
+        miniX = mx; miniY = my; miniSize = size; miniCells = cells;
         float px = w.player.pos.x / CityMap.CELL, pz = w.player.pos.z / CityMap.CELL;
         batch.begin();
         batch.setColor(1, 1, 1, 0.85f);

@@ -29,6 +29,19 @@ public class WantedSystem implements GameSystem, GameListener {
     public float evadeTimer;
     /** Restzeit der grossen Meldungen. */
     public float arrestNotice, lostNotice;
+    /** Polizei hat den Spieler aktuell im Blick (oder gerade erst verloren). */
+    public boolean contact;
+    /** Suchphase: Kontakt verloren, Einheiten suchen an der letzten bekannten Position. */
+    public boolean searching;
+    /** Letzte bekannte Position (Zentrum des Suchkreises). */
+    public float lastX, lastZ;
+    /** Ziel der Einheiten: Spieler bei Kontakt, sonst letzte bekannte Position. */
+    public float targetX, targetZ;
+    public float searchTimer, searchNeeded, searchRadius;
+    /** Spieler hat unbemerkt das Fahrzeug gewechselt: nur auf Nahdistanz erkennbar. */
+    public boolean disguised;
+    private float noSeeT;
+    private Vehicle knownVeh;
 
     private final GameWorld world;
     private int lastLevel;
@@ -125,6 +138,7 @@ public class WantedSystem implements GameSystem, GameListener {
         float nh = Math.min(heat + amount, cap);
         if (nh > heat) heat = nh;
         evadeTimer = 0;
+        noteContact();
         int lvl = levelOf(heat);
         if (lvl > world.wantedLevel) {
             world.toast(lvl == 1 ? "Polizei ist hinter dir her!" : "Fahndungslevel " + lvl, 2.5f, new Color(1f, 0.85f, 0.2f, 1));
@@ -132,8 +146,16 @@ public class WantedSystem implements GameSystem, GameListener {
         setLevel(lvl);
     }
 
+    /** Polizei weiss jetzt, wo der Spieler ist (Verbrechen / Sichtung). */
+    private void noteContact() {
+        contact = true; searching = false; noSeeT = 0; searchTimer = 0; seenNow = true;
+        lastX = world.player.pos.x; lastZ = world.player.pos.z;
+        knownVeh = world.player.vehicle;
+    }
+
     private void reset() {
         heat = 0; evadeTimer = 0; evading = false;
+        contact = false; searching = false; searchTimer = 0; disguised = false; noSeeT = 0; seenNow = false;
         setLevel(0);
     }
 
@@ -182,7 +204,7 @@ public class WantedSystem implements GameSystem, GameListener {
 
     // ---------- Update ----------
 
-    private int evadeNeeded(int level) { return 10 + 5 * level; }
+    private static final float[] SEARCH_TIME = {0, 8f, 12f, 18f, 25f, 35f};
 
     @Override
     public void update(GameWorld w, float dt) {
@@ -190,35 +212,55 @@ public class WantedSystem implements GameSystem, GameListener {
             heat = w.wantedLevel;
             lastLevel = w.wantedLevel;
             evadeTimer = 0;
+            if (w.wantedLevel > 0) noteContact(); else { contact = false; searching = false; disguised = false; }
         }
         if (arrestNotice > 0) arrestNotice -= dt;
         if (lostNotice > 0) lostNotice -= dt;
         garageCd -= dt;
         int level = w.wantedLevel;
         if (level > 0 && !w.player.dead) {
+            Vehicle pv = w.player.vehicle;
             losTimer -= dt;
-            if (losTimer <= 0) { losTimer = 0.4f; seenNow = policeSees(w); }
+            if (losTimer <= 0) { losTimer = 0.3f; seenNow = policeSees(w); }
             if (seenNow) {
+                if (!contact || searching) {
+                    w.toast("Die Polizei hat dich entdeckt!", 2.5f, new Color(1f, 0.5f, 0.4f, 1));
+                }
+                contact = true; searching = false; disguised = false; noSeeT = 0; searchTimer = 0;
+                lastX = w.player.pos.x; lastZ = w.player.pos.z;
+                knownVeh = pv;
                 evadeTimer = 0; evading = false;
             } else {
-                evading = true;
-                evadeTimer += dt;
-                if (evadeTimer >= evadeNeeded(level)) {
-                    evadeTimer = 0;
-                    heat = level - 1;
-                    setLevel(level - 1);
-                    if (level - 1 == 0) {
+                if (pv != knownVeh) { disguised = true; knownVeh = pv; } // unbemerkt Fahrzeug gewechselt
+                if (contact) {
+                    noSeeT += dt;
+                    if (noSeeT >= 1.5f) {
+                        contact = false; searching = true; searchTimer = 0;
+                        w.toast("Sichtkontakt verloren - Polizei sucht dich", 3f, new Color(1f, 0.85f, 0.3f, 1));
+                    }
+                }
+                if (!contact) {
+                    searching = true;
+                    evading = true;
+                    searchRadius = 70f + 10f * level;
+                    searchNeeded = SEARCH_TIME[level];
+                    float dx = w.player.pos.x - lastX, dz = w.player.pos.z - lastZ;
+                    boolean outside = dx * dx + dz * dz > searchRadius * searchRadius;
+                    searchTimer += outside ? dt : dt * 0.35f;
+                    evadeTimer = searchTimer;
+                    if (searchTimer >= searchNeeded) {
+                        reset();
                         lostNotice = 4f;
-                        evading = false;
-                        w.toast("Fahndung verloren", 3f, new Color(0.5f, 1f, 0.5f, 1));
-                    } else {
-                        w.toast("Fahndungslevel sinkt: " + (level - 1), 2.5f, new Color(0.7f, 1f, 0.7f, 1));
+                        w.toast("Fahndung eingestellt", 3f, new Color(0.5f, 1f, 0.5f, 1));
                     }
                 }
             }
         } else {
-            evading = false; evadeTimer = 0;
+            evading = false; evadeTimer = 0; contact = false; searching = false;
         }
+        if (contact) { targetX = w.player.pos.x; targetZ = w.player.pos.z; }
+        else { targetX = lastX; targetZ = lastZ; }
+        if (!contact && level > 0) evading = true; else evading = false;
         garageUpdate(w);
     }
 
@@ -244,20 +286,21 @@ public class WantedSystem implements GameSystem, GameListener {
 
     private boolean policeSees(GameWorld w) {
         float px = w.player.pos.x, py = w.player.pos.y + 1.2f, pz = w.player.pos.z;
-        float r2 = 120f * 120f;
+        float rOff = disguised ? 25f : 60f, rCar = disguised ? 25f : 90f, rHeli = disguised ? 40f : 140f;
+        rOff *= rOff; rCar *= rCar; rHeli *= rHeli;
         for (int i = 0, n = w.npcs.size; i < n; i++) {
             Character c = w.npcs.get(i);
             if (!(c instanceof Officer) || c.dead || c.vehicle != null) continue;
-            if (sees(w, c.pos.x, c.pos.y + 1.6f, c.pos.z, px, py, pz, r2)) return true;
+            if (sees(w, c.pos.x, c.pos.y + 1.6f, c.pos.z, px, py, pz, rOff)) return true;
         }
         for (int i = 0, n = w.vehicles.size; i < n; i++) {
             Vehicle v = w.vehicles.get(i);
-            if (!v.police || v.removed || v.exploded || v == w.player.vehicle) continue;
-            if (sees(w, v.pos.x, v.pos.y + 1.6f, v.pos.z, px, py, pz, r2)) return true;
+            if (!v.police || v.removed || v.exploded || v == w.player.vehicle || !(v.driver instanceof Officer)) continue;
+            if (sees(w, v.pos.x, v.pos.y + 1.6f, v.pos.z, px, py, pz, rCar)) return true;
         }
         if (police == null) police = w.system(PoliceSystem.class);
         if (police != null && police.heli != null && !police.heli.gone)
-            if (sees(w, police.heli.pos.x, police.heli.pos.y, police.heli.pos.z, px, py, pz, 150f * 150f)) return true;
+            if (sees(w, police.heli.pos.x, police.heli.pos.y, police.heli.pos.z, px, py, pz, rHeli)) return true;
         return false;
     }
 

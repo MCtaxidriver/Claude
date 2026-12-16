@@ -23,7 +23,8 @@ final class Basketball implements Minigames.Game {
     int phase, spot, score, baskets, streak, reward;
     float timeLeft, meter, meterDir = 1f, ideal, flightT, msgT, resetT;
     boolean scored, countedBounce, newRecord, started;
-    int bounces;
+    int bounces, cT = -1, cS = -1, cP = -1, cR = -1;
+    String top1 = "", top2 = "";
     String msg = "";
     float ringX, ringZ, cx, cz, ry, fy;
 
@@ -226,8 +227,14 @@ final class Basketball implements Minigames.Game {
         float W = hud.W(), H = hud.H();
         if (phase != RESULT) {
             hud.box(W * 0.5f - H * 0.42f, H * 0.87f, H * 0.84f, H * 0.11f, 0, 0, 0, 0.55f);
-            hud.drawText("ZEIT " + (int) Math.ceil(timeLeft) + "   PUNKTE " + score, W / 2, H * 0.965f, 1.2f, Ui.WHITE, 1);
-            hud.drawText("REKORD " + Minigames.bestBasket + "   WURF: " + spotPoints() + " PUNKTE", W / 2, H * 0.915f, 0.7f, Ui.GOLD, 1);
+            int tl = (int) Math.ceil(timeLeft), sp = spotPoints();
+            if (tl != cT || score != cS || sp != cP || Minigames.bestBasket != cR) {
+                cT = tl; cS = score; cP = sp; cR = Minigames.bestBasket;
+                top1 = "ZEIT " + tl + "   PUNKTE " + score;
+                top2 = "REKORD " + cR + "   WURF: " + sp + " PUNKTE";
+            }
+            hud.drawText(top1, W / 2, H * 0.965f, 1.2f, Ui.WHITE, 1);
+            hud.drawText(top2, W / 2, H * 0.915f, 0.7f, Ui.GOLD, 1);
             Ui.button(hud, mg.rMain, phase == CHARGE ? "LOSLASSEN" : "WERFEN", mg.mainDown, true, 1.1f);
             Ui.button(hud, mg.rAlt, "ORT WECHSELN", false, false, 0.7f);
             Ui.button(hud, mg.rExit, "ENDE", false, false, 0.8f);

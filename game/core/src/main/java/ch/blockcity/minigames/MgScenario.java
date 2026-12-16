@@ -41,6 +41,9 @@ final class MgScenario implements Hud.Overlay {
             case "mg_bowl0": if (step == 0 && t > 1.5f) { tp(mg.lanePos[0], mg.lanePos[1] - 1f); mg.startBowling(); step = 1; } break;
             case "mg_menu": if (step == 0 && t > 1.5f) { step = 1; mg.openMenu(); } break;
             case "mg_taxi": taxi(w); break;
+            case "mg_gps": if (step == 0 && t > 1.5f) { tp(mg.courtPos[0] - 40f, mg.courtPos[1] - 10f); mg.setGps(2, null); step = 1; } break;
+            case "mg_zend": if (step == 0 && t > 1.5f) { mg.startZombies(); step = 1; } else if (step == 1 && t > 3f) { mg.zombies.kills = 7; mg.zombies.end(true); step = 2; } break;
+            case "mg_callt": if (step == 0 && t > 1.5f) { mg.callTaxi(); step = 1; System.out.println("[MG] gps=" + mg.gpsType + " veh=" + mg.gpsVehicle); } break;
             default: break;
         }
         if (((int) (t * 2)) % 2 == 0 && ((int) ((t - dt) * 2)) % 2 != 0) {

@@ -37,13 +37,16 @@ public class PoliceHeli extends Actor {
             if (leave > 7f) gone = true;
             return;
         }
-        ang += 0.3f * dt;
-        float tx = p.pos.x + MathUtils.cos(ang) * 30f, tz = p.pos.z + MathUtils.sin(ang) * 30f, ty = p.pos.y + 26f;
+        WantedSystem ws = WantedSystem.get(w);
+        boolean contact = ws == null || ws.contact;
+        float cx = contact || ws == null ? p.pos.x : ws.targetX, cz = contact || ws == null ? p.pos.z : ws.targetZ;
+        ang += (contact ? 0.3f : 0.15f) * dt;
+        float tx = cx + MathUtils.cos(ang) * (contact ? 30f : 45f), tz = cz + MathUtils.sin(ang) * (contact ? 30f : 45f), ty = p.pos.y + 26f;
         float k = Math.min(1f, 1.2f * dt);
         float ox = pos.x, oz = pos.z;
         pos.x += (tx - pos.x) * k; pos.z += (tz - pos.z) * k; pos.y += (ty - pos.y) * k;
         float mx = pos.x - ox, mz = pos.z - oz;
-        float faceX = p.pos.x - pos.x, faceZ = p.pos.z - pos.z;
+        float faceX = cx - pos.x, faceZ = cz - pos.z;
         yaw = ch.blockcity.entity.Character.lerpAngle(yaw, MathUtils.atan2(faceX, faceZ), Math.min(1f, 2f * dt));
         losTimer -= dt;
         if (losTimer <= 0) {
@@ -51,7 +54,7 @@ public class PoliceHeli extends Actor {
             los = !p.dead && NpcNav.canSee(w.city, pos.x, pos.y, pos.z, p.pos.x, p.pos.y + 1.2f, p.pos.z);
         }
         fireTimer -= dt;
-        if (los && fireTimer <= 0 && !p.dead) {
+        if (los && contact && fireTimer <= 0 && !p.dead) {
             fireTimer = 0.6f + w.rnd.nextFloat() * 0.3f;
             CombatUtil.shootAt(w, this, p, 3.5f, 0.07f);
         }

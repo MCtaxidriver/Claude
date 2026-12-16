@@ -122,10 +122,12 @@ public class CityGenerator {
                         float v;
                         if (k == I_AIRPORT) {
                             float dx = Math.max(Math.abs(x - ISL[k][0]) - hw, 0), dz = Math.max(Math.abs(z - ISL[k][1]) - hh, 0);
+                            if (dx > 30 || dz > 30) continue;
                             v = 1f - (float) Math.sqrt(dx * dx + dz * dz) / 16f + 1.5f * (fbm(x * 0.045f, z * 0.045f, s + 31) - 0.5f);
                         } else {
                             float dx = x - ISL[k][0], dz = z - ISL[k][1];
                             float d = (float) Math.sqrt(dx * dx + dz * dz) / ISL[k][2];
+                            if (d > 1.45f) continue;
                             float amp = k == I_MAIN ? 0.6f : 0.75f;
                             v = 1f - d + amp * (fbm(x * 0.03f, z * 0.03f, s + k * 5) - 0.5f);
                         }

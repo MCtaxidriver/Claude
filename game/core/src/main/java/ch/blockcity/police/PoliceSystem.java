@@ -40,7 +40,7 @@ public class PoliceSystem implements GameSystem {
     public PoliceHeli heli;
     private WantedSystem ws;
     private float spawnTimer = 2f, roadblockTimer = 8f, idleTimer, arrestTimer;
-    private final Vector3 tmp = new Vector3();
+    private final Vector3 tmp = new Vector3(), refPos = new Vector3();
     private static Method factory;
     private static boolean factoryTried;
 
@@ -66,13 +66,13 @@ public class PoliceSystem implements GameSystem {
                 spawnTimer = 1.6f;
                 balance(w, stars);
             }
-            if (stars >= 4 && roadblockTimer <= 0) {
+            if (stars >= 4 && ws.contact && roadblockTimer <= 0) {
                 roadblockTimer = 14f;
                 trySpawnRoadblock(w);
             }
             if (stars >= 5 && heli == null) {
                 float a = w.rnd.nextFloat() * MathUtils.PI2;
-                heli = new PoliceHeli(w, p.pos.x + MathUtils.cos(a) * 220f, p.pos.z + MathUtils.sin(a) * 220f);
+                heli = new PoliceHeli(w, ws.targetX + MathUtils.cos(a) * 220f, ws.targetZ + MathUtils.sin(a) * 220f);
             }
         }
         if (heli != null) {
@@ -103,6 +103,8 @@ public class PoliceSystem implements GameSystem {
         float dx = x - w.player.pos.x, dz = z - w.player.pos.z;
         float d2 = dx * dx + dz * dz;
         if (d2 > 260f * 260f) return true;
+        // ohne Sichtkontakt: weit entfernte, unsichtbare Einheiten wegräumen
+        if (stars > 0 && ws != null && !ws.contact && !block && d2 > 150f * 150f && !visible(w, x, 1f, z, 2f)) return true;
         if (stars == 0 && (d2 > 130f * 130f || !visible(w, x, 1f, z, 2f)) && d2 > 25f * 25f) return true;
         return false;
     }
@@ -119,18 +121,22 @@ public class PoliceSystem implements GameSystem {
             Officer o = officers.get(i);
             if (!o.dead && !o.block && o.vehicle == null) foot++;
         }
-        if (cars.size < 12 && activeCars < CARS[stars]) { spawnCar(w); return; }
-        if (foot < FOOT[stars]) spawnOfficer(w);
+        boolean full = ws.contact;
+        int wantCars = full ? CARS[stars] : (CARS[stars] + 1) / 2, wantFoot = full ? FOOT[stars] : (FOOT[stars] + 1) / 2;
+        if (cars.size < 10 && activeCars < wantCars) { spawnCar(w); return; }
+        if (foot < wantFoot) spawnOfficer(w);
     }
 
     private void spawnOfficer(GameWorld w) {
         Player p = w.player;
         for (int t = 0; t < 12; t++) {
-            if (!w.city.randomSidewalkNear(tmp, p.pos, 110f, w.rnd)) continue;
+            refPos.set(ws.targetX, p.pos.y, ws.targetZ);
+            if (!w.city.randomSidewalkNear(tmp, refPos, 110f, w.rnd)) continue;
             float dx = tmp.x - p.pos.x, dz = tmp.z - p.pos.z;
             float d2 = dx * dx + dz * dz;
-            if (d2 < 55f * 55f || d2 > 120f * 120f) continue;
+            if (d2 < 60f * 60f || d2 > 150f * 150f) continue;
             if (visible(w, tmp.x, 1f, tmp.z, 1f) && d2 < 120f * 120f) continue;
+            if (inPath(w, tmp.x, tmp.z)) continue;
             Officer o = new Officer().init(w);
             o.placeAt(w, tmp.x, tmp.z);
             o.yaw = MathUtils.atan2(-dx, -dz);
@@ -194,9 +200,10 @@ public class PoliceSystem implements GameSystem {
         Player p = w.player;
         CityMap city = w.city;
         for (int t = 0; t < 16; t++) {
-            if (city.roads == null || !city.roads.randomPointNear(p.pos.x, p.pos.z, 80f, 150f, w.rnd, hit)) continue;
+            if (city.roads == null || !city.roads.randomPointNear(ws.targetX, ws.targetZ, 80f, 150f, w.rnd, hit)) continue;
             float x = hit.x, z = hit.z;
             float r = (float) Math.sqrt((x - p.pos.x) * (x - p.pos.x) + (z - p.pos.z) * (z - p.pos.z));
+            if (r < 85f || inPath(w, x, z)) continue;
             if (city.tileAt(x, z) == CityMap.BRIDGE && r > 100f) continue;
             if (r < 130f && visible(w, x, 1.5f, z, 3f)) continue;
             if (nearVehicle(w, x, z, 7f)) continue;
@@ -214,6 +221,20 @@ public class PoliceSystem implements GameSystem {
             w.npcs.add(drv);
             return;
         }
+    }
+
+    /** true, wenn (x,z) ungefähr vor dem fahrenden Spieler liegt (keine Spawns direkt im Weg). */
+    private boolean inPath(GameWorld w, float x, float z) {
+        Player p = w.player;
+        float vx, vz;
+        if (p.vehicle != null) { vx = MathUtils.sin(p.vehicle.yaw) * p.vehicle.speed; vz = MathUtils.cos(p.vehicle.yaw) * p.vehicle.speed; }
+        else { vx = p.vel.x; vz = p.vel.z; }
+        float sp = (float) Math.sqrt(vx * vx + vz * vz);
+        if (sp < 3f) return false;
+        float dx = x - p.pos.x, dz = z - p.pos.z;
+        float d = (float) Math.sqrt(dx * dx + dz * dz);
+        if (d > 170f || d < 1f) return false;
+        return (dx * vx + dz * vz) / (d * sp) > 0.8f;
     }
 
     private boolean nearVehicle(GameWorld w, float x, float z, float r) {
@@ -296,9 +317,11 @@ public class PoliceSystem implements GameSystem {
             if (c.wreckT > 15f) { v.removed = true; return false; }
             return true;
         }
-        float dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z;
+        float dx = ws.targetX - v.pos.x, dz = ws.targetZ - v.pos.z;
         float d2 = dx * dx + dz * dz;
         float d = (float) Math.sqrt(d2);
+        float pdx = p.pos.x - v.pos.x, pdz = p.pos.z - v.pos.z;
+        float dp = (float) Math.sqrt(pdx * pdx + pdz * pdz);
         // Wegräumen
         if (v.driver == null || c.roadblock) {
             if (shouldDespawn(w, v.pos.x, v.pos.z, stars, 99f, c.roadblock)) {
@@ -313,16 +336,16 @@ public class PoliceSystem implements GameSystem {
             ((Car) v).drive(w, 0, 0, true, dt);
             return true;
         }
-        if (d2 > 240f * 240f) { c.driver.vehicle = null; c.driver.removed = true; v.removed = true; return false; }
+        if (pdx * pdx + pdz * pdz > 240f * 240f || shouldDespawn(w, v.pos.x, v.pos.z, stars, 99f, false)) { c.driver.vehicle = null; c.driver.removed = true; v.removed = true; return false; }
         // Aussteigen
-        if (p.vehicle == null && d < 24f && Math.abs(v.speed) < 10f) {
+        if ((p.vehicle == null || !ws.contact) && d < 24f && Math.abs(v.speed) < 10f) {
             exitOfficers(w, c);
             return true;
         }
         if (!(v instanceof Car)) return true;
         Car car = (Car) v;
         c.ramCd -= dt;
-        boolean ram = stars >= 3;
+        boolean ram = stars >= 3 && ws.contact;
         // Fahrtrichtung alle 0.15 s wählen
         c.headT -= dt;
         float tx = p.pos.x, tz = p.pos.z;
@@ -365,7 +388,7 @@ public class PoliceSystem implements GameSystem {
         if (ram && c.ramCd <= 0 && Math.abs(v.speed) > 5f) {
             Vehicle pv = p.vehicle;
             float rr = v.radius + (pv != null ? pv.radius : 0.6f) + 0.5f;
-            if (d < rr) {
+            if (dp < rr) {
                 c.ramCd = 1.1f;
                 float dmg = Math.min(45f, Math.abs(v.speed) * 1.6f);
                 if (pv != null) {

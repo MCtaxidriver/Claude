@@ -112,6 +112,14 @@ public class TestScenario implements GameSystem {
         sb.append(" deadNpcs=" + deadN);
         for (Character n : w.npcs) if (n.dead && n instanceof ch.blockcity.npc.Pedestrian) sb.append(" [" + n.getClass().getSimpleName() + " cash=" + ((ch.blockcity.npc.Pedestrian) n).cash + "]");
         for (Character n : w.npcs) if (n.dead && !(n instanceof ch.blockcity.npc.Pedestrian)) sb.append(" [" + n.getClass().getSimpleName() + "]");
+        WantedSystem wsx = WantedSystem.get(w);
+        if (wsx != null && w.wantedLevel > 0) {
+            int pc = 0, off = 0;
+            for (Vehicle v : w.vehicles) if (v.police && !v.removed && !v.exploded) pc++;
+            for (Character n : w.npcs) if (n instanceof Officer && !n.dead) off++;
+            sb.append(String.format(" [WANTED contact=%b search=%b disg=%b timer=%.1f/%.0f r=%.0f last=(%.0f,%.0f) pcars=%d off=%d]",
+                    wsx.contact, wsx.searching, wsx.disguised, wsx.searchTimer, wsx.searchNeeded, wsx.searchRadius, wsx.lastX, wsx.lastZ, pc, off));
+        }
         if (w.paused) sb.append(" PAUSED");
         if (MenuUi.isOpen()) sb.append(" menu=").append(MenuUi.current().title);
         return sb.toString();
@@ -524,19 +532,53 @@ public class TestScenario implements GameSystem {
     }
 
     // ---------------- evade ----------------
+    // BLOCKCITY_EVADE_LEVEL=1..5 (Standard 3), BLOCKCITY_EVADE_MODE=stand|drive (Standard drive)
+    private float evHeading, evStart;
     private void evade(Controls c) {
-        if (step == 0 && stepT > 1) { WantedSystem.addHeat(w, 2.5f); System.out.println("[SCN] wanted=" + w.wantedLevel + " standing still"); next(); }
-        else if (step == 1) {
-            if (w.wantedLevel == 0) { System.out.println("[SCN] wanted cleared after " + stepT + "s standing in view"); next(); }
-            else if (stepT > 90) { System.out.println("[SCN] !!! wanted still " + w.wantedLevel + " after 90s (standing)"); next(); }
-            if (w.player.dead) { System.out.println("[SCN] died while standing, after " + stepT + "s"); next(); }
-        } else if (step == 2) {
-            if (stepT > 6) { WantedSystem.addHeat(w, 2.5f); CityMap.PointOfInterest ap = w.city.nearestPoi("airport", w.player.pos); tp(ap.pos.x + 300, ap.pos.z - 200); System.out.println("[SCN] hiding at airport, wanted=" + w.wantedLevel); next(); }
-        } else if (step == 3) {
-            if (w.wantedLevel == 0) { System.out.println("[SCN] wanted cleared after " + stepT + "s hiding"); next(); }
-            else if (stepT > 100) { System.out.println("[SCN] !!! wanted still " + w.wantedLevel + " after 100s hiding"); next(); }
+        int lvl = 3; try { lvl = Integer.parseInt(System.getenv("BLOCKCITY_EVADE_LEVEL")); } catch (Exception e) { }
+        boolean stand = "stand".equals(System.getenv("BLOCKCITY_EVADE_MODE"));
+        w.player.health = w.player.maxHealth;
+        if (w.player.vehicle != null) w.player.vehicle.health = w.player.vehicle.maxHealth;
+        if (step == 0 && stepT > 1) {
+            if (!stand) enterCar("sports");
+            WantedSystem.addHeat(w, lvl - 0.2f);
+            evHeading = w.player.vehicle != null ? w.player.vehicle.yaw : 0f;
+            System.out.println("[SCN] EVADE start mode=" + (stand ? "stand" : "drive") + " level=" + w.wantedLevel);
+            next();
+        } else if (step == 1) {
+            if (!stand) evDrive(c);
+            if (w.wantedLevel == 0) { System.out.println("[SCN] EVADE RESULT: wanted cleared after " + stepT + "s (" + (stand ? "stand" : "drive") + ", level " + lvl + ")"); next(); }
+            else if (stepT > (stand ? 70 : 160)) { System.out.println("[SCN] EVADE RESULT: still wanted=" + w.wantedLevel + " after " + stepT + "s (" + (stand ? "stand" : "drive") + ", level " + lvl + ")"); next(); }
+            if (w.player.dead) { System.out.println("[SCN] EVADE RESULT: player died after " + stepT + "s"); next(); }
         }
     }
+
+    /** Fahrt mit festem Zielwinkel, bevorzugt Strassenfelder voraus. */
+    private void evDrive(Controls c) {
+        Vehicle v = w.player.vehicle;
+        if (v == null) return;
+        float best = -1e9f, bestH = v.yaw;
+        for (int i = -5; i <= 5; i++) {
+            float h = v.yaw + i * 0.25f;
+            float sx = MathUtils.sin(h), sz = MathUtils.cos(h);
+            float sc = -Math.abs(i) * 0.4f;
+            for (int k = 1; k <= 3; k++) {
+                byte tt = w.city.tileAt(v.pos.x + sx * 12f * k, v.pos.z + sz * 12f * k);
+                if (CityMap.roadTile(tt)) sc += 2f; else if (tt == CityMap.BUILDING || tt == CityMap.WATER || tt == CityMap.TREE) sc -= 4f;
+            }
+            float dd = h - evHeading;
+            while (dd > MathUtils.PI) dd -= MathUtils.PI2;
+            while (dd < -MathUtils.PI) dd += MathUtils.PI2;
+            sc -= Math.abs(dd) * 0.6f;
+            if (sc > best) { best = sc; bestH = h; }
+        }
+        float diff = bestH - v.yaw;
+        c.moveY = 1;
+        c.moveX = MathUtils.clamp(evSign * diff * 2f, -1f, 1f);
+        // Ziel-Winkel langsam drehen, falls es nicht weitergeht
+        if (Math.abs(v.speed) < 2f) { evStuck += 1f / 60; if (evStuck > 2f) { evHeading += 1.2f; evStuck = 0; c.moveY = -1; } } else evStuck = 0;
+    }
+    private float evStuck; private final float evSign = -1f;
 
     // ---------------- soak ----------------
     private void soak(Controls c) {

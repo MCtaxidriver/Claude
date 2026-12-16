@@ -65,16 +65,25 @@ public class Officer extends Character {
         aimTimer -= dt;
         Player p = w.player;
         if (p.dead) { moveWithVelocity(w, 0, 0, dt); return false; }
+        WantedSystem ws = WantedSystem.get(w);
+        boolean contact = ws == null || ws.contact;
         float tx = p.pos.x, tz = p.pos.z;
+        if (!contact) { // Suche: um die letzte bekannte Position herum laufen
+            float a = variant * 2.399f + age * 0.12f, rr = 4f + (variant % 7) * 4.5f;
+            tx = ws.targetX + MathUtils.cos(a) * rr;
+            tz = ws.targetZ + MathUtils.sin(a) * rr;
+        }
         float dx = tx - pos.x, dz = tz - pos.z;
         float d = (float) Math.sqrt(dx * dx + dz * dz);
+        float pdx = p.pos.x - pos.x, pdz = p.pos.z - pos.z;
+        float dp = (float) Math.sqrt(pdx * pdx + pdz * pdz);
         float pSpeed;
         if (p.vehicle != null) pSpeed = Math.abs(p.vehicle.speed);
         else pSpeed = (float) Math.sqrt(p.vel.x * p.vel.x + p.vel.z * p.vel.z);
         losTimer -= dt;
         if (losTimer <= 0) {
             losTimer = 0.3f + w.rnd.nextFloat() * 0.2f;
-            los = d < 70f && NpcNav.canSee(w.city, pos.x, pos.y + 1.5f, pos.z, p.pos.x, p.pos.y + 1.2f, p.pos.z);
+            los = dp < 70f && NpcNav.canSee(w.city, pos.x, pos.y + 1.5f, pos.z, p.pos.x, p.pos.y + 1.2f, p.pos.z);
         }
         if (stars <= 1 && !standGuard) {
             if (d > 1.0f) nav.moveTo(w, this, tx, tz, 6.4f, 1.0f, dt);
@@ -82,24 +91,24 @@ public class Officer extends Character {
                 moveWithVelocity(w, 0, 0, dt);
                 yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
             }
-            if (d < 2.3f && pSpeed < 3.5f) arrestTimer += dt;
+            if (dp < 2.3f && pSpeed < 3.5f) arrestTimer += dt;
             else arrestTimer = Math.max(0f, arrestTimer - dt * 1.5f);
             return arrestTimer >= 2f;
         }
         arrestTimer = 0;
-        float hold = standGuard ? 0f : 14f + (variant % 4) * 3f;
+        float hold = standGuard ? 0f : contact ? 14f + (variant % 4) * 3f : 2f;
         if (!standGuard && d > hold) nav.moveTo(w, this, tx, tz, 6.8f, hold, dt);
         else {
             moveWithVelocity(w, 0, 0, dt);
-            if (los) yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
+            if (los && contact) yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
         }
         fireTimer -= dt;
-        if (stars >= 2 && los && d < 55f && fireTimer <= 0f) {
+        if (stars >= 2 && contact && los && dp < 55f && fireTimer <= 0f) {
             fireTimer = (1.9f - 0.22f * stars) + w.rnd.nextFloat() * 0.6f;
             aimTimer = 0.4f;
             // 2 Sterne: sehr ungenau, 5 Sterne: genau
             float acc = stars <= 2 ? 2.4f : stars == 3 ? 1.6f : stars == 4 ? 1.15f : 0.8f;
-            float spread = (0.03f + d * 0.0016f) * acc;
+            float spread = (0.03f + dp * 0.0016f) * acc;
             CombatUtil.shootAt(w, this, p, 2f + stars * 0.9f, spread);
         }
         return false;

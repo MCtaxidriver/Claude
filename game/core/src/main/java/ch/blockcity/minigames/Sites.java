@@ -100,8 +100,8 @@ final class Sites {
         // Korb (Ursprung = Platzmitte; Ring bei (0, 3.05, 8.2))
         mb.begin();
         b = mb.part("pole", GL20.GL_TRIANGLES, ATTR, mat(0.25f, 0.27f, 0.3f));
-        box(b, 0, 1.75f, 9.7f, 0.22f, 3.5f, 0.22f);
-        box(b, 0, 3.35f, 9.25f, 0.18f, 0.18f, 1.1f);
+        box(b, 1.5f, 1.75f, 8.9f, 0.22f, 3.5f, 0.22f);
+        box(b, 0.75f, 3.1f, 8.9f, 1.6f, 0.16f, 0.16f);
         b = mb.part("board", GL20.GL_TRIANGLES, ATTR, mat(0.93f, 0.95f, 0.98f));
         box(b, 0, 3.5f, 8.7f, 1.9f, 1.1f, 0.08f);
         b = mb.part("boardm", GL20.GL_TRIANGLES, ATTR, mat(0.9f, 0.2f, 0.15f));

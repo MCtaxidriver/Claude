@@ -29,6 +29,8 @@ final class Bowling implements Minigames.Game {
     boolean newRecord;
     String msg = "";
     float lx, lz;
+    int cF = -1, cRoll = -1, cSc = -1, cRec = -1;
+    String top1 = "", top2 = "";
 
     Bowling(Minigames mg) {
         this.mg = mg; this.w = mg.w;
@@ -294,8 +296,14 @@ final class Bowling implements Minigames.Game {
         float W = hud.W(), H = hud.H();
         if (phase != RESULT) {
             hud.box(W * 0.5f - H * 0.5f, H * 0.87f, H * 1.0f, H * 0.11f, 0, 0, 0, 0.55f);
-            hud.drawText("RUNDE " + Math.min(frame + 1, FRAMES) + "/" + FRAMES + "  WURF " + (roll + 1) + "   PUNKTE " + score, W / 2, H * 0.965f, 1.1f, Ui.WHITE, 1);
-            hud.drawText("REKORD " + Minigames.bestBowl, W / 2, H * 0.915f, 0.7f, Ui.GOLD, 1);
+            int fr = Math.min(frame + 1, FRAMES);
+            if (fr != cF || roll != cRoll || score != cSc || Minigames.bestBowl != cRec) {
+                cF = fr; cRoll = roll; cSc = score; cRec = Minigames.bestBowl;
+                top1 = "RUNDE " + fr + "/" + FRAMES + "  WURF " + (roll + 1) + "   PUNKTE " + score;
+                top2 = "REKORD " + cRec;
+            }
+            hud.drawText(top1, W / 2, H * 0.965f, 1.1f, Ui.WHITE, 1);
+            hud.drawText(top2, W / 2, H * 0.915f, 0.7f, Ui.GOLD, 1);
             Ui.button(hud, mg.rExit, "ENDE", false, false, 0.8f);
             if (phase == AIM) {
                 Ui.button(hud, mg.rLeft, "<", mg.leftDown, false, 1.6f);

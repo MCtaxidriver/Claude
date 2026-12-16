@@ -312,10 +312,16 @@ public class RoadNetwork {
         return false;
     }
 
-    /** Nächster Knoten (linear, ~1500 Knoten). -1 wenn leer. */
+    /** Route von Weltpunkt A nach Weltpunkt B (Knotenfolge wie {@link #route}); -1 wenn kein Weg. */
+    public int routeBetween(float ax, float az, float bx, float bz, int[] outNodes) {
+        return route(nearestNode(ax, az), nearestNode(bx, bz), outNodes);
+    }
+
+    /** Nächster Knoten mit mindestens einer Kante (linear, ~500 Knoten). -1 wenn leer. */
     public int nearestNode(float x, float z) {
         int best = -1; float bd = Float.MAX_VALUE;
         for (int i = 0; i < nodeCount; i++) {
+            if (finished && degree(i) == 0) continue;
             float dx = nx[i] - x, dz = nz[i] - z, d = dx * dx + dz * dz;
             if (d < bd) { bd = d; best = i; }
         }

@@ -248,6 +248,8 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         MenuUi.open(p);
     }
 
+    void detailPublic(int t) { detail(t); }
+
     private void detail(int type) {
         MenuPanel p;
         switch (type) {
@@ -294,7 +296,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         w.toast("Marker gesetzt: " + n[type], 2.5f, gpsColor);
     }
 
-    private void callTaxi() {
+    void callTaxi() {
         Vector3 p = w.player.pos;
         float yaw = 0;
         boolean ok = false;

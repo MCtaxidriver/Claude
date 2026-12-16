@@ -70,7 +70,7 @@ final class ChopShop {
 
     int value(Car c) {
         float hf = Math.max(0.1f, Math.min(1f, c.health / Math.max(1f, c.maxHealth)));
-        float v = c.type.price * (0.28f + 0.3f * hf);
+        float v = c.type.price * (0.12f + 0.18f * hf);
         if (c.type.police) v = Math.max(v, 3000f) * 1.4f;
         if (wished(c)) v *= 1.5f;
         return Math.max(50, Math.round(v / 10f) * 10);

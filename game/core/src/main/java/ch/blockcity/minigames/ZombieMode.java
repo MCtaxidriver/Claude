@@ -26,7 +26,8 @@ final class ZombieMode {
     boolean waveRunning, over;
     private final Array<Zombie> zs = new Array<>();
     private float savedDayTime;
-    private int pendingPay;
+    private int pendingPay, hW = -1, hL = -1, hK = -1, hE = -1, hB = -1;
+    private String sW = "", sL = "", sK = "", sE = "", sBan = "", sB = "";
 
     ZombieMode(Minigames mg) { this.mg = mg; this.w = mg.w; }
 
@@ -188,11 +189,20 @@ final class ZombieMode {
         float bx = W * 0.02f, by = H * 0.5f, bh = H * 0.2f;
         hud.box(bx, by, H * 0.42f, bh, 0, 0, 0, 0.5f);
         float ty = by + bh - H * 0.015f, st = H * 0.045f;
-        hud.drawText("WELLE " + wave, bx + H * 0.02f, ty, 0.9f, Ui.GOLD, 0);
-        hud.drawText("ZOMBIES: " + left, bx + H * 0.02f, ty - st, 0.8f, Ui.GREEN, 0);
-        hud.drawText("ERLEDIGT: " + kills, bx + H * 0.02f, ty - 2 * st, 0.8f, Ui.GREEN, 0);
-        hud.drawText("VERDIENT: " + earned + " CHF", bx + H * 0.02f, ty - 3 * st, 0.8f, Ui.GREEN, 0);
-        if (bannerT > 0) hud.drawText("WELLE " + wave, W / 2, H * 0.62f, 3f, Ui.RED, 1);
-        else if (!waveRunning && !over) hud.drawText("NÄCHSTE WELLE IN " + (int) Math.ceil(breakT), W / 2, H * 0.62f, 1.2f, Ui.GOLD, 1);
+        if (wave != hW || left != hL || kills != hK || earned != hE) {
+            hW = wave; hL = left; hK = kills; hE = earned;
+            sW = "WELLE " + wave; sL = "ZOMBIES: " + left; sK = "ERLEDIGT: " + kills; sE = "VERDIENT: " + earned + " CHF";
+            sBan = "WELLE " + wave;
+        }
+        hud.drawText(sW, bx + H * 0.02f, ty, 0.9f, Ui.GOLD, 0);
+        hud.drawText(sL, bx + H * 0.02f, ty - st, 0.8f, Ui.GREEN, 0);
+        hud.drawText(sK, bx + H * 0.02f, ty - 2 * st, 0.8f, Ui.GREEN, 0);
+        hud.drawText(sE, bx + H * 0.02f, ty - 3 * st, 0.8f, Ui.GREEN, 0);
+        if (bannerT > 0) hud.drawText(sBan, W / 2, H * 0.62f, 3f, Ui.RED, 1);
+        else if (!waveRunning && !over) {
+            int bt = (int) Math.ceil(breakT);
+            if (bt != hB) { hB = bt; sB = "NÄCHSTE WELLE IN " + bt; }
+            hud.drawText(sB, W / 2, H * 0.62f, 1.2f, Ui.GOLD, 1);
+        }
     }
 }
