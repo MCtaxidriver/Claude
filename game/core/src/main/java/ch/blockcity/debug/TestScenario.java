@@ -556,7 +556,8 @@ public class TestScenario implements GameSystem {
     /** Fahrt mit festem Zielwinkel, bevorzugt Strassenfelder voraus. */
     private void evDrive(Controls c) {
         Vehicle v = w.player.vehicle;
-        if (v == null) return;
+        if (v == null) { evNoVeh += 1f / 60; if (evNoVeh > 1.5f && !w.player.dead) { evNoVeh = 0; enterCar("sports"); evStuck = 0; } return; }
+        evNoVeh = 0;
         float best = -1e9f, bestH = v.yaw;
         for (int i = -5; i <= 5; i++) {
             float h = v.yaw + i * 0.25f;
@@ -578,7 +579,7 @@ public class TestScenario implements GameSystem {
         // Ziel-Winkel langsam drehen, falls es nicht weitergeht
         if (Math.abs(v.speed) < 2f) { evStuck += 1f / 60; if (evStuck > 2f) { evHeading += 1.2f; evStuck = 0; c.moveY = -1; } } else evStuck = 0;
     }
-    private float evStuck; private final float evSign = -1f;
+    private float evStuck, evNoVeh; private final float evSign = -1f;
 
     // ---------------- soak ----------------
     private void soak(Controls c) {

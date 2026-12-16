@@ -44,7 +44,10 @@ public class PoliceHeli extends Actor {
         float tx = cx + MathUtils.cos(ang) * (contact ? 30f : 45f), tz = cz + MathUtils.sin(ang) * (contact ? 30f : 45f), ty = p.pos.y + 26f;
         float k = Math.min(1f, 1.2f * dt);
         float ox = pos.x, oz = pos.z;
-        pos.x += (tx - pos.x) * k; pos.z += (tz - pos.z) * k; pos.y += (ty - pos.y) * k;
+        float sx = (tx - pos.x) * k, sz = (tz - pos.z) * k, sy = (ty - pos.y) * k;
+        float stepLen = (float) Math.sqrt(sx * sx + sz * sz), maxStep = 36f * dt; // max ca. 130 km/h: schnelle Autos entkommen
+        if (stepLen > maxStep) { sx *= maxStep / stepLen; sz *= maxStep / stepLen; }
+        pos.x += sx; pos.z += sz; pos.y += sy;
         float mx = pos.x - ox, mz = pos.z - oz;
         float faceX = cx - pos.x, faceZ = cz - pos.z;
         yaw = ch.blockcity.entity.Character.lerpAngle(yaw, MathUtils.atan2(faceX, faceZ), Math.min(1f, 2f * dt));
