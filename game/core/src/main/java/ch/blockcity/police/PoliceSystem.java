@@ -20,8 +20,8 @@ import java.lang.reflect.Method;
 
 /** Polizeieinheiten: Streifenwagen, Fusstruppen, Strassensperren, Helikopter, Verhaftung. */
 public class PoliceSystem implements GameSystem {
-    private static final int[] CARS = {0, 1, 2, 3, 5, 6};
-    private static final int[] FOOT = {0, 2, 3, 5, 6, 8};
+    private static final int[] CARS = {0, 1, 2, 3, 4, 5};
+    private static final int[] FOOT = {0, 2, 3, 4, 6, 7};
 
     /** Zustand eines Streifenwagens. */
     static final class PCar {
@@ -123,7 +123,7 @@ public class PoliceSystem implements GameSystem {
         }
         boolean full = ws.contact;
         int wantCars = full ? CARS[stars] : (CARS[stars] + 1) / 2, wantFoot = full ? FOOT[stars] : (FOOT[stars] + 1) / 2;
-        if (cars.size < 10 && activeCars < wantCars) { spawnCar(w); return; }
+        if (cars.size < 9 && activeCars < wantCars) { spawnCar(w); return; }
         if (foot < wantFoot) spawnOfficer(w);
     }
 
@@ -203,7 +203,7 @@ public class PoliceSystem implements GameSystem {
             if (city.roads == null || !city.roads.randomPointNear(ws.targetX, ws.targetZ, 80f, 150f, w.rnd, hit)) continue;
             float x = hit.x, z = hit.z;
             float r = (float) Math.sqrt((x - p.pos.x) * (x - p.pos.x) + (z - p.pos.z) * (z - p.pos.z));
-            if (r < 85f || inPath(w, x, z)) continue;
+            if (r < 100f || inPath(w, x, z)) continue;
             if (city.tileAt(x, z) == CityMap.BRIDGE && r > 100f) continue;
             if (r < 130f && visible(w, x, 1.5f, z, 3f)) continue;
             if (nearVehicle(w, x, z, 7f)) continue;

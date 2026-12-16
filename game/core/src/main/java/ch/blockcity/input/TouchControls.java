@@ -46,6 +46,10 @@ public class TouchControls extends InputAdapter {
 
     public interface MenuTouchHandler { boolean touchDown(float x, float yUp); }
 
+    /** Vollbild-Karte: bekommt alle Touches (Down/Drag/Up mit Pointer, y nach oben), solange gesetzt. */
+    public interface MapTouchHandler { void down(float x, float yUp, int pointer); void drag(float x, float yUp, int pointer); void up(float x, float yUp, int pointer); }
+    public MapTouchHandler mapHandler;
+
     // Joystick
     public int joyPointer = -1;
     public float joyOriginX, joyOriginY, joyX, joyY, joyRadius;
@@ -169,6 +173,7 @@ public class TouchControls extends InputAdapter {
     @Override
     public boolean touchDown(int sx, int sy, int pointer, int button) {
         float x = sx, y = h - sy;
+        if (mapHandler != null) { mapHandler.down(x, y, pointer); return true; }
         if (menuHandler != null && menuHandler.touchDown(x, y)) return true;
         for (TouchButton b : buttons) {
             if (active(b) && b.hit(x, y)) { b.held = true; b.pressed = true; b.pointer = pointer; return true; }
@@ -184,6 +189,7 @@ public class TouchControls extends InputAdapter {
     @Override
     public boolean touchDragged(int sx, int sy, int pointer) {
         float x = sx, y = h - sy;
+        if (mapHandler != null) { mapHandler.drag(x, y, pointer); return true; }
         if (pointer == joyPointer) { joyX = x; joyY = y; return true; }
         if (pointer == lookPointer) {
             controls.lookDX += x - lastLookX;
@@ -197,6 +203,7 @@ public class TouchControls extends InputAdapter {
 
     @Override
     public boolean touchUp(int sx, int sy, int pointer, int button) {
+        if (mapHandler != null) { mapHandler.up(sx, h - sy, pointer); }
         if (pointer == joyPointer) joyPointer = -1;
         if (pointer == lookPointer) lookPointer = -1;
         for (TouchButton b : buttons) if (b.pointer == pointer) { b.held = false; b.pointer = -1; }

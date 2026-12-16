@@ -26,6 +26,8 @@ public final class Settings {
     public static boolean vibration = true;
     /** Wetter (Regen, Nebel, Gewitter) an/aus. */
     public static boolean weather = true;
+    /** Minimap dreht sich mit der Kamera (sonst Norden oben). */
+    public static boolean rotateMinimap;
     /** Grösse der Touch-Knöpfe (Faktor 0.8..1.3). */
     public static float buttonScale = 1f;
 
@@ -63,6 +65,7 @@ public final class Settings {
             showFps = p.getBoolean("showFps", showFps);
             vibration = p.getBoolean("vibration", vibration);
             weather = p.getBoolean("weather", weather);
+            rotateMinimap = p.getBoolean("rotateMinimap", rotateMinimap);
             buttonScale = clamp(p.getFloat("buttonScale", buttonScale), 0.8f, 1.3f);
         } catch (Throwable t) {
             Gdx.app.error("Settings", "load failed", t);
@@ -81,6 +84,7 @@ public final class Settings {
             p.putBoolean("showFps", showFps);
             p.putBoolean("vibration", vibration);
             p.putBoolean("weather", weather);
+            p.putBoolean("rotateMinimap", rotateMinimap);
             p.putFloat("buttonScale", buttonScale);
             p.flush();
         } catch (Throwable t) {

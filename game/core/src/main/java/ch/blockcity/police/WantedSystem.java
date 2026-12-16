@@ -79,6 +79,7 @@ public class WantedSystem implements GameSystem, GameListener {
         this.world = w;
         PoliceModels.ensure(w.models);
         placeGarages(w);
+        if (System.getenv("BLOCKCITY_DBGPOL") != null) System.out.println("[POL] garages placed: " + garages.size);
     }
 
     // ---------- Garagen ----------

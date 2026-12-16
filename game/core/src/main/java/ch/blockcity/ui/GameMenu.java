@@ -29,7 +29,7 @@ public class GameMenu implements Hud.Overlay {
     private final int[] bid = new int[16];
     private final boolean[] barrow = new boolean[16];
     private int nb;
-    private final String[] setLabels = new String[9];
+    private final String[] setLabels = new String[10];
     private boolean setDirty = true;
     private String[] statLines = new String[0];
     private float anim;
@@ -155,6 +155,7 @@ public class GameMenu implements Hud.Overlay {
             case 5: Settings.showFps = !Settings.showFps; break;
             case 6: Settings.vibration = !Settings.vibration; if (Settings.vibration) Settings.vibrate(40); break;
             case 7: Settings.weather = !Settings.weather; break;
+            case 8: Settings.rotateMinimap = !Settings.rotateMinimap; break;
         }
     }
 
@@ -167,6 +168,7 @@ public class GameMenu implements Hud.Overlay {
         setLabels[5] = "FPS ANZEIGEN: " + (Settings.showFps ? "JA" : "NEIN");
         setLabels[6] = "VIBRATION: " + (Settings.vibration ? "AN" : "AUS");
         setLabels[7] = "WETTER: " + (Settings.weather ? "AN" : "AUS");
+        setLabels[8] = "MINIMAP DREHEN: " + (Settings.rotateMinimap ? "JA" : "NEIN");
         setDirty = false;
     }
 
@@ -266,12 +268,12 @@ public class GameMenu implements Hud.Overlay {
                 if (setDirty) buildSettingLabels();
                 float h = H * 0.11f, g = H * 0.025f, colW = W * 0.44f, gap = W * 0.03f;
                 float y0 = H * 0.80f - h;
-                for (int i = 0; i < 8; i++) {
-                    int col = i < 4 ? 0 : 1, row = i < 4 ? i : i - 4;
+                for (int i = 0; i < 9; i++) {
+                    int col = i < 5 ? 0 : 1, row = i < 5 ? i : i - 5;
                     float x = col == 0 ? cx - gap / 2 - colW : cx + gap / 2;
                     btn(B_SET0 + i, setLabels[i], x, y0 - row * (h + g), colW, h, i == 0 || i == 2 || i == 4);
                 }
-                btn(B_BACK, "ZURÜCK", cx - colW / 2, y0 - 4 * (h + g), colW, h, false);
+                btn(B_BACK, "ZURÜCK", cx + gap / 2, y0 - 4 * (h + g), colW, h, false);
                 break;
             }
             default: {
