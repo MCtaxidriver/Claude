@@ -827,6 +827,23 @@ public class WeaponSystem implements GameSystem, GameListener {
                 ctx.batch.render(wi, ctx.env);
             }
         }
+        // Besitzende Langwaffen (nicht in der Hand) hängen schräg auf dem Rücken
+        if (!p.dead && p.instance != null && p.vehicle == null) {
+            Node torso = p.instance.getNode("torso");
+            if (torso != null) {
+                int slot = 0;
+                for (int id = Weapon.SHOTGUN; id <= Weapon.ROCKET_LAUNCHER && slot < 2; id++) {
+                    if (!owned[id] || id == current) continue;
+                    ModelInstance wi = weaponInstances[id];
+                    if (wi == null) continue;
+                    float sgn = slot == 0 ? 1f : -1f;
+                    wi.transform.set(p.instance.transform).mul(torso.globalTransform)
+                            .translate(0.06f * sgn, 0.3f, -0.26f - 0.07f * slot).rotate(Vector3.Z, 28f * sgn).rotate(Vector3.X, -90f).translate(0, 0, -0.1f).scale(1.6f, 1.6f, 1.6f);
+                    ctx.batch.render(wi, ctx.env);
+                    slot++;
+                }
+            }
+        }
         // Waffen in den Händen von Polizisten und bewaffneten Gangstern
         for (int i = 0, n = w.npcs.size; i < n; i++) {
             Character c = w.npcs.get(i);

@@ -54,6 +54,13 @@ public class Player extends Character {
             if (dy > 3f || dy < -3f) continue;
             float d0x = v.pos.x - pos.x, d0z = v.pos.z - pos.z;
             d2 = Math.min(d2, d0x * d0x + d0z * d0z);
+            // Abstand zur Fahrzeugkarosserie (Rechteck) statt zur Mitte: lange Fahrzeuge (Bus, Laster) sind auch am Ende erreichbar
+            float fxv = v.forwardX(), fzv = v.forwardZ();
+            float lz = -d0x * fxv - d0z * fzv, lx = -d0x * fzv + d0z * fxv;
+            float ex = Math.max(0f, Math.abs(lx) - v.width * 0.5f), ez = Math.max(0f, Math.abs(lz) - v.length * 0.5f);
+            float e2 = (ex * ex + ez * ez) * 1.0f;
+            float edge = 3.2f;
+            if (e2 < edge * edge) d2 = Math.min(d2, e2);
             if (d2 < bd) { bd = d2; best = v; }
         }
         return best;

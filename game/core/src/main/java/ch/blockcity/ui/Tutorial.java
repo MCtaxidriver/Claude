@@ -23,7 +23,7 @@ public class Tutorial implements Hud.Overlay {
             {"EINSTEIGEN", "GEHE ZU EINEM AUTO (AUCH FAHRENDEN) UND TIPPE", "DEN TÜR-KNOPF. NOCHMAL TIPPEN = AUSSTEIGEN."},
             {"FAHREN", "PFEILE LINKS = LENKEN. RECHTS: GAS-PEDAL,", "BREMSE (RÜCKWÄRTS) UND HANDBREMSE. FAHR EIN STÜCK!"},
             {"SCHIESSEN", "DAS FADENKREUZ IN DER MITTE ZIELT. FEUER SCHIESST,", "WAFFE WECHSELT, LADEN LÄDT NEU. AUCH AUS DEM AUTO!"},
-            {"KARTE", "TIPPE AUF KARTE: ZOOM MIT ZWEI FINGERN,", "TIPPEN SETZT EINEN WEGPUNKT. X SCHLIESST."},
+            {"KARTE", "TIPPE AUF DIE MINIKARTE FÜR DIE GROSSE KARTE.", "ZOOM MIT ZWEI FINGERN, TIPPEN SETZT EINEN WEGPUNKT."},
             {"JOB = AKTIVITÄTEN", "TIPPE AUF JOB: TAXI, ZOMBIES, BASKETBALL, BOWLING", "UND AUTOS VERSCHIEBEN. SO VERDIENST DU GELD."},
             {"GELD AUSGEBEN", "KAUFE AUTOS IM AUTOHAUS UND WAFFEN IM WAFFENLADEN.", "DIE POLIZEI WIRST DU LOS, WENN DU DICH VERSTECKST. VIEL SPASS!"}};
     private static final String[] COUNT = {"SCHRITT 1/8", "SCHRITT 2/8", "SCHRITT 3/8", "SCHRITT 4/8", "SCHRITT 5/8", "SCHRITT 6/8", "SCHRITT 7/8", "SCHRITT 8/8"};
@@ -144,7 +144,7 @@ public class Tutorial implements Hud.Overlay {
             case 1: tx = W * 0.68f; ty = H * 0.4f; r = 0.12f * H; break;
             case 2: b = tc.get("action"); tx = 0; ty = 0; r = 0; break;
             case 4: b = tc.get(tc.driveMode ? "fireDrive" : "fire"); tx = 0; ty = 0; r = 0; break;
-            case 5: b = tc.get("map"); tx = 0; ty = 0; r = 0; break;
+            case 5: tx = tc.mapHitX + tc.mapHitS / 2; ty = tc.mapHitY + tc.mapHitS / 2; r = tc.mapHitS * 0.6f; break;
             case 6: b = tc.get("mission"); tx = 0; ty = 0; r = 0; break;
             default: return;
         }

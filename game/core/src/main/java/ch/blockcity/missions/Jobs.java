@@ -17,7 +17,11 @@ public final class Jobs {
         Character person;
         final Vector3 spot = new Vector3(), dest = new Vector3();
         int fares, earned;
-        float legTime;
+        float legTime, startHp, fare;
+        int lastFare = -1;
+        final StringBuilder sbi = new StringBuilder();
+        static final String[] HI = {"Danke fürs Abholen!", "Bitte nicht trödeln!", "Schönes Wetter heute, oder?", "Zum Ziel, aber hurtig!"};
+        static final String[] BYE = {"Super gefahren!", "Stimmt so, danke!", "Hui, das war wild...", "Bis zum nächsten Mal!"};
         final Color[] shirts = { new Color(0.9f, 0.3f, 0.3f, 1), new Color(0.3f, 0.7f, 0.4f, 1), new Color(0.9f, 0.8f, 0.2f, 1), new Color(0.5f, 0.4f, 0.85f, 1) };
 
         public Shuttle(boolean ambulance) {
@@ -38,7 +42,7 @@ public final class Jobs {
         }
 
         private void nextPassenger() {
-            stage = 0;
+            stage = 0; info = null;
             Vector3 p = w.player.pos;
             if (!Places.randomCurbAround(w.city, w.rnd, p.x, p.z, 80, 300, spot)) spot.set(p.x + 60, 0, p.z);
             spot.y = w.groundHeight(spot.x, spot.z, 0);
@@ -67,18 +71,42 @@ public final class Jobs {
                         if (h != null) dest.set(h.pos); else dest.set(w.city.playerSpawn);
                     } else if (!Places.randomCurbAround(w.city, w.rnd, spot.x, spot.z, 250, 650, dest)) dest.set(spot.x + 300, 0, spot.z);
                     legTime = playerDist(dest) / 13f + 25f;
+                    startHp = w.player.vehicle instanceof Car ? ((Car) w.player.vehicle).health : 0f;
+                    lastFare = -1;
+                    if (!ambulance) w.toast("Fahrgast: " + HI[w.rnd.nextInt(HI.length)], 2.5f);
                     timer = legTime;
                     setTarget(dest, ambulance ? 9f : 6f);
                     objective = ambulance ? "Bring den Patienten ins Spital!" : "Fahre den Fahrgast zum Ziel";
                     w.toast(ambulance ? "Aua aua! Bitte schnell!" : "Zum Bahnhof, aber hurtig!", 2f);
                 }
-            } else if (playerAtTarget() && playerSpeed() < 7f) {
-                float d = Places.dist2d(spot, dest.x, dest.z);
-                int pay = (ambulance ? 150 : 70) + (int) (d * (ambulance ? 0.3f : 0.3f)) + (int) (Math.max(0, timer) * 2f);
+            } else {
+                if (stage == 1) liveFare();
+                if (playerAtTarget() && playerSpeed() < 7f) {
+                int pay = fareNow();
+                if (!ambulance) w.toast("Fahrgast: " + BYE[w.rnd.nextInt(BYE.length)] + " +" + pay + " CHF", 3f);
                 w.addMoney(pay, ambulance ? "Patient geliefert" : "Fahrt");
                 earned += pay; fares++;
                 nextPassenger();
+                }
             }
+        }
+
+        private int fareNow() {
+            float d = Places.dist2d(spot, dest.x, dest.z);
+            int base = (ambulance ? 150 : 70) + (int) (d * 0.3f);
+            int bonus = (int) (Math.max(0, timer) * 2f);
+            int pen = 0;
+            if (w.player.vehicle instanceof Car) { Car c = (Car) w.player.vehicle; pen = (int) Math.max(0f, (startHp - c.health) / Math.max(1f, c.maxHealth) * base * 1.5f); }
+            return Math.max(20, base + bonus - Math.min(pen, base));
+        }
+
+        private void liveFare() {
+            int f = fareNow();
+            if (f == lastFare) return;
+            lastFare = f;
+            sbi.setLength(0);
+            sbi.append("FAHRPREIS ").append(f).append(" CHF (SCHNELL = BONUS, SCHADEN = ABZUG)");
+            info = sbi.toString();
         }
 
         @Override public void render3d(RenderContext ctx, MarkerRenderer mr) {

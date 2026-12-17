@@ -251,12 +251,12 @@ final class Basketball implements Minigames.Game {
                 float k = popT / 1.3f, grow = Math.min(1f, (1.3f - popT) * 8f);
                 popC.set(0.45f, 1f, 0.5f, Math.min(1f, k * 2.5f));
                 float y = H * 0.55f + (1f - k) * H * 0.12f;
-                hud.drawText(pop, W / 2, y, 4f + 3f * (1f - grow < 0 ? 0 : (1f - grow)) + 2f * grow, popC, 1);
-                hud.drawText("KORB!", W / 2, y - hud.textHeight(6f) - H * 0.01f, 1.4f, popC, 1);
-                if (!popSub.isEmpty()) { popC.set(1f, 0.85f, 0.2f, Math.min(1f, k * 2.5f)); hud.drawText(popSub, W / 2, y - hud.textHeight(6f) - H * 0.09f, 1f, popC, 1); }
+                hud.drawText(pop, W / 2, y, 2.6f + 1.4f * grow, popC, 1);
+                hud.drawText("KORB!", W / 2, y - hud.textHeight(3.5f) - H * 0.01f, 1.4f, popC, 1);
+                if (!popSub.isEmpty()) { popC.set(1f, 0.85f, 0.2f, Math.min(1f, k * 2.5f)); hud.drawText(popSub, W / 2, y - hud.textHeight(3.5f) - H * 0.08f, 1f, popC, 1); }
             }
             // Anleitung (immer sichtbar)
-            hud.drawText(phase == CHARGE ? "LOSLASSEN, WENN DER STRICH IM GRÜNEN BEREICH IST!" : "WERFEN HALTEN = KRAFT AUFLADEN, IM GRÜNEN BEREICH LOSLASSEN", W / 2, H * 0.12f, 0.7f, Ui.WHITE, 1);
+            hud.drawText(phase == CHARGE ? "LOSLASSEN, WENN DER STRICH IM GRÜNEN BEREICH IST!" : "WERFEN HALTEN = KRAFT AUFLADEN, IM GRÜNEN BEREICH LOSLASSEN", W * 0.46f, H * 0.27f, 0.6f, Ui.WHITE, 1);
             if (streak >= 2) hud.drawText(serieStr, W * 0.5f, H * 0.82f, 0.8f, Ui.GOLD, 1);
         } else {
             float pw = W * 0.6f, ph = H * 0.62f, px = (W - pw) / 2, py = H * 0.3f;

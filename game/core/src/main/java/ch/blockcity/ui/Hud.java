@@ -366,6 +366,7 @@ public class Hud implements Disposable {
         float s = scale, size = 95 * s, mx = Math.max(10 * s, touch.safeX), my = H() - 30 * s - size;
         int cells = 48; // sichtbarer Radius in Zellen
         miniX = mx; miniY = my; miniSize = size; miniCells = cells;
+        touch.mapHitX = mx; touch.mapHitY = my; touch.mapHitS = size;
         float px = w.player.pos.x / CityMap.CELL, pz = w.player.pos.z / CityMap.CELL;
         float k = size / (cells * 2f);
         float cx = mx + size / 2, cy = my + size / 2;

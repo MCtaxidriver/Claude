@@ -58,9 +58,16 @@ final class TestScenario2 {
             System.out.println("[SCN2] map open paused=" + w.paused);
         }
         if (a == 6) mapInput(w, c, nav, ms);
+        if (a == 7 && step == 2 && t > 2f && !tapped && ch.blockcity.debug.TestScenario.touchRef != null) {
+            tapped = true; ch.blockcity.input.TouchControls tc = ch.blockcity.debug.TestScenario.touchRef;
+            boolean r = tc.touchDown((int) (tc.mapHitX + tc.mapHitS / 2), (int) (com.badlogic.gdx.Gdx.graphics.getHeight() - tc.mapHitY - tc.mapHitS / 2), 3, 0);
+            tc.touchUp(0, 0, 3, 0); System.out.println("[SCN2] minimap tap handled=" + r);
+        }
+        if (a == 7 && tapped && c.mapPressed) System.out.println("[SCN2] mapPressed seen open=" + ms.open);
         if (step == 2 && t - lastLog > 1f) { lastLog = t; System.out.println("[SCN2] map t=" + (int) t + " paused=" + w.paused + " rem=" + (int) nav.remaining + " active=" + nav.active); }
     }
 
+    private static boolean tapped;
     private static int mi; private static float mt0;
     /** Simuliert Touch-Eingaben auf der Karte: Pinch, Pan, Tippen (Wegpunkt setzen/loeschen), Zurueck-Taste. */
     private static void mapInput(GameWorld w, Controls c, ch.blockcity.nav.Navigator nav, ch.blockcity.nav.MapScreen ms) {
@@ -116,7 +123,7 @@ final class TestScenario2 {
         if (mode > 0) {
             ch.blockcity.entity.Player p = w.player;
             w.camera.override = true; w.camera.overrideFov = 55f;
-            w.camera.overridePos.set(p.pos.x + (mode == 1 ? 3.2f : 0f), p.pos.y + 1.5f, p.pos.z + (mode == 1 ? 0f : 3.5f));
+            w.camera.overridePos.set(p.pos.x + (mode == 1 ? 3.2f : 0f), p.pos.y + 1.5f, p.pos.z + (mode == 1 ? 0f : mode == 3 ? -3.2f : 3.5f));
             w.camera.overrideLook.set(p.pos.x, p.pos.y + 1.1f, p.pos.z);
         }
     }

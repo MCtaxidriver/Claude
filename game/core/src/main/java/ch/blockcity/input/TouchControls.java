@@ -57,6 +57,9 @@ public class TouchControls extends InputAdapter {
     public int joyPointer = -1;
     public float joyOriginX, joyOriginY, joyX, joyY, joyRadius;
     // Kamera
+    /** Minimap-Rechteck (Pixel, y oben-Ursprung unten); Tippen darauf öffnet die grosse Karte. Vom HUD gesetzt. */
+    public float mapHitX, mapHitY, mapHitS;
+    private boolean mapTap;
     private int lookPointer = -1;
     private float lastLookX, lastLookY;
     private int w = 1, h = 1;
@@ -81,8 +84,7 @@ public class TouchControls extends InputAdapter {
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
         addButton("down", "RUNTER", -0.66f, 0.12f, 0.065f, VEHICLE);
         addButton("menu", "II", -0.07f, 0.905f, 0.06f, ALWAYS);
-        addButton("map", "KARTE", -0.2f, 0.905f, 0.06f, ALWAYS);
-        addButton("mission", "JOB", -0.33f, 0.905f, 0.06f, ALWAYS);
+        addButton("mission", "JOB", -0.2f, 0.905f, 0.06f, ALWAYS);
         // Hoch/Runter nur für Flugzeuge sichtbar: Aircraft-Modul setzt visible
         get("up").visible = false;
         get("down").visible = false;
@@ -139,7 +141,7 @@ public class TouchControls extends InputAdapter {
         controls.actionPressed |= pressed("action");
         controls.weaponNextPressed |= pressed("weapon");
         controls.menuPressed |= pressed("menu");
-        controls.mapPressed |= pressed("map");
+        if (mapTap) { controls.mapPressed = true; mapTap = false; }
         controls.missionPressed |= pressed("mission");
         if (joyPointer >= 0 && !driveMode) {
             float dx = (joyX - joyOriginX) / joyRadius, dy = (joyY - joyOriginY) / joyRadius;
@@ -179,6 +181,7 @@ public class TouchControls extends InputAdapter {
         float x = sx, y = h - sy;
         if (mapHandler != null) { mapHandler.down(x, y, pointer); return true; }
         if (menuHandler != null && menuHandler.touchDown(x, y)) return true;
+        if (mapHitS > 0 && x >= mapHitX && x <= mapHitX + mapHitS && y >= mapHitY && y <= mapHitY + mapHitS) { mapTap = true; return true; }
         for (TouchButton b : buttons) {
             if (active(b) && b.hit(x, y)) { b.held = true; b.pressed = true; b.pointer = pointer; return true; }
         }

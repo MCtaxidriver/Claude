@@ -48,6 +48,7 @@ public class CombatHud implements Hud.Overlay {
         return true; // Menü schluckt alle Touches
     }
 
+    private static final Color RED = new Color();
     private WeaponSystem lastWs;
     private final TouchControls.MenuTouchHandler handler = this::onMenuTouch;
     private float sc = 1f;
@@ -196,24 +197,24 @@ public class CombatHud implements Hud.Overlay {
         float l1 = hud.textHeight(0.8f) + 8 * s, lh = hud.textHeight(0.65f) + 6 * s;
         for (int i = 0; i < COLS * ROWS; i++) {
             float bx = px + gx + (i % COLS) * (cw + gx) + 14 * s, by = py + ph - 90f * s - gy - (i / COLS) * (chh + gy) - 8 * s;
-            if (i == 8) {
-                hud.drawText("SCHUTZWESTE", bx, by, 0.8f, tc.set(1f, 1f, 1f, 1f), 0);
-                hud.drawText("CHF " + WeaponSystem.ARMOR_PRICE, bx, by - l1, 0.65f, tc.set(0.9f, 0.9f, 0.9f, 1f), 0);
-                hud.drawText(w.player.armor >= 99f ? "VOLL" : "KAUFEN", bx, by - l1 - lh, 0.65f, tc.set(0.6f, 0.9f, 1f, 1f), 0);
-                continue;
+            boolean arm = i == 8;
+            Weapon wp = arm ? null : Weapon.get(Weapon.BAT + i);
+            boolean owned = !arm && ws.owned[wp.id];
+            int cost = arm ? WeaponSystem.ARMOR_PRICE : owned ? wp.ammoPrice : wp.price;
+            boolean afford = w.money >= cost;
+            boolean full = arm && w.player.armor >= 99f;
+            boolean noAmmo = owned && !wp.usesAmmo();
+            hud.drawText(arm ? "SCHUTZWESTE" : UP_NAMES[wp.id], bx, by, 0.8f, tc.set(1f, 1f, 1f, 1f), 0);
+            String l2, l3; Color c2, c3;
+            if (full || noAmmo) { l2 = "GEKAUFT"; c2 = tc.set(1f, 0.85f, 0.25f, 1f); l3 = null; c3 = null; }
+            else {
+                l2 = arm ? "KAUFEN CHF " + cost : owned ? "MUNITION +" + wp.ammoPack + " CHF " + cost : "KAUFEN CHF " + cost;
+                c2 = afford ? tc.set(1f, 0.95f, 0.6f, 1f) : tc.set(0.6f, 0.6f, 0.6f, 1f);
+                l3 = !afford ? "FEHLT CHF " + (cost - w.money) : owned ? "IM BESITZ: " + ws.totalAmmo(wp.id) + " SCHUSS" : arm ? null : wp.usesAmmo() ? "+" + wp.ammoPack + " SCHUSS" : null;
+                c3 = !afford ? RED.set(1f, 0.5f, 0.45f, 1f) : null;
             }
-            Weapon wp = Weapon.get(Weapon.BAT + i);
-            boolean owned = ws.owned[wp.id];
-            hud.drawText(UP_NAMES[wp.id], bx, by, 0.7f, tc.set(1f, 1f, 1f, 1f), 0);
-            if (!owned) {
-                hud.drawText("KAUFEN CHF " + wp.price, bx, by - l1, 0.65f, tc.set(1f, 0.95f, 0.6f, 1f), 0);
-                if (wp.usesAmmo()) hud.drawText("+" + wp.ammoPack + " SCHUSS", bx, by - l1 - lh, 0.65f, tc.set(0.8f, 0.8f, 0.8f, 1f), 0);
-            } else if (wp.usesAmmo()) {
-                hud.drawText("MUNI " + ws.totalAmmo(wp.id), bx, by - l1, 0.65f, tc.set(0.9f, 0.9f, 0.9f, 1f), 0);
-                hud.drawText("+" + wp.ammoPack + " = CHF " + wp.ammoPrice, bx, by - l1 - lh, 0.65f, tc.set(1f, 0.95f, 0.6f, 1f), 0);
-            } else {
-                hud.drawText("IM BESITZ", bx, by - l1, 0.65f, tc.set(0.9f, 0.9f, 0.9f, 1f), 0);
-            }
+            hud.drawText(l2, bx, by - l1, 0.7f, c2, 0);
+            if (l3 != null) hud.drawText(l3, bx, by - l1 - lh, 0.65f, c3 != null ? c3 : tc.set(0.8f, 0.85f, 0.8f, 1f), 0);
         }
         hud.batch.end();
     }

@@ -85,6 +85,13 @@ public final class MenuUi {
         if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) open.scroll--;
     }
 
+    /** Preis anzeigen; nicht leistbar: ausgegraut mit fehlendem Betrag. */
+    public static void priceTag(MenuPanel.Item it, int money, int price) {
+        it.detail = chf(price);
+        it.enabled = money >= price;
+        if (!it.enabled && it.sub == null) it.sub = "Es fehlen " + chf(price - money);
+    }
+
     /** Formatiert einen Betrag: 12'500 CHF. */
     public static String chf(int amount) {
         return String.format("%,d", amount).replace(',', '\'') + " CHF";

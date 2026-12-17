@@ -190,7 +190,10 @@ public class EconomySystem implements GameSystem {
         for (VehicleType t : VehicleType.all()) {
             if (!t.buyable) continue;
             MenuPanel.Item it = m.add(t.displayName, MenuUi.chf(t.price), pp -> openColorMenu(shop, t));
-            it.enabled = world.money >= t.price;
+            MenuUi.priceTag(it, world.money, t.price);
+            it.bar = Math.min(1f, t.maxSpeed / 60f);
+            it.sub = it.enabled ? "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h" : "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h, es fehlen " + MenuUi.chf(t.price - world.money);
+            it.bar = Math.min(1f, t.maxSpeed / 60f);
             if (t.paints != null && t.paints.length > 0) it.swatch = t.paints[0];
         }
         MenuUi.open(m);
@@ -203,6 +206,7 @@ public class EconomySystem implements GameSystem {
             Color c = CAR_COLORS[i];
             MenuPanel.Item it = m.add(PAL_NAMES[i], MenuUi.chf(t.price), pp -> buyCar(shop, t, c));
             it.swatch = c;
+            MenuUi.priceTag(it, world.money, t.price);
         }
         m.add("Zurück", null, pp -> openCarShop(shop));
         MenuUi.open(m);
@@ -215,7 +219,7 @@ public class EconomySystem implements GameSystem {
         car.trafficOwned = false;
         myCars.add(car); myPaint.add(Color.rgba8888(c));
         MenuUi.close();
-        world.toast("Dein neuer " + t.displayName + " steht auf der Strasse!", 4f, new Color(0.5f, 1f, 0.6f, 1));
+        world.toast("Dein neuer " + t.displayName + " steht gleich neben dem Autohaus auf der Strasse!", 4f, new Color(0.5f, 1f, 0.6f, 1));
         SaveSystem s = SaveSystem.get(world);
         if (s != null) s.save();
     }
@@ -241,11 +245,15 @@ public class EconomySystem implements GameSystem {
         for (int i = 0; i < PAL_SHIRT.length; i++) {
             Color c = PAL_SHIRT[i];
             MenuPanel.Item it = m.add(PAL_NAMES[i], MenuUi.chf(CLOTHES_PRICE), pp -> {
+                if ((top ? shirt : pants) == Color.rgba8888(c)) return;
                 if (!world.spendMoney(CLOTHES_PRICE, "Kleider")) return;
                 if (top) { shirt = Color.rgba8888(c); world.player.setColors(c, null, null); }
                 else { pants = Color.rgba8888(c); world.player.setColors(null, c, null); }
+                openPalette(shop, top);
             });
             it.swatch = c;
+            it.owned = (top ? shirt : pants) == Color.rgba8888(c); it.highlight = it.owned;
+            if (!it.owned) MenuUi.priceTag(it, world.money, CLOTHES_PRICE);
         }
         m.add("Zurück", null, pp -> openClothes(shop));
         MenuUi.open(m);
@@ -255,8 +263,8 @@ public class EconomySystem implements GameSystem {
     private void openBank(CityMap.PointOfInterest shop) {
         MenuPanel m = new MenuPanel(shop.name);
         m.text = "Guthaben auf dem Konto: " + MenuUi.chf(bank) + ". Zins: 1% pro Minute (der Banker lächelt dünn).";
-        m.add("1'000 CHF einzahlen", null, pp -> { if (world.money >= 1000) { world.money -= 1000; bank += 1000; openBank(shop); } });
-        m.add("10'000 CHF einzahlen", null, pp -> { if (world.money >= 10000) { world.money -= 10000; bank += 10000; openBank(shop); } });
+        MenuUi.priceTag(m.add("1'000 CHF einzahlen", null, pp -> { if (world.money >= 1000) { world.money -= 1000; bank += 1000; openBank(shop); } }), world.money, 1000);
+        MenuUi.priceTag(m.add("10'000 CHF einzahlen", null, pp -> { if (world.money >= 10000) { world.money -= 10000; bank += 10000; openBank(shop); } }), world.money, 10000);
         m.add("Alles einzahlen", null, pp -> { bank += world.money; world.money = 0; openBank(shop); });
         m.add("Alles abheben", MenuUi.chf(bank), pp -> { world.money += bank; bank = 0; openBank(shop); });
         MenuUi.open(m);
@@ -276,14 +284,14 @@ public class EconomySystem implements GameSystem {
                 if (s != null) s.save();
                 MenuUi.close();
             });
-            it.enabled = world.money >= p.price;
+            MenuUi.priceTag(it, world.money, p.price);
         } else {
             m.add("Verkaufen (70%)", MenuUi.chf(p.price * 7 / 10), pp -> {
                 owned.remove(p.id);
                 world.addMoney(p.price * 7 / 10, p.name + " verkauft");
                 MenuUi.close();
             });
-            m.add("Dir gehört dieser Laden", null, null).highlight = true;
+            MenuPanel.Item ow = m.add("Dir gehört dieser Laden", null, null); ow.highlight = true; ow.owned = true;
         }
         MenuUi.open(m);
     }

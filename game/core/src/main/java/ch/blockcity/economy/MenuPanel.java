@@ -26,6 +26,12 @@ public class MenuPanel {
         /** Hervorgehoben (z.B. aktuelle Auswahl / Besitz). */
         public boolean highlight;
         public Action action;
+        /** Optionale zweite Zeile (kleiner), z.B. "Es fehlen 200 CHF". */
+        public String sub;
+        /** Optionaler Balken 0..1 (z.B. Höchstgeschwindigkeit), -1 = keiner. */
+        public float bar = -1f;
+        /** Schon gekauft: zeigt GEKAUFT statt Preis. */
+        public boolean owned;
         public Item(String label, String detail, Action action) { this.label = label; this.detail = detail; this.action = action; }
     }
 
@@ -68,6 +74,7 @@ public class MenuPanel {
         closeR = Math.max(H * 0.06f, lh * 1.1f);
         closeX = px + pw - closeR * 1.2f; closeY = py + ph - closeR * 1.2f;
         rowH = Math.max(H * 0.105f, lh * 2.1f);
+        for (int i = 0; i < items.size; i++) if (items.get(i).sub != null || items.get(i).bar >= 0f) { rowH = Math.max(H * 0.15f, lh * 3.1f); break; }
 
         // Textblock messen
         float textH = 0;
@@ -114,6 +121,12 @@ public class MenuPanel {
                 sr.setColor(it.swatch);
                 sr.rect(rowX + rowH * 0.15f, ry + rowH * 0.2f, rowH * 0.6f, rowH * 0.6f);
             }
+            if (it.bar >= 0f) {
+                float bx = rowX + (it.swatch != null ? rowH * 0.95f : lh * 0.6f), bw = rowW * 0.32f, bh = rowH * 0.12f;
+                sr.setColor(0, 0, 0, 0.5f); sr.rect(bx, ry + rowH * 0.12f, bw, bh);
+                sr.setColor(it.enabled ? 0.4f : 0.5f, it.enabled ? 0.85f : 0.5f, it.enabled ? 1f : 0.5f, 1f);
+                sr.rect(bx, ry + rowH * 0.12f, bw * Math.min(1f, it.bar), bh);
+            }
         }
         if (scrolling) {
             sr.setColor(1, 1, 1, scroll > 0 ? 0.3f : 0.08f); sr.circle(upX, upY, arrowR, 20);
@@ -146,11 +159,19 @@ public class MenuPanel {
             float tx = rowX + (it.swatch != null ? rowH * 0.95f : lh * 0.6f);
             if (it.enabled) hud.font.setColor(Color.WHITE); else hud.font.setColor(0.6f, 0.6f, 0.6f, 1f);
             String num = (i < 9) ? (i + 1) + "  " : "";
+            boolean two = it.sub != null || it.bar >= 0f;
+            if (two) ty = ry + rowH * 0.9f;
             hud.font.draw(hud.batch, num + it.label, tx, ty);
-            if (it.detail != null) {
-                if (it.enabled) hud.font.setColor(0.5f, 1f, 0.55f, 1f); else hud.font.setColor(1f, 0.5f, 0.45f, 0.9f);
-                hud.layout.setText(hud.font, it.detail);
-                hud.font.draw(hud.batch, it.detail, rowX + rowW - hud.layout.width - lh * 0.6f, ty);
+            String det = it.owned ? "GEKAUFT" : it.detail;
+            if (det != null) {
+                if (it.owned) hud.font.setColor(1f, 0.85f, 0.25f, 1f);
+                else if (it.enabled) hud.font.setColor(0.5f, 1f, 0.55f, 1f); else hud.font.setColor(1f, 0.5f, 0.45f, 0.9f);
+                hud.layout.setText(hud.font, det);
+                hud.font.draw(hud.batch, det, rowX + rowW - hud.layout.width - lh * 0.6f, ty);
+            }
+            if (it.sub != null) {
+                hud.font.setColor(it.enabled ? 0.8f : 1f, it.enabled ? 0.8f : 0.55f, it.enabled ? 0.8f : 0.5f, 0.95f);
+                hud.font.draw(hud.batch, it.sub, tx, ry + rowH * 0.58f);
             }
         }
         hud.font.setColor(0.5f, 1f, 0.55f, 1f);

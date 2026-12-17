@@ -43,6 +43,9 @@ public class SaveSystem implements GameSystem {
             p.putInteger("bank", es.bank);
             p.putString("mycars", es.carsCsv());
         }
+        p.putInteger("mgBb", ch.blockcity.minigames.Minigames.bestBasket);
+        p.putInteger("mgBowl", ch.blockcity.minigames.Minigames.bestBowl);
+        p.putInteger("mgWave", ch.blockcity.minigames.Minigames.bestWave);
         p.putFloat("armor", w.player.armor);
         WeaponSystem ws = WeaponSystem.get(w);
         if (ws != null) {
@@ -66,6 +69,9 @@ public class SaveSystem implements GameSystem {
         if (ms != null) ms.loadCompleted(p.getString("missions", ""));
         EconomySystem es = EconomySystem.get(w);
         if (es != null) { es.load(p.getString("props", ""), p.getInteger("shirt", 0), p.getInteger("pants", 0), p.getInteger("bank", 0)); es.loadCars(p.getString("mycars", "")); }
+        ch.blockcity.minigames.Minigames.bestBasket = Math.max(ch.blockcity.minigames.Minigames.bestBasket, p.getInteger("mgBb", 0));
+        ch.blockcity.minigames.Minigames.bestBowl = Math.max(ch.blockcity.minigames.Minigames.bestBowl, p.getInteger("mgBowl", 0));
+        ch.blockcity.minigames.Minigames.bestWave = Math.max(ch.blockcity.minigames.Minigames.bestWave, p.getInteger("mgWave", 0));
         w.player.armor = p.getFloat("armor", 0f);
         WeaponSystem ws = WeaponSystem.get(w);
         String wp = p.getString("weapons", "");

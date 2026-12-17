@@ -95,8 +95,46 @@ final class ZombieMode {
         if (ps != null) for (int i = 0; i < ps.peds.size; i++) ps.peds.get(i).removed = true;
     }
 
+    private void spawnPickups() {
+        pkN = 0;
+        for (int i = 0; i < MAXPK && pkN < 4; i++) {
+            for (int k = 0; k < 12; k++) {
+                float a = w.rnd.nextFloat() * MathUtils.PI2, d = 5f + w.rnd.nextFloat() * 9f;
+                float x = w.player.pos.x + MathUtils.sin(a) * d, z = w.player.pos.z + MathUtils.cos(a) * d;
+                int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
+                byte t = w.city.tile(cx, cz);
+                if (!CityMap.inside(cx, cz) || t == CityMap.WATER || t == CityMap.BUILDING || t == CityMap.TREE || w.city.isSolid(cx, cz, 0f)) continue;
+                pkx[pkN] = x; pkz[pkN] = z; pkk[pkN] = pkN % 2; pkN++;
+                break;
+            }
+        }
+        if (pkN > 0) w.toast("Leben und Munition liegen bereit!", 2.5f, new Color(0.5f, 1f, 0.5f, 1f));
+    }
+
+    private void collectPickups() {
+        if (pkN == 0) return;
+        float px = w.player.pos.x, pz = w.player.pos.z;
+        float r = w.player.vehicle != null ? 3.5f : 1.8f;
+        for (int i = pkN - 1; i >= 0; i--) {
+            float dx = pkx[i] - px, dz = pkz[i] - pz;
+            if (dx * dx + dz * dz > r * r) continue;
+            if (pkk[i] == 0) { w.player.health = Math.min(w.player.maxHealth, w.player.health + 35f); w.toast("+35 Leben", 1.5f, new Color(1f, 0.5f, 0.5f, 1f)); }
+            else {
+                WeaponSystem ws = WeaponSystem.get(w);
+                if (ws != null) for (int id : new int[]{Weapon.PISTOL, Weapon.SMG, Weapon.RIFLE, Weapon.SHOTGUN}) if (ws.hasWeapon(id)) ws.addAmmo(id, Weapon.ALL[id].clip * 2);
+                w.toast("+ Munition", 1.5f, new Color(1f, 0.9f, 0.4f, 1f));
+            }
+            pkx[i] = pkx[pkN - 1]; pkz[i] = pkz[pkN - 1]; pkk[i] = pkk[pkN - 1]; pkN--;
+        }
+    }
+
     private void nextWave() {
+        pkN = 0;
         wave++;
+        // Richtungen: jede Welle kommen Zombies aus 1-4 Himmelsrichtungen
+        dirN = Math.min(4, 1 + (wave + 1) / 2);
+        dirA0 = w.rnd.nextFloat() * MathUtils.PI2;
+        for (int i = 0; i < dirN; i++) dirs[i] = dirA0 + i * MathUtils.PI2 / dirN;
         toSpawn = Math.min(48, 6 + 4 * (wave - 1));
         aliveLimit = Math.min(26, 10 + 2 * wave);
         waveRunning = true; bannerT = 3f; spawnT = 1f;
@@ -123,6 +161,9 @@ final class ZombieMode {
         if (pendingPay > 0) { int pp = pendingPay; pendingPay = 0; w.addMoney(pp, null); }
         if (w.player.dead) { deadT += dt; if (deadT > 2f) end(true); return; }
         if (bannerT > 0) bannerT -= dt;
+        if (clearT > 0) clearT -= dt;
+        spin += dt * 120f;
+        collectPickups();
         // Aufraeumen + Aktualisieren
         int alive = 0;
         for (int i = zs.size - 1; i >= 0; i--) {
@@ -148,6 +189,8 @@ final class ZombieMode {
                 int bonus = 60 * wave;
                 earned += bonus;
                 w.addMoney(bonus, "Welle " + wave + " geschafft");
+                clearT = 3f; sClear = "WELLE GESCHAFFT! +" + bonus + " CHF";
+                spawnPickups();
             }
         } else {
             breakT -= dt;
@@ -169,7 +212,7 @@ final class ZombieMode {
 
     private boolean place(Zombie z) {
         for (int k = 0; k < 14; k++) {
-            float a = w.rnd.nextFloat() * MathUtils.PI2, d = 24f + w.rnd.nextFloat() * 20f;
+            float a = dirN > 0 && k < 10 ? dirs[w.rnd.nextInt(dirN)] + (w.rnd.nextFloat() - 0.5f) * 0.9f : w.rnd.nextFloat() * MathUtils.PI2, d = 24f + w.rnd.nextFloat() * 20f;
             float x = w.player.pos.x + MathUtils.sin(a) * d, zz = w.player.pos.z + MathUtils.cos(a) * d;
             int cx = CityMap.cellOf(x), cz = CityMap.cellOf(zz);
             byte t = w.city.tile(cx, cz);
@@ -187,6 +230,7 @@ final class ZombieMode {
     private boolean spawn() {
         Zombie z = new Zombie(w, wave);
         if (!place(z)) return false;
+        if (wave >= 4 && w.rnd.nextFloat() < 0.25f) { z.speed = Math.min(6.5f, z.speed * 1.5f); z.maxHealth = z.health = z.health * 0.6f; }
         w.npcs.add(z); zs.add(z);
         return true;
     }
@@ -212,7 +256,21 @@ final class ZombieMode {
         ch.blockcity.audio.AudioSystem.play(w, "click", 1f);
     }
 
-    void render3d(RenderContext ctx) { }
+    void render3d(RenderContext ctx) {
+        if (!active || pkN == 0 || pkHealth == null) return;
+        ch.blockcity.ui.Hud hud = mg.screen != null ? mg.screen.hud : null;
+        for (int i = 0; i < pkN; i++) {
+            ModelInstance m = pkk[i] == 0 ? pkHealth : pkAmmo;
+            float y = w.groundHeight(pkx[i], pkz[i], 0f);
+            m.transform.setToTranslation(pkx[i], y + 0.4f + 0.15f * MathUtils.sinDeg(spin * 2f), pkz[i]).rotate(0, 1, 0, spin);
+            ctx.batch.render(m, ctx.env);
+            if (hud != null) {
+                float[] mk = pkMark[i]; mk[0] = pkx[i]; mk[1] = pkz[i];
+                if (pkk[i] == 0) { mk[2] = 1f; mk[3] = 0.2f; mk[4] = 0.2f; } else { mk[2] = 1f; mk[3] = 0.9f; mk[4] = 0.2f; }
+                hud.markers.add(mk);
+            }
+        }
+    }
 
     String debug() {
         if (zs.size == 0) return "";
@@ -238,6 +296,8 @@ final class ZombieMode {
         hud.drawText(sL, bx + H * 0.02f, ty - st, 0.8f, Ui.GREEN, 0);
         hud.drawText(sK, bx + H * 0.02f, ty - 2 * st, 0.8f, Ui.GREEN, 0);
         hud.drawText(sE, bx + H * 0.02f, ty - 3 * st, 0.8f, Ui.GREEN, 0);
+        if (bannerT <= 0 && waveRunning) hud.drawText("ZIELEN UND FEUER! NACH JEDER WELLE: LEBEN + MUNITION EINSAMMELN", W * 0.4f, H * 0.28f, 0.55f, Ui.GREY, 1);
+        if (clearT > 0 && bannerT <= 0) hud.drawText(sClear, W / 2, H * 0.7f, 1.4f, Ui.GREEN, 1);
         if (bannerT > 0) hud.drawText(sBan, W / 2, H * 0.62f, 3f, Ui.RED, 1);
         else if (!waveRunning && !over) {
             int bt = (int) Math.ceil(breakT);
