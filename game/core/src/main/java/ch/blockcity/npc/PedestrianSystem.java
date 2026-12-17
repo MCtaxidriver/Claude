@@ -3,6 +3,7 @@ package ch.blockcity.npc;
 import ch.blockcity.GameWorld;
 import ch.blockcity.city.CityMap;
 import ch.blockcity.entity.Actor;
+import ch.blockcity.entity.Character;
 import ch.blockcity.entity.Vehicle;
 import ch.blockcity.systems.GameListener;
 import ch.blockcity.systems.GameSystem;
@@ -50,6 +51,11 @@ public class PedestrianSystem implements GameSystem, GameListener {
     public void render3d(GameWorld w, RenderContext ctx) {
         if (acc == null) buildAcc(w);
         float cx = ctx.cam.position.x, cz = ctx.cam.position.z;
+        float rdt = Math.min(0.05f, com.badlogic.gdx.Gdx.graphics.getDeltaTime());
+        for (int i = 0; i < peds.size; i++) {
+            Pedestrian dp = peds.get(i);
+            if (dp.dogType >= 0) renderDog(w, ctx, dp, rdt);
+        }
         for (int i = 0; i < peds.size; i++) {
             Pedestrian p = peds.get(i);
             if (p.accessory == 0 || p.dead || p.knockdownTimer > 0 || p.instance == null) continue;
@@ -160,6 +166,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
             if (dot > 0) return false;
         }
         if (w.rnd.nextFloat() < 0.2f && trySpawnSitter(w, cx, cz)) return true;
+        if (w.rnd.nextFloat() < 0.15f && trySpawnBusWaiter(w, cx, cz)) return true;
         x = CityMap.cellCenter(cx) + (w.rnd.nextFloat() - 0.5f) * 5f;
         z = CityMap.cellCenter(cz) + (w.rnd.nextFloat() - 0.5f) * 5f;
         spawnAt(w, x, z);
@@ -183,6 +190,90 @@ public class PedestrianSystem implements GameSystem, GameListener {
                 return true;
             }
         return false;
+    }
+
+    /** Setzt jemanden stehend an eine Bushaltestelle in der Nähe der Zelle. */
+    private boolean trySpawnBusWaiter(GameWorld w, int cx, int cz) {
+        for (int i = -5; i <= 5; i++)
+            for (int j = -5; j <= 5; j++) {
+                if (!ch.blockcity.render.CityRenderer.busStopSpot(w.city, cx + i, cz + j, benchTmp)) continue;
+                for (int k = 0; k < peds.size; k++) {
+                    Pedestrian o = peds.get(k);
+                    float dx = o.pos.x - benchTmp[0], dz = o.pos.z - benchTmp[1];
+                    if (dx * dx + dz * dz < 6f) return false;
+                }
+                Pedestrian p = spawnAt(w, benchTmp[0], benchTmp[1]);
+                p.dogType = -1;
+                p.startBusWait(benchTmp[0], benchTmp[1], benchTmp[2], 20f + w.rnd.nextFloat() * 40f);
+                return true;
+            }
+        return false;
+    }
+
+    // --- Hunde ---
+    private Model[] dogModels;
+
+    private void buildDogs(GameWorld w) {
+        com.badlogic.gdx.graphics.g3d.utils.ModelBuilder mb = w.models.builder();
+        Color[] cols = {new Color(0.5f, 0.32f, 0.16f, 1), new Color(0.93f, 0.92f, 0.88f, 1), new Color(0.1f, 0.1f, 0.11f, 1)};
+        dogModels = new Model[3];
+        for (int t = 0; t < 3; t++) {
+            com.badlogic.gdx.graphics.g3d.Material m = Models.mat("dog" + t, cols[t]);
+            com.badlogic.gdx.graphics.g3d.Material dk = Models.mat("dogdark", new Color(0.08f, 0.06f, 0.06f, 1));
+            mb.begin();
+            dogBox(mb, "body", m, 0, 0.36f, 0, 0, 0, 0, 0.24f, 0.22f, 0.52f);
+            dogBox(mb, "head", m, 0, 0.5f, 0.3f, 0, 0.02f, 0.06f, 0.18f, 0.18f, 0.2f);
+            com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder b = mb.part("nose", com.badlogic.gdx.graphics.GL20.GL_TRIANGLES, Usage.Position | Usage.Normal, dk);
+            com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(b, 0, 0, 0.17f, 0.08f, 0.07f, 0.06f);
+            dogBox(mb, "tail", m, 0, 0.44f, -0.28f, 0, 0.05f, -0.05f, 0.06f, 0.06f, 0.18f);
+            float[] lx = {-0.08f, 0.08f, -0.08f, 0.08f}, lz = {0.2f, 0.2f, -0.2f, -0.2f};
+            for (int i = 0; i < 4; i++) dogBox(mb, "leg" + i, m, lx[i], 0.27f, lz[i], 0, -0.12f, 0, 0.07f, 0.26f, 0.07f);
+            dogModels[t] = mb.end();
+        }
+    }
+
+    private static void dogBox(com.badlogic.gdx.graphics.g3d.utils.ModelBuilder mb, String id, com.badlogic.gdx.graphics.g3d.Material m,
+                               float px, float py, float pz, float ox, float oy, float oz, float sx, float sy, float sz) {
+        Node n = mb.node();
+        n.id = id;
+        n.translation.set(px, py, pz);
+        com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder b = mb.part(id, com.badlogic.gdx.graphics.GL20.GL_TRIANGLES, Usage.Position | Usage.Normal, m);
+        com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(b, ox, oy, oz, sx, sy, sz);
+    }
+
+    private final String[] legIds = {"leg0", "leg1", "leg2", "leg3"};
+
+    private void renderDog(GameWorld w, RenderContext ctx, Pedestrian p, float dt) {
+        if (p.dead || p.removed) { p.dogType = -1; return; }
+        if (p.instance == null) return;
+        float fx = MathUtils.sin(p.yaw), fz = MathUtils.cos(p.yaw);
+        float tx = p.pos.x - fx * 1.5f, tz = p.pos.z - fz * 1.5f;
+        if (!p.dogInit) { p.dogInit = true; p.dogX = tx; p.dogZ = tz; p.dogYaw = p.yaw; }
+        float dx = tx - p.dogX, dz = tz - p.dogZ, d = (float) Math.sqrt(dx * dx + dz * dz);
+        if (d > 7f) { p.dogX = tx; p.dogZ = tz; d = 0; dx = dz = 0; }
+        float sp = p.state == Pedestrian.State.FLEE ? 6.5f : 3.2f;
+        float step = d > 0.15f ? Math.min(d - 0.1f, sp * dt) : 0f;
+        if (step > 0f) {
+            p.dogX += dx / d * step; p.dogZ += dz / d * step;
+            p.dogYaw = Character.lerpAngle(p.dogYaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
+            p.dogPhase += step * 9f;
+        }
+        float ddx = p.dogX - ctx.cam.position.x, ddz = p.dogZ - ctx.cam.position.z;
+        if (ddx * ddx + ddz * ddz > 45f * 45f) return;
+        if (dogModels == null) buildDogs(w);
+        if (p.dogInst == null) p.dogInst = new ModelInstance(dogModels[p.dogType]);
+        ModelInstance mi = p.dogInst;
+        mi.transform.setToTranslation(p.dogX, p.pos.y, p.dogZ).rotate(Vector3.Y, p.dogYaw * MathUtils.radiansToDegrees);
+        float sw = step > 0f ? MathUtils.sin(p.dogPhase) * 38f : 0f;
+        for (int i = 0; i < 4; i++) {
+            Node n = mi.getNode(legIds[i]);
+            if (n != null) n.rotation.set(Vector3.X, ((i == 0 || i == 3) ? sw : -sw));
+        }
+        Node tail = mi.getNode("tail");
+        if (tail != null) tail.rotation.set(Vector3.Z, MathUtils.sin(p.dogPhase * 0.7f + p.pos.x) * 25f);
+        mi.calculateTransforms();
+        ptmp.set(p.dogX, p.pos.y + 0.3f, p.dogZ);
+        ctx.draw(mi, ptmp, 0.7f);
     }
 
     /** Erzeugt einen Fussgänger an (x,z) (z.B. für Missionen: danach setScripted/persistent setzen). */

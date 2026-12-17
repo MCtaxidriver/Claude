@@ -63,6 +63,9 @@ final class TestScenario2 {
                     }
             }
         }
+        else if (name.equals("busstop")) busstopDog(w, false);
+        else if (name.equals("dogwalk")) busstopDog(w, true);
+        else if (name.equals("jogger")) jogCase(w);
         else if (name.equals("looks")) looks(w);
         else if (name.equals("outfit")) {
             if (step == 0) { step = 1; ch.blockcity.economy.EconomySystem.get(w).debugEquip(arg() > 0 ? arg() : 2, 1); w.player.yaw = w.camera.yaw + 3.14159f; }
@@ -581,5 +584,49 @@ final class TestScenario2 {
         float yaw = (float) Math.atan2(tx - px, tz - pz);
         w.player.yaw = yaw; w.camera.yaw = yaw; w.camera.snapTo(w);
         System.out.println("[PROPS] kind=" + kind + " target=" + tx + "," + tz + " player=" + px + "," + pz);
+    }
+
+    private static ch.blockcity.npc.PedestrianSystem pedSys(GameWorld w) {
+        for (int k = 0; k < w.systems.size; k++) if (w.systems.get(k) instanceof ch.blockcity.npc.PedestrianSystem) return (ch.blockcity.npc.PedestrianSystem) w.systems.get(k);
+        return null;
+    }
+
+    private static void busstopDog(GameWorld w, boolean dog) {
+        if (step != 0 || t < 1f) return;
+        step = 1;
+        if (dog) { spawnSpecial(w, true); return; }
+        float[] o = new float[3];
+        for (int x = 20; x < 380 && step == 1; x++) for (int z = 20; z < 380 && step == 1; z++)
+            if (ch.blockcity.render.CityRenderer.busStopSpot(w.city, x, z, o)) {
+                ch.blockcity.npc.Pedestrian p = new ch.blockcity.npc.Pedestrian(w);
+                p.placeAt(o[0], o[1]);
+                p.startBusWait(o[0], o[1], o[2], 200f);
+                w.npcs.add(p);
+                float bx = (float) Math.sin(o[2]), bz = (float) Math.cos(o[2]);
+                w.player.pos.set(o[0] + bx * 4.5f + bz * 2f, 0.3f, o[1] + bz * 4.5f - bx * 2f);
+                w.player.yaw = o[2] + 3.1416f - 0.3f; w.camera.yaw = w.player.yaw; w.camera.snapTo(w);
+                System.out.println("[BUSSTOP] at " + o[0] + "," + o[1]);
+                step = 2;
+            }
+    }
+
+    /** Erzeugt einen (aktiv simulierten) Hundehalter bzw. Jogger neben dem Spieler. */
+    private static void spawnSpecial(GameWorld w, boolean dog) {
+        ch.blockcity.npc.Pedestrian p;
+        int n = 0;
+        do { p = new ch.blockcity.npc.Pedestrian(w); } while (++n < 2000 && (dog ? p.dogType < 0 : !p.jogger));
+        float px = w.player.pos.x, pz = w.player.pos.z;
+        float fx = (float) Math.sin(w.player.yaw), fz = (float) Math.cos(w.player.yaw);
+        p.placeAt(px + fx * 6f, pz + fz * 6f);
+        w.npcs.add(p);
+        ch.blockcity.npc.PedestrianSystem ps = pedSys(w);
+        if (ps != null) ps.peds.add(p);
+        System.out.println("[SPECIAL] dog=" + dog + " tries=" + n + " dogType=" + p.dogType + " jogger=" + p.jogger);
+    }
+
+    private static void jogCase(GameWorld w) {
+        if (step != 0 || t < 1f) return;
+        step = 1;
+        spawnSpecial(w, false);
     }
 }

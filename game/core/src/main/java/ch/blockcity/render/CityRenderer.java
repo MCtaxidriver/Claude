@@ -931,6 +931,19 @@ public class CityRenderer implements Disposable {
         return false;
     }
 
+    /** Bushaltestelle in Zelle (x,z)? out = {stehX, stehZ, blickYaw zur Strasse}. Gleiche Regeln wie extraGround(). */
+    public static boolean busStopSpot(CityMap city, int x, int z, float[] out) {
+        if (city.tile(x, z) != SIDEWALK || x < BO + 1 || z < BO + 1) return false;
+        int lx = (x - BO - 1) % BL, lz = (z - BO - 1) % BL;
+        if (lx != 4 || (lz != 0 && lz != 7)) return false;
+        float h = hash(x, z, 72);
+        if (h < 0.86f || h >= 0.94f) return false;
+        float wx = x * CELL, wz = z * CELL;
+        float zc = lz == 0 ? wz + 1.5f : wz + CELL - 1.5f;
+        out[0] = wx + 3.2f + hash(x, z, 74) * 1.6f; out[1] = lz == 0 ? zc - 0.8f : zc + 0.8f; out[2] = lz == 0 ? (float) Math.PI : 0f;
+        return true;
+    }
+
     private void bench(float x, float z, boolean alongX) {
         float w = alongX ? 1.9f : 0.55f, d = alongX ? 0.55f : 1.9f;
         box(x, 0.65f, z, w, 0.12f, d, 0.5f, 0.33f, 0.18f);

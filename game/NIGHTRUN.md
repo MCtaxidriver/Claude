@@ -51,6 +51,7 @@ Streifenwagen 170/5.2, Ambulanz 140/3.4, Feuerwehr 105/1.9, Toeff 170/6.1. Traff
 Kleiderladen Accessoires (CHF): Cap 150, Cowboyhut 400, Zylinder 900, Helm 600, Krone 25000; Sonnenbrille 120, Skibrille 300. Einmal kaufen, danach gratis wechseln; gespeichert in SaveSystem.
 Polizei: 1 Stern = Verhaftung (Beamter 2 s neben stehendem Spieler), kein Schuss; 2 = Schuesse (Streuung x2.4, 3.8 Schaden, ca. 1.5 s Takt);
 3 = Rammen, mehr Einheiten; 4 = Strassensperren, Streuung x1.15; 5 = Heli, Streuung x0.8, 6.5 Schaden. Weste absorbiert 60 %.
+Sprungschanzen (activities/Sprungschanzen, 15 Keil-Rampen 12 m lang, 3 m hoch, Schwerkraft 14 m/s^2; Hook Car.integrate -> Sprungschanzen.applyY): Stunt-Bonus CHF 10 pro Meter Weite, x2 bei sauberer Landung (Drehung < 46 Grad); Bestweite pro Rampe nur im Speicher; Karte: POI "ramp" (Typ 19, Aktivitaeten). Test: 28 m/s mit Blitz GT = ca. 26 m, 1.3 s, CHF 530.
 Handy: Auto liefern CHF 100, Taxi zum Wegpunkt CHF 2 pro 100 m (min 2, nicht mit Fahndung), Anwalt CHF 500 pro Stern (nicht solange Polizei Sichtkontakt hat).
 Tagesaufgaben (Handy: AUFGABEN): 3 gleichzeitig, Belohnung CHF 150-800 (Stunt 150, Rennen-Sieg 800), neue Aufgabe 10 s nach Erledigung.
 Kosten: Spital 10 % (min 100, max 3000), Verhaftung 15 % (min 50, max 5000), Waffen bleiben erhalten.

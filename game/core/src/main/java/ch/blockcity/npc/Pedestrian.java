@@ -50,6 +50,13 @@ public class Pedestrian extends Character {
     public int accessory;
     /** Jogger: schneller, auffällige Sportkleidung, bleibt kaum stehen. */
     public boolean jogger;
+    /** Hund (-1 = keiner, sonst 0 braun, 1 weiss, 2 schwarz); Position/Animation werden im PedestrianSystem gerendert. */
+    public int dogType = -1;
+    public float dogX, dogZ, dogYaw, dogPhase;
+    public boolean dogInit;
+    public ModelInstance dogInst;
+    /** SIT-Zustand ohne Sitzpose (wartet stehend an der Haltestelle). */
+    public boolean standWait;
     private static final Color[] JOG_SHIRTS = {new Color(1f, 0.35f, 0.1f, 1), new Color(0.2f, 0.9f, 0.4f, 1), new Color(1f, 0.9f, 0.1f, 1), new Color(0.1f, 0.8f, 1f, 1)};
 
     // --- Gitter-Läufer (Trottoir) ---
@@ -111,6 +118,8 @@ public class Pedestrian extends Character {
             accessory = 0;
             tint(instance, "shirt", JOG_SHIRTS[r.nextInt(JOG_SHIRTS.length)], r, 0.02f);
             tint(instance, "pants", PANTS[1], r, 0.02f);
+        } else if (r.nextFloat() < 0.06f) {
+            dogType = r.nextInt(3);
         }
     }
 
@@ -186,7 +195,8 @@ public class Pedestrian extends Character {
             if (Math.abs(headTurn) < 1f) headTurn = 0;
         }
         think(dt);
-        sitPose = state == State.SIT && !dead;
+        sitPose = state == State.SIT && !dead && !standWait;
+        if (state != State.SIT) standWait = false;
         // Ins Wasser gefallen
         if (pos.y < -0.3f) damage(10f * dt, null);
     }
@@ -396,6 +406,12 @@ public class Pedestrian extends Character {
         state = State.SIT;
         stateTimer = seconds;
         lookTimer = 1f;
+    }
+
+    /** Wartet stehend an der Bushaltestelle (x,z = Standort, faceYaw = Blick zur Strasse). */
+    public void startBusWait(float x, float z, float faceYaw, float seconds) {
+        startSit(x, z, faceYaw, seconds);
+        standWait = true;
     }
 
     private void updateSit(float dt) {
