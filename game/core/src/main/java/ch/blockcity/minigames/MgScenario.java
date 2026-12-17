@@ -39,8 +39,11 @@ final class MgScenario implements Hud.Overlay {
             case "mg_zombie": zombie(w); break;
             case "mg_chop": chop(w); break;
             case "mg_race": race(w); break;
+            case "mg_raceslow": race(w); break;
             case "mg_pizza": if (step == 0 && t > 1.5f) { mg.pizza.start(); step = 1; } else if (step == 1 && mg.pizza.active && !mg.pizza.done && w.player.vehicle != null && t > 4f + mg.pizza.idx * 2f) { w.player.vehicle.pos.set(mg.pizza.tx, w.player.vehicle.pos.y, mg.pizza.tz); w.player.vehicle.speed = 2f; } break;
             case "mg_pizzat": if (step == 0 && t > 1.5f) { mg.pizza.start(); step = 1; } else if (step == 1 && t > 3f) { mg.pizza.left = 1f; step = 2; } break;
+            case "mg_zwave": zwave(w); break;
+            case "mg_taxij": if (step == 0 && t > 1.5f) { Car c = VehicleFactory.create(w, "taxi", w.player.pos.x + 3f, w.player.pos.z + 3f, 0f); w.player.enterVehicle(w, c); ch.blockcity.missions.MissionSystem.get(w).begin(ch.blockcity.missions.Jobs.taxi()); step = 1; } break;
             case "mg_bowl0": if (step == 0 && t > 1.5f) { tp(mg.lanePos[0], mg.lanePos[1] - 1f); mg.startBowling(); step = 1; } break;
             case "mg_menu": if (step == 0 && t > 1.5f) { step = 1; mg.openMenu(); } break;
             case "mg_taxi": taxi(w); break;
@@ -100,6 +103,16 @@ final class MgScenario implements Hud.Overlay {
         }
     }
 
+    private void zwave(GameWorld w) {
+        if (step == 0 && t > 1.5f) { mg.startZombies(); step = 1; }
+        if (step == 1 && t > 3f) {
+            for (int i = 0; i < w.npcs.size; i++) { ch.blockcity.entity.Character c = w.npcs.get(i); if (c instanceof Zombie && !c.dead) ch.blockcity.combat.CombatUtil.applyDamage(w, c, 500f, w.player); }
+            if (mg.zombies.pkN > 0) { step = 2; zt = t; System.out.println("[MG] wave cleared, pickups=" + mg.zombies.pkN); }
+        }
+        if (step == 2 && t > zt + 1.5f) { w.player.health = 30f; w.player.pos.set(mg.zombies.pkx[0], 0, mg.zombies.pkz[0]); step = 3; }
+        if (step == 3) System.out.println("[MG] hp=" + w.player.health + " pk=" + mg.zombies.pkN);
+    }
+
     private void chop(GameWorld w) {
         if (step == 0 && t > 1.5f) {
             Car c = VehicleFactory.create(w, "sports", mg.chop.x, mg.chop.z + 9f, 0f);
@@ -126,7 +139,7 @@ final class MgScenario implements Hud.Overlay {
             mg.race.start();
             step = 1;
         }
-        if (step == 1 && mg.race.active && mg.race.phase == Race.RUN && w.player.vehicle != null) {
+        if (step == 1 && mg.race.active && mg.race.phase == Race.RUN && w.player.vehicle != null && !"mg_raceslow".equals(System.getenv("BLOCKCITY_SCENARIO"))) {
             // Test: zum naechsten Checkpoint teleportieren
             if (t > 6f + mg.race.cp * 0.8f && mg.race.cp < Race.N) { w.player.vehicle.pos.set(mg.race.cx[mg.race.cp], w.player.vehicle.pos.y, mg.race.cz[mg.race.cp]); }
         }

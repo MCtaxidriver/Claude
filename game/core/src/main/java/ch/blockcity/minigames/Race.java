@@ -104,7 +104,7 @@ final class Race {
         }
         place = 1 + ahead;
         logT += dt;
-        if (logT > 5f) { logT = 0; for (int i = 0; i < NR; i++) if (rv[i] != null) Gdx.app.log("RACE", "rival" + i + " cp=" + rv[i].cp + " x=" + (int) rv[i].car.pos.x + " z=" + (int) rv[i].car.pos.z + " v=" + (int) rv[i].car.speed + " place=" + place); }
+        if (logT > 3f) { logT = 0; for (int i = 0; i < NR; i++) if (rv[i] != null) Gdx.app.log("RACE", "rival" + i + " tgt=" + (int) cx[Math.min(rv[i].cp, N - 1)] + "," + (int) cz[Math.min(rv[i].cp, N - 1)] + " cp=" + rv[i].cp + " x=" + (int) rv[i].car.pos.x + " z=" + (int) rv[i].car.pos.z + " v=" + (int) rv[i].car.speed + " place=" + place); }
     }
     float logT;
 

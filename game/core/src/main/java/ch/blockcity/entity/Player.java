@@ -73,7 +73,7 @@ public class Player extends Character {
     public void damage(float amount, Actor source) {
         if (dead) return;
         if (armor > 0) {
-            float absorbed = Math.min(armor, amount * 0.7f);
+            float absorbed = Math.min(armor, amount * 0.6f);
             armor -= absorbed;
             amount -= absorbed;
         }

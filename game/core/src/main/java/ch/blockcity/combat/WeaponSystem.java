@@ -64,7 +64,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     /** Wird vom Shop-Menü genutzt, um im Öffnungsframe nicht gleich wieder zu schliessen. */
     public boolean shopJustOpened;
     public static final float SHOP_RADIUS = 4f;
-    public static final int ARMOR_PRICE = 250;
+    public static final int ARMOR_PRICE = 500, MEDKIT_PRICE = 150;
     private final Array<CityMap.PointOfInterest> shops = new Array<>();
     private final ModelInstance[] shopMarkers;
     private float markerSpin;
@@ -157,6 +157,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     public void addAmmo(int id, int amount) {
         if (id < 0 || id >= N || !owned[id]) return;
         reserve[id] += amount;
+        if (id == Weapon.GRENADE) reserve[id] = Math.min(reserve[id], 10);
         if (current == id && clip[id] == 0 && !reloading) startReload();
     }
 
@@ -769,6 +770,13 @@ public class WeaponSystem implements GameSystem, GameListener {
         if (!wpn.usesAmmo()) return false;
         if (!world.spendMoney(wpn.ammoPrice, "Munition " + wpn.name)) return false;
         addAmmo(id, wpn.ammoPack);
+        return true;
+    }
+
+    public boolean buyMedkit() {
+        if (world.player.health >= world.player.maxHealth - 0.5f) { world.toast("Du bist schon gesund", 2f); return false; }
+        if (!world.spendMoney(MEDKIT_PRICE, "Erste Hilfe")) return false;
+        world.player.health = world.player.maxHealth;
         return true;
     }
 

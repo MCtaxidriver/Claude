@@ -195,7 +195,7 @@ public class EconomySystem implements GameSystem {
     /** Parkt 3-4 Ausstellungsautos auf freien Flaechen (Hof/Gras/Park/Platz) neben jedem Autohaus. */
     private void buildShowrooms(GameWorld w) {
         Array<VehicleType> types = new Array<>();
-        for (VehicleType t : VehicleType.all()) if (t.buyable && !t.police && t.style != VehicleType.STYLE_BIKE && t.style != VehicleType.STYLE_BUS && t.style != VehicleType.STYLE_TRUCK) types.add(t);
+        for (VehicleType t : VehicleType.all()) if (t.buyable && !t.police && t.style != VehicleType.STYLE_BIKE && t.style != VehicleType.STYLE_BUS && t.style != VehicleType.STYLE_VAN && t.style != VehicleType.STYLE_TRUCK) types.add(t);
         if (types.size == 0) return;
         types.sort((a, b) -> a.price - b.price);
         Vector3 spot = new Vector3();
@@ -203,8 +203,7 @@ public class EconomySystem implements GameSystem {
         for (CityMap.PointOfInterest p : w.city.pois) {
             if (!p.type.equals("car_shop")) continue;
             float[] px = new float[4], pz = new float[4]; int n = 0;
-            { StringBuilder sb = new StringBuilder(); for (int zz = -16; zz <= 16; zz += 2) { for (int xx = -16; xx <= 16; xx += 2) sb.append(w.city.tileAt(p.pos.x + xx, p.pos.z + zz)); sb.append('\n'); } System.out.println(sb); }
-            for (float r = 7f; r <= 16f && n < 4; r += 2.5f) {
+            for (float r = 6.5f; r <= 22f && n < 4; r += 2.5f) {
                 for (int k = 0; k < 12 && n < 4; k++) {
                     float a = k * 0.5236f + r * 0.3f;
                     float x = p.pos.x + (float) Math.cos(a) * r, z = p.pos.z + (float) Math.sin(a) * r;
@@ -227,9 +226,9 @@ public class EconomySystem implements GameSystem {
     }
 
     private boolean openTile(GameWorld w, float x, float z) {
-        for (int dx = -2; dx <= 2; dx += 2) for (int dz = -3; dz <= 3; dz += 3) {
+        for (int dx = -2; dx <= 2; dx += 2) for (int dz = -1; dz <= 1; dz += 1) {
             byte t = w.city.tileAt(x + dx, z + dz);
-            if (t != CityMap.LOT && t != CityMap.GRASS && t != CityMap.PARK && t != CityMap.PLAZA) return false;
+            if (t != CityMap.LOT && t != CityMap.GRASS && t != CityMap.PARK && t != CityMap.PLAZA && t != CityMap.SIDEWALK) return false;
         }
         return true;
     }

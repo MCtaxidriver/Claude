@@ -38,11 +38,11 @@ final class ZombieMode {
 
     // Pickups zwischen den Wellen: 0 = Leben, 1 = Munition
     static final int MAXPK = 6;
-    private final float[] pkx = new float[MAXPK], pkz = new float[MAXPK];
+    final float[] pkx = new float[MAXPK], pkz = new float[MAXPK];
     private final int[] pkk = new int[MAXPK];
     private final float[][] pkMark = new float[MAXPK][5];
-    private int pkN;
-    private float clearT, spin, dirA0;
+    int pkN;
+    float clearT; private float spin, dirA0;
     private int dirN;
     private final float[] dirs = new float[4];
     private String sClear = "";
