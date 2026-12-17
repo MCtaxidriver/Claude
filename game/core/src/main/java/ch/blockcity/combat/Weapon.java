@@ -8,7 +8,8 @@ public final class Weapon {
     public static final int MELEE = 0, HITSCAN = 1, ROCKET = 2, THROWN = 3;
 
     // IDs (Index in ALL)
-    public static final int FISTS = 0, BAT = 1, PISTOL = 2, SMG = 3, SHOTGUN = 4, RIFLE = 5, SNIPER = 6, ROCKET_LAUNCHER = 7, GRENADE = 8;
+    public static final int FISTS = 0, BAT = 1, PISTOL = 2, SMG = 3, SHOTGUN = 4, RIFLE = 5, SNIPER = 6, ROCKET_LAUNCHER = 7, GRENADE = 8,
+            KATANA = 9, MINIGUN = 10, REVOLVER = 11;
 
     public final int id;
     public final String key;
@@ -60,6 +61,9 @@ public final class Weapon {
             new Weapon(SNIPER, "sniper", "Präzisionsgewehr Adler", "ADLER", HITSCAN, 130, 1.3f, 260, 0.0f, 1, 5, 2.5f, 6000, 250, 15, 0, 3, 0.18f, 0.22f, 0.3f, 1.05f),
             new Weapon(ROCKET_LAUNCHER, "rocket", "Raketenwerfer Donner", "DONNER", ROCKET, 220, 1.4f, 220, 0.01f, 1, 1, 2.2f, 12000, 600, 4, 6.5f, 4, 0.3f, 0.4f, 0.25f, 1.1f),
             new Weapon(GRENADE, "grenade", "Granaten Knall", "GRANATE", THROWN, 180, 0.9f, 30, 0, 1, 1, 0.45f, 1000, 300, 3, 5.5f, 4, 0.25f, 0.35f, 0.2f, 0.12f),
+            new Weapon(KATANA, "katana", "Katana Klinge", "KLINGE", MELEE, 62, 0.5f, 3.0f, 0, 1, 0, 0, 800, 0, 0, 0, 1, 0.75f, 0.78f, 0.82f, 1.0f),
+            new Weapon(MINIGUN, "minigun", "Minigun Hagel", "HAGEL", HITSCAN, 9, 0.04f, 70, 0.09f, 1, 200, 4.5f, 25000, 900, 200, 0, 3, 0.35f, 0.36f, 0.4f, 0.8f),
+            new Weapon(REVOLVER, "revolver", "Revolver Kobold", "KOBOLD", HITSCAN, 70, 0.55f, 70, 0.012f, 1, 6, 2.0f, 2800, 90, 24, 0, 2, 0.55f, 0.55f, 0.6f, 0.3f),
     };
 
     public boolean isMelee() { return kind == MELEE; }

@@ -23,7 +23,8 @@ public class CombatHud implements Hud.Overlay {
     private int lastClip = -1, lastReserve = -1, lastWeapon = -1;
     // Menü-Layout (Pixel, y nach oben), wird beim Zeichnen berechnet
     private float px, py, pw, ph, cw, chh, gx, gy, closeX, closeY, closeR;
-    private static final int COLS = 4, ROWS = 3;
+    private static final int NW = Weapon.ALL.length - 1, NCELL = NW + 2;
+    private static final int COLS = 4, ROWS = 4;
 
     private CombatHud(TouchControls touch) { this.touch = touch; }
 
@@ -37,10 +38,10 @@ public class CombatHud implements Hud.Overlay {
         float dx = x - closeX, dy = y - closeY;
         if (dx * dx + dy * dy < closeR * closeR * 1.4f) { ws.closeShop(); return true; }
         // 8 Waffen (BAT..GRENADE) + Weste
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < NCELL; i++) {
             float bx = px + gx + (i % COLS) * (cw + gx), by = py + ph - 90f * s() - gy - chh - (i / COLS) * (chh + gy);
             if (x >= bx && x <= bx + cw && y >= by && y <= by + chh) {
-                if (i == 8) ws.buyArmor(); else if (i == 9) ws.buyMedkit(); else ws.buy(Weapon.BAT + i);
+                if (i == NW) ws.buyArmor(); else if (i == NW + 1) ws.buyMedkit(); else ws.buy(Weapon.BAT + i);
                 return true;
             }
         }
@@ -172,17 +173,17 @@ public class CombatHud implements Hud.Overlay {
         sh.setColor(0, 0, 0, 0.6f); sh.rect(0, 0, W, H);
         sh.setColor(0.12f, 0.13f, 0.16f, 0.97f); sh.rect(px, py, pw, ph);
         sh.setColor(0.8f, 0.2f, 0.15f, 1f); sh.rect(px, py + ph - 6 * s, pw, 6 * s);
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < NCELL; i++) {
             float bx = px + gx + (i % COLS) * (cw + gx), by = py + ph - 90f * s - gy - chh - (i / COLS) * (chh + gy);
-            boolean armor = i >= 8;
+            boolean armor = i >= NW;
             int id = armor ? 0 : Weapon.BAT + i;
             boolean owned = !armor && ws.owned[id];
-            boolean afford = i == 8 ? w.money >= WeaponSystem.ARMOR_PRICE : i == 9 ? w.money >= WeaponSystem.MEDKIT_PRICE
+            boolean afford = i == NW ? w.money >= WeaponSystem.ARMOR_PRICE : i == NW + 1 ? w.money >= WeaponSystem.MEDKIT_PRICE
                     : w.money >= (owned ? Weapon.get(id).ammoPrice : Weapon.get(id).price);
             if (owned) sh.setColor(0.18f, 0.34f, 0.22f, 1f); else if (afford) sh.setColor(0.22f, 0.26f, 0.34f, 1f); else sh.setColor(0.2f, 0.2f, 0.22f, 1f);
             sh.rect(bx, by, cw, chh);
             if (!armor) { Weapon wp = Weapon.get(id); sh.setColor(wp.r, wp.g, wp.b, 1f); sh.rect(bx, by, 6 * s, chh); }
-            else { if (i == 9) sh.setColor(1f, 0.35f, 0.35f, 1f); else sh.setColor(0.3f, 0.6f, 1f, 1f); sh.rect(bx, by, 6 * s, chh); }
+            else { if (i == NW + 1) sh.setColor(1f, 0.35f, 0.35f, 1f); else sh.setColor(0.3f, 0.6f, 1f, 1f); sh.rect(bx, by, 6 * s, chh); }
         }
         sh.setColor(0.75f, 0.2f, 0.2f, 1f); sh.circle(closeX, closeY, closeR, 24);
         sh.setColor(1, 1, 1, 1);
@@ -195,20 +196,20 @@ public class CombatHud implements Hud.Overlay {
         hud.drawText("WAFFENLADEN", px + 16 * s, py + ph - 14 * s, 1.3f, tc.set(1f, 1f, 1f, 1f), 0);
         hud.drawText("DEIN GELD: CHF " + w.money, px + 16 * s, py + ph - 14 * s - hud.textHeight(1.3f) - 8 * s, 0.8f, tc.set(0.4f, 1f, 0.45f, 1f), 0);
         float l1 = hud.textHeight(0.8f) + 8 * s, lh = hud.textHeight(0.65f) + 6 * s;
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < NCELL; i++) {
             float bx = px + gx + (i % COLS) * (cw + gx) + 14 * s, by = py + ph - 90f * s - gy - (i / COLS) * (chh + gy) - 8 * s;
-            boolean arm = i >= 8;
+            boolean arm = i >= NW;
             Weapon wp = arm ? null : Weapon.get(Weapon.BAT + i);
             boolean owned = !arm && ws.owned[wp.id];
-            int cost = i == 8 ? WeaponSystem.ARMOR_PRICE : i == 9 ? WeaponSystem.MEDKIT_PRICE : owned ? wp.ammoPrice : wp.price;
+            int cost = i == NW ? WeaponSystem.ARMOR_PRICE : i == NW + 1 ? WeaponSystem.MEDKIT_PRICE : owned ? wp.ammoPrice : wp.price;
             boolean afford = w.money >= cost;
-            boolean full = i == 8 ? w.player.armor >= 99f : i == 9 && w.player.health >= w.player.maxHealth - 0.5f;
+            boolean full = i == NW ? w.player.armor >= 99f : i == NW + 1 && w.player.health >= w.player.maxHealth - 0.5f;
             boolean noAmmo = owned && !wp.usesAmmo();
-            hud.drawText(i == 8 ? "SCHUTZWESTE" : i == 9 ? "ERSTE HILFE" : UP_NAMES[wp.id], bx, by, 0.8f, tc.set(1f, 1f, 1f, 1f), 0);
+            hud.drawText(i == NW ? "SCHUTZWESTE" : i == NW + 1 ? "ERSTE HILFE" : UP_NAMES[wp.id], bx, by, 0.8f, tc.set(1f, 1f, 1f, 1f), 0);
             String l2, l3; Color c2, c3;
-            if (full || noAmmo) { l2 = i == 9 ? "VOLL GESUND" : "GEKAUFT"; c2 = tc.set(1f, 0.85f, 0.25f, 1f); l3 = null; c3 = null; }
+            if (full || noAmmo) { l2 = i == NW + 1 ? "VOLL GESUND" : "GEKAUFT"; c2 = tc.set(1f, 0.85f, 0.25f, 1f); l3 = null; c3 = null; }
             else {
-                l2 = arm ? (i == 9 ? "HEILEN CHF " : "KAUFEN CHF ") + cost : owned ? "MUNITION +" + wp.ammoPack + " CHF " + cost : "KAUFEN CHF " + cost;
+                l2 = arm ? (i == NW + 1 ? "HEILEN CHF " : "KAUFEN CHF ") + cost : owned ? "MUNITION +" + wp.ammoPack + " CHF " + cost : "KAUFEN CHF " + cost;
                 c2 = afford ? tc.set(1f, 0.95f, 0.6f, 1f) : tc.set(0.6f, 0.6f, 0.6f, 1f);
                 l3 = !afford ? "FEHLT CHF " + (cost - w.money) : owned ? "IM BESITZ: " + ws.totalAmmo(wp.id) + " SCHUSS" : arm ? null : wp.usesAmmo() ? "+" + wp.ammoPack + " SCHUSS" : null;
                 c3 = !afford ? RED.set(1f, 0.5f, 0.45f, 1f) : null;

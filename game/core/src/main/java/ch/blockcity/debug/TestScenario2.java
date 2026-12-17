@@ -214,6 +214,7 @@ final class TestScenario2 {
 
     private static void dialog(GameWorld w, float dt) {
         MissionSystem ms = MissionSystem.get(w);
+        if (ms.story.length < 8) { if (step == 0) { System.out.println("[SCN2] dialog: story empty, skipped"); step = 99; } return; }
         if (step == 0) {
             int first = ms.story.length - 8;
             for (int i = 0; i < first; i++) ms.completed.add(ms.story[i].id);
@@ -331,6 +332,16 @@ final class TestScenario2 {
 
     private static void apps(GameWorld w) {
         int a = arg();
+        if (a == 100) {
+            w.money = Math.max(w.money, 60000);
+            int k = (int) ((t - 1f) / 0.6f);
+            if (k >= 0 && k != step - 10 && k < 40) {
+                step = k + 10;
+                ch.blockcity.activities.PhoneHud.debugClose();
+                if (k % 2 == 0 && k / 2 < ch.blockcity.activities.PhoneHud.debugAppCount()) { ch.blockcity.activities.PhoneHud.debugApp(k / 2); System.out.println("[APPS] opened app " + (k / 2)); }
+            }
+            return;
+        }
         if (step == 0 && t > 1f) {
             step = 1; w.money = Math.max(w.money, 60000);
             ch.blockcity.activities.PhoneHud h = null;
@@ -415,6 +426,7 @@ final class TestScenario2 {
 
     private static void c2(GameWorld w, float dt) {
         MissionSystem ms = MissionSystem.get(w);
+        if (ms.story.length < 8) { if (step == 0) { System.out.println("[SCN2] c2: story empty, skipped"); step = 2; } return; }
         w.player.health = w.player.maxHealth;
         if (step == 2) return;
         if (step == 0) {

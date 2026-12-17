@@ -187,6 +187,7 @@ public class TestScenario implements GameSystem {
             case "drive": drive(c); break;
             case "drivetouch": driveTouch(); break;
             case "shoot": shoot(c); break;
+            case "newweap": newWeap(c); break;
             case "wanted5": wanted5(c); break;
             case "fly": fly(c); break;
             case "heli": heli(c); break;
@@ -274,6 +275,34 @@ public class TestScenario implements GameSystem {
             if (best == null || n.pos.dst2(w.player.pos) < best.pos.dst2(w.player.pos)) best = n;
         }
         return best;
+    }
+
+    private void newWeap(Controls c) {
+        WeaponSystem wsys = WeaponSystem.get(w);
+        int a = argInt();
+        int id = a == 0 ? Weapon.KATANA : a == 1 ? Weapon.MINIGUN : Weapon.REVOLVER;
+        if (step == 0) {
+            w.money = 100000;
+            w.player.health = w.player.maxHealth = 200;
+            if (a == 3) {
+                CityMap.PointOfInterest p = w.city.nearestPoi("weapon_shop", w.player.pos);
+                if (p != null) { tp(p.pos.x, p.pos.z); wsys.openShop(p); }
+                System.out.println("[SCN] newweap shop open=" + (wsys.shopOpen != null));
+                step = 9; return;
+            }
+            wsys.giveWeapon(id, 400); wsys.select(id);
+            System.out.println("[SCN] newweap " + Weapon.ALL[id].name + " owned=" + wsys.hasWeapon(id) + " clip=" + wsys.clip[id]);
+            next();
+        } else if (step == 1) {
+            if (stepT < 0.2f) { Character n = nearestNpc(false); if (n != null) tp(n.pos.x - (id == Weapon.KATANA ? 1.8f : 8f), n.pos.z); }
+            Character n = nearestNpc(false);
+            if (n == null) return;
+            float dx = n.pos.x - w.player.pos.x, dz = n.pos.z - w.player.pos.z;
+            w.camera.yaw = MathUtils.atan2(dx, dz);
+            c.fire = stepT > 0.5f;
+            if (stepT > 0.9f && (int) (stepT * 4) % 4 == 0) System.out.println("[SCN] newweap t=" + stepT + " npcHp=" + n.health + " clip=" + wsys.clip[id] + " res=" + wsys.reserve[id] + " cur=" + wsys.current);
+            if (stepT > 4) next();
+        }
     }
 
     private void shoot(Controls c) {

@@ -55,6 +55,7 @@ Handy: Auto liefern CHF 100, Taxi zum Wegpunkt CHF 2 pro 100 m (min 2, nicht mit
 Tagesaufgaben (Handy: AUFGABEN): 3 gleichzeitig, Belohnung CHF 150-800 (Stunt 150, Rennen-Sieg 800), neue Aufgabe 10 s nach Erledigung.
 Kosten: Spital 10 % (min 100, max 3000), Verhaftung 15 % (min 50, max 5000), Waffen bleiben erhalten.
 Waffen (Preis / Munitionspaket): Schlaeger 150, Pistole 400 (+36 Schuss 60), MP 1500 (+90 = 120), Schrot 2200 (+18 = 100), Sturmgewehr 4000 (+90 = 200), Sniper 6000 (+15 = 250), Rakete 12000 (+4 = 600), Granate 1000 (+3 = 300, max 10), Weste 500 (absorbiert 60 %), Erste Hilfe 150. Waffenladen zeigt pro Waffe Kaufpreis bzw. "+N = CHF x" Nachfuellung.
+Neue Waffen (IDs 9-11, angehaengt): Katana Klinge 800 (Nahkampf, 62 Schaden, Reichweite 3.0, 0.5 s), Minigun Hagel 25000 (9 Schaden, 0.04 s Takt, Magazin 200, Reload 4.5 s, +200 = 900), Revolver Kobold 2800 (70 Schaden, 6 Schuss, +24 = 90). Waffenladen 4x4 Raster.
 Einkommen (Stand Nacht 2, Ziel ca. 300-400 CHF/Min mit Minigames, spaeter 600-900 mit Zombie-Wellen/Autoverwertung):
  Schiessstand 8 CHF/Punkt (60 s, Mitte 3 / sonst 1 Punkt, ca. 30-60 Punkte = 250-500 CHF),
  Basketball 18 CHF/Punkt (60 s, ca. 200-350/Runde), Bowling 9 CHF/Punkt (ca. 700-1100/Spiel), Zombie 10+2*Welle pro Kill + 60*Welle Wellenbonus,

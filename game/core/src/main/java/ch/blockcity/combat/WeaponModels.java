@@ -74,6 +74,23 @@ final class WeaponModels {
                         0, 0.21f, 0.1f, 0.04f, 0.06f, 0.1f};
                 h = new float[0];
                 break;
+            case Weapon.KATANA:
+                m = new float[]{0, 0, 0.5f, 0.02f, 0.07f, 0.8f};
+                d = new float[]{0, 0, 0.08f, 0.05f, 0.05f, 0.2f, 0, 0, 0.17f, 0.04f, 0.14f, 0.03f};
+                h = new float[0];
+                break;
+            case Weapon.MINIGUN:
+                m = new float[]{0, 0.05f, 0.3f, 0.05f, 0.05f, L, 0.06f, 0.05f, 0.3f, 0.05f, 0.05f, L, -0.06f, 0.05f, 0.3f, 0.05f, 0.05f, L,
+                        0, 0.11f, 0.3f, 0.05f, 0.05f, L, 0, -0.01f, 0.3f, 0.05f, 0.05f, L};
+                d = new float[]{0, -0.04f, 0, 0.05f, 0.13f, 0.06f, 0, 0.05f, 0.1f, 0.2f, 0.2f, 0.2f, 0, 0.05f, 0.3f + L / 2f, 0.16f, 0.16f, 0.04f,
+                        0, 0.2f, 0.1f, 0.03f, 0.1f, 0.12f};
+                h = new float[0];
+                break;
+            case Weapon.REVOLVER:
+                m = new float[]{0, 0.05f, 0.07f, 0.05f, 0.05f, L + 0.1f};
+                d = new float[]{0, -0.03f, 0, 0.05f, 0.14f, 0.06f, 0, 0.05f, 0.03f, 0.08f, 0.09f, 0.09f};
+                h = new float[0];
+                break;
             case Weapon.GRENADE:
             default:
                 m = new float[]{0, 0.02f, 0.03f, 0.1f, 0.12f, 0.1f};

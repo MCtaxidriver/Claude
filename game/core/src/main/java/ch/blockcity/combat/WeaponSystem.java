@@ -353,7 +353,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         else aimTimer -= dt;
         p.aiming = gun || aimTimer > 0;
         if (gun) w.camera.shoulderWanted = true;
-        p.twoHanded = wpn.id == Weapon.SMG || wpn.id == Weapon.SHOTGUN || wpn.id == Weapon.RIFLE || wpn.id == Weapon.SNIPER || wpn.id == Weapon.ROCKET_LAUNCHER;
+        p.twoHanded = wpn.id == Weapon.SMG || wpn.id == Weapon.SHOTGUN || wpn.id == Weapon.RIFLE || wpn.id == Weapon.SNIPER || wpn.id == Weapon.ROCKET_LAUNCHER || wpn.id == Weapon.MINIGUN;
         firing = wantFire;
         if (!gun && target != null && p.aiming) p.yaw = MathUtils.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z);
 
@@ -465,15 +465,15 @@ public class WeaponSystem implements GameSystem, GameListener {
         if (t instanceof Character) {
             Character ch = (Character) t;
             boolean killed = CombatUtil.applyDamage(w, ch, wpn.damage * MathUtils.random(0.85f, 1.15f), p);
-            float push = wpn.id == Weapon.BAT ? 6f : 3.5f;
+            float push = wpn.id == Weapon.KATANA ? 4.5f : wpn.id == Weapon.BAT ? 6f : 3.5f;
             ch.vel.x += dir.x * push; ch.vel.z += dir.z * push;
-            if (!ch.dead && (wpn.id == Weapon.BAT || MathUtils.randomBoolean(0.25f))) ch.knockdownTimer = Math.max(ch.knockdownTimer, wpn.id == Weapon.BAT ? 1.4f : 0.8f);
+            if (!ch.dead && (wpn.id == Weapon.BAT || wpn.id == Weapon.KATANA || MathUtils.randomBoolean(0.25f))) ch.knockdownTimer = Math.max(ch.knockdownTimer, wpn.id == Weapon.BAT ? 1.4f : wpn.id == Weapon.KATANA ? 1.0f : 0.8f);
             v3.set(ch.pos).add(0, 1.3f, 0);
             effects.blood(v3, dir, killed ? 8 : 3);
             onPlayerHit(ch, killed);
             if (sinceCrime > 1f) { w.reportCrime("assault", p.pos, 1); sinceCrime = 0; }
         } else if (t instanceof Vehicle) {
-            CombatUtil.applyDamage(w, t, wpn.id == Weapon.BAT ? 6f : 1f, p);
+            CombatUtil.applyDamage(w, t, wpn.id == Weapon.BAT || wpn.id == Weapon.KATANA ? 6f : 1f, p);
             effects.sparks(v3, dir);
             onPlayerHit(t, false);
         }

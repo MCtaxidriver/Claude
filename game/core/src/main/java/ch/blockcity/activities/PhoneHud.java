@@ -92,6 +92,8 @@ public class PhoneHud implements Hud.Overlay {
     /** Debug: App oeffnen (0 Auto kaufen, 1 Bank, 2 Wetter, 3 Kamera). */
     public static void debugApp(int i) { if (last != null && i >= 0 && i < last.apps.length) { last.setOpen(true); last.press(B_APP0 + i); } }
     /** Debug: Seite der Startseite. */
+    public static int debugAppCount() { return last == null ? 0 : last.apps.length; }
+    public static void debugClose() { if (last != null) last.setOpen(false); }
     public static void debugHomePage(int p) { if (last != null) { last.setOpen(true); last.homePage = p; } }
     public static CarShopApp debugCarShop() { return last == null ? null : last.carShop; }
 
