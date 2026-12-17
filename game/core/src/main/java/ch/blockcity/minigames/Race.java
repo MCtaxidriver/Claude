@@ -86,6 +86,7 @@ final class Race {
         for (int i = 0; i < NR; i++) {
             Rival r = rv[i]; if (r == null) continue;
             Car c = r.car;
+            if (!c.dead && !c.exploded && c.maxHealth > 0) c.health = c.maxHealth; // Rivalen sind unverwundbar
             if (phase == COUNT || rn == null) { c.drive(w, 0f, 0f, true, dt); continue; }
             if (r.finishT >= 0) { c.drive(w, 0f, 0f, true, dt); ahead++; continue; }
             // Checkpoint?
@@ -112,7 +113,7 @@ final class Race {
     void teleport(Rival r) {
         Car c = r.car;
         float tx = r.cp < N ? cx[r.cp] : r.lastX, tz = r.cp < N ? cz[r.cp] : r.lastZ;
-        if (c.dead || c.exploded) return;
+        if (c.dead || c.exploded) { c.dead = false; c.exploded = false; c.health = c.maxHealth; c.wreckAge = 0; }
         c.pos.set(r.lastX, w.groundHeight(r.lastX, r.lastZ, 0f), r.lastZ);
         c.yaw = MathUtils.atan2(tx - r.lastX, tz - r.lastZ);
         c.speed = 0; r.fol.edge = -1; r.stuckT = 0; r.noProgT = 0;
