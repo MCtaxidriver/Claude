@@ -34,7 +34,8 @@ final class TestScenario2 {
                 ch.blockcity.world.Landmarks lm = ch.blockcity.world.Landmarks.get(w);
                 int a = arg(); com.badlogic.gdx.math.Vector3 v = new com.badlogic.gdx.math.Vector3(); float[] yaw = {0};
                 for (int i = 0; i < lm.list.size; i++) System.out.println("[LM] " + i + " " + lm.list.get(i).name + " " + (int) lm.list.get(i).x + "," + (int) lm.list.get(i).z);
-                boolean ok = a >= 100 ? lm.debugKofferNear(a - 100, v) : lm.debugViewpoint(a - 1, v, yaw);
+                if (a == 200) { for (int i = 0; i < lm.list.size; i++) { ch.blockcity.world.Landmarks.Lm l = lm.list.get(i); com.badlogic.gdx.math.Vector3 q = new com.badlogic.gdx.math.Vector3(l.x, l.y, l.z + 0f); } int n = w.city.extraBoxes.size / 5; float[] b = w.city.extraBoxes.items; int hits = 0; for (int i = 0; i < n; i++) { com.badlogic.gdx.math.Vector3 q = new com.badlogic.gdx.math.Vector3((b[i*5]+b[i*5+2])/2f, 0.2f, (b[i*5+1]+b[i*5+3])/2f); float x0 = q.x, z0 = q.z; if (w.city.resolveCircle(q, 0.5f, null)) hits++; } System.out.println("[LM] colliders=" + n + " pushedOut=" + hits); }
+                boolean ok = a >= 100 && a < 200 ? lm.debugKofferNear(a - 100, v) : lm.debugViewpoint(a - 1, v, yaw);
                 System.out.println("[LM] scenario arg=" + a + " ok=" + ok + " count=" + lm.list.size);
                 if (ok) { w.player.pos.set(v.x, v.y + 0.2f, v.z); w.player.yaw = yaw[0]; w.camera.yaw = yaw[0]; w.camera.snapTo(w); }
             }
@@ -68,6 +69,7 @@ final class TestScenario2 {
         else if (name.equals("phone")) phone(w);
         else if (name.equals("casino")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.PhoneHud.debugCasino(arg()); if (arg() == 1) ch.blockcity.activities.PhoneHud.debugHands(8); ch.blockcity.activities.PhoneHud.debugCasino(arg()); } }
         else if (name.equals("apps")) apps(w);
+        else if (name.equals("qa")) qa(w);
         else if (name.equals("tasks")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.Challenges.get(w).debugComplete(0); ch.blockcity.activities.PhoneHud.debugOpen(); ch.blockcity.activities.PhoneHud.debugScreen(7); } }
         else if (name.equals("saveload")) { if (step == 0 && t > 2f) { step = 1; saveload(w); } }
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
@@ -317,6 +319,36 @@ final class TestScenario2 {
             boolean ok = cs.debugBuy();
             System.out.println("[APPS] buy ok=" + ok + " money " + before + " -> " + w.money + " spawn=" + cs.lastSpawn + " player=" + w.player.pos + " owned=" + ch.blockcity.economy.EconomySystem.get(w).myCarCount());
         }
+    }
+
+    private static int qaN;
+    private static void qa(GameWorld w) {
+        try {
+            ch.blockcity.economy.EconomySystem es = ch.blockcity.economy.EconomySystem.get(w);
+            if (step == 0 && t > 1.5f) {
+                step = 1; w.money = 2000000;
+                int a = arg();
+                for (String ty : new String[]{"boat_shop", "plane_shop"}) {
+                    ch.blockcity.city.CityMap.PointOfInterest sh = w.city.nearestPoi(ty, w.player.pos);
+                    if (sh == null) { System.out.println("[QA] no " + ty); continue; }
+                    int n = ty.equals("boat_shop") ? 3 : 5;
+                    if (ty.equals("boat_shop")) { float bd = 1e9f; for (float dz = -300; dz <= 300; dz += 4) for (float dx = -300; dx <= 300; dx += 4) if (w.city.tileAt(sh.pos.x + dx, sh.pos.z + dz) == ch.blockcity.city.CityMap.WATER) bd = Math.min(bd, (float) Math.hypot(dx, dz)); System.out.println("[QA] nearest water to boat shop " + bd + " tile=" + w.city.tileAt(sh.pos.x, sh.pos.z)); }
+                    for (int k = 0; k < n; k++) {
+                        java.lang.reflect.Method m = es.getClass().getDeclaredMethod(ty.equals("boat_shop") ? "buyBoat" : "buyAircraft", ch.blockcity.city.CityMap.PointOfInterest.class, int.class);
+                        m.setAccessible(true);
+                        int before = w.vehicles.size;
+                        m.invoke(es, sh, k);
+                        if (w.vehicles.size > before) {
+                            ch.blockcity.entity.Vehicle v = w.vehicles.get(w.vehicles.size - 1);
+                            w.player.pos.set(v.pos.x + 2f, 0, v.pos.z);
+                            w.player.enterVehicle(w, v);
+                            System.out.println("[QA] " + ty + " kind=" + k + " " + v.getClass().getSimpleName() + " pos=" + v.pos + " tile=" + w.city.tileAt(v.pos.x, v.pos.z) + " shop=" + (int) sh.pos.x + "," + (int) sh.pos.z + " entered=" + (w.player.vehicle == v));
+                            w.player.exitVehicle(w);
+                        } else System.out.println("[QA] " + ty + " kind=" + k + " NOT SPAWNED");
+                    }
+                }
+            }
+        } catch (Throwable e) { e.printStackTrace(System.out); step = 9; }
     }
 
     private static int arg() { try { return Integer.parseInt(System.getenv("BLOCKCITY_SCN_ARG")); } catch (Exception e) { return 0; } }

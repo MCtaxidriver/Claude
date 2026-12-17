@@ -250,9 +250,10 @@ public class Casino extends PhoneApp {
         }
         if (popupT > 0 && game != LOBBY) {
             float a = Math.min(1f, popupT * 2f);
-            float pw = cw - 4 * m, phh = hud.textHeight(1.4f) * 2.2f, py = y + (top - y) * 0.36f;
-            hud.box(x + 2 * m, py, pw, phh, 0f, 0f, 0f, 0.8f * a);
-            hud.drawText(popup, x + cw / 2, py + phh / 2 + hud.textHeight(1.4f) / 2, 1.4f, popupWin ? GREEN : RED, 1);
+            float pw = Math.min(cw * 0.3f, hud.textHeight(1.4f) * 12f), phh = hud.textHeight(1.4f) * 2.2f, py = top - phh - m;
+            float pxx = x + cw - 2 * m - pw;
+            hud.box(pxx, py, pw, phh, 0f, 0f, 0f, 0.85f * a);
+            fit(hud, popup, pxx + pw / 2, py + phh / 2 + hud.textHeight(1.4f) / 2, pw - 2 * m, 1.4f, popupWin ? GREEN : RED, 1);
         }
     }
 
@@ -303,7 +304,7 @@ public class Casino extends PhoneApp {
             drawHand(hud, ph, pn, x, pY, w, cardW, cardH, m, false);
             sb.setLength(0); sb.append("DU ").append(total(ph, pn)).append("   EINSATZ ").append(totalBet);
             hud.drawText(sb.toString(), x + m * 1.5f, pY + cardH + m * 0.5f + lh, 0.7f, GOLD, 0);
-            if (bjState == S_DONE) hud.drawText(result, x + w - m * 1.5f, tT - m * 1.2f, 0.7f, WHITE, 2);
+            if (bjState == S_DONE) hud.drawText(result, x + w - m * 1.5f, tT - m * 1.2f - (popupT > 0 ? hud.textHeight(1.4f) * 2.4f : 0f), 0.8f, WHITE, 2);
         } else {
             hud.drawText("EINSATZ WÄHLEN, DANN GEBEN", x + w / 2, y + h * 0.7f, 0.8f, WHITE, 1);
             sb.setLength(0); sb.append("CHF "); money(sb, chipAmt());
@@ -320,7 +321,8 @@ public class Casino extends PhoneApp {
             button(hud, x + m + bw0 + m * 0.5f, by1, bw0, btnH, "HALTEN", 0.7f, 0.3f, 0.2f, B_STAND, true, 0.9f);
             button(hud, x + m, y + m, w - 2 * m, btnH, "VERDOPPELN", 0.6f, 0.45f, 0.1f, B_DOUBLE, pn == 2 && world.money >= bet, 0.9f);
         } else if (bjState == S_DONE) {
-            button(hud, x + m, y + m, w - 2 * m, btnH * 2f + m, "NEUE RUNDE", 0.15f, 0.6f, 0.25f, B_AGAIN, true, 1f);
+            chipRow(hud, x, by1, w, btnH, m);
+            button(hud, x + m, y + m, w - 2 * m, btnH, "KARTEN GEBEN", 0.15f, 0.6f, 0.25f, B_DEAL, world.money > 0, 0.9f);
         }
     }
 

@@ -98,6 +98,12 @@ public class CityMap {
         return t != BUILDING && t != WATER && t != TREE;
     }
 
+    /** Zusaetzliche Kollisionsboxen (minX, minZ, maxX, maxZ, obereKante), z.B. Waende von Wahrzeichen. */
+    public final com.badlogic.gdx.utils.FloatArray extraBoxes = new com.badlogic.gdx.utils.FloatArray();
+    public void addBox(float minX, float minZ, float maxX, float maxZ, float top) {
+        extraBoxes.add(minX); extraBoxes.add(minZ); extraBoxes.add(maxX); extraBoxes.add(maxZ); extraBoxes.add(top);
+    }
+
     /** Ist die Zelle für einen Körper auf Höhe y blockiert? (Gebäude höher als y, Wasser zählt nicht als Wand). */
     public boolean isSolid(int cx, int cz, float y) {
         if (!inside(cx, cz)) return true;
@@ -114,9 +120,30 @@ public class CityMap {
      */
     public boolean resolveCircle(Vector3 pos, float radius, Vector3 normalOut) {
         boolean hit = false;
+        float nx = 0, nz = 0;
+        for (int i = 0; i < extraBoxes.size; i += 5) {
+            float minX = extraBoxes.items[i], minZ = extraBoxes.items[i + 1], maxX = extraBoxes.items[i + 2], maxZ = extraBoxes.items[i + 3];
+            if (pos.y >= extraBoxes.items[i + 4] - 0.3f) continue;
+            if (pos.x < minX - radius || pos.x > maxX + radius || pos.z < minZ - radius || pos.z > maxZ + radius) continue;
+            float qx = MathUtils.clamp(pos.x, minX, maxX), qz = MathUtils.clamp(pos.z, minZ, maxZ);
+            float dx = pos.x - qx, dz = pos.z - qz, d2 = dx * dx + dz * dz;
+            if (d2 >= radius * radius) continue;
+            if (d2 < 1e-6f) {
+                float l = pos.x - minX, r = maxX - pos.x, b = pos.z - minZ, f = maxZ - pos.z;
+                float m = Math.min(Math.min(l, r), Math.min(b, f));
+                if (m == l) { pos.x = minX - radius; nx -= 1; }
+                else if (m == r) { pos.x = maxX + radius; nx += 1; }
+                else if (m == b) { pos.z = minZ - radius; nz -= 1; }
+                else { pos.z = maxZ + radius; nz += 1; }
+            } else {
+                float d = (float) Math.sqrt(d2), push = radius - d;
+                pos.x += dx / d * push; pos.z += dz / d * push;
+                nx += dx / d; nz += dz / d;
+            }
+            hit = true;
+        }
         int cx0 = cellOf(pos.x - radius), cx1 = cellOf(pos.x + radius);
         int cz0 = cellOf(pos.z - radius), cz1 = cellOf(pos.z + radius);
-        float nx = 0, nz = 0;
         for (int cz = cz0; cz <= cz1; cz++) {
             for (int cx = cx0; cx <= cx1; cx++) {
                 if (!isSolid(cx, cz, pos.y)) continue;

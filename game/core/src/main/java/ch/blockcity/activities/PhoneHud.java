@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final CameraApp camera = new CameraApp();
     private final Casino casino = new Casino();
     private final CarShopApp carShop = new CarShopApp();
-    private final PhoneApp[] apps = {carShop, new BankApp(), new WeatherApp(), camera, casino};
+    private final PhoneApp[] apps = {carShop, new BankApp(), new WeatherApp(), camera, casino, new TreasureApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -326,63 +326,77 @@ public class PhoneHud implements Hud.Overlay {
 
     private void drawPhone(Hud hud) {
         float W = hud.W(), H = hud.H(), s = hud.scale;
-        ph = H * 0.94f; pw = Math.min(W * 0.9f, ph * 0.62f);
+        pw = W * 0.8f; ph = H * 0.88f;
         px = (W - pw) / 2; py = (H - ph) / 2;
         nb = 0;
         hud.box(0, 0, W, H, 0f, 0f, 0f, 0.6f);
-        hud.box(px, py, pw, ph, 0.05f, 0.06f, 0.08f, 0.98f);
-        float m = 10f * s;
-        float sx = px + m, sy = py + m * 2.2f, sw = pw - 2 * m, sh = ph - m * 4.2f;
+        hud.box(px, py, pw, ph, 0.02f, 0.025f, 0.035f, 0.99f);
+        float m = 8f * s;
+        float sx = px + m, sy = py + m, sw = pw - 2 * m, sh = ph - 2 * m;
         hud.box(sx, sy, sw, sh, 0.12f, 0.15f, 0.2f, 1f);
-        // Kopfzeile
-        float top = sy + sh;
-        hud.drawText("HANDY", sx + m, top - m * 0.8f, 1f, GRAY, 0);
-        float cr = 22f * s;
-        hud.box(sx + sw - cr * 2 - m * 0.5f, top - cr * 2 - m * 0.4f, cr * 2, cr * 2, 0.7f, 0.2f, 0.2f, 1f);
-        hud.drawText("X", sx + sw - cr - m * 0.5f, top - cr + hud.textHeight(1.3f) * 0.5f - m * 0.4f, 1.3f, WHITE, 1);
-        add(sx + sw - cr * 2 - m * 0.5f, top - cr * 2 - m * 0.4f, cr * 2, cr * 2, B_CLOSE);
-        float contentTop = top - cr * 2 - m * 1.2f;
-        if (screen == HOME) drawHome(hud, sx, sy, sw, contentTop - sy, m);
+        // Statusleiste
+        float bar = 30f * s, top = sy + sh;
+        float by0 = top - bar;
+        hud.box(sx, by0, sw, bar, 0.06f, 0.08f, 0.11f, 1f);
+        float tcy = by0 + bar / 2 + hud.textHeight(0.8f) / 2;
+        if (screen == HOME) hud.drawText("HANDY", sx + m, tcy, 0.8f, GRAY, 0);
         else {
-            // Zurück
-            float bk = 34f * s;
-            hud.box(sx + m, sy + m * 0.5f, bk * 2.4f, bk, 0.25f, 0.3f, 0.4f, 1f);
-            hud.drawText("ZURÜCK", sx + m + bk * 1.2f, sy + m * 0.5f + bk * 0.5f + hud.textHeight(0.9f) * 0.5f, 0.9f, WHITE, 1);
-            add(sx + m, sy + m * 0.5f, bk * 2.4f, bk, B_BACK);
-            float cy = sy + bk + m * 1.5f;
-            if (screen >= APP0) apps[screen - APP0].render(world, hud, sx, cy, sw, contentTop - cy, m);
-            else if (screen == KEYPAD) drawKeypad(hud, sx, cy, sw, contentTop - cy, m);
-            else if (screen == CARS) drawCars(hud, sx, cy, sw, contentTop - cy, m);
-            else if (screen == TAXI || screen == LAWYER) drawService(hud, sx, cy, sw, contentTop - cy, m);
-            else if (screen == CHEATS) drawCheats(hud, sx, cy, sw, contentTop - cy, m);
-            else if (screen == TASKS) drawTasks(hud, sx, cy, sw, contentTop - cy, m);
-            else if (screen == NOTES) drawNotes(hud, sx, cy, sw, contentTop - cy, m);
-            else drawStats(hud, sx, cy, sw, contentTop - cy, m);
+            float bkw = 90f * s;
+            hud.box(sx + m * 0.5f, by0 + 3 * s, bkw, bar - 6 * s, 0.25f, 0.3f, 0.4f, 1f);
+            hud.drawText("ZURÜCK", sx + m * 0.5f + bkw / 2, tcy, 0.7f, WHITE, 1);
+            add(sx + m * 0.5f, by0 + 3 * s, bkw, bar - 6 * s, B_BACK);
         }
+        // Uhrzeit, Geld, Akku
+        int mins = (int) (world.dayTime * 60f) % 1440;
+        sb.setLength(0);
+        sb.append(mins / 60 < 10 ? "0" : "").append(mins / 60).append(':').append(mins % 60 < 10 ? "0" : "").append(mins % 60);
+        hud.drawText(sb.toString(), sx + sw / 2, tcy, 0.8f, WHITE, 1);
+        float xb = sx + sw - bar - m * 0.5f;
+        hud.box(xb, by0 + 3 * s, bar - 6 * s, bar - 6 * s, 0.75f, 0.2f, 0.2f, 1f);
+        hud.drawText("X", xb + (bar - 6 * s) / 2, tcy, 0.8f, WHITE, 1);
+        add(xb, by0 + 3 * s, bar - 6 * s, bar - 6 * s, B_CLOSE);
+        float bx0 = xb - m - 26 * s;
+        hud.box(bx0, by0 + bar * 0.3f, 22 * s, bar * 0.4f, 0.8f, 0.85f, 0.9f, 1f);
+        hud.box(bx0 + 22 * s, by0 + bar * 0.4f, 3 * s, bar * 0.2f, 0.8f, 0.85f, 0.9f, 1f);
+        hud.box(bx0 + 2 * s, by0 + bar * 0.3f + 2 * s, 18 * s, bar * 0.4f - 4 * s, 0.3f, 0.85f, 0.4f, 1f);
+        sb.setLength(0); sb.append("CHF ").append(world.money);
+        hud.drawText(sb.toString(), bx0 - m, tcy, 0.8f, GOLD, 2);
+        float cx = sx, cy = sy, cw = sw, chh = sh - bar;
+        if (screen == HOME) drawHome(hud, cx, cy, cw, chh, m);
+        else if (screen >= APP0) apps[screen - APP0].render(world, hud, cx, cy, cw, chh, m);
+        else if (screen == KEYPAD) drawKeypad(hud, cx, cy, cw, chh, m);
+        else if (screen == CARS) drawCars(hud, cx, cy, cw, chh, m);
+        else if (screen == TAXI || screen == LAWYER) drawService(hud, cx, cy, cw, chh, m);
+        else if (screen == CHEATS) drawCheats(hud, cx, cy, cw, chh, m);
+        else if (screen == TASKS) drawTasks(hud, cx, cy, cw, chh, m);
+        else if (screen == NOTES) drawNotes(hud, cx, cy, cw, chh, m);
+        else drawStats(hud, cx, cy, cw, chh, m);
         if (msgTime > 0 && screen == KEYPAD) { msgTime -= Gdx.graphics.getDeltaTime(); }
     }
 
     private void drawHome(Hud hud, float x, float y, float w, float h, float m) {
         String[] names = {"AUFGABEN", "MEIN AUTO", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK", "CHEATS"};
         int[] ids = {B_TASKS, B_CARS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS, B_CHEATS};
-        int total = names.length + apps.length, perPage = 8, pages = (total + perPage - 1) / perPage;
+        int total = names.length + apps.length, cols = 6, rows = 3, perPage = cols * rows, pages = (total + perPage - 1) / perPage;
         if (homePage >= pages) homePage = pages - 1;
         float navH = pages > 1 ? hud.textHeight(1f) * 2.4f : 0f;
-        float cw = (w - m * 3) / 2f, ch = Math.min(cw * 0.7f, (h - navH - m * 5) / 4f);
+        float cellW = (w - m * 2) / cols, cellH = (h - navH - m * 2) / rows;
+        float ic = Math.min(cellW * 0.78f, cellH - hud.textHeight(0.7f) * 2.4f);
         for (int k = 0; k < perPage; k++) {
             int i = homePage * perPage + k;
             if (i >= total) break;
             String nm = i < names.length ? names[i] : apps[i - names.length].title();
             int id = i < names.length ? ids[i] : B_APP0 + (i - names.length);
-            float cx = x + m + (k % 2) * (cw + m), cy = y + h - (k / 2 + 1) * (ch + m);
-            hud.box(cx, cy, cw, ch, 0.2f + (i % 4) * 0.07f, 0.35f, 0.6f - (i % 3) * 0.1f, 1f);
-            float sz = 0.8f;
-            while (sz > 0.4f && hud.textWidth(nm, sz) > cw - 10f) sz -= 0.05f;
-            hud.drawText(nm, cx + cw / 2, cy + ch / 2 + hud.textHeight(sz) / 2, sz, WHITE, 1);
-            add(cx, cy, cw, ch, id);
+            float cx = x + m + (k % cols) * cellW, cy = y + h - m - (k / cols + 1) * cellH;
+            float ix = cx + (cellW - ic) / 2, iy = cy + cellH - ic - m * 0.4f;
+            drawIcon(hud, nm, ix, iy, ic);
+            float sz = 0.7f;
+            while (sz > 0.4f && hud.textWidth(nm, sz) > cellW - 4f) sz -= 0.05f;
+            hud.drawText(nm, cx + cellW / 2, iy - m * 0.3f, sz, WHITE, 1);
+            add(cx, cy, cellW, cellH, id);
         }
         if (pages > 1) {
-            float nw = cw * 0.5f, ny = y + m * 0.3f;
+            float nw = cellW * 0.8f, ny = y + m * 0.3f;
             hud.box(x + m, ny, nw, navH, 0.25f, 0.3f, 0.4f, 1f);
             hud.drawText("<", x + m + nw / 2, ny + navH / 2 + hud.textHeight(1f) / 2, 1f, WHITE, 1);
             add(x + m, ny, nw, navH, B_PREVPAGE);
@@ -391,6 +405,120 @@ public class PhoneHud implements Hud.Overlay {
             add(x + w - m - nw, ny, nw, navH, B_NEXTPAGE);
             sb.setLength(0); sb.append(homePage + 1).append(" / ").append(pages);
             hud.drawText(sb.toString(), x + w / 2, ny + navH / 2 + hud.textHeight(0.8f) / 2, 0.8f, GRAY, 1);
+        }
+    }
+
+    /** Rechteck in relativen Koordinaten (0..1) des Symbols. */
+    private static void ir(Hud hud, float x, float y, float s, float fx, float fy, float fw, float fh, float r, float g, float b) {
+        hud.box(x + fx * s, y + fy * s, fw * s, fh * s, r, g, b, 1f);
+    }
+
+    private void drawIcon(Hud hud, String nm, float x, float y, float s) {
+        float cr, cg, cb;
+        switch (nm) {
+            case "AUFGABEN": cr = 0.2f; cg = 0.6f; cb = 0.35f; break;
+            case "MEIN AUTO": cr = 0.75f; cg = 0.3f; cb = 0.25f; break;
+            case "AUTO KAUFEN": cr = 0.85f; cg = 0.45f; cb = 0.15f; break;
+            case "TAXI RUFEN": cr = 0.9f; cg = 0.75f; cb = 0.1f; break;
+            case "ANWALT": cr = 0.4f; cg = 0.3f; cb = 0.6f; break;
+            case "AKTIVITÄTEN": cr = 0.85f; cg = 0.6f; cb = 0.1f; break;
+            case "TASTATUR": cr = 0.3f; cg = 0.35f; cb = 0.45f; break;
+            case "NOTIZEN": cr = 0.8f; cg = 0.7f; cb = 0.25f; break;
+            case "STATISTIK": cr = 0.2f; cg = 0.5f; cb = 0.75f; break;
+            case "CHEATS": cr = 0.65f; cg = 0.15f; cb = 0.2f; break;
+            case "BANK": cr = 0.15f; cg = 0.5f; cb = 0.3f; break;
+            case "WETTER": cr = 0.3f; cg = 0.6f; cb = 0.9f; break;
+            case "KAMERA": cr = 0.35f; cg = 0.35f; cb = 0.4f; break;
+            case "SCHATZSUCHE": cr = 0.55f; cg = 0.4f; cb = 0.2f; break;
+            case "CASINO": cr = 0.1f; cg = 0.4f; cb = 0.2f; break;
+            default: cr = 0.3f; cg = 0.4f; cb = 0.55f; break;
+        }
+        hud.box(x, y, s, s, cr, cg, cb, 1f);
+        hud.box(x, y + s * 0.5f, s, s * 0.5f, 1f, 1f, 1f, 0.08f);
+        switch (nm) {
+            case "AUTO KAUFEN": case "MEIN AUTO":
+                ir(hud, x, y, s, 0.2f, 0.32f, 0.6f, 0.22f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.32f, 0.5f, 0.36f, 0.16f, 0.9f, 0.95f, 1f);
+                ir(hud, x, y, s, 0.26f, 0.24f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
+                ir(hud, x, y, s, 0.6f, 0.24f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
+                break;
+            case "SCHATZSUCHE":
+                ir(hud, x, y, s, 0.2f, 0.25f, 0.6f, 0.3f, 0.5f, 0.28f, 0.08f);
+                ir(hud, x, y, s, 0.18f, 0.5f, 0.64f, 0.14f, 0.65f, 0.4f, 0.1f);
+                ir(hud, x, y, s, 0.44f, 0.42f, 0.12f, 0.18f, 1f, 0.85f, 0.2f);
+                ir(hud, x, y, s, 0.2f, 0.72f, 0.2f, 0.06f, 1f, 0.85f, 0.2f);
+                break;
+            case "CASINO":
+                ir(hud, x, y, s, 0.2f, 0.25f, 0.34f, 0.5f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.28f, 0.58f, 0.1f, 0.1f, 0.85f, 0.15f, 0.15f);
+                ir(hud, x, y, s, 0.5f, 0.3f, 0.3f, 0.45f, 0.95f, 0.95f, 0.8f);
+                ir(hud, x, y, s, 0.58f, 0.46f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
+                break;
+            case "BANK":
+                ir(hud, x, y, s, 0.22f, 0.22f, 0.56f, 0.56f, 1f, 0.85f, 0.25f);
+                ir(hud, x, y, s, 0.44f, 0.3f, 0.12f, 0.4f, 0.6f, 0.45f, 0.05f);
+                ir(hud, x, y, s, 0.36f, 0.6f, 0.28f, 0.08f, 0.6f, 0.45f, 0.05f);
+                ir(hud, x, y, s, 0.36f, 0.32f, 0.28f, 0.08f, 0.6f, 0.45f, 0.05f);
+                break;
+            case "WETTER":
+                ir(hud, x, y, s, 0.52f, 0.52f, 0.28f, 0.28f, 1f, 0.85f, 0.2f);
+                ir(hud, x, y, s, 0.2f, 0.28f, 0.55f, 0.2f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.3f, 0.42f, 0.3f, 0.16f, 1f, 1f, 1f);
+                break;
+            case "KAMERA":
+                ir(hud, x, y, s, 0.2f, 0.25f, 0.6f, 0.4f, 0.9f, 0.9f, 0.95f);
+                ir(hud, x, y, s, 0.32f, 0.6f, 0.2f, 0.1f, 0.9f, 0.9f, 0.95f);
+                ir(hud, x, y, s, 0.4f, 0.32f, 0.24f, 0.26f, 0.15f, 0.15f, 0.2f);
+                ir(hud, x, y, s, 0.46f, 0.38f, 0.12f, 0.14f, 0.4f, 0.6f, 0.9f);
+                break;
+            case "TAXI RUFEN":
+                ir(hud, x, y, s, 0.36f, 0.62f, 0.28f, 0.12f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.2f, 0.3f, 0.6f, 0.3f, 1f, 1f, 0.9f);
+                ir(hud, x, y, s, 0.2f, 0.42f, 0.6f, 0.06f, 0.1f, 0.1f, 0.1f);
+                ir(hud, x, y, s, 0.28f, 0.24f, 0.12f, 0.1f, 0.1f, 0.1f, 0.1f);
+                ir(hud, x, y, s, 0.6f, 0.24f, 0.12f, 0.1f, 0.1f, 0.1f, 0.1f);
+                break;
+            case "ANWALT":
+                ir(hud, x, y, s, 0.46f, 0.22f, 0.08f, 0.5f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.2f, 0.66f, 0.6f, 0.07f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.2f, 0.46f, 0.18f, 0.06f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.62f, 0.46f, 0.18f, 0.06f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.34f, 0.2f, 0.32f, 0.07f, 1f, 1f, 1f);
+                break;
+            case "AKTIVITÄTEN":
+                ir(hud, x, y, s, 0.3f, 0.5f, 0.4f, 0.28f, 1f, 0.85f, 0.2f);
+                ir(hud, x, y, s, 0.44f, 0.3f, 0.12f, 0.2f, 1f, 0.85f, 0.2f);
+                ir(hud, x, y, s, 0.32f, 0.2f, 0.36f, 0.1f, 1f, 0.85f, 0.2f);
+                ir(hud, x, y, s, 0.2f, 0.56f, 0.1f, 0.14f, 1f, 0.85f, 0.2f);
+                ir(hud, x, y, s, 0.7f, 0.56f, 0.1f, 0.14f, 1f, 0.85f, 0.2f);
+                break;
+            case "AUFGABEN":
+                for (int i = 0; i < 3; i++) {
+                    ir(hud, x, y, s, 0.2f, 0.25f + i * 0.2f, 0.12f, 0.12f, 1f, 1f, 1f);
+                    ir(hud, x, y, s, 0.4f, 0.28f + i * 0.2f, 0.4f, 0.06f, 1f, 1f, 1f);
+                }
+                break;
+            case "CHEATS":
+                ir(hud, x, y, s, 0.26f, 0.38f, 0.48f, 0.38f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.34f, 0.24f, 0.32f, 0.16f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.34f, 0.5f, 0.12f, 0.12f, 0.1f, 0.1f, 0.1f);
+                ir(hud, x, y, s, 0.54f, 0.5f, 0.12f, 0.12f, 0.1f, 0.1f, 0.1f);
+                break;
+            case "TASTATUR":
+                for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++)
+                    ir(hud, x, y, s, 0.22f + c * 0.2f, 0.2f + r * 0.2f, 0.14f, 0.14f, 1f, 1f, 1f);
+                break;
+            case "NOTIZEN":
+                ir(hud, x, y, s, 0.24f, 0.18f, 0.52f, 0.64f, 1f, 1f, 0.85f);
+                for (int i = 0; i < 4; i++) ir(hud, x, y, s, 0.32f, 0.28f + i * 0.12f, 0.36f, 0.04f, 0.3f, 0.3f, 0.35f);
+                break;
+            case "STATISTIK":
+                ir(hud, x, y, s, 0.22f, 0.2f, 0.14f, 0.2f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.43f, 0.2f, 0.14f, 0.38f, 1f, 1f, 1f);
+                ir(hud, x, y, s, 0.64f, 0.2f, 0.14f, 0.55f, 1f, 1f, 1f);
+                break;
+            default:
+                ir(hud, x, y, s, 0.3f, 0.3f, 0.4f, 0.4f, 1f, 1f, 1f);
         }
     }
 

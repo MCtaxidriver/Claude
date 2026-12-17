@@ -338,8 +338,59 @@ public class Landmarks implements GameSystem {
                 l.c.set(l.x, l.y + 12f, l.z);
                 list.add(l);
                 c.pois.add(poiFor(l));
+                addColliders(c, l);
                 break;
             }
+        }
+    }
+
+    /** Box in lokalen Koordinaten (x0,z0)-(x1,z1) als Weltkollider (Yaw ist Vielfaches von 90 Grad). */
+    private void lbox(CityMap c, Lm l, float x0, float z0, float x1, float z1, float h) {
+        float s = MathUtils.sin(l.yaw), co = MathUtils.cos(l.yaw);
+        float ax = l.x + x0 * co + z0 * s, az = l.z - x0 * s + z0 * co;
+        float bx = l.x + x1 * co + z1 * s, bz = l.z - x1 * s + z1 * co;
+        c.addBox(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), l.y + h);
+    }
+
+    private void addColliders(CityMap c, Lm l) {
+        switch (l.type) {
+            case STADIUM:
+                lbox(c, l, -33f, -29.6f, 33f, -28.4f, 9f);
+                lbox(c, l, -33f, 28.4f, -5f, 29.6f, 9f); lbox(c, l, 5f, 28.4f, 33f, 29.6f, 9f);
+                lbox(c, l, -34.6f, -29.6f, -33.4f, 29.6f, 9f); lbox(c, l, 33.4f, -29.6f, 34.6f, 29.6f, 9f);
+                for (int i = 0; i < 4; i++) { float fx = (i % 2 == 0 ? -1 : 1) * 36f, fz = (i < 2 ? -1 : 1) * 30f; lbox(c, l, fx - 0.6f, fz - 0.6f, fx + 0.6f, fz + 0.6f, 24f); }
+                break;
+            case WAREHOUSE:
+                lbox(c, l, -12.3f, -10.3f, 12.3f, -9.7f, 8f); lbox(c, l, -12.3f, -10f, -11.7f, 10f, 8f); lbox(c, l, 11.7f, -10f, 12.3f, 10f, 8f);
+                break;
+            case GARAGE:
+                lbox(c, l, -6.25f, -5.25f, 6.25f, -4.75f, 4.6f); lbox(c, l, -6.25f, -5f, -5.75f, 5f, 4.6f); lbox(c, l, 5.75f, -5f, 6.25f, 5f, 4.6f);
+                break;
+            case CHURCH:
+                lbox(c, l, -4.5f, -6f, -4f, 10f, 9f); lbox(c, l, 4f, -6f, 4.5f, 10f, 9f);
+                lbox(c, l, -4.5f, 9.8f, -1.3f, 10.2f, 9f); lbox(c, l, 1.3f, 9.8f, 4.5f, 10.2f, 9f);
+                lbox(c, l, -2.5f, -10.5f, 2.5f, -5.5f, 20f);
+                break;
+            case LIGHTHOUSE:
+                lbox(c, l, -2.5f, -2.5f, 2.5f, 2.5f, 24f); lbox(c, l, 3f, -2f, 7f, 2f, 3f);
+                break;
+            case RADIO:
+                lbox(c, l, -2.5f, -2.5f, 2.5f, 2.5f, 20f);
+                break;
+            case WATERTOWER:
+                for (int i = 0; i < 4; i++) { float sx = (i % 2 == 0 ? -1 : 1) * 2.2f, sz = (i < 2 ? -1 : 1) * 2.2f; lbox(c, l, sx - 0.35f, sz - 0.35f, sx + 0.35f, sz + 0.35f, 13f); }
+                break;
+            case STATUE:
+                lbox(c, l, -3f, -3f, 3f, 3f, 6f);
+                break;
+            case WHEEL:
+                lbox(c, l, -10.5f, -1.5f, -7.5f, 1.5f, 3.4f);
+                for (int sg = -1; sg <= 1; sg += 2) { lbox(c, l, -7.8f, sg * 2.6f - 0.8f, -6.2f, sg * 2.6f + 0.8f, 1f); lbox(c, l, 6.2f, sg * 2.6f - 0.8f, 7.8f, sg * 2.6f + 0.8f, 1f); }
+                break;
+            case WINDMILLS:
+                for (int i = 0; i < 3; i++) { float[] pp = windPos(i); lbox(c, l, pp[0] - 0.65f, pp[1] - 0.65f, pp[0] + 0.65f, pp[1] + 0.65f, 25f); }
+                break;
+            default: break;
         }
     }
 
@@ -400,6 +451,7 @@ public class Landmarks implements GameSystem {
         begin(true);
         box(0, 0, 0, 0.06f, 3.6f, 0.06f, 0x40ff80);
         gondolaM = end(); // (Name irrefuehrend: Saeule)
+        gondolaM.materials.get(0).set(ColorAttribute.createEmissive(0.1f, 1f, 0.3f, 1f));
         pillar = new ModelInstance(gondolaM);
         begin(false);
         box(0, -2.2f, 0, 2.4f, 1.9f, 2.0f, 0xffffff); box(0, -0.3f, 0, 2.6f, 0.25f, 2.2f, 0x505058); box(-0.9f, -0.5f, 0, 0.1f, 0.5f, 0.1f, 0x505058); box(0.9f, -0.5f, 0, 0.1f, 0.5f, 0.1f, 0x505058);
@@ -544,6 +596,11 @@ public class Landmarks implements GameSystem {
         yawOut[0] = MathUtils.atan2(-fx, -fz);
         return true;
     }
+
+    // Fuer die Schatzsuche-App
+    public int kofferValueFound() { int s = 0; for (int i = 0; i < KOFFER; i++) if (kgot[i] != 0 && kgot[i] != Long.MAX_VALUE) s += kval[i]; return s; }
+    public boolean kofferAvail(int i) { return kgot[i] == 0 && ky[i] > -900f; }
+    public int kofferTotal() { int n = 0; for (int i = 0; i < KOFFER; i++) if (kgot[i] != Long.MAX_VALUE) n++; return n; }
 
     public boolean debugKofferNear(int i, Vector3 pos) {
         if (i < 0 || i >= KOFFER || ky[i] < -900f) return false;

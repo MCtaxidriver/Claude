@@ -920,6 +920,23 @@ public class CityGenerator {
         return null;
     }
 
+    /** Freier Hauptinsel-Block mit möglichst kleinem Abstand zum Wasser (Bootshändler braucht Wasser in der Nähe). */
+    private int[] coastBlock() {
+        int[] best = null; int bs = 99999;
+        for (int a = 0; a < 360; a += 6) for (int r = 70; r <= 135; r += 3) {
+            int x = CX + Math.round(MathUtils.cosDeg(a) * r), z = CZ + Math.round(MathUtils.sinDeg(a) * r);
+            if (!land(x, z) || owner[idx(x, z)] - 1 != I_MAIN) continue;
+            int[] bk = nearestBlock(x, z);
+            if (bk == null) continue;
+            if (shoreAt(bk[0] + 3, bk[1] + 3) < 4) continue;
+            int wd = 99999;
+            for (int dz = -30; dz <= 30; dz += 2) for (int dx = -30; dx <= 30; dx += 2)
+                if (inside(bk[0] + 3 + dx, bk[1] + 3 + dz) && owner[idx(bk[0] + 3 + dx, bk[1] + 3 + dz)] == 0) wd = Math.min(wd, dx * dx + dz * dz);
+            if (wd < bs) { bs = wd; best = bk; }
+        }
+        return best;
+    }
+
     private void poisAndSpawn() {
         String[][] places = {
                 {"weapon_shop", "Waffen Bruno", "0.40", "0.45"},
@@ -940,7 +957,8 @@ public class CityGenerator {
         };
         for (String[] p : places) {
             float fx = Float.parseFloat(p[2]), fz = Float.parseFloat(p[3]);
-            int[] bk = nearestBlock(MAIN_X0 + Math.round(fx * MAIN_W), MAIN_Z0 + Math.round(fz * MAIN_H));
+            int[] bk = p[0].equals("boat_shop") ? coastBlock() : null;
+            if (bk == null) bk = nearestBlock(MAIN_X0 + Math.round(fx * MAIN_W), MAIN_Z0 + Math.round(fz * MAIN_H));
             if (bk == null) continue;
             usedBlocks.add(key(bk[0], bk[1]));
             int cx = bk[0] - 1 + 1, cz = bk[1];
@@ -1037,7 +1055,7 @@ public class CityGenerator {
             if (!net.nearestEdgePoint(x, z, 160f, h)) { c1++; continue; }
             if (!land(cellOf(h.x), cellOf(h.z))) { c2++; continue; }
             // Gebäude 4x3 südlich der Strasse: Eingang an der -z-Seite
-            for (int side = -1; side <= 3; side += 2) for (int off = 0; off < 4; off++) {
+            for (int side = -1; side <= 3; side += 2) for (int off = 0; off < (shoreMin < 3 ? 8 : 4); off++) {
                 int sd = side > 1 ? 1 : -1;
                 float dist = 16f + off * 5f;
                 float ox = h.x - h.tz * sd * dist, oz = h.z + h.tx * sd * dist;
@@ -1065,7 +1083,7 @@ public class CityGenerator {
             for (int x = x0; x < x0 + w; x++) {
                 if (!inside(x, z) || shore[idx(x, z)] < shoreMin) return false;
                 byte t = m.tiles[idx(x, z)];
-                if (t != GRASS && t != PARK && t != TREE && t != LOT) return false;
+                if (t != GRASS && t != PARK && t != TREE && t != LOT && !(shoreMin < 3 && t == SIDEWALK)) return false;
             }
         return true;
     }

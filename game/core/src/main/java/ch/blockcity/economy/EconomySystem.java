@@ -368,7 +368,7 @@ public class EconomySystem implements GameSystem {
 
     /** Freier Platz in der Nähe: Wasser (water=true) oder offene Fläche, ohne anderes Fahrzeug im Radius clear. */
     private boolean findFreeSpot(float x, float z, boolean water, float clear, Vector3 out) {
-        for (float r = 8f; r <= 90f; r += 4f) {
+        for (float r = 8f; r <= (water ? 150f : 90f); r += 4f) {
             for (int k = 0; k < 16; k++) {
                 float a = k * 0.3927f + r * 0.11f;
                 float px = x + (float) Math.cos(a) * r, pz = z + (float) Math.sin(a) * r;
