@@ -245,6 +245,13 @@ public class MissionSystem implements GameSystem, GameListener {
     }
 
     // ---------- 3D + Karte ----------
+    /** true, wenn m ein Marker des laufenden Auftrags ist (nur diese peilt das GPS ohne Wegpunkt an). */
+    public boolean isJobMarker(float[] m) {
+        if (active == null) return false;
+        for (int i = 0; i < markerUsed; i++) if (markerPool[i] == m) return true;
+        return false;
+    }
+
     private void marker(float x, float z, float r, float g, float b) {
         if (hud == null || markerUsed >= markerPool.length) return;
         float[] m = markerPool[markerUsed++];

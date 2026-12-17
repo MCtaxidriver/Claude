@@ -241,10 +241,11 @@ public class Navigator implements GameSystem {
         if (gs != null) {
             Hud hud = gs.hud;
             float px = w.player.pos.x, pz = w.player.pos.z, bd = 1e18f;
+            ch.blockcity.missions.MissionSystem ms = ch.blockcity.missions.MissionSystem.get(w);
             for (int i = 0; i < hud.markers.size; i++) {
                 float[] m = hud.markers.get(i);
-                if (m[2] > 0.85f && m[3] > 0.4f && m[3] < 0.62f && m[4] < 0.25f) continue; // orange: feste Minigame-Orte
-                if (m[2] > 0.85f && m[3] < 0.4f && m[4] > 0.4f && m[4] < 0.6f) continue;   // pink: Bowling-Ort
+                // Ohne Wegpunkt nur das Ziel eines laufenden Auftrags anpeilen, keine festen Orte
+                if (ms == null || !ms.isJobMarker(m)) continue;
                 float dx = m[0] - px, dz = m[1] - pz, d = dx * dx + dz * dz;
                 if (d < bd) { bd = d; jobX = m[0]; jobZ = m[1]; jobSeenNow = true; }
             }
