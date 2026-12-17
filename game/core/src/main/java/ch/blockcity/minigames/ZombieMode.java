@@ -296,7 +296,7 @@ final class ZombieMode {
         hud.drawText(sL, bx + H * 0.02f, ty - st, 0.8f, Ui.GREEN, 0);
         hud.drawText(sK, bx + H * 0.02f, ty - 2 * st, 0.8f, Ui.GREEN, 0);
         hud.drawText(sE, bx + H * 0.02f, ty - 3 * st, 0.8f, Ui.GREEN, 0);
-        if (bannerT <= 0 && waveRunning) hud.drawText("ZIELEN UND FEUER! NACH JEDER WELLE: LEBEN + MUNITION EINSAMMELN", W * 0.4f, H * 0.28f, 0.55f, Ui.GREY, 1);
+        if (bannerT <= 0 && waveRunning) hud.drawText("ZIELEN UND FEUER! NACH JEDER WELLE: LEBEN + MUNITION EINSAMMELN", W * 0.42f, H * 0.28f, 0.8f, Ui.GREY, 1);
         if (clearT > 0 && bannerT <= 0) hud.drawText(sClear, W / 2, H * 0.7f, 1.4f, Ui.GREEN, 1);
         if (bannerT > 0) hud.drawText(sBan, W / 2, H * 0.62f, 3f, Ui.RED, 1);
         else if (!waveRunning && !over) {
