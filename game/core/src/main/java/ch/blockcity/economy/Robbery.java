@@ -29,7 +29,7 @@ public class Robbery implements GameSystem {
     public static Robbery get(GameWorld w) { return w.system(Robbery.class); }
     public Robbery(GameWorld w) { world = w; }
 
-    private static boolean robbable(String t) { return t.equals("bank") || t.equals("clothes_shop") || t.equals("property"); }
+    private static boolean robbable(String t) { return t.equals("bank") || t.equals("clothes_shop"); }
     private static float duration(CityMap.PointOfInterest p) { return p.type.equals("bank") ? 12f : 5f; }
 
     private boolean ready(CityMap.PointOfInterest p) {

@@ -11,11 +11,13 @@ Ich habe das Spiel in einer Nacht mit mehreren Claude-Agents gebaut, nur für de
 ## Spielinhalt
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
 - Spezialisierte Händler auf den grossen Inseln: Autohaus, Luxus-Autohaus, Töff-Laden, Bootshändler, Flugzeughändler
-- Waffenläden (Erste Hilfe, Schutzweste, Granaten), Kleiderläden, Tuning-Werkstatt (Motor, Panzerung, Nitro, Lack, Reparatur)
+- Waffenläden mit 11 Waffen (neu: Katana, Minigun, Revolver) sowie Erste Hilfe, Schutzweste und Granaten. Dazu Kleiderläden und eine Tuning-Werkstatt (Motor, Panzerung, Nitro, Lack, Reparatur)
 - Aktivitäten: Taxi, Strassenrennen, Pizza-Kurier, Schiessstand, Zombies, Basketball, Bowling
-- Handy als Tablet mit 15 Apps: Aufgaben, Mein Auto, Taxi rufen, Anwalt, Aktivitäten, Tastatur, Notizen, Statistik, Cheats, Auto kaufen (das Auto erscheint direkt), Bank, Wetter, Kamera, Casino (Blackjack, Spielautomat, Roulette), Schatzsuche
+- Handy als Tablet mit 16 Apps: Aufgaben, Mein Auto, Taxi rufen, Anwalt, Aktivitäten, Tastatur, Notizen, Statistik, Cheats, Auto kaufen (das Auto erscheint direkt), Bank, Wetter, Kamera, Casino (Blackjack, Spielautomat, Roulette), Schatzsuche, Immobilien (Mieteinnahmen pro Spieltag)
 - Karte mit Symbolen, Filtern (Alle, Shops, Aktivitäten, Wichtig) und Routenanzeige. Der Pfeil zeigt nur bei gewähltem Ziel
-- 10 Sehenswürdigkeiten mit 40 versteckten Geldkoffern
+- 10 Sehenswürdigkeiten mit 40 versteckten Geldkoffern, dazu 30 kleine Geldbündel in Parks und Hinterhöfen
+- Überfälle: mit Waffe in der Hand vor Bank oder Kleiderladen AUSRAUBEN gedrückt halten. Gibt Geld und Fahndungssterne
+- Brunnen, Blumenbeete, Bushaltestellen, Kioske und Werbetafeln auf den Dächern
 - Strassenereignisse: Verfolgungsjagd, Bankräuber, Strassenmusiker, Unfall
 - Cheats: Unsterblichkeit, unzerstörbares Auto, unendlich Munition, keine Polizei, Geld, Zeit, Mondgravitation
 - Spielerleben 200, Fahrzeuge sind deutlich robuster

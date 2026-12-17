@@ -48,6 +48,9 @@ public class Pedestrian extends Character {
     public final NpcNav nav = new NpcNav();
     /** 0 nichts, 1 Telefon, 2-4 Tasche (Farbvarianten), 5 Hut. */
     public int accessory;
+    /** Jogger: schneller, auffällige Sportkleidung, bleibt kaum stehen. */
+    public boolean jogger;
+    private static final Color[] JOG_SHIRTS = {new Color(1f, 0.35f, 0.1f, 1), new Color(0.2f, 0.9f, 0.4f, 1), new Color(1f, 0.9f, 0.1f, 1), new Color(0.1f, 0.8f, 1f, 1)};
 
     // --- Gitter-Läufer (Trottoir) ---
     int cellX, cellZ, dir, tCellX, tCellZ;
@@ -102,6 +105,13 @@ public class Pedestrian extends Character {
         maxHealth = health = 70f;
         lane = 0.8f + r.nextFloat() * 2.4f;
         lastX = pos.x; lastZ = pos.z;
+        if (r.nextFloat() < 0.09f) {
+            jogger = true;
+            walkSpeed = 2.9f + r.nextFloat() * 0.8f;
+            accessory = 0;
+            tint(instance, "shirt", JOG_SHIRTS[r.nextInt(JOG_SHIRTS.length)], r, 0.02f);
+            tint(instance, "pants", PANTS[1], r, 0.02f);
+        }
     }
 
     /** Zufälliges Aussehen (Hemd, Hose, Haut, Haare). Keine neuen Objekte: Farben werden in den Materialien gesetzt. */
@@ -236,7 +246,7 @@ public class Pedestrian extends Character {
     void decideNext() {
         Random r = world.rnd;
         CityMap m = world.city;
-        if (r.nextFloat() < 0.07f) { startIdle(2f + r.nextFloat() * 5f); return; }
+        if (r.nextFloat() < (jogger ? 0.01f : 0.07f)) { startIdle(2f + r.nextFloat() * 5f); return; }
         int back = (dir + 2) & 3;
         int roads = 0;
         for (int d = 0; d < 4; d++) if (m.tile(cellX + DX[d], cellZ + DZ[d]) == CityMap.ROAD) roads++;
