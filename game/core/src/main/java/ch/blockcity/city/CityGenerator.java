@@ -1025,11 +1025,13 @@ public class CityGenerator {
         m.pois.add(new PointOfInterest("plane_shop", b.name, cellCenter(AP_X0 + 36), cellCenter(AP_Z0 + 34)));
     }
 
+    private void islandFail(String name, int a, int b, int c, int d) { System.out.println("[GEN] islandShop FAILED " + name + " " + a + " " + b + " " + c + " " + d); }
     /** Setzt ein kleines Geschäft neben eine Strasse der Insel. */
     private void islandShop(int isl, String type, String name) {
         RoadNetwork.Hit h = new RoadNetwork.Hit();
         int c1 = 0, c2 = 0, c3 = 0, c4 = 0;
-        for (int t = 0; t < 1500; t++) {
+        for (int t = 0; t < 4000; t++) {
+            shoreMin = t < 1500 ? 3 : 1; // zweiter Anlauf: Küstenabstand lockern, damit jede Insel ihre Läden bekommt
             float a = rnd.nextFloat() * MathUtils.PI2, rr = ISL[isl][2] * (0.1f + rnd.nextFloat() * 0.8f);
             float x = (ISL[isl][0] + MathUtils.sin(a) * rr) * CELL, z = (ISL[isl][1] + MathUtils.cos(a) * rr) * CELL;
             if (!net.nearestEdgePoint(x, z, 160f, h)) { c1++; continue; }
@@ -1049,15 +1051,19 @@ public class CityGenerator {
                 b.name = name; b.sign = signFor(type);
                 if (type.equals("luxury_shop")) b.color = signFor(type);
                 m.pois.add(new PointOfInterest(type, name, cellCenter(cx + 2), cellCenter(cz - 1)));
+                shoreMin = 3;
                 return;
             }
         }
+        shoreMin = 3;
+        islandFail(name, c1, c2, c3, c4);
     }
 
+    private int shoreMin = 3;
     private boolean areaOk(int x0, int z0, int w, int h) {
         for (int z = z0; z < z0 + h; z++)
             for (int x = x0; x < x0 + w; x++) {
-                if (!inside(x, z) || shore[idx(x, z)] < 3) return false;
+                if (!inside(x, z) || shore[idx(x, z)] < shoreMin) return false;
                 byte t = m.tiles[idx(x, z)];
                 if (t != GRASS && t != PARK && t != TREE && t != LOT) return false;
             }

@@ -135,11 +135,11 @@ public class Landmarks implements GameSystem {
                 for (int t = 0; t < 4; t++) {
                     float h = 1.6f + t * 1.5f, off = 17f + t * 2.2f, offX = 23f + t * 2.2f;
                     int c = t % 2 == 0 ? 0xb83030 : 0xe0e0e0;
-                    box(0, 0, -off, 2 * offX, h, 2.2f, c); box(0, 0, off, 2 * offX, h, 2.2f, c);
+                    box(0, 0, -off, 2 * offX, h, 2.2f, c); box(-offX / 2f - 3f, 0, off, offX - 6f, h, 2.2f, c); box(offX / 2f + 3f, 0, off, offX - 6f, h, 2.2f, c);
                     box(-offX, 0, 0, 2.2f, h, 2 * off, c); box(offX, 0, 0, 2.2f, h, 2 * off, c);
                 }
                 // Aussenwand + Dach vorn/hinten
-                box(0, 0, -29f, 66, 9f, 1f, 0xc8c4b8); box(0, 0, 29f, 66, 9f, 1f, 0xc8c4b8);
+                box(0, 0, -29f, 66, 9f, 1f, 0xc8c4b8); box(-19f, 0, 29f, 28, 9f, 1f, 0xc8c4b8); box(19f, 0, 29f, 28, 9f, 1f, 0xc8c4b8); box(0, 7f, 29f, 10, 2f, 1f, 0xc8c4b8);
                 box(-34f, 0, 0, 1f, 9f, 59, 0xc8c4b8); box(34f, 0, 0, 1f, 9f, 59, 0xc8c4b8);
                 box(0, 9f, -25f, 66, 0.6f, 9f, 0x606878); box(0, 9f, 25f, 66, 0.6f, 9f, 0x606878);
                 // Tore (Lücken wirken durch dunkle Fläche) und Flutlichtmasten
@@ -154,7 +154,7 @@ public class Landmarks implements GameSystem {
                 box(0, 0, 0, 12, 0.3f, 22, 0xa8a49a);
                 box(0, 0.3f, 2f, 9f, 9f, 16f, 0xe6dccb);
                 // Satteldach
-                rbox(-2.4f, 11.2f, 2f, 0.5f, 6f, 17f, 0, 0, 1, 40, 0x9a3a2a); rbox(2.4f, 11.2f, 2f, 0.5f, 6f, 17f, 0, 0, 1, -40, 0x9a3a2a);
+                rbox(-2.4f, 11.2f, 2f, 0.5f, 6f, 17f, 0, 0, 1, -40, 0x9a3a2a); rbox(2.4f, 11.2f, 2f, 0.5f, 6f, 17f, 0, 0, 1, 40, 0x9a3a2a);
                 // Turm mit Uhr
                 box(0, 0.3f, -8f, 5f, 20f, 5f, 0xe6dccb);
                 box(0, 20.3f, -8f, 5.4f, 0.5f, 5.4f, 0x806050);

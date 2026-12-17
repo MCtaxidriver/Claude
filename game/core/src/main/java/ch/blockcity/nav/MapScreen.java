@@ -18,12 +18,12 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     public static MapScreen instance;
 
     // Legende: Typ-Index -> Name, Symbol, Farbe, Gruppe (0 Shop, 1 Aktivitaet, 2 Wichtig)
-    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Zuhause", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler"};
-    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH"};
+    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Zuhause", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler", "Wahrzeichen"};
+    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH", "WZ"};
     public static final float[][] COL = {{1f, .3f, .2f}, {.2f, .6f, 1f}, {.9f, .15f, .3f}, {.15f, .25f, .9f}, {.9f, .3f, .7f}, {.8f, .62f, .1f},
             {.95f, .8f, .1f}, {.1f, .75f, .8f}, {.3f, .72f, .35f}, {.62f, .42f, .22f}, {1f, .5f, .12f}, {.65f, .3f, .9f}, {.95f, .45f, .05f}, {.45f, .5f, .55f},
-            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}};
-    static final int[] GRP = {0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 1, 1, 0, 1, 0, 0, 0, 0};
+            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}, {.6f, .62f, .66f}};
+    static final int[] GRP = {0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1};
     static final String[] FILTERS = {"ALLE", "SHOPS", "AKTIVITÄTEN", "WICHTIG"};
     static final String[] GROUP_NAMES = {"SHOPS", "AKTIVITÄTEN", "WICHTIG"};
     static final int NT = NAMES.length;
@@ -50,6 +50,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case "bike_shop": return 15;
             case "boat_shop": return 16;
             case "plane_shop": return 17;
+            case "landmark": return 18;
             default: return -1;
         }
     }

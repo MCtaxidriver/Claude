@@ -167,7 +167,7 @@ public class PoliceSystem implements GameSystem {
             car.initModel(w, null);
             car.maxSpeed = 40f; car.accel = 16f; car.turnRate = 2.3f;
             car.length = PoliceModels.CAR_L; car.width = PoliceModels.CAR_W;
-            car.maxHealth = car.health = 160f;
+            car.maxHealth = car.health = 750f;
         }
         car.police = true;
         car.displayName = "Streifenwagen";

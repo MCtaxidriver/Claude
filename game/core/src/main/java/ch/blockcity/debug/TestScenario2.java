@@ -28,6 +28,17 @@ final class TestScenario2 {
                 ch.blockcity.activities.PhoneHud.debugCheats();
             }
         }
+        else if (name.equals("landmarks")) {
+            if (step == 0 && t > 1f) {
+                step = 1;
+                ch.blockcity.world.Landmarks lm = ch.blockcity.world.Landmarks.get(w);
+                int a = arg(); com.badlogic.gdx.math.Vector3 v = new com.badlogic.gdx.math.Vector3(); float[] yaw = {0};
+                for (int i = 0; i < lm.list.size; i++) System.out.println("[LM] " + i + " " + lm.list.get(i).name + " " + (int) lm.list.get(i).x + "," + (int) lm.list.get(i).z);
+                boolean ok = a >= 100 ? lm.debugKofferNear(a - 100, v) : lm.debugViewpoint(a - 1, v, yaw);
+                System.out.println("[LM] scenario arg=" + a + " ok=" + ok + " count=" + lm.list.size);
+                if (ok) { w.player.pos.set(v.x, v.y + 0.2f, v.z); w.player.yaw = yaw[0]; w.camera.yaw = yaw[0]; w.camera.snapTo(w); }
+            }
+        }
         else if (name.equals("looks")) looks(w);
         else if (name.equals("outfit")) {
             if (step == 0) { step = 1; ch.blockcity.economy.EconomySystem.get(w).debugEquip(arg() > 0 ? arg() : 2, 1); w.player.yaw = w.camera.yaw + 3.14159f; }
