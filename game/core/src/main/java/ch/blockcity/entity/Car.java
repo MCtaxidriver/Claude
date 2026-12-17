@@ -45,6 +45,8 @@ public class Car extends Vehicle {
 
     // Darstellung
     public float wheelSpin, steerVis, rollVis, pitchVis;
+    /** Sprungschanzen-Zustand (activities/Stunts): in der Luft, vertikale Geschwindigkeit, auf Rampe. */
+    public boolean stAir, stOnRamp; public float stVy;
     private float prevSpeed, steerIn, latAcc;
     private final Node[] wheels = new Node[4];
     private final Node[] smoke = new Node[3];
@@ -180,7 +182,7 @@ public class Car extends Vehicle {
             pos.x = ox; pos.z = oz; // Autos fahren nicht ins Meer (Bruecken/Stege sind befahrbar)
             speed *= -0.25f; slip = 0; vx = vz = 0;
         }
-        pos.y = world.groundHeight(pos.x, pos.z, pos.y);
+        ch.blockcity.activities.Sprungschanzen.applyY(world, this, world.groundHeight(pos.x, pos.z, pos.y), dt);
         if (world.city.resolveCircle(pos, radius, normal)) {
             float vn = vx * normal.x + vz * normal.z;
             if (vn < 0) {

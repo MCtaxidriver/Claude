@@ -41,6 +41,28 @@ final class TestScenario2 {
             }
         }
         else if (name.equals("props")) props(w);
+        else if (name.equals("benchsit")) {
+            if (step == 0 && t > 1f) {
+                step = 1;
+                float[] o = new float[3];
+                int cnt = 0;
+                for (int x = 20; x < 380 && step == 1; x++) for (int z = 20; z < 380 && step == 1; z++)
+                    if (ch.blockcity.render.CityRenderer.sidewalkBenchSeat(w.city, x, z, o) && ++cnt > 3) {
+                        for (int k = 0; k < 3; k++) {
+                            ch.blockcity.npc.Pedestrian p = new ch.blockcity.npc.Pedestrian(w);
+                            p.placeAt(o[0] + k * 0.6f - 0.6f * 0, o[1]);
+                            p.startSit(o[0], o[1], o[2], 200f); p.sitPose = true;
+                            w.npcs.add(p);
+                            break;
+                        }
+                        float bx = (float) Math.sin(o[2]), bz = (float) Math.cos(o[2]);
+                        w.player.pos.set(o[0] + bx * 3.5f + bz * 2.5f, 0.3f, o[1] + bz * 3.5f - bx * 2.5f);
+                        w.player.yaw = o[2] + 3.1416f - 0.6f; w.camera.yaw = w.player.yaw; w.camera.snapTo(w);
+                        System.out.println("[BENCH] at " + o[0] + "," + o[1]);
+                        step = 2;
+                    }
+            }
+        }
         else if (name.equals("looks")) looks(w);
         else if (name.equals("outfit")) {
             if (step == 0) { step = 1; ch.blockcity.economy.EconomySystem.get(w).debugEquip(arg() > 0 ? arg() : 2, 1); w.player.yaw = w.camera.yaw + 3.14159f; }

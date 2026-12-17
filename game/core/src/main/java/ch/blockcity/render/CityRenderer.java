@@ -917,6 +917,20 @@ public class CityRenderer implements Disposable {
         box(px + (alongX ? 0 : 0.25f), h + 4.2f, pz + (alongX ? 0.25f : 0), alongX ? pw * 0.7f : 0.15f, 2.6f, alongX ? 0.15f : pw * 0.7f, 1f, 1f, 1f);
     }
 
+    /** Sitzbank auf dem Trottoir in Zelle (x,z)? out = {sitzX, sitzZ, blickYaw}. Gleiche Regeln wie beim Zeichnen. */
+    public static boolean sidewalkBenchSeat(CityMap city, int x, int z, float[] out) {
+        if (city.tile(x, z) != SIDEWALK || x < BO + 1 || z < BO + 1) return false;
+        int lx = (x - BO - 1) % BL, lz = (z - BO - 1) % BL;
+        float wx = x * CELL, wz = z * CELL;
+        if (lx == 3 && lz < 8 && (lz == 0 || lz == 7) && hash(x, z, 3) > 0.55f) {
+            out[0] = wx + 4; out[1] = lz == 0 ? wz + 6.6f : wz + 1.4f; out[2] = lz == 0 ? (float) Math.PI : 0f; return true;
+        }
+        if (lz == 3 && lx < 8 && (lx == 0 || lx == 7) && hash(x, z, 4) > 0.55f) {
+            out[0] = lx == 0 ? wx + 6.6f : wx + 1.4f; out[1] = wz + 4; out[2] = lx == 0 ? -(float) (Math.PI / 2) : (float) (Math.PI / 2); return true;
+        }
+        return false;
+    }
+
     private void bench(float x, float z, boolean alongX) {
         float w = alongX ? 1.9f : 0.55f, d = alongX ? 0.55f : 1.9f;
         box(x, 0.65f, z, w, 0.12f, d, 0.5f, 0.33f, 0.18f);

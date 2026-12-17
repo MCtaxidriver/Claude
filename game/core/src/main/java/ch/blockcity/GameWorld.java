@@ -109,6 +109,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.minigames.Minigames(this));
         systems.add(new ch.blockcity.nav.Navigator());
         systems.add(new ch.blockcity.world.Landmarks(this));
+        systems.add(new ch.blockcity.activities.Sprungschanzen(this));
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }
         // [UI]

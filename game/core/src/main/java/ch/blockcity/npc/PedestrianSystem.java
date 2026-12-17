@@ -159,10 +159,30 @@ public class PedestrianSystem implements GameSystem, GameListener {
             float dot = MathUtils.sin(cyaw) * (x - px) + MathUtils.cos(cyaw) * (z - pz);
             if (dot > 0) return false;
         }
+        if (w.rnd.nextFloat() < 0.2f && trySpawnSitter(w, cx, cz)) return true;
         x = CityMap.cellCenter(cx) + (w.rnd.nextFloat() - 0.5f) * 5f;
         z = CityMap.cellCenter(cz) + (w.rnd.nextFloat() - 0.5f) * 5f;
         spawnAt(w, x, z);
         return true;
+    }
+
+    private final float[] benchTmp = new float[3];
+
+    /** Sucht eine Bank in der Nähe der Zelle und setzt jemanden darauf (falls frei). */
+    private boolean trySpawnSitter(GameWorld w, int cx, int cz) {
+        for (int i = -5; i <= 5; i++)
+            for (int j = -5; j <= 5; j++) {
+                if (!ch.blockcity.render.CityRenderer.sidewalkBenchSeat(w.city, cx + i, cz + j, benchTmp)) continue;
+                for (int k = 0; k < peds.size; k++) {
+                    Pedestrian o = peds.get(k);
+                    float dx = o.pos.x - benchTmp[0], dz = o.pos.z - benchTmp[1];
+                    if (dx * dx + dz * dz < 1.2f) return false;
+                }
+                Pedestrian p = spawnAt(w, benchTmp[0], benchTmp[1]);
+                p.startSit(benchTmp[0], benchTmp[1], benchTmp[2], 25f + w.rnd.nextFloat() * 60f);
+                return true;
+            }
+        return false;
     }
 
     /** Erzeugt einen Fussgänger an (x,z) (z.B. für Missionen: danach setScripted/persistent setzen). */

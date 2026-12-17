@@ -24,7 +24,7 @@ import java.util.Random;
  * {@link #setScripted(boolean)} + {@link #scriptMoveTo(float, float, float)}.
  */
 public class Pedestrian extends Character {
-    public enum State { WALK, WAIT, IDLE, CHAT, FLEE, COWER, FIGHT, RETURN, DEAD, SCRIPTED }
+    public enum State { WALK, WAIT, IDLE, CHAT, SIT, FLEE, COWER, FIGHT, RETURN, DEAD, SCRIPTED }
 
     static final int[] DX = {1, 0, -1, 0};
     static final int[] DZ = {0, 1, 0, -1};
@@ -181,11 +181,12 @@ public class Pedestrian extends Character {
             if (knockdownTimer <= 0) getUp();
             return;
         }
-        if (headTurn != 0 && state != State.IDLE && state != State.CHAT) {
+        if (headTurn != 0 && state != State.IDLE && state != State.CHAT && state != State.SIT) {
             headTurn = MathUtils.lerp(headTurn, 0, Math.min(1, 6 * dt));
             if (Math.abs(headTurn) < 1f) headTurn = 0;
         }
         think(dt);
+        sitPose = state == State.SIT && !dead;
         // Ins Wasser gefallen
         if (pos.y < -0.3f) damage(10f * dt, null);
     }
@@ -197,6 +198,7 @@ public class Pedestrian extends Character {
             case WAIT: updateWait(dt); break;
             case IDLE: updateIdle(dt); break;
             case CHAT: updateChat(dt); break;
+            case SIT: updateSit(dt); break;
             case FLEE: updateFlee(dt); break;
             case COWER: updateCower(dt); break;
             case FIGHT: updateFight(dt); break;
@@ -385,6 +387,28 @@ public class Pedestrian extends Character {
         state = State.CHAT;
         stateTimer = seconds;
         gesture = world.rnd.nextFloat() * 10f;
+    }
+
+    /** Setzt sich auf eine Bank (x,z = Sitzposition, faceYaw = Blickrichtung). */
+    public void startSit(float x, float z, float faceYaw, float seconds) {
+        pos.set(x, world.groundHeight(x, z, 0.5f), z);
+        yaw = faceYaw;
+        state = State.SIT;
+        stateTimer = seconds;
+        lookTimer = 1f;
+    }
+
+    private void updateSit(float dt) {
+        stateTimer -= dt;
+        vel.setZero();
+        lookTimer -= dt;
+        if (lookTimer <= 0) { lookTimer = 1.5f + world.rnd.nextFloat() * 2.5f; headTurn = (world.rnd.nextFloat() - 0.5f) * 70f; }
+        headDirty = true;
+        if (stateTimer <= 0) {
+            cellX = CityMap.cellOf(pos.x); cellZ = CityMap.cellOf(pos.z);
+            dir = world.rnd.nextInt(4);
+            decideNextNoIdle();
+        }
     }
 
     private void updateChat(float dt) {
@@ -697,6 +721,6 @@ public class Pedestrian extends Character {
 
     /** Lebt, steht und läuft normal herum (nicht in Panik, nicht am Boden). */
     public boolean isCalm() {
-        return !dead && knockdownTimer <= 0 && (state == State.WALK || state == State.WAIT || state == State.IDLE || state == State.CHAT);
+        return !dead && knockdownTimer <= 0 && (state == State.WALK || state == State.WAIT || state == State.IDLE || state == State.CHAT || state == State.SIT);
     }
 }

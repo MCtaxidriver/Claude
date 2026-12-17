@@ -26,6 +26,8 @@ public class Character extends Actor {
     public boolean twoHanded;
     /** Schwimmpose (Kraulen). */
     public boolean swimPose;
+    /** Sitzt (Bank): Körper tiefer, Beine nach vorn. */
+    public boolean sitPose;
     private float animT, fallT, airT;
     private final Vector3 tmp = new Vector3();
 
@@ -94,6 +96,8 @@ public class Character extends Actor {
             // kippt nach hinten/zur Seite um die Fussachse, Körper sinkt dabei auf den Boden
             instance.transform.translate(0, 0.2f * ease, 0).rotate(Vector3.X, -90f * ease);
             if (dead) instance.transform.rotate(Vector3.Z, 12f * ease);
+        } else if (sitPose) {
+            instance.transform.translate(0, -0.42f, 0);
         } else if (swimPose) {
             instance.transform.translate(0, 0.9f, 0).rotate(Vector3.X, 78f).translate(0, -0.9f, 0);
         } else if (run > 0.05f && !air) {
@@ -103,6 +107,7 @@ public class Character extends Actor {
         float s = MathUtils.sin(walkPhase);
         float leg = 28f + 22f * run, arm = 22f + 38f * run;
         float lL = s * leg, lR = -s * leg, aL = -s * arm, aR = s * arm;
+        if (sitPose && ease <= 0f && !swimPose) { lL = lR = -88f; aL = aR = -12f; }
         // Idle: leichtes Atmen und Wiegen, solange man steht
         float idle = 1f - MathUtils.clamp(sp * 1.5f, 0f, 1f);
         float breath = MathUtils.sin(animT * 1.9f);

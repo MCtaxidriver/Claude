@@ -254,6 +254,10 @@ public final class Icons {
             case MAP + 18: // Wahrzeichen: Stern
                 star(1f, 1f, 1f);
                 break;
+            case MAP + 19: // Sprungschanze: Keil
+                tri(0.08f, 0.2f, 0.92f, 0.2f, 0.92f, 0.78f, 1f, 1f, 1f);
+                if (!sm) { tri(0.5f, 0.2f, 0.68f, 0.2f, 0.68f, 0.5f, 0.15f, 0.15f, 0.15f); tri(0.78f, 0.2f, 0.92f, 0.2f, 0.92f, 0.62f, 0.15f, 0.15f, 0.15f); }
+                break;
             default:
                 r(0.3f, 0.3f, 0.4f, 0.4f, 1f, 1f, 1f);
         }
