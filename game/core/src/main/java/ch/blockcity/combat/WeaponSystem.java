@@ -490,7 +490,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             }
             return;
         }
-        clip[current]--;
+        if (!ch.blockcity.activities.Cheats.ammo) clip[current]--;
         cooldown = wpn.interval;
         if (wpn.kind == Weapon.ROCKET) {
             launchRocket(w, p, muzzle, dir, wpn);
@@ -544,7 +544,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             cooldown = wpn.reload * 0.8f;
             return;
         }
-        clip[wid]--;
+        if (!ch.blockcity.activities.Cheats.ammo) clip[wid]--;
         cooldown = wpn.interval * 1.25f;
         camRay(w);
         float hl = (float) Math.sqrt(rayD.x * rayD.x + rayD.z * rayD.z);

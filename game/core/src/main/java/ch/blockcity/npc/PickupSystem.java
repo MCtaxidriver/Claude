@@ -165,8 +165,9 @@ public class PickupSystem implements GameSystem {
                     break;
                 case "health":
                     if (pl.health >= pl.maxHealth) { taken = false; break; }
-                    pl.health = Math.min(pl.maxHealth, pl.health + p.amount);
-                    world.toast("+" + p.amount + " Gesundheit", 2f, TOAST_GREEN);
+                    int hpAdd = (int) (p.amount * pl.maxHealth / 100f);
+                    pl.health = Math.min(pl.maxHealth, pl.health + hpAdd);
+                    world.toast("+" + hpAdd + " Gesundheit", 2f, TOAST_GREEN);
                     taken = true;
                     break;
                 case "armor":

@@ -32,7 +32,7 @@ public abstract class Aircraft extends Vehicle {
     private boolean burnt;
 
     protected Aircraft() {
-        health = maxHealth = 120f;
+        health = maxHealth = 600f;
         price = 80000;
     }
 

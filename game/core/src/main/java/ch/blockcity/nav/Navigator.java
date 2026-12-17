@@ -67,17 +67,26 @@ public class Navigator implements GameSystem {
     private boolean svHas; private float svX, svZ; private String svName = "";
     /** Minispiel setzt eigenes Ziel: Spieler-Wegpunkt merken (nur wenn nicht schon ein Minispiel-Ziel). */
     public void pushWaypoint(String mgPrefix) {
+        svHas = false;
         if (hasWp && !wpName.startsWith(mgPrefix)) { svHas = true; svX = wpX; svZ = wpZ; svName = wpName; }
     }
     /** Minispiel-Ziel entfernen und gemerkten Wegpunkt des Spielers wiederherstellen. */
     public void popWaypoint(GameWorld w, String mgPrefix) {
-        if (hasWp && !wpName.startsWith(mgPrefix)) return;
+        if (hasWp && !wpName.startsWith(mgPrefix)) { svHas = false; return; }
         clearWaypoint();
         if (svHas) { svHas = false; setWaypoint(svX, svZ, svName); }
         refresh(w);
     }
 
     public void clearWaypoint() { hasWp = false; recomputeT = 0f; rn = 0; active = false; }
+
+    private boolean jobMuted;
+    /** Aktuelles Ziel loeschen (Wegpunkt, oder Auftragsziel bis es verschwindet). */
+    public void clearTarget(GameWorld w) {
+        svHas = false;
+        if (hasWp) clearWaypoint(); else if (jobSeen) { jobMuted = true; active = false; rn = 0; }
+        refresh(w);
+    }
 
     @Override
     public void update(GameWorld w, float dt) {
@@ -97,8 +106,10 @@ public class Navigator implements GameSystem {
 
     private void tick(GameWorld w, float dt) {
         float px = w.player.pos.x, pz = w.player.pos.z;
+        if (w.player.dead) { hasWp = false; svHas = false; active = false; rn = 0; return; }
+        if (!jobSeen) jobMuted = false;
         if (hasWp) { active = true; isWp = true; tx = wpX; tz = wpZ; }
-        else if (jobSeen) { active = true; isWp = false; tx = jobX; tz = jobZ; }
+        else if (jobSeen && !jobMuted) { active = true; isWp = false; tx = jobX; tz = jobZ; }
         else { active = false; rn = 0; return; }
         float ddx = tx - px, ddz = tz - pz;
         direct = (float) Math.sqrt(ddx * ddx + ddz * ddz);

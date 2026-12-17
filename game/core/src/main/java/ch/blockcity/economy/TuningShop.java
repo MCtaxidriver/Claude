@@ -40,6 +40,7 @@ public class TuningShop implements GameSystem {
     private Car boostCar;
     private float boostT, cooldown;
     private int lastLabelSec = -1;
+    private static final boolean DEBUG_NITRO = System.getenv("BLOCKCITY_NITRO") != null;
 
     public static TuningShop get(GameWorld w) { return w.system(TuningShop.class); }
 
@@ -116,6 +117,7 @@ public class TuningShop implements GameSystem {
         }
         if (cooldown > 0f) cooldown -= dt;
         if (boostCar != null) boostT -= dt;
+        if (car != null && DEBUG_NITRO) tuneOf(car).nitro = true;
         TouchControls.TouchButton b = null;
         if (GameScreenHook.touch() != null) b = GameScreenHook.touch().get("nitro");
         if (car != null && w.controls.nitroPressed) {
@@ -130,11 +132,9 @@ public class TuningShop implements GameSystem {
             }
         }
         if (b != null) {
-            int sec = cooldown > 10f ? -2 : cooldown > 0f ? (int) Math.ceil(cooldown) : -1;
-            if (sec != lastLabelSec) {
-                lastLabelSec = sec;
-                b.label = sec >= 0 ? "NITRO " + sec : "NITRO";
-            }
+            Tune tt = car != null ? tunes.get(car) : null;
+            b.visible = tt != null && tt.nitro;
+            b.progress = cooldown > 0f ? Math.max(0f, Math.min(1f, 1f - cooldown / 12f)) : 1f;
         }
     }
 

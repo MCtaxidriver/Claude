@@ -239,16 +239,12 @@ public class Hud implements Disposable {
                 shapes.rect((W - tw) / 2 - pad, ty - th - pad * 0.8f, tw + 2 * pad, th + pad * 1.6f);
                 ty -= th + pad * 2.6f;
             }
-            // Tacho-Kasten
+            // Tacho (Rundinstrument)
             Vehicle pv = w.player.vehicle;
             if (pv != null) {
                 int kmh = Math.round(Math.abs(pv.speed) * 3.6f);
                 if (kmh != lastSpeed) { lastSpeed = kmh; speedStr = Integer.toString(kmh); }
-                float bw2 = 96 * s, bh2 = 40 * s;
-                shapes.setColor(0, 0, 0, 0.55f); shapes.rect(W / 2 - bw2 / 2, 10 * s, bw2, bh2);
-                float fr = Math.min(1f, kmh / 140f);
-                shapes.setColor(fr > 0.8f ? 1f : 0.3f, fr > 0.8f ? 0.4f : 0.9f, 0.3f, 0.9f);
-                shapes.rect(W / 2 - bw2 / 2 + 3 * s, 12 * s, (bw2 - 6 * s) * fr, 3 * s);
+                drawSpeedo(pv, kmh, touch.driveMode, s);
             }
             shapes.end();
 
@@ -275,10 +271,11 @@ public class Hud implements Disposable {
                 drawText(t.text, W / 2, ty, 0.9f, tmpC, 1);
                 ty -= th + 6 * s * 2.6f;
             }
-            if (pv != null) {
-                drawText(speedStr, W / 2 - 4 * s, 10 * s + 40 * s - 6 * s, 1.1f, tmpC.set(1, 1, 1, 1), 2);
-                drawText("KM/H", W / 2 + 2 * s, 10 * s + 40 * s - 6 * s - 4 * s + pf.height(PixelFont.px(s, 0.6f)) * 0.5f, 0.6f, tmpC.set(0.8f, 0.8f, 0.8f, 1), 0);
-                drawText(pv.displayName, W / 2, 10 * s + 40 * s + 4 * s + pf.height(PixelFont.px(s, 0.6f)), 0.6f, tmpC.set(1, 1, 1, 0.85f), 1);
+            if (pv != null && touch.driveMode) {
+                drawText(speedStr, spX, spY - 0.22f * 0.1f * H() * 1.0f, 1.2f, tmpC.set(1, 1, 1, 1), 1);
+                drawText("KM/H", spX, spY - 0.1f * H() * 0.62f, 0.5f, tmpC.set(0.75f, 0.8f, 0.85f, 1), 1);
+            } else if (pv != null) {
+                drawText(speedStr + " KM/H", W / 2, 10 * s + 28 * s, 0.9f, tmpC.set(1, 1, 1, 1), 1);
             }
             if (Settings.showFps) {
                 int fps = Gdx.graphics.getFramesPerSecond();
@@ -300,27 +297,96 @@ public class Hud implements Disposable {
         font.draw(batch, s, x, y);
     }
 
-    /** Touch-Knopf als Form: Kreis, Pedal (Rechteck), Pfeil oder Autotuer. */
+    public boolean isDriveMode() { return touch.driveMode; }
+    private float spX, spY;
+    private int speedMax = 0, speedMaxFor = -1;
+
+    private void rrect(float x, float y, float w, float h, float r) {
+        shapes.rect(x + r, y, w - 2 * r, h); shapes.rect(x, y + r, w, h - 2 * r);
+        shapes.circle(x + r, y + r, r, 10); shapes.circle(x + w - r, y + r, r, 10);
+        shapes.circle(x + r, y + h - r, r, 10); shapes.circle(x + w - r, y + h - r, r, 10);
+    }
+
+    /** Rundtacho oben rechts (nur Bodenfahrzeuge) + Fahrzeug-Lebensbalken; sonst kleiner Balken unten mitte. */
+    private void drawSpeedo(Vehicle pv, int kmh, boolean round, float s) {
+        float H = H(), W = W();
+        if (!round) {
+            float bw2 = 96 * s, bh2 = 24 * s;
+            shapes.setColor(0, 0, 0, 0.55f); shapes.rect(W / 2 - bw2 / 2, 10 * s, bw2, bh2);
+            float fr = Math.min(1f, kmh / 140f);
+            shapes.setColor(fr > 0.8f ? 1f : 0.3f, fr > 0.8f ? 0.4f : 0.9f, 0.3f, 0.9f);
+            shapes.rect(W / 2 - bw2 / 2 + 3 * s, 12 * s, (bw2 - 6 * s) * fr, 3 * s);
+            return;
+        }
+        float r = 0.1f * H;
+        float cx = W - touch.safeX - 0.13f * H, cy = 0.745f * H;
+        spX = cx; spY = cy;
+        float ms = pv instanceof ch.blockcity.entity.Car ? ((ch.blockcity.entity.Car) pv).maxSpeed : pv instanceof ch.blockcity.boats.Boat ? ((ch.blockcity.boats.Boat) pv).maxSpeed : 38f;
+        int mx = Math.round(ms * 3.6f);
+        if (mx != speedMaxFor) { speedMaxFor = mx; speedMax = Math.max(60, (int) Math.ceil(mx * 1.15f / 20f) * 20); }
+        float frac = Math.min(1f, kmh / (float) speedMax);
+        float startA = 225f, sweep = 270f;
+        shapes.setColor(0, 0, 0, 0.45f); shapes.circle(cx, cy, r, 40);
+        shapes.setColor(1, 1, 1, 0.16f); shapes.circle(cx, cy, r * 0.97f, 40);
+        // Bogen: Hintergrund und Füllung
+        shapes.setColor(0.12f, 0.14f, 0.18f, 0.9f); shapes.arc(cx, cy, r * 0.9f, startA - sweep, sweep, 40);
+        shapes.setColor(frac > 0.85f ? 1f : 0.3f, frac > 0.85f ? 0.35f : 0.8f, frac > 0.85f ? 0.2f : 1f, 0.95f);
+        shapes.arc(cx, cy, r * 0.9f, startA - sweep * frac, sweep * frac, 40);
+        shapes.setColor(0.07f, 0.09f, 0.12f, 0.95f); shapes.circle(cx, cy, r * 0.72f, 40);
+        // Skalenstriche
+        int ticks = speedMax / 20;
+        for (int i = 0; i <= ticks; i++) {
+            float ang = (startA - sweep * i / ticks) * 0.0174533f;
+            float c = (float) Math.cos(ang), sn = (float) Math.sin(ang);
+            boolean major = (i % 2) == 0;
+            shapes.setColor(1, 1, 1, major ? 0.9f : 0.5f);
+            shapes.rectLine(cx + c * r * (major ? 0.58f : 0.63f), cy + sn * r * (major ? 0.58f : 0.63f), cx + c * r * 0.71f, cy + sn * r * 0.71f, Math.max(1.5f, 1.6f * s));
+        }
+        // Nadel
+        float na = (startA - sweep * frac) * 0.0174533f;
+        shapes.setColor(1f, 0.3f, 0.25f, 1f);
+        shapes.rectLine(cx, cy, cx + (float) Math.cos(na) * r * 0.68f, cy + (float) Math.sin(na) * r * 0.68f, Math.max(2f, 2.4f * s));
+        shapes.setColor(0.9f, 0.9f, 0.95f, 1f); shapes.circle(cx, cy, r * 0.09f, 12);
+        // Fahrzeug-Leben darunter
+        float hp = pv.maxHealth > 0 ? Math.max(0f, Math.min(1f, pv.health / pv.maxHealth)) : 1f;
+        float bw = r * 1.7f, bh = Math.max(5f, 0.014f * H), by = cy - r - 0.03f * H;
+        shapes.setColor(0, 0, 0, 0.55f); shapes.rect(cx - bw / 2 - 2, by - 2, bw + 4, bh + 4);
+        shapes.setColor(hp < 0.3f ? 1f : 0.35f, hp < 0.3f ? 0.25f : 0.9f, 0.3f, 0.95f);
+        shapes.rect(cx - bw / 2, by, bw * hp, bh);
+    }
+
+    /** Touch-Knopf als Form: Kreis, Pedal (abgerundet), Pfeil, Autotür, Flamme, Handbremse, Fadenkreuz. */
     private void drawTouchButton(TouchControls.TouchButton b, float s) {
         float a = b.held ? 0.5f : 0.24f;
         if (b.rw > 0) {
-            shapes.setColor(0, 0, 0, b.held ? 0.4f : 0.22f);
-            shapes.rect(b.x - b.rw - 2 * s, b.y - b.rh - 2 * s, 2 * b.rw + 4 * s, 2 * b.rh + 4 * s);
-            shapes.setColor(1, 1, 1, a);
-            shapes.rect(b.x - b.rw, b.y - b.rh, 2 * b.rw, 2 * b.rh);
-            shapes.setColor(0, 0, 0, 0.2f);
-            for (int k = -2; k <= 2; k++) shapes.rect(b.x - b.rw * 0.8f, b.y + k * b.rh * 0.3f + b.rh * 0.1f, b.rw * 1.6f, 3 * s);
+            float off = b.held ? 0.012f * H() : 0f;
+            float x = b.x - b.rw, y = b.y - b.rh - off, w2 = 2 * b.rw, h2 = 2 * b.rh, cr = Math.min(w2, h2) * 0.18f;
+            shapes.setColor(0.08f, 0.09f, 0.11f, 1f);
+            rrect(x - 2 * s, y - 2 * s, w2 + 4 * s, h2 + 4 * s, cr + 2 * s);
+            shapes.setColor(b.held ? 0.3f : 0.5f, b.held ? 0.32f : 0.53f, b.held ? 0.36f : 0.58f, 1f);
+            rrect(x, y, w2, h2, cr);
+            shapes.setColor(0, 0, 0, 0.28f);
+            for (int k = 0; k < 5; k++) shapes.rect(x + w2 * 0.16f, y + h2 * (0.46f + k * 0.1f), w2 * 0.68f, Math.max(2f, 2.5f * s));
             return;
         }
-        shapes.setColor(0, 0, 0, b.held ? 0.35f : 0.18f);
-        shapes.circle(b.x, b.y, b.radius * 1.04f, 28);
-        shapes.setColor(1, 1, 1, a);
-        shapes.circle(b.x, b.y, b.radius, 28);
         float r = b.radius;
+        if (b.progress >= 0f) { // Ring: Aufladung
+            shapes.setColor(1, 1, 1, 0.18f); shapes.circle(b.x, b.y, r * 1.14f, 32);
+            if (b.progress > 0f) {
+                if (b.progress >= 1f) shapes.setColor(0.35f, 0.8f, 1f, 0.95f); else shapes.setColor(0.35f, 0.8f, 1f, 0.7f);
+                shapes.arc(b.x, b.y, r * 1.14f, 90f - 360f * b.progress, 360f * b.progress, 36);
+            }
+        }
+        shapes.setColor(0, 0, 0, b.held ? 0.5f : 0.4f);
+        shapes.circle(b.x, b.y, r * 1.04f, 28);
+        shapes.setColor(1, 1, 1, a);
+        shapes.circle(b.x, b.y, r, 28);
+        float ia = b.held ? 1f : 0.88f;
         if (b.icon == TouchControls.ICON_LEFT || b.icon == TouchControls.ICON_RIGHT) {
             float d = b.icon == TouchControls.ICON_LEFT ? -1f : 1f;
-            shapes.setColor(1, 1, 1, b.held ? 1f : 0.8f);
-            shapes.triangle(b.x + d * r * 0.55f, b.y, b.x - d * r * 0.4f, b.y + r * 0.55f, b.x - d * r * 0.4f, b.y - r * 0.55f);
+            shapes.setColor(1, 1, 1, ia);
+            shapes.triangle(b.x + d * r * 0.55f, b.y, b.x - d * r * 0.1f, b.y + r * 0.5f, b.x - d * r * 0.1f, b.y - r * 0.5f);
+            shapes.rect(Math.min(b.x - d * r * 0.5f, b.x - d * r * 0.1f), b.y - r * 0.16f, r * 0.4f, r * 0.32f);
         } else if (b.icon == TouchControls.ICON_DOOR) {
             float dw = r * 0.62f, dh = r * 0.95f;
             shapes.setColor(1, 1, 1, 0.9f);
@@ -329,6 +395,29 @@ public class Hud implements Disposable {
             shapes.rect(b.x - dw * 0.36f, b.y + dh * 0.02f, dw * 0.72f, dh * 0.38f); // Fenster
             shapes.setColor(0.15f, 0.2f, 0.3f, 0.95f);
             shapes.rect(b.x + dw * 0.05f, b.y - dh * 0.12f, dw * 0.32f, dh * 0.07f); // Griff
+        } else if (b.icon == TouchControls.ICON_FLAME) {
+            boolean rdy = b.progress >= 1f;
+            shapes.setColor(rdy ? 0.45f : 0.7f, rdy ? 0.85f : 0.75f, 1f, ia);
+            shapes.circle(b.x, b.y - r * 0.16f, r * 0.36f, 16);
+            shapes.triangle(b.x - r * 0.34f, b.y - r * 0.02f, b.x + r * 0.34f, b.y - r * 0.02f, b.x + r * 0.04f, b.y + r * 0.66f);
+            shapes.setColor(1, 1, 1, ia);
+            shapes.circle(b.x, b.y - r * 0.2f, r * 0.17f, 12);
+        } else if (b.icon == TouchControls.ICON_HAND) {
+            shapes.setColor(1, 1, 1, ia);
+            shapes.rect(b.x - r * 0.34f, b.y - r * 0.5f, r * 0.22f, r * 1.0f);
+            shapes.circle(b.x + r * 0.02f, b.y + r * 0.2f, r * 0.32f, 16);
+            shapes.setColor(0.12f, 0.14f, 0.18f, 0.95f);
+            shapes.circle(b.x + r * 0.02f, b.y + r * 0.2f, r * 0.15f, 12);
+        } else if (b.icon == TouchControls.ICON_CROSS) {
+            shapes.setColor(1, 1, 1, ia);
+            shapes.circle(b.x, b.y, r * 0.46f, 20);
+            shapes.setColor(0.12f, 0.14f, 0.18f, 0.95f);
+            shapes.circle(b.x, b.y, r * 0.34f, 20);
+            shapes.setColor(1, 1, 1, ia);
+            float t = Math.max(2f, r * 0.09f);
+            shapes.rect(b.x - t / 2, b.y - r * 0.68f, t, r * 1.36f);
+            shapes.rect(b.x - r * 0.68f, b.y - t / 2, r * 1.36f, t);
+            shapes.setColor(1f, 0.3f, 0.25f, ia); shapes.circle(b.x, b.y, r * 0.08f, 8);
         }
     }
 
@@ -366,6 +455,10 @@ public class Hud implements Disposable {
     /** Aktuelle Drehung der Minimap (Radiant, 0 = Norden oben); Overlays mit eigenen Minimap-Zeichnungen muessen sie beachten. */
     public float miniRot;
 
+    private final float[] miniLx = new float[96], miniLy = new float[96];
+    private final int[] miniLt = new int[96];
+    private int miniLn;
+
     private void drawMinimap(GameWorld w) {
         float s = scale, size = 95 * s, mx = Math.max(10 * s, touch.safeX), my = H() - 30 * s - size;
         int cells = 48; // sichtbarer Radius in Zellen
@@ -397,13 +490,21 @@ public class Hud implements Disposable {
         shapes.begin(ShapeRenderer.ShapeType.Filled);
         ch.blockcity.nav.Navigator nav = ch.blockcity.nav.Navigator.get(w);
         if (nav != null) nav.drawRoute(shapes, miniXf, Math.max(2.5f, 1.8f * s));
-        // POIs
-        for (CityMap.PointOfInterest p : w.city.pois) {
+        // POIs: kleine Symbole, ferne Nebenorte ausgeblendet
+        miniLn = 0;
+        for (int pi = 0; pi < w.city.pois.size; pi++) {
+            CityMap.PointOfInterest p = w.city.pois.get(pi);
+            int ti = ch.blockcity.nav.MapScreen.typeIdx(p.type);
+            if (ti < 0) continue;
             float dx = p.pos.x / CityMap.CELL - px, dz = p.pos.z / CityMap.CELL - pz;
-            if (Math.abs(dx) > cells * 1.1f || Math.abs(dz) > cells * 1.1f) continue;
+            float lim = ch.blockcity.nav.MapScreen.minor(ti) ? cells * 0.55f : cells * 0.95f;
+            if (Math.abs(dx) > lim || Math.abs(dz) > lim) continue;
             miniXf.apply(p.pos.x, p.pos.z);
-            poiColor(p.type);
-            shapes.rect(miniXf.x - 3 * s, miniXf.y - 3 * s, 6 * s, 6 * s);
+            boolean clash = false;
+            for (int q = 0; q < miniLn && !clash; q++) { float ex = miniLx[q] - miniXf.x, ey = miniLy[q] - miniXf.y; if (ex * ex + ey * ey < 56f * s * s) clash = true; }
+            if (clash) continue;
+            ch.blockcity.nav.MapScreen.drawIcon(shapes, miniXf.x, miniXf.y, 3.6f * s, ti);
+            if (miniLn < miniLx.length) { miniLx[miniLn] = miniXf.x; miniLy[miniLn] = miniXf.y; miniLt[miniLn] = ti; miniLn++; }
         }
         float half = size / 2 - 5 * s;
         for (float[] m : markers) {
@@ -436,6 +537,10 @@ public class Hud implements Disposable {
         shapes.setColor(0.2f, 0.5f, 1f, 1f);
         shapes.circle(cx, cy, 2.2f * s, 10);
         shapes.end();
+        for (int i = 0; i < miniLn; i++) {
+            String lt = ch.blockcity.nav.MapScreen.LET[miniLt[i]];
+            drawText(lt, miniLx[i], miniLy[i] + pf.height(PixelFont.px(s, 0.4f)) / 2, lt.length() > 1 ? 0.3f : 0.4f, tmpC.set(1f, 1f, 1f, 1f), 1);
+        }
         Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
         shapes.begin(ShapeRenderer.ShapeType.Line);
         shapes.setColor(0, 0, 0, 0.8f);

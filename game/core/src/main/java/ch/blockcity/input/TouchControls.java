@@ -10,7 +10,7 @@ import com.badlogic.gdx.utils.Array;
  */
 public class TouchControls extends InputAdapter {
     public static final int FOOT = 1, VEHICLE = 2, ALWAYS = 3, MENU_ONLY = 4;
-    public static final int ICON_NONE = 0, ICON_LEFT = 1, ICON_RIGHT = 2, ICON_DOOR = 3, ICON_PEDAL = 4;
+    public static final int ICON_NONE = 0, ICON_LEFT = 1, ICON_RIGHT = 2, ICON_DOOR = 3, ICON_PEDAL = 4, ICON_FLAME = 5, ICON_HAND = 6, ICON_CROSS = 7;
 
     public static class TouchButton {
         public final String id;
@@ -27,6 +27,8 @@ public class TouchControls extends InputAdapter {
         public float hw, hh;
         public float rw, rh; // berechnet (Pixel)
         public int icon;
+        /** Ring-Anzeige (Nitro-Aufladung): -1 = keiner, 0..1 = Füllstand (1 = bereit). */
+        public float progress = -1f;
         int pointer = -1;
         TouchButton(String id, String label, float fx, float fy, float r, int mode) {
             this.id = id; this.label = label; this.fx = fx; this.fy = fy; this.r = r; this.mode = mode;
@@ -60,6 +62,9 @@ public class TouchControls extends InputAdapter {
     /** Minimap-Rechteck (Pixel, y oben-Ursprung unten); Tippen darauf öffnet die grosse Karte. Vom HUD gesetzt. */
     public float mapHitX, mapHitY, mapHitS;
     private boolean mapTap;
+    /** "Ziel loeschen"-Knopf unter der Minimap (vom MapScreen gesetzt, W=0: aus). */
+    public float clearHitX, clearHitY, clearHitW, clearHitH;
+    public boolean clearTap;
     private int lookPointer = -1;
     private float lastLookX, lastLookY;
     private int w = 1, h = 1;
@@ -75,11 +80,11 @@ public class TouchControls extends InputAdapter {
         TouchButton b;
         b = addButton("steerL", "", 0.17f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_LEFT;
         b = addButton("steerR", "", 0.45f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_RIGHT;
-        b = addButton("gas", "GAS", -0.17f, 0.27f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.1f; b.hh = 0.21f; b.icon = ICON_PEDAL;
-        b = addButton("pedalBrake", "BREMSE", -0.41f, 0.2f, 0.08f, VEHICLE); b.driveOnly = true; b.hw = 0.085f; b.hh = 0.15f; b.icon = ICON_PEDAL;
-        b = addButton("handbrake", "HANDBR.", -0.41f, 0.43f, 0.065f, VEHICLE); b.driveOnly = true;
-        b = addButton("nitro", "NITRO", -0.62f, 0.62f, 0.07f, VEHICLE); b.driveOnly = true;
-        b = addButton("fireDrive", "FEUER", -0.34f, 0.62f, 0.085f, VEHICLE); b.driveOnly = true;
+        b = addButton("gas", "GAS", -0.13f, 0.24f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.075f; b.hh = 0.2f; b.icon = ICON_PEDAL;
+        b = addButton("pedalBrake", "BREMSE", -0.33f, 0.15f, 0.08f, VEHICLE); b.driveOnly = true; b.hw = 0.09f; b.hh = 0.12f; b.icon = ICON_PEDAL;
+        b = addButton("handbrake", "", -0.33f, 0.37f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_HAND;
+        b = addButton("nitro", "", -0.13f, 0.52f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_FLAME; b.progress = 1f;
+        b = addButton("fireDrive", "", -0.33f, 0.52f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_CROSS;
         addButton("weapon", "WAFFE", -0.42f, 0.38f, 0.07f, FOOT);
         addButton("sprint", "RENNEN", -0.66f, 0.12f, 0.065f, FOOT);
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
@@ -164,6 +169,8 @@ public class TouchControls extends InputAdapter {
         TouchButton a = get("action");
         if (a == null) return;
         if (p.dead) { a.visible = false; return; }
+        float wantFx = driveMode ? -0.36f : -0.14f, wantFy = driveMode ? 0.74f : 0.58f;
+        if (a.fx != wantFx || a.fy != wantFy) { a.fx = wantFx; a.fy = wantFy; layout(); }
         if (inVehicle) { a.visible = true; a.icon = ICON_DOOR; a.label = p.vehicle.isAircraft() ? "" : (p.vehicle.showsRider() ? "ABSTEIGEN" : "AUSSTEIGEN"); }
         else if (p.actionContext) { a.visible = true; a.icon = ICON_NONE; a.label = p.actionContextLabel != null ? p.actionContextLabel : "OK"; }
         else if (p.reachVehicle != null) { a.visible = true; a.icon = ICON_DOOR; a.label = p.reachVehicle.showsRider() ? "AUFSTEIGEN" : "EINSTEIGEN"; }
@@ -183,6 +190,7 @@ public class TouchControls extends InputAdapter {
         float x = sx, y = h - sy;
         if (mapHandler != null) { mapHandler.down(x, y, pointer); return true; }
         if (menuHandler != null && menuHandler.touchDown(x, y)) return true;
+        if (clearHitW > 0 && x >= clearHitX && x <= clearHitX + clearHitW && y >= clearHitY && y <= clearHitY + clearHitH) { clearTap = true; return true; }
         if (mapHitS > 0 && x >= mapHitX && x <= mapHitX + mapHitS && y >= mapHitY && y <= mapHitY + mapHitS) { mapTap = true; return true; }
         for (TouchButton b : buttons) {
             if (active(b) && b.hit(x, y)) { b.held = true; b.pressed = true; b.pointer = pointer; return true; }

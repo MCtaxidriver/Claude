@@ -33,7 +33,7 @@ public class Player extends Character {
     public Player(GameWorld world) {
         initModel(world, new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.15f, 0.25f, 0.55f, 1), null);
         instance.getMaterial("hair").set(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.createDiffuse(new Color(0.1f, 0.07f, 0.05f, 1)));
-        maxHealth = health = 100;
+        maxHealth = health = 200f; // +100 %
     }
 
     /** Systeme rufen das statt actionClaimed = true auf: Aktion beanspruchen, Knopf zeigt dann das Label. */
@@ -72,6 +72,7 @@ public class Player extends Character {
     @Override
     public void damage(float amount, Actor source) {
         if (dead) return;
+        if (ch.blockcity.activities.Cheats.god) return;
         if (armor > 0) {
             float absorbed = Math.min(armor, amount * 0.6f);
             armor -= absorbed;

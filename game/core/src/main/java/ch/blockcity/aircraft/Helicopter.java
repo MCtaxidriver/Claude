@@ -21,7 +21,7 @@ public class Helicopter extends Aircraft {
         gearH = big ? 1.6f : 1.2f;
         length = big ? 14f : 9f; width = 2.4f; radius = big ? 3.2f : 2.4f;
         exitSide = big ? 3.2f : 2.6f;
-        health = maxHealth = big ? 180f : 140f;
+        health = maxHealth = big ? 900f : 700f;
         initModel(w, big ? "ac_heli_big" : "ac_heli");
     }
 

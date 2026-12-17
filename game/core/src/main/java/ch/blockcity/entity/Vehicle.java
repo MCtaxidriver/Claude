@@ -21,6 +21,12 @@ public abstract class Vehicle extends Actor {
     public boolean showsRider() { return false; }
     public float riderY, riderZ, riderLegDeg = -80f, riderArmDeg = -50f;
 
+    @Override
+    public void damage(float amount, Actor source) {
+        if (ch.blockcity.activities.Cheats.protects(this)) return;
+        super.damage(amount, source);
+    }
+
     /** Wird jeden Frame aufgerufen, wenn der Spieler fährt. */
     public abstract void updateDriven(GameWorld world, Controls c, float dt);
 

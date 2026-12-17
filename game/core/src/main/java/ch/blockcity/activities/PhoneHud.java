@@ -17,8 +17,8 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Handy-Overlay: Knopf "HANDY", Tastatur mit Cheat-Codes, Notizen, Statistik. Zeichnet auch Ereignis-Anzeigen. */
 public class PhoneHud implements Hud.Overlay {
-    private static final int HOME = 0, KEYPAD = 1, NOTES = 2, STATS = 3, CARS = 4, TAXI = 5, LAWYER = 6, TASKS = 7;
-    private static final int B_CARS = 23, B_TAXI = 24, B_LAWYER = 25, B_ACT = 26, B_TASKS = 29, B_DOTAXI = 27, B_DOLAWYER = 28, B_CAR0 = 100;
+    private static final int HOME = 0, KEYPAD = 1, NOTES = 2, STATS = 3, CARS = 4, TAXI = 5, LAWYER = 6, TASKS = 7, CHEATS = 8;
+    private static final int B_CARS = 23, B_TAXI = 24, B_LAWYER = 25, B_ACT = 26, B_TASKS = 29, B_CHEATS = 30, B_CH0 = 31, B_DOTAXI = 27, B_DOLAWYER = 28, B_CAR0 = 100;
     public static final int CAR_PRICE = 100, TAXI_PER_100M = 2, LAWYER_PER_STAR = 500;
     private float fade; private boolean fadeTp; private float fadeX, fadeZ;
     private static final int B_CLEAR = 10, B_CALL = 11, B_BACK = 12, B_CLOSE = 13, B_KEYPAD = 20, B_NOTES = 21, B_STATS = 22;
@@ -31,6 +31,7 @@ public class PhoneHud implements Hud.Overlay {
             "5150  WESTE + VOLLE GESUNDHEIT",
             "1969  MONDGRAVITATION AN/AUS",
             "2400  UHRZEIT +6 STUNDEN",
+            "TIPP: Seite CHEATS mit Schaltern",
     };
     private static final Color WHITE = new Color(1, 1, 1, 1), GREEN = new Color(0.4f, 1f, 0.5f, 1),
             GOLD = new Color(1f, 0.85f, 0.25f, 1), GRAY = new Color(0.75f, 0.78f, 0.85f, 1),
@@ -60,6 +61,7 @@ public class PhoneHud implements Hud.Overlay {
         TouchControls.TouchButton b = s.touch.addButton("phone", "HANDY", -0.33f, 0.905f, 0.06f, TouchControls.ALWAYS);
         PhoneHud h = new PhoneHud(s.touch, a);
         h.world = s.world;
+        Cheats.load(); Cheats.world = s.world;
         s.hud.overlays.add(h);
         last = h;
         String dbg = System.getenv("BLOCKCITY_PHONE"); // nur Desktop-Debug: Handy-Seite oeffnen (0-3)
@@ -72,6 +74,9 @@ public class PhoneHud implements Hud.Overlay {
         if (last == null) return;
         last.input.setLength(0); last.input.append(code); last.call();
     }
+
+    public static void debugToggle(int k) { if (last != null) last.cheat(k); }
+    public static void debugCheats() { if (last != null) { last.setOpen(true); last.screen = CHEATS; } }
 
     public static void debugScreen(int sc) { if (last != null) last.screen = sc; }
 
@@ -119,10 +124,13 @@ public class PhoneHud implements Hud.Overlay {
             case B_TAXI: screen = TAXI; msgTime = 0; break;
             case B_LAWYER: screen = LAWYER; msgTime = 0; break;
             case B_TASKS: screen = TASKS; break;
+            case B_CHEATS: screen = CHEATS; break;
             case B_ACT: setOpen(false); ch.blockcity.minigames.Minigames.get(world).openMenu(); break;
             case B_DOTAXI: doTaxi(); break;
             case B_DOLAWYER: doLawyer(); break;
-            default: if (id >= B_CAR0) deliver(id - B_CAR0); break;
+            default:
+                if (id >= B_CH0 && id < B_CH0 + 10) { cheat(id - B_CH0); break; }
+                if (id >= B_CAR0) deliver(id - B_CAR0); break;
         }
     }
 
@@ -171,6 +179,43 @@ public class PhoneHud implements Hud.Overlay {
         WantedSystem.clear(world);
         setOpen(false);
         world.toast("Der Anwalt hat die Fahndung eingestellt.", 3f, GREEN);
+    }
+
+    private void cheat(int k) {
+        GameWorld w = world;
+        switch (k) {
+            case 0: Cheats.god = !Cheats.god; if (Cheats.god) w.player.health = w.player.maxHealth; break;
+            case 1: Cheats.carGod = !Cheats.carGod; break;
+            case 2:
+                Cheats.ammo = !Cheats.ammo;
+                if (Cheats.ammo) { WeaponSystem ws = WeaponSystem.get(w); if (ws != null) for (int i = Weapon.BAT; i < WeaponSystem.N; i++) ws.giveWeapon(i, 150); }
+                break;
+            case 3: Cheats.noPolice = !Cheats.noPolice; if (Cheats.noPolice) WantedSystem.clear(w); break;
+            case 4: w.addMoney(100000, "Cheat"); say("100'000 CHF überwiesen", 2f); break;
+            case 5: w.dayTime = (w.dayTime + 6f) % 24f; say("Uhrzeit +6 Stunden", 2f); break;
+            case 6: act.moon = !act.moon; say(act.moon ? "Mondgravitation AN" : "Mondgravitation AUS", 2f); break;
+            default: break;
+        }
+        Cheats.save();
+    }
+
+    private void drawCheats(Hud hud, float x, float y, float w, float h, float m) {
+        hud.drawText("CHEATS", x + m, y + h - m * 0.5f, 1f, GOLD, 0);
+        String[] names = {"UNSTERBLICH", "AUTO UNZERSTÖRBAR", "UNENDLICH MUNITION", "KEINE POLIZEI", "GELD +100000", "ZEIT +6 STUNDEN", "MONDGRAVITATION"};
+        boolean[] on = {Cheats.god, Cheats.carGod, Cheats.ammo, Cheats.noPolice, false, false, act.moon};
+        boolean[] toggle = {true, true, true, true, false, false, true};
+        float top = y + h - m * 0.5f - hud.textHeight(1f) * 1.6f;
+        float bh = Math.min(hud.textHeight(1f) * 3.2f, (top - y - m) / names.length - m * 0.5f);
+        for (int i = 0; i < names.length; i++) {
+            float by0 = top - (i + 1) * (bh + m * 0.5f);
+            if (toggle[i]) { if (on[i]) hud.box(x + m, by0, w - 2 * m, bh, 0.15f, 0.6f, 0.25f, 1f); else hud.box(x + m, by0, w - 2 * m, bh, 0.28f, 0.3f, 0.36f, 1f); }
+            else hud.box(x + m, by0, w - 2 * m, bh, 0.2f, 0.35f, 0.6f, 1f);
+            float ty = by0 + bh / 2 + hud.textHeight(0.8f) / 2;
+            hud.drawText(names[i], x + m * 2f, ty, 0.8f, WHITE, 0);
+            if (toggle[i]) hud.drawText(on[i] ? "AN" : "AUS", x + w - m * 2f, ty, 0.8f, on[i] ? WHITE : GRAY, 2);
+            add(x + m, by0, w - 2 * m, bh, B_CH0 + i);
+        }
+        if (msgTime > 0) { msgTime -= Gdx.graphics.getDeltaTime(); hud.drawText(msg, x + w / 2, y + m * 0.3f, 0.7f, GREEN, 1); }
     }
 
     private void say(String s, float t) { msg = s; msgTime = t; }
@@ -235,6 +280,7 @@ public class PhoneHud implements Hud.Overlay {
             hud.box(0, 0, hud.W(), hud.H(), 0f, 0f, 0f, Math.max(0f, Math.min(1f, a)));
         }
         if (!open) {
+            if (Cheats.any() && !hud.hideHud) hud.drawText("CHEAT", hud.W() - 8f * hud.scale, hud.H() * 0.5f, 0.6f, RED, 2);
             act.events.drawHud(w, hud);
             return;
         }
@@ -284,6 +330,7 @@ public class PhoneHud implements Hud.Overlay {
             if (screen == KEYPAD) drawKeypad(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == CARS) drawCars(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == TAXI || screen == LAWYER) drawService(hud, sx, cy, sw, contentTop - cy, m);
+            else if (screen == CHEATS) drawCheats(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == TASKS) drawTasks(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == NOTES) drawNotes(hud, sx, cy, sw, contentTop - cy, m);
             else drawStats(hud, sx, cy, sw, contentTop - cy, m);
@@ -292,9 +339,9 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     private void drawHome(Hud hud, float x, float y, float w, float h, float m) {
-        String[] names = {"AUFGABEN", "MEIN AUTO", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK"};
-        int[] ids = {B_TASKS, B_CARS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS};
-        float cw = (w - m * 3) / 2f, ch = Math.min(cw * 0.7f, (h - m * 5) / 4f);
+        String[] names = {"AUFGABEN", "MEIN AUTO", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK", "CHEATS"};
+        int[] ids = {B_TASKS, B_CARS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS, B_CHEATS};
+        float cw = (w - m * 3) / 2f, ch = Math.min(cw * 0.7f, (h - m * 6) / 5f);
         for (int i = 0; i < names.length; i++) {
             float cx = x + m + (i % 2) * (cw + m), cy = y + h - (i / 2 + 1) * (ch + m);
             hud.box(cx, cy, cw, ch, 0.2f + (i % 4) * 0.07f, 0.35f, 0.6f - (i % 3) * 0.1f, 1f);

@@ -46,14 +46,14 @@ public class Boat extends Vehicle {
         switch (kind) {
             case JET:
                 model = BoatModels.JET; displayName = "Aare Jetski"; price = 9000; maxSpeed = 24f; accel = 11f; turnRate = 2.5f;
-                length = 2.6f; width = 1.0f; maxHealth = 60; leanK = 0.014f;
+                length = 2.6f; width = 1.0f; maxHealth = 300; leanK = 0.014f;
                 riderY = -0.3f; riderZ = -0.5f; riderLegDeg = -55f; riderArmDeg = -60f; break;
             case FISH:
                 model = BoatModels.FISH; displayName = "Fischerboot Möwe"; price = 14000; maxSpeed = 9f; accel = 3.5f; turnRate = 1.1f;
-                length = 5.0f; width = 2.0f; maxHealth = 110; leanK = 0.004f; break;
+                length = 5.0f; width = 2.0f; maxHealth = 550; leanK = 0.004f; break;
             default:
                 model = BoatModels.SPEED; displayName = "Föhn Wellenreiter"; price = 38000; maxSpeed = 30f; accel = 9f; turnRate = 1.5f;
-                length = 6.2f; width = 2.2f; maxHealth = 90; leanK = 0.007f;
+                length = 6.2f; width = 2.2f; maxHealth = 450; leanK = 0.007f;
                 riderY = -0.2f; riderZ = -0.95f; riderLegDeg = -90f; riderArmDeg = -40f; break;
         }
         health = maxHealth;

@@ -18,6 +18,16 @@ final class TestScenario2 {
         t += dt;
         if (name.equals("c2")) c2(w, dt);
         else if (name.equals("dialog")) dialog(w, dt);
+        else if (name.equals("cheats")) {
+            if (step == 0 && t > 1f) {
+                step = 1;
+                ch.blockcity.activities.PhoneHud.debugToggle(0);
+                float h0 = w.player.health; w.player.damage(50f, null);
+                System.out.println("[SCN2] godmode max=" + w.player.maxHealth + " before=" + h0 + " after=" + w.player.health);
+                ch.blockcity.activities.PhoneHud.debugToggle(3);
+                ch.blockcity.activities.PhoneHud.debugCheats();
+            }
+        }
         else if (name.equals("looks")) looks(w);
         else if (name.equals("outfit")) {
             if (step == 0) { step = 1; ch.blockcity.economy.EconomySystem.get(w).debugEquip(arg() > 0 ? arg() : 2, 1); w.player.yaw = w.camera.yaw + 3.14159f; }
@@ -135,11 +145,13 @@ final class TestScenario2 {
         if (step == 0 && t > 1f) {
             ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi(a == 3 ? "car_shop" : "weapon_shop", w.player.pos);
             if (a == 4) { ch.blockcity.ui.Settings.rotateMinimap = true; w.player.yaw = 1.2f; w.camera.yaw = 1.2f; }
-            if (p != null) { nav.setWaypoint(p.pos.x, p.pos.z, p.name); nav.refresh(w); System.out.println("[SCN2] map wp=" + p.name + " route=" + nav.rn + " ok=" + nav.routeOk + " rem=" + nav.remaining); }
-            if (a == 1 || a == 2 || a == 5 || a == 6) { ms.debugOpen(true); step = 1; t = 1.2f; } else step = 2;
+            if (p != null && a < 8) { nav.setWaypoint(p.pos.x, p.pos.z, p.name); nav.refresh(w); System.out.println("[SCN2] map wp=" + p.name + " route=" + nav.rn + " ok=" + nav.routeOk + " rem=" + nav.remaining); }
+            if (a == 1 || a == 2 || a == 5 || a == 6 || a >= 8) { ms.debugOpen(true); step = 1; t = 1.2f; } else step = 2;
         } else if (step == 1 && t > 1.5f) {
             if (a == 5) ms.debugZoom(14f); else ms.debugZoom(a == 1 ? 3f : 5f);
             if (a == 2) ms.debugGoals(true);
+            if (a == 8) { ms.debugZoom(4f); ms.debugSelect(w.city.pois.indexOf(w.city.nearestPoi("car_shop", w.player.pos), true)); }
+            if (a == 9) { ms.debugZoom(2.5f); ms.debugFilter(1); }
             step = 2;
             System.out.println("[SCN2] map open paused=" + w.paused);
         }

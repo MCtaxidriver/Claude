@@ -135,7 +135,7 @@ public class WantedSystem implements GameSystem, GameListener {
 
     /** Hitze addieren, aber höchstens bis cap Sterne (nie senken). */
     private void add(float amount, float cap) {
-        if (world.player.dead) return;
+        if (world.player.dead || ch.blockcity.activities.Cheats.noPolice) return;
         float nh = Math.min(heat + amount, cap);
         if (nh > heat) heat = nh;
         evadeTimer = 0;
@@ -209,6 +209,7 @@ public class WantedSystem implements GameSystem, GameListener {
 
     @Override
     public void update(GameWorld w, float dt) {
+        if (ch.blockcity.activities.Cheats.noPolice && (w.wantedLevel > 0 || heat > 0)) { reset(); return; }
         if (w.wantedLevel != lastLevel) { // von aussen verändert
             heat = w.wantedLevel;
             lastLevel = w.wantedLevel;

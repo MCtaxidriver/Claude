@@ -22,6 +22,8 @@ import com.badlogic.gdx.math.MathUtils;
  * {@code create} fügt das Auto bereits zu {@code world.vehicles} hinzu.
  */
 public final class VehicleFactory {
+    /** Auto-Leben +400 % (x5). */
+    public static final float HP_MULT = 5f;
     private VehicleFactory() {}
 
     /** Auto mit zufälliger Lackfarbe aus dem Typ. */
@@ -48,7 +50,7 @@ public final class VehicleFactory {
         c.grip = t.grip;
         c.turnRate = t.turnRate;
         c.mass = t.mass;
-        c.maxHealth = c.health = t.health;
+        c.maxHealth = c.health = t.health * HP_MULT;
         c.length = t.length;
         c.width = t.width;
         c.wheelRadius = t.wheelR;

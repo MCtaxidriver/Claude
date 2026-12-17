@@ -42,6 +42,8 @@ Zeitplan (Schweizer Zeit): bis 03:40 durcharbeiten, dann harter Stopp. Nach 04:0
 - 03:40 harter Stopp: Agents stoppen, Trigger löschen, /root/.claude/nightrun-active löschen.
 
 ## Balancing
+
+- Leben (Nachtrun 2): Spieler 200 (+100 %), Autos/Boote/Flugzeuge x5 (+400 %, VehicleFactory.HP_MULT, Boat 300/550/450, Flugzeug 600, Heli 700/900); Erste-Hilfe/Gesundheits-Pickups skalieren mit maxHealth; Polizei/NPC/Banden-Schaden unveraendert. Cheats: Handy > CHEATS (activities/Cheats).
 Fahrzeuge (km/h Spitze, Beschleunigung a0 m/s^2 mit Abregelung bei hoher Geschwindigkeit; Lenkung nimmt mit Tempo quadratisch ab):
 Pico 140/3.9 (0-100 ca. 9 s), Limousine 150/4.3, Kombi 150/4.0, Blitz GT 200/6.5 (0-100 ca. 5 s), Orkan R 250/8.3,
 Praesident 190/4.7, Gaemse 160/3.6, Pickup 150/3.4, Kastenwagen 130/3.0, Lastwagen 100/1.8, Bus 85/1.5,

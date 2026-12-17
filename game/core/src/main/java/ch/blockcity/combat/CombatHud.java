@@ -112,7 +112,7 @@ public class CombatHud implements Hud.Overlay {
                 }
             }
             // Waffen-Symbol + Magazin-Balken unter der Munitionsanzeige
-            if (wpn.id != Weapon.FISTS && !w.paused) {
+            if (wpn.id != Weapon.FISTS && !w.paused && !hud.isDriveMode()) {
                 float rx = W - hud.safeX(), iy = H * 0.83f - 52 * s;
                 float bw = (12f + wpn.length * 34f) * s;
                 sh.setColor(0, 0, 0, 0.5f); sh.rect(rx - bw - 3 * s, iy - 10 * s, bw + 6 * s, 20 * s);
@@ -145,7 +145,7 @@ public class CombatHud implements Hud.Overlay {
             hud.font.setColor(1f, 1f, 1f, 0.95f);
             // Nicht im Titel/Menue und nicht in Flugzeugen/Booten (dort kann man nicht schiessen)
             ch.blockcity.entity.Vehicle pv = w.player.vehicle;
-            boolean showLabel = !w.paused && !(pv != null && pv.isAircraft());
+            boolean showLabel = !w.paused && !(pv != null && pv.isAircraft()) && !hud.isDriveMode();
             if (showLabel) hud.drawText(upName, W - hud.safeX(), H * 0.83f, 0.8f, hud.tmpColor.set(1f, 1f, 1f, 0.95f), 2);
             if (showLabel && wpn.usesAmmo()) {
                 if (lastClip + lastReserve == 0) hud.tmpColor.set(1f, 0.4f, 0.3f, 1f); else hud.tmpColor.set(1f, 0.9f, 0.4f, 1f);
