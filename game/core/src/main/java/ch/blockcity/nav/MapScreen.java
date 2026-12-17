@@ -18,10 +18,10 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     public static MapScreen instance;
 
     // Legende: Typ-Index -> Name, Buchstabe, Farbe
-    static final String[] NAMES = {"Waffen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Wohnung", "Autoverwertung", "Basketball", "Bowling"};
-    static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "C", "L"};
+    static final String[] NAMES = {"Waffen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Wohnung", "Autoverwertung", "Basketball", "Bowling", "Tuning"};
+    static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "C", "L", "U"};
     static final float[][] COL = {{1f, .3f, .2f}, {.2f, .6f, 1f}, {.9f, .15f, .3f}, {.15f, .25f, .9f}, {.9f, .3f, .7f}, {.8f, .62f, .1f},
-            {.95f, .8f, .1f}, {.1f, .75f, .8f}, {.3f, .72f, .35f}, {.62f, .42f, .22f}, {1f, .5f, .12f}, {.65f, .3f, .9f}};
+            {.95f, .8f, .1f}, {.1f, .75f, .8f}, {.3f, .72f, .35f}, {.62f, .42f, .22f}, {1f, .5f, .12f}, {.65f, .3f, .9f}, {.95f, .45f, .05f}};
     static final int NT = NAMES.length;
 
     static int typeIdx(String t) {
@@ -38,6 +38,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case "chop_shop": return 9;
             case "basketball": return 10;
             case "bowling": return 11;
+            case "tuning_shop": return 12;
             default: return -1;
         }
     }
@@ -391,7 +392,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             btn(B_DEL, (W - dw) / 2, 10 * s, dw, 24 * s, "WEGPUNKT LÖSCHEN", true, 0);
         }
         if (goalsOpen) {
-            float pw = Math.min(W * 0.84f, 330 * s), cols = 3, rows = NT / 3;
+            float pw = Math.min(W * 0.84f, 330 * s), cols = 3, rows = (NT + 2) / 3;
             float cw = (pw - (cols + 1) * g) / cols, ch = 26 * s;
             float ph = rows * (ch + g) + g + 20 * s;
             float x0 = (W - pw) / 2, y0 = (H - ph) / 2;
@@ -423,7 +424,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             if (id >= B_GOAL0) {
                 if (i == 0 || bid[i - 1] < B_GOAL0) {
                     // Panel-Hintergrund einmal vor dem ersten Ziel-Knopf
-                    float pw = Math.min(W * 0.84f, 330 * s), g = 6 * s, ph = (NT / 3) * (26 * s + g) + g + 20 * s;
+                    float pw = Math.min(W * 0.84f, 330 * s), g = 6 * s, ph = ((NT + 2) / 3) * (26 * s + g) + g + 20 * s;
                     sh.setColor(0f, 0f, 0f, 0.8f); sh.rect((W - pw) / 2 - 3 * s, (H - ph) / 2 - 3 * s, pw + 6 * s, ph + 6 * s);
                     sh.setColor(0.12f, 0.16f, 0.24f, 1f); sh.rect((W - pw) / 2, (H - ph) / 2, pw, ph);
                 }
@@ -468,7 +469,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
         // Kopfzeile
         if (goalsOpen) {
-            float pw = Math.min(W * 0.84f, 330 * s), g = 6 * s, ph = (NT / 3) * (26 * s + g) + g + 20 * s;
+            float pw = Math.min(W * 0.84f, 330 * s), g = 6 * s, ph = ((NT + 2) / 3) * (26 * s + g) + g + 20 * s;
             hud.drawText("ZIEL WÄHLEN", W / 2, (H + ph) / 2 - 4 * s, 0.7f, tc.set(1f, 0.9f, 0.4f, 1f), 1);
         } else if (nav != null && nav.hasWp) {
             Navigator.fmtDist(sb2, nav.remaining > 0 ? nav.remaining : nav.direct);

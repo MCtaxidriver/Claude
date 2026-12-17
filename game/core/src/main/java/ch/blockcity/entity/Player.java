@@ -103,7 +103,7 @@ public class Player extends Character {
             vehicle.updateDriven(world, c, dt);
             pos.set(vehicle.pos);
             yaw = vehicle.yaw;
-            if (c.actionPressed && !vehicle.isAircraftAirborne()) {
+            if (c.actionPressed && !claimed && !vehicle.isAircraftAirborne()) {
                 if (Math.abs(vehicle.speed) < 8f) exitVehicle(world);
                 else world.toast("Zu schnell zum Aussteigen!", 1.2f);
             }

@@ -74,7 +74,7 @@ public class MenuPanel {
         closeR = Math.max(H * 0.06f, lh * 1.1f);
         closeX = px + pw - closeR * 1.2f; closeY = py + ph - closeR * 1.2f;
         rowH = Math.max(H * 0.105f, lh * 2.1f);
-        for (int i = 0; i < items.size; i++) if (items.get(i).sub != null || items.get(i).bar >= 0f) { rowH = Math.max(H * 0.15f, lh * 3.1f); break; }
+        for (int i = 0; i < items.size; i++) if (items.get(i).sub != null || items.get(i).bar >= 0f) { rowH = Math.max(H * 0.115f, lh * 2.0f); break; }
 
         // Textblock messen
         float textH = 0;
@@ -139,12 +139,8 @@ public class MenuPanel {
         sr.end();
 
         hud.batch.begin();
-        // Titel (grösser)
-        float oldX = hud.font.getData().scaleX, oldY = hud.font.getData().scaleY;
-        hud.font.getData().setScale(oldX * 1.35f, oldY * 1.35f);
-        hud.font.setColor(accent);
-        hud.font.draw(hud.batch, title, px + lh, py + ph - closeR * 0.6f);
-        hud.font.getData().setScale(oldX, oldY);
+        // Titel in Blockschrift
+        hud.drawText(title, px + lh, py + ph - closeR * 0.45f, 1.5f, accent, 0);
         hud.font.setColor(Color.WHITE);
         hud.layout.setText(hud.font, "X");
         hud.font.draw(hud.batch, "X", closeX - hud.layout.width / 2, closeY + hud.layout.height / 2);
@@ -157,21 +153,22 @@ public class MenuPanel {
             float ry = rowsTop - (i + 1) * rowH;
             float ty = ry + rowH / 2f + lh * 0.35f;
             float tx = rowX + (it.swatch != null ? rowH * 0.95f : lh * 0.6f);
-            if (it.enabled) hud.font.setColor(Color.WHITE); else hud.font.setColor(0.6f, 0.6f, 0.6f, 1f);
+            if (it.enabled) tmpC.set(1, 1, 1, 1); else tmpC.set(0.6f, 0.6f, 0.6f, 1);
             String num = (i < 9) ? (i + 1) + "  " : "";
             boolean two = it.sub != null || it.bar >= 0f;
+            float th = hud.textHeight(0.9f);
             if (two) ty = ry + rowH * 0.9f;
-            hud.font.draw(hud.batch, num + it.label, tx, ty);
+            else ty = ry + rowH / 2f + th / 2f;
+            hud.drawText(num + it.label, tx, ty, 0.9f, tmpC, 0);
             String det = it.owned ? "GEKAUFT" : it.detail;
             if (det != null) {
-                if (it.owned) hud.font.setColor(1f, 0.85f, 0.25f, 1f);
-                else if (it.enabled) hud.font.setColor(0.5f, 1f, 0.55f, 1f); else hud.font.setColor(1f, 0.5f, 0.45f, 0.9f);
-                hud.layout.setText(hud.font, det);
-                hud.font.draw(hud.batch, det, rowX + rowW - hud.layout.width - lh * 0.6f, ty);
+                if (it.owned) tmpC.set(1f, 0.85f, 0.25f, 1f);
+                else if (it.enabled) tmpC.set(0.5f, 1f, 0.55f, 1f); else tmpC.set(1f, 0.5f, 0.45f, 0.9f);
+                hud.drawText(det, rowX + rowW - lh * 0.6f, ty, 0.9f, tmpC, 2);
             }
             if (it.sub != null) {
-                hud.font.setColor(it.enabled ? 0.8f : 1f, it.enabled ? 0.8f : 0.55f, it.enabled ? 0.8f : 0.5f, 0.95f);
-                hud.font.draw(hud.batch, it.sub, tx, ry + rowH * 0.58f);
+                tmpC.set(it.enabled ? 0.8f : 1f, it.enabled ? 0.8f : 0.55f, it.enabled ? 0.8f : 0.5f, 0.95f);
+                hud.drawText(it.sub, tx, ry + rowH * 0.5f, 0.6f, tmpC, 0);
             }
         }
         hud.font.setColor(0.5f, 1f, 0.55f, 1f);

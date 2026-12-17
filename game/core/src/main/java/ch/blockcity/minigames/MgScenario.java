@@ -38,6 +38,7 @@ final class MgScenario implements Hud.Overlay {
             case "mg_bowl": bowl(w); break;
             case "mg_zombie": zombie(w); break;
             case "mg_chop": chop(w); break;
+            case "mg_race": race(w); break;
             case "mg_bowl0": if (step == 0 && t > 1.5f) { tp(mg.lanePos[0], mg.lanePos[1] - 1f); mg.startBowling(); step = 1; } break;
             case "mg_menu": if (step == 0 && t > 1.5f) { step = 1; mg.openMenu(); } break;
             case "mg_taxi": taxi(w); break;
@@ -112,6 +113,20 @@ final class MgScenario implements Hud.Overlay {
             Car c = VehicleFactory.create(w, "taxi", w.player.pos.x + 3f, w.player.pos.z + 3f, 0f);
             w.player.enterVehicle(w, c);
             step = 1;
+        }
+    }
+
+    private void race(GameWorld w) {
+        if (step == 0 && t > 1.5f) {
+            Car c = VehicleFactory.create(w, "sports", w.player.pos.x + 3f, w.player.pos.z + 3f, 0f);
+            w.player.enterVehicle(w, c);
+            w.camera.snapTo(w);
+            mg.race.start();
+            step = 1;
+        }
+        if (step == 1 && mg.race.active && mg.race.phase == Race.RUN && w.player.vehicle != null) {
+            // Test: zum naechsten Checkpoint teleportieren
+            if (t > 6f + mg.race.cp * 0.8f && mg.race.cp < Race.N) { w.player.vehicle.pos.set(mg.race.cx[mg.race.cp], w.player.vehicle.pos.y, mg.race.cz[mg.race.cp]); }
         }
     }
 }

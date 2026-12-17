@@ -20,6 +20,7 @@ public class Controls {
     public boolean menuPressed;        // Pause/Menü
     public boolean missionPressed;     // Mission starten / Missionsmenü
     public boolean hornPressed;
+    public boolean nitroPressed;
     public boolean reloadPressed;      // nachladen
     public boolean mapPressed;         // grosse Karte
 
@@ -31,6 +32,6 @@ public class Controls {
 
     public void endFrame() {
         lookDX = lookDY = 0;
-        actionPressed = weaponNextPressed = menuPressed = missionPressed = hornPressed = mapPressed = reloadPressed = false;
+        actionPressed = weaponNextPressed = menuPressed = missionPressed = hornPressed = nitroPressed = mapPressed = reloadPressed = false;
     }
 }

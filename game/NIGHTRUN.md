@@ -53,6 +53,7 @@ Waffen (Preis / Munitionspaket): Schlaeger 150, Pistole 400 (+36 Schuss 60), MP 
 Einkommen (Stand Nacht 2, Ziel ca. 300-400 CHF/Min mit Minigames, spaeter 600-900 mit Zombie-Wellen/Autoverwertung):
  Basketball 18 CHF/Punkt (60 s, ca. 200-350/Runde), Bowling 9 CHF/Punkt (ca. 700-1100/Spiel), Zombie 10+2*Welle pro Kill + 60*Welle Wellenbonus,
  Taxi 70 + 0.3/m + Zeitbonus pro Fahrt (Ambulanz 150 + 0.3/m), Autoverwertung 6-22 % des Neupreises (je nach Zustand, Wunschliste +50 %, Polizeiauto min 3000 x1.4),
+ Strassenrennen (7 Checkpoints, Auto noetig): Gold 600 / Silber 350 / Bronze 200 / sonst 50 CHF (~2-3 Min).
  Fussgaenger 5-55, Immobilien siehe unten. Story-Missionen (falls aktiv) 400-15000.
 Meilensteine: nach ca. 10 Min Minigames: Pistole + Munition + Brünig Pico (3000); nach ca. 45 Min: Säntis Gämse 26k / Pickup 18k bzw. Blitz GT 34k (mit Autoverwertung);
  nach einigen Stunden: Präsident 70k, Orkan R 150k, Stadtbus 150k; Flugzeuge: Propeller 90k, Kunstflug 140k, Jet 400k, Heli 220k/350k (Preise nur im Flughafen/Aircraft, nicht im Autohaus).

@@ -64,6 +64,14 @@ public class Car extends Vehicle {
 
     public Car() { radius = 1.6f; displayName = "Auto"; }
 
+    /** Neu lackieren (Tuning-Werkstatt). */
+    public void repaint(Color c) {
+        basePaint.set(c);
+        Material m = instance.getMaterial("paint");
+        if (m != null) m.set(ColorAttribute.createDiffuse(c));
+        paintM = m;
+    }
+
     public Car initModel(GameWorld world, Color paint) {
         this.world = world;
         instance = new ModelInstance(world.models.get(modelName));

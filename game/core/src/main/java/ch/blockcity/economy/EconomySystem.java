@@ -86,12 +86,21 @@ public class EconomySystem implements GameSystem {
             Car c = myCars.get(i);
             if (sb.length() > 0) sb.append(';');
             sb.append(c.type.id).append(':').append(myPaint.get(i)).append(':').append((int) c.pos.x).append(':').append((int) c.pos.z).append(':').append((int) (c.yaw * 100f));
+            TuningShop ts = TuningShop.get(world);
+            String tc = ts == null ? null : ts.csv(c);
+            if (tc != null) sb.append(':').append(tc);
         }
         return sb.toString();
     }
 
     /** Gehoert das Auto dem Spieler (im Autohaus gekauft)? */
     public boolean isMine(ch.blockcity.entity.Vehicle v) { return myCars.contains((Car) (v instanceof Car ? v : null), true); }
+
+    /** Tuning-Werkstatt: Auto neu lackiert (Farbe fürs Speichern merken). */
+    public void repainted(Car car, int rgba) {
+        int i = myCars.indexOf(car, true);
+        if (i >= 0) myPaint.set(i, rgba);
+    }
 
     public void loadCars(String csv) { pendingCars = csv == null ? "" : csv; }
 
@@ -101,13 +110,14 @@ public class EconomySystem implements GameSystem {
         if (csv.isEmpty()) return;
         for (String e : csv.split(";")) {
             String[] kv = e.split(":");
-            if (kv.length != 5 || VehicleType.get(kv[0]) == null) continue;
+            if ((kv.length != 5 && kv.length != 6) || VehicleType.get(kv[0]) == null) continue;
             try {
                 int rgba = Integer.parseInt(kv[1]);
                 Color col = new Color(); Color.rgba8888ToColor(col, rgba);
                 Car car = VehicleFactory.create(world, kv[0], Float.parseFloat(kv[2]), Float.parseFloat(kv[3]), Integer.parseInt(kv[4]) / 100f, col);
                 car.trafficOwned = false;
                 myCars.add(car); myPaint.add(rgba);
+                if (kv.length == 6) { TuningShop ts = TuningShop.get(world); if (ts != null) ts.applyCsv(car, kv[5]); }
             } catch (RuntimeException ex) { /* kaputter Eintrag */ }
         }
     }
@@ -194,9 +204,15 @@ public class EconomySystem implements GameSystem {
             it.bar = Math.min(1f, t.maxSpeed / 60f);
             it.sub = it.enabled ? "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h" : "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h, es fehlen " + MenuUi.chf(t.price - world.money);
             it.bar = Math.min(1f, t.maxSpeed / 60f);
-            if (t.paints != null && t.paints.length > 0) it.swatch = t.paints[0];
+            it.swatch = swatchOf(t);
         }
         MenuUi.open(m);
+    }
+
+    /** Erste kräftige Lackfarbe (nicht fast weiss), sonst Grau. */
+    private static Color swatchOf(VehicleType t) {
+        if (t.paints != null) for (Color c : t.paints) if (c != null && (c.r < 0.93f || c.g < 0.93f || c.b < 0.93f)) return c;
+        return Color.GRAY;
     }
 
     private void openColorMenu(CityMap.PointOfInterest shop, VehicleType t) {

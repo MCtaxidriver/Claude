@@ -26,7 +26,21 @@ final class TestScenario2 {
         else if (name.equals("map")) map(w, c, dt);
         else if (name.equals("misc") || name.equals("gang") || name.startsWith("event")) ch.blockcity.activities.Activities.get(w).debugRun(w, name, dt);
         else if (name.equals("shopw") || name.equals("shopc")) shopMenu(w, c, name.equals("shopw"));
+        else if (name.equals("tuning")) tuning(w);
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
+    }
+
+    /** Tuning-Werkstatt: Spieler im Auto vor der Werkstatt, Menue offen. */
+    private static void tuning(GameWorld w) {
+        ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("tuning_shop", w.player.pos);
+        if (p == null) { if (step == 0) { System.out.println("[SCN2] kein tuning_shop"); step = 9; } return; }
+        if (step == 0) {
+            w.money = 9000; w.player.pos.set(p.pos.x, 0, p.pos.z + 3f);
+            ch.blockcity.entity.Car car = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", p.pos.x, p.pos.z + 3f, 0f);
+            car.health = car.maxHealth * 0.6f;
+            w.player.enterVehicle(w, car);
+            w.camera.snapTo(w); step = 1; t = 0;
+        } else if (step == 1 && t > 1.5f) { w.controls.actionPressed = true; step = 2; System.out.println("[SCN2] tuning menu " + p.name); }
     }
 
     /** Screenshot-Hilfe: Waffenladen (mit 500 CHF und Pistole) bzw. Autohaus (3500 CHF) oeffnen. */

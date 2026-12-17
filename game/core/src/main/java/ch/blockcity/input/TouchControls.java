@@ -78,6 +78,7 @@ public class TouchControls extends InputAdapter {
         b = addButton("gas", "GAS", -0.17f, 0.27f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.1f; b.hh = 0.21f; b.icon = ICON_PEDAL;
         b = addButton("pedalBrake", "BREMSE", -0.41f, 0.2f, 0.08f, VEHICLE); b.driveOnly = true; b.hw = 0.085f; b.hh = 0.15f; b.icon = ICON_PEDAL;
         b = addButton("handbrake", "HANDBR.", -0.41f, 0.43f, 0.065f, VEHICLE); b.driveOnly = true;
+        b = addButton("nitro", "NITRO", -0.62f, 0.62f, 0.07f, VEHICLE); b.driveOnly = true;
         b = addButton("fireDrive", "FEUER", -0.34f, 0.62f, 0.085f, VEHICLE); b.driveOnly = true;
         addButton("weapon", "WAFFE", -0.42f, 0.38f, 0.07f, FOOT);
         addButton("sprint", "RENNEN", -0.66f, 0.12f, 0.065f, FOOT);
@@ -128,6 +129,7 @@ public class TouchControls extends InputAdapter {
         if (w != Gdx.graphics.getWidth() || h != Gdx.graphics.getHeight()) layout();
         controls.fire |= held("fire") | held("fireDrive");
         controls.reloadPressed |= pressed("reload");
+        controls.nitroPressed |= pressed("nitro");
         if (held("steerL")) controls.moveX -= 1f;
         if (held("steerR")) controls.moveX += 1f;
         if (held("gas")) controls.moveY += 1f;

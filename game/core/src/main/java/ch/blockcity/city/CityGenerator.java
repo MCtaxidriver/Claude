@@ -934,6 +934,7 @@ public class CityGenerator {
                 {"clothes_shop", "Mode Moritz", "0.50", "0.50"},
                 {"bank", "Kantonalbank", "0.46", "0.48"},
                 {"gas_station", "Tankstelle", "0.60", "0.62"},
+                {"tuning_shop", "Tuning-Werkstatt", "0.66", "0.28"},
         };
         for (String[] p : places) {
             float fx = Float.parseFloat(p[2]), fz = Float.parseFloat(p[3]);
@@ -959,6 +960,7 @@ public class CityGenerator {
         islandShop(I_RESORT, "car_shop", "Cabrio Palace");
         islandShop(I_FOREST, "gas_station", "Waldtankstelle");
         islandShop(I_RESORT, "hospital", "Klinik Palmenhain");
+        islandShop(I_DESERT, "tuning_shop", "Wüsten-Tuning");
         // Spawn: Trottoir nahe Zentrum
         int[] sb = nearestBlock(CX, CZ);
         if (sb != null) m.playerSpawn.set(cellCenter(sb[0] + 3), 0, cellCenter(sb[1]));
@@ -998,6 +1000,7 @@ public class CityGenerator {
             case "police": return Color.rgba8888(0.1f, 0.15f, 0.55f, 1);
             case "clothes_shop": return Color.rgba8888(0.85f, 0.2f, 0.65f, 1);
             case "bank": return Color.rgba8888(0.9f, 0.7f, 0.1f, 1);
+            case "tuning_shop": return Color.rgba8888(0.95f, 0.45f, 0.05f, 1);
             default: return Color.rgba8888(0.95f, 0.85f, 0.15f, 1);
         }
     }
