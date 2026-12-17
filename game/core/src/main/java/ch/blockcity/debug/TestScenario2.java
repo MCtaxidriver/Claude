@@ -347,6 +347,7 @@ final class TestScenario2 {
         if (step == 0 && t > 1f) {
             step = 1; w.money = 130000;
             if (arg() >= 1) { im.buy(0); im.buy(1); }
+            if (arg() == 2) ch.blockcity.activities.ImmobilienApp.startTab = 1;
             ch.blockcity.activities.PhoneHud.debugApp(6);
             System.out.println("[IMMO] money=" + w.money + " mask=" + im.mask());
         } else if (step == 1 && t > 3f && arg() >= 1) {

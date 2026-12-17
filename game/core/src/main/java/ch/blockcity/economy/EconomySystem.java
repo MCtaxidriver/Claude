@@ -37,6 +37,13 @@ public class EconomySystem implements GameSystem {
             new Prop("hotel", "Hotel Edelweiss", "Fünf Sterne, drei Kakerlaken, null Beschwerden.", 280000, 1800, 0.35f, 0.68f, Places.N),
     };
 
+    public int propCount() { return props.length; }
+    public String propName(int i) { return props[i].name; }
+    public int propPrice(int i) { return props[i].price; }
+    public int propIncome(int i) { return props[i].income; }
+    public boolean propOwned(int i) { return owned.contains(props[i].id); }
+    public CityMap.PointOfInterest propPoi(int i) { return props[i].poi; }
+
     private final GameWorld world;
     private final HashSet<String> owned = new HashSet<>();
     public int shirt, pants;
