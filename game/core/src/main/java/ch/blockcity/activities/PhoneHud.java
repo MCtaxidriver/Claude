@@ -361,7 +361,7 @@ public class PhoneHud implements Hud.Overlay {
         hud.box(bx0, by0 + bar * 0.3f, 22 * s, bar * 0.4f, 0.8f, 0.85f, 0.9f, 1f);
         hud.box(bx0 + 22 * s, by0 + bar * 0.4f, 3 * s, bar * 0.2f, 0.8f, 0.85f, 0.9f, 1f);
         hud.box(bx0 + 2 * s, by0 + bar * 0.3f + 2 * s, 18 * s, bar * 0.4f - 4 * s, 0.3f, 0.85f, 0.4f, 1f);
-        sb.setLength(0); sb.append("CHF ").append(world.money);
+        Hud.fmtMoney(sb, world.money);
         hud.drawText(sb.toString(), bx0 - m, tcy, 0.8f, GOLD, 2);
         float cx = sx, cy = sy, cw = sw, chh = sh - bar;
         if (screen == HOME) drawHome(hud, cx, cy, cw, chh, m);

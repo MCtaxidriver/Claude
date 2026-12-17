@@ -164,7 +164,7 @@ public class Hud implements Disposable {
         if (wasB) batch.begin();
     }
 
-    private static void fmtMoney(StringBuilder sb, int v) {
+    public static void fmtMoney(StringBuilder sb, int v) {
         sb.setLength(0);
         sb.append("CHF ");
         if (v < 0) { sb.append('-'); v = -v; }

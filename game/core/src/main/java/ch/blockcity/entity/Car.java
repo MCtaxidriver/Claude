@@ -362,7 +362,8 @@ public class Car extends Vehicle {
         steerVis += (-steerIn * 0.5f - steerVis) * k;
         float rollTarget = MathUtils.clamp(latAcc * 0.0045f, -0.1f, 0.1f);
         float pitchTarget = MathUtils.clamp(-acc * 0.0025f, -0.06f, 0.06f);
-        float k2 = Math.min(1f, 6f * dt);
+        if (stAir) pitchTarget = -MathUtils.clamp(MathUtils.atan2(stVy, Math.max(Math.abs(speed), 4f)), -0.45f, 0.45f); // Nase folgt der Flugbahn (nur Optik)
+        float k2 = Math.min(1f, (stAir ? 3f : 6f) * dt);
         rollVis += (rollTarget - rollVis) * k2;
         pitchVis += (pitchTarget - pitchVis) * k2;
     }

@@ -241,7 +241,7 @@ public class GameMenu implements Hud.Overlay {
                     "HANDY: AUTO KAUFEN (SPAWNT SOFORT), BANK,",
                     "TAXI, ANWALT, AUFGABEN, CASINO (BLACKJACK,",
                     "AUTOMAT, ROULETTE), CHEATS (UNSTERBLICH USW.)",
-                    "SCHATZSUCHE: 40 GELDKOFFER BEI 10 SEHENSWÜRDIGKEITEN",
+                    "SCHATZSUCHE: 44 GELDKOFFER BEI 14 SEHENSWÜRDIGKEITEN",
                     "IMMOBILIEN: HÄUSER KAUFEN, MIETE 1X PRO TAG"},
     };
 

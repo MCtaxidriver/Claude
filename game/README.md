@@ -15,7 +15,7 @@ Ich habe das Spiel in einer Nacht mit mehreren Claude-Agents gebaut, nur für de
 - Aktivitäten: Taxi, Strassenrennen, Pizza-Kurier, Schiessstand, Zombies, Basketball, Bowling
 - Handy als Tablet mit 16 Apps: Aufgaben, Mein Auto, Taxi rufen, Anwalt, Aktivitäten, Tastatur, Notizen, Statistik, Cheats, Auto kaufen (das Auto erscheint direkt), Bank, Wetter, Kamera, Casino (Blackjack, Spielautomat, Roulette), Schatzsuche, Immobilien (Mieteinnahmen pro Spieltag)
 - Karte mit Symbolen, Filtern (Alle, Shops, Aktivitäten, Wichtig) und Routenanzeige. Der Pfeil zeigt nur bei gewähltem Ziel
-- 10 Sehenswürdigkeiten mit 40 versteckten Geldkoffern, dazu 30 kleine Geldbündel in Parks und Hinterhöfen
+- 10 Sehenswürdigkeiten und 4 begehbare Gebäude (Nachtclub, Supermarkt, Feuerwache, Burger-Bude) mit 44 versteckten Geldkoffern, dazu 30 kleine Geldbündel in Parks und Hinterhöfen
 - Überfälle: mit Waffe in der Hand vor Bank oder Kleiderladen AUSRAUBEN gedrückt halten. Gibt Geld und Fahndungssterne
 - Brunnen, Blumenbeete, Bushaltestellen, Kioske und Werbetafeln auf den Dächern
 - Strassenereignisse: Verfolgungsjagd, Bankräuber, Strassenmusiker, Unfall

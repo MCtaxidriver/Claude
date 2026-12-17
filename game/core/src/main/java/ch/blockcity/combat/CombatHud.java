@@ -16,6 +16,8 @@ import com.badlogic.gdx.math.Vector3;
  * Installation: {@code CombatHud.install(screen.hud, screen.touch)}.
  */
 public class CombatHud implements Hud.Overlay {
+    private String geldStr; private final StringBuilder geldTmp = new StringBuilder(24);
+    private int geldShown;
     private final TouchControls touch;
     private final Vector3 tmp = new Vector3();
     private final StringBuilder sb = new StringBuilder(48);
@@ -194,7 +196,8 @@ public class CombatHud implements Hud.Overlay {
         hud.batch.begin();
         Color tc = hud.tmpColor;
         hud.drawText("WAFFENLADEN", px + 16 * s, py + ph - 14 * s, 1.3f, tc.set(1f, 1f, 1f, 1f), 0);
-        hud.drawText("DEIN GELD: CHF " + w.money, px + 16 * s, py + ph - 14 * s - hud.textHeight(1.3f) - 8 * s, 0.8f, tc.set(0.4f, 1f, 0.45f, 1f), 0);
+        if (w.money != geldShown || geldStr == null) { geldShown = w.money; Hud.fmtMoney(geldTmp, w.money); geldStr = "DEIN GELD: " + geldTmp; }
+        hud.drawText(geldStr, px + 16 * s, py + ph - 14 * s - hud.textHeight(1.3f) - 8 * s, 0.8f, tc.set(0.4f, 1f, 0.45f, 1f), 0);
         float l1 = hud.textHeight(0.8f) + 8 * s, lh = hud.textHeight(0.65f) + 6 * s;
         for (int i = 0; i < NCELL; i++) {
             float bx = px + gx + (i % COLS) * (cw + gx) + 14 * s, by = py + ph - 90f * s - gy - (i / COLS) * (chh + gy) - 8 * s;

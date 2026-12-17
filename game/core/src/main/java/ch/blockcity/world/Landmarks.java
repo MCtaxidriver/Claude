@@ -30,7 +30,8 @@ import java.util.Random;
  * Statische Teile sind je Wahrzeichen ein Mesh (Vertexfarben), animierte Teile eigene Instanzen.
  */
 public class Landmarks implements GameSystem {
-    public static final int KOFFER = 40;
+    /** 40 alte Koffer (Indizes bleiben für alte Spielstände gleich) plus 4 in den begehbaren Gebäuden ab Index 40. */
+    public static final int KOFFER_BASE = 40, KOFFER = 44;
     private static final long RESPAWN_MS = 24L * 3600L * 1000L;
     private static final long ATTR = Usage.Position | Usage.Normal | Usage.ColorPacked;
 
@@ -506,16 +507,17 @@ public class Landmarks implements GameSystem {
         float[][] stadion = {{0f, 0f}, {-15f, 8f}, {15f, -8f}, {-24.5f, -10f}};
         float[][] kirche = {{0f, 6f}, {0f, -8f}};
         for (Lm l : list) {
-            float[][] spots = l.type == WAREHOUSE ? lagerhalle : l.type == GARAGE ? garage : l.type == STADIUM ? stadion : l.type == CHURCH ? kirche : l.type == WHEEL ? new float[][]{{-9f, 2f}} : l.type == LIGHTHOUSE ? new float[][]{{5f, 3f}} : null;
+            if (l.type >= CLUB) continue; // neue Gebäude erst ab Index KOFFER_BASE
+            float[][] spots = l.type == WAREHOUSE ? lagerhalle : l.type == GARAGE ? garage : l.type == STADIUM ? stadion : l.type == CHURCH ? kirche : l.type == WHEEL ? new float[][]{{-9f, 2f}} : l.type == LIGHTHOUSE ? new float[][]{{5f, 3f}} : l.type == CLUB ? new float[][]{{-5f, 2f}} : l.type == MARKET ? new float[][]{{0f, 1.6f}} : l.type == FIRE ? new float[][]{{4.5f, 1.5f}} : l.type == BURGER ? new float[][]{{3.5f, 0.5f}} : null;
             if (spots == null) continue;
             for (float[] s : spots) {
                 if (n >= KOFFER) break;
                 toWorld(l, s[0], s[1], tmpV);
-                kx[n] = tmpV.x; ky[n] = l.y; kz[n] = tmpV.z; n++;
+                kx[n] = tmpV.x; ky[n] = l.y; kz[n] = tmpV.z; if (l.type >= CLUB) kval[n] = -(300 + 100 * (l.type - CLUB)); n++;
             }
         }
         int guard = 0;
-        while (n < KOFFER && guard++ < 200000) {
+        while (n < KOFFER_BASE && guard++ < 200000) {
             int cx = 8 + r.nextInt(CityMap.SIZE - 16), cz = 8 + r.nextInt(CityMap.SIZE - 16);
             byte t = c.tile(cx, cz);
             int cat = n % 4; // 0 Gasse/Hof, 1 Park, 2 Strand, 3 Plaza/Gehsteig an Gebaeude
@@ -531,8 +533,17 @@ public class Landmarks implements GameSystem {
             if (close) continue;
             kx[n] = px; ky[n] = c.heightAt(cx, cz); kz[n] = pz; n++;
         }
+        for (; n < KOFFER_BASE; n++) { kx[n] = 0; ky[n] = -999f; kz[n] = 0; kgot[n] = Long.MAX_VALUE; }
+        // begehbare Gebäude: je ein Koffer mit festem Wert
+        for (Lm l : list) {
+            if (l.type < CLUB || n >= KOFFER) continue;
+            float[] s = l.type == CLUB ? new float[]{-5f, 2f} : l.type == MARKET ? new float[]{0f, 1.6f} : l.type == FIRE ? new float[]{4.5f, 1.5f} : l.type == BURGER ? new float[]{3.5f, 0.5f} : null;
+            if (s == null) continue;
+            toWorld(l, s[0], s[1], tmpV);
+            kx[n] = tmpV.x; ky[n] = l.y; kz[n] = tmpV.z; kval[n] = -(300 + 100 * (l.type - CLUB)); n++;
+        }
         for (; n < KOFFER; n++) { kx[n] = 0; ky[n] = -999f; kz[n] = 0; kgot[n] = Long.MAX_VALUE; }
-        for (int i = 0; i < KOFFER; i++) kval[i] = 250 + (int) (Math.pow((i * 7919 + 13) % 100 / 100.0, 2) * 1250 / 50) * 50;
+        for (int i = 0; i < KOFFER; i++) if (kval[i] >= 0) kval[i] = 250 + (int) (Math.pow((i * 7919 + 13) % 100 / 100.0, 2) * 1250 / 50) * 50; else kval[i] = -kval[i];
     }
 
     private void placeBundles(GameWorld w) {
@@ -639,6 +650,7 @@ public class Landmarks implements GameSystem {
             if (dx * dx + dz * dz < r * r && dy < 3f && dy > -3f) {
                 kgot[i] = System.currentTimeMillis(); kfound++;
                 w.addMoney(kval[i], null);
+                Gdx.app.log("LM", "Geldkoffer " + i + " eingesammelt CHF " + kval[i]);
                 w.toast("+CHF " + kval[i] + " Geldkoffer (" + kfound + "/" + KOFFER + ")", 3f, new Color(0.4f, 1f, 0.5f, 1));
                 save();
             }
