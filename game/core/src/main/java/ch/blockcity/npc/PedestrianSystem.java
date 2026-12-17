@@ -54,7 +54,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
         float rdt = Math.min(0.05f, com.badlogic.gdx.Gdx.graphics.getDeltaTime());
         for (int i = 0; i < peds.size; i++) {
             Pedestrian dp = peds.get(i);
-            if (dp.dogType >= 0) renderDog(w, ctx, dp, rdt);
+            if (dp.dogType >= 0 && ch.blockcity.ui.Settings.quality > 0) renderDog(w, ctx, dp, rdt);
         }
         for (int i = 0; i < peds.size; i++) {
             Pedestrian p = peds.get(i);

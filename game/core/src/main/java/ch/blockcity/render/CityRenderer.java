@@ -863,7 +863,7 @@ public class CityRenderer implements Disposable {
             city.addPropBox(x, z, fx - 3.2f, fz - 3.2f, fx + 3.2f, fz + 3.2f, 0.6f + 2f);
             return;
         }
-        if (t == PARK && hash(x, z, 70) > 0.9f) { // bunte Blumenbeete
+        if (t == PARK && ch.blockcity.ui.Settings.quality > 0 && hash(x, z, 70) > 0.9f) { // bunte Blumenbeete (nicht auf Niedrig)
             float[][] pal = {{0.95f, 0.25f, 0.3f}, {0.98f, 0.8f, 0.2f}, {0.85f, 0.35f, 0.8f}, {1f, 1f, 1f}};
             for (int k = 0; k < 4; k++) {
                 float[] q = pal[(int) (hash(x, z, 71 + k) * 4) % 4];
@@ -898,7 +898,7 @@ public class CityRenderer implements Disposable {
     }
 
     private void extraRoof(CityMap.Building bd) {
-        if (bd.name != null || bd.kind == D_SUBURB || bd.height < 9) return;
+        if (ch.blockcity.ui.Settings.quality <= 0 || bd.name != null || bd.kind == D_SUBURB || bd.height < 9) return;
         if (bd.kind != D_DOWNTOWN && bd.kind != D_RESIDENTIAL && bd.kind != D_INDUSTRIAL) return;
         float hh = hash(bd.x0, bd.z0, 80);
         if (hh > 0.4f) return;
