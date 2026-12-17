@@ -196,7 +196,7 @@ final class Range {
             if (tm != hT || score != hS) { hT = tm; hS = score; sTime = "ZEIT " + tm + " s"; sInfo = "PUNKTE " + score + "   CHF " + score * PAY; }
             hud.drawText(sTime, W / 2, H * 0.965f, 1.2f, left < 10f ? Ui.RED : Ui.WHITE, 1);
             hud.drawText(sInfo, W / 2, H * 0.905f, 0.8f, Ui.GOLD, 1);
-            hud.drawText("TRIFF DIE SCHEIBEN MIT FEUER – MITTE = 3 PUNKTE", W / 2, H * 0.3f, 0.6f, Ui.WHITE, 1);
+            hud.drawText("TRIFF DIE SCHEIBEN MIT FEUER, MITTE = 3 PUNKTE", W / 2, H * 0.3f, 0.6f, Ui.WHITE, 1);
         } else {
             float pw = W * 0.55f, ph = H * 0.4f, px = (W - pw) / 2, py = H * 0.4f;
             Ui.panel(hud, px, py, pw, ph);

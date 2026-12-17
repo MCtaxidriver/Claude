@@ -43,6 +43,7 @@ final class Pizza {
         }
         active = true; done = false; idx = 0; earned = 0; delivered = 0; popT = 0;
         ox = w.player.vehicle.pos.x; oz = w.player.vehicle.pos.z;
+        { Navigator n0 = Navigator.get(w); if (n0 != null) n0.pushWaypoint("Pizza"); }
         if (!next()) { active = false; w.toast("Hier ist keine Lieferung möglich", 3f); return; }
         w.toast("Pizza-Kurier: Liefere 5 Pizzen rechtzeitig aus!", 3f);
     }
@@ -99,7 +100,7 @@ final class Pizza {
         if (!active) return;
         active = false; done = false;
         Navigator nv = Navigator.get(w);
-        if (nv != null && nv.wpName.startsWith("Pizza")) nv.clearWaypoint();
+        if (nv != null) nv.popWaypoint(w, "Pizza");
     }
 
     void render3d(RenderContext ctx) {
@@ -122,9 +123,9 @@ final class Pizza {
             if (tt != hT) { hT = tt; sTime = "ZEIT " + Math.max(0, tt / 10) + "." + Math.max(0, tt % 10) + " s"; sInfo = "PIZZA " + (idx + 1) + "/" + N + "   CHF " + earned; }
             hud.drawText(sTime, W / 2, H * 0.965f, 1.2f, left < 8f ? Ui.RED : Ui.WHITE, 1);
             hud.drawText(sInfo, W / 2, H * 0.905f, 0.8f, Ui.GOLD, 1);
-            hud.drawText("FAHRE LANGSAM IN DEN ORANGEN KREIS – SO SCHNELL DU KANNST", W / 2, H * 0.3f, 0.6f, Ui.WHITE, 1);
+            hud.drawText("FAHR SCHNELL ZUM ORANGEN KREIS, ABER LANGSAM HINEIN", W / 2, H * 0.3f, 0.6f, Ui.WHITE, 1);
         } else {
-            float pw = W * 0.5f, ph = H * 0.4f, px = (W - pw) / 2, py = H * 0.4f;
+            float pw = W * 0.5f, ph = H * 0.4f, px = (W - pw) / 2, py = H * 0.22f;
             Ui.panel(hud, px, py, pw, ph);
             hud.drawText(sRes1, W / 2, py + ph - H * 0.05f, 1.4f, Ui.WHITE, 1);
             hud.drawText(sRes2, W / 2, py + ph - H * 0.16f, 1.3f, Ui.GREEN, 1);

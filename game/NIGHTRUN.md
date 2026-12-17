@@ -49,6 +49,7 @@ Streifenwagen 170/5.2, Ambulanz 140/3.4, Feuerwehr 105/1.9, Toeff 170/6.1. Traff
 Kleiderladen Accessoires (CHF): Cap 150, Cowboyhut 400, Zylinder 900, Helm 600, Krone 25000; Sonnenbrille 120, Skibrille 300. Einmal kaufen, danach gratis wechseln; gespeichert in SaveSystem.
 Polizei: 1 Stern = Verhaftung (Beamter 2 s neben stehendem Spieler), kein Schuss; 2 = Schuesse (Streuung x2.4, 3.8 Schaden, ca. 1.5 s Takt);
 3 = Rammen, mehr Einheiten; 4 = Strassensperren, Streuung x1.15; 5 = Heli, Streuung x0.8, 6.5 Schaden. Weste absorbiert 60 %.
+Handy: Auto liefern CHF 100, Taxi zum Wegpunkt CHF 2 pro 100 m (min 2, nicht mit Fahndung), Anwalt CHF 500 pro Stern (nicht solange Polizei Sichtkontakt hat).
 Kosten: Spital 10 % (min 100, max 3000), Verhaftung 15 % (min 50, max 5000), Waffen bleiben erhalten.
 Waffen (Preis / Munitionspaket): Schlaeger 150, Pistole 400 (+36 Schuss 60), MP 1500 (+90 = 120), Schrot 2200 (+18 = 100), Sturmgewehr 4000 (+90 = 200), Sniper 6000 (+15 = 250), Rakete 12000 (+4 = 600), Granate 1000 (+3 = 300, max 10), Weste 500 (absorbiert 60 %), Erste Hilfe 150. Waffenladen zeigt pro Waffe Kaufpreis bzw. "+N = CHF x" Nachfuellung.
 Einkommen (Stand Nacht 2, Ziel ca. 300-400 CHF/Min mit Minigames, spaeter 600-900 mit Zombie-Wellen/Autoverwertung):

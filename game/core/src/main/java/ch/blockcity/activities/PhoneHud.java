@@ -17,7 +17,10 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Handy-Overlay: Knopf "HANDY", Tastatur mit Cheat-Codes, Notizen, Statistik. Zeichnet auch Ereignis-Anzeigen. */
 public class PhoneHud implements Hud.Overlay {
-    private static final int HOME = 0, KEYPAD = 1, NOTES = 2, STATS = 3;
+    private static final int HOME = 0, KEYPAD = 1, NOTES = 2, STATS = 3, CARS = 4, TAXI = 5, LAWYER = 6;
+    private static final int B_CARS = 23, B_TAXI = 24, B_LAWYER = 25, B_ACT = 26, B_DOTAXI = 27, B_DOLAWYER = 28, B_CAR0 = 100;
+    public static final int CAR_PRICE = 100, TAXI_PER_100M = 2, LAWYER_PER_STAR = 500;
+    private float fade; private boolean fadeTp; private float fadeX, fadeZ;
     private static final int B_CLEAR = 10, B_CALL = 11, B_BACK = 12, B_CLOSE = 13, B_KEYPAD = 20, B_NOTES = 21, B_STATS = 22;
     private static final String[] NOTES_TXT = {
             "1337  GELD +10'000 CHF",
@@ -70,6 +73,8 @@ public class PhoneHud implements Hud.Overlay {
         last.input.setLength(0); last.input.append(code); last.call();
     }
 
+    public static void debugOpen() { if (last != null) last.setOpen(true); }
+
     private void setOpen(boolean o) {
         open = o;
         world.paused = o;
@@ -101,8 +106,60 @@ public class PhoneHud implements Hud.Overlay {
             case B_KEYPAD: screen = KEYPAD; break;
             case B_NOTES: screen = NOTES; break;
             case B_STATS: screen = STATS; break;
-            default: break;
+            case B_CARS: screen = CARS; msgTime = 0; break;
+            case B_TAXI: screen = TAXI; msgTime = 0; break;
+            case B_LAWYER: screen = LAWYER; msgTime = 0; break;
+            case B_ACT: setOpen(false); ch.blockcity.minigames.Minigames.get(world).openMenu(); break;
+            case B_DOTAXI: doTaxi(); break;
+            case B_DOLAWYER: doLawyer(); break;
+            default: if (id >= B_CAR0) deliver(id - B_CAR0); break;
         }
+    }
+
+    private final com.badlogic.gdx.math.Vector3 rp = new com.badlogic.gdx.math.Vector3();
+
+    private void deliver(int i) {
+        ch.blockcity.economy.EconomySystem eco = ch.blockcity.economy.EconomySystem.get(world);
+        if (eco == null || i >= eco.myCarCount()) return;
+        ch.blockcity.entity.Car c = eco.myCar(i);
+        if (world.player.vehicle == c) { say("Du sitzt schon drin!", 2f); return; }
+        if (!world.spendMoney(CAR_PRICE, "Auto geliefert")) { say("Zu wenig Geld", 2f); return; }
+        Player p = world.player;
+        ch.blockcity.missions.Places.nearestRoad(world.city, p.pos.x, p.pos.z, rp);
+        c.pos.set(rp.x, world.groundHeight(rp.x, rp.z, p.pos.y + 2f) + 0.5f, rp.z);
+        c.yaw = ch.blockcity.missions.Places.roadYaw(world.city, rp.x, rp.z);
+        c.speed = 0f;
+        setOpen(false);
+        world.toast("Dein " + c.type.displayName + " steht auf der Strasse bereit.", 3f, GREEN);
+    }
+
+    private int taxiCost() {
+        ch.blockcity.nav.Navigator n = ch.blockcity.nav.Navigator.get(world);
+        if (n == null || !n.hasWp) return -1;
+        float dx = n.wpX - world.player.pos.x, dz = n.wpZ - world.player.pos.z;
+        return Math.max(TAXI_PER_100M, Math.round((float) Math.sqrt(dx * dx + dz * dz) / 100f * TAXI_PER_100M));
+    }
+
+    private void doTaxi() {
+        int cost = taxiCost();
+        if (cost < 0) { say("Setze zuerst einen Wegpunkt auf der Karte", 2.5f); return; }
+        if (world.wantedLevel > 0) { say("Mit Fahndung fährt kein Taxi!", 2.5f); return; }
+        if (!world.spendMoney(cost, "Taxi")) { say("Zu wenig Geld", 2.5f); return; }
+        ch.blockcity.nav.Navigator n = ch.blockcity.nav.Navigator.get(world);
+        ch.blockcity.missions.Places.nearestRoad(world.city, n.wpX, n.wpZ, rp);
+        fadeX = rp.x; fadeZ = rp.z; fadeTp = true; fade = 1f;
+        setOpen(false);
+    }
+
+    private void doLawyer() {
+        int lv = world.wantedLevel;
+        if (lv <= 0) { say("Du wirst nicht gesucht", 2.5f); return; }
+        WantedSystem ws = WantedSystem.get(world);
+        if (ws != null && ws.contact) { say("Die Polizei sieht dich gerade!", 2.5f); return; }
+        if (!world.spendMoney(lv * LAWYER_PER_STAR, "Anwalt")) { say("Zu wenig Geld", 2.5f); return; }
+        WantedSystem.clear(world);
+        setOpen(false);
+        world.toast("Der Anwalt hat die Fahndung eingestellt.", 3f, GREEN);
     }
 
     private void say(String s, float t) { msg = s; msgTime = t; }
@@ -154,6 +211,18 @@ public class PhoneHud implements Hud.Overlay {
         if (Gdx.input != null && Gdx.input.isKeyJustPressed(Input.Keys.K)) toggle = true;
         if (toggle && !w.player.dead && (open || !w.paused)) setOpen(!open);
         if (b != null) b.visible = !open && !hud.hideHud;
+        if (fade > 0f) {
+            fade -= Gdx.graphics.getDeltaTime();
+            if (fadeTp && fade < 0.8f) {
+                fadeTp = false;
+                Player p = w.player;
+                if (p.vehicle != null) p.exitVehicle(w);
+                p.pos.set(fadeX, w.groundHeight(fadeX, fadeZ, 60f) + 0.5f, fadeZ);
+                w.camera.snapTo(w);
+            }
+            float a = fade > 0.85f ? (1f - fade) / 0.15f : fade < 0.2f ? fade / 0.2f : 1f;
+            hud.box(0, 0, hud.W(), hud.H(), 0f, 0f, 0f, Math.max(0f, Math.min(1f, a)));
+        }
         if (!open) {
             act.events.drawHud(w, hud);
             return;
@@ -199,6 +268,8 @@ public class PhoneHud implements Hud.Overlay {
             add(sx + m, sy + m * 0.5f, bk * 2.4f, bk, B_BACK);
             float cy = sy + bk + m * 1.5f;
             if (screen == KEYPAD) drawKeypad(hud, sx, cy, sw, contentTop - cy, m);
+            else if (screen == CARS) drawCars(hud, sx, cy, sw, contentTop - cy, m);
+            else if (screen == TAXI || screen == LAWYER) drawService(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == NOTES) drawNotes(hud, sx, cy, sw, contentTop - cy, m);
             else drawStats(hud, sx, cy, sw, contentTop - cy, m);
         }
@@ -206,16 +277,52 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     private void drawHome(Hud hud, float x, float y, float w, float h, float m) {
-        String[] names = {"TASTATUR", "NOTIZEN", "STATISTIK"};
-        int[] ids = {B_KEYPAD, B_NOTES, B_STATS};
-        float cw = (w - m * 4) / 3f, ch = cw * 1.1f;
-        for (int i = 0; i < 3; i++) {
-            float cx = x + m + i * (cw + m), cy = y + h - ch - m;
-            hud.box(cx, cy, cw, ch, 0.2f + i * 0.08f, 0.35f, 0.55f - i * 0.1f, 1f);
-            hud.drawText(names[i], cx + cw / 2, cy + ch / 2 + hud.textHeight(0.7f) / 2, 0.7f, WHITE, 1);
+        String[] names = {"MEIN AUTO", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK"};
+        int[] ids = {B_CARS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS};
+        float cw = (w - m * 3) / 2f, ch = Math.min(cw * 0.7f, (h - m * 5) / 4f);
+        for (int i = 0; i < names.length; i++) {
+            float cx = x + m + (i % 2) * (cw + m), cy = y + h - (i / 2 + 1) * (ch + m);
+            hud.box(cx, cy, cw, ch, 0.2f + (i % 4) * 0.07f, 0.35f, 0.6f - (i % 3) * 0.1f, 1f);
+            hud.drawText(names[i], cx + cw / 2, cy + ch / 2 + hud.textHeight(0.8f) / 2, 0.8f, WHITE, 1);
             add(cx, cy, cw, ch, ids[i]);
         }
-        hud.drawText("TIPP: NOTIZEN ANSEHEN", x + w / 2, y + h - ch - m * 3, 0.8f, GRAY, 1);
+    }
+
+    private void drawCars(Hud hud, float x, float y, float w, float h, float m) {
+        ch.blockcity.economy.EconomySystem eco = ch.blockcity.economy.EconomySystem.get(world);
+        int n = eco == null ? 0 : Math.min(eco.myCarCount(), 6);
+        hud.drawText("MEIN AUTO: LIEFERUNG CHF " + CAR_PRICE, x + m, y + h - m * 0.5f, 0.75f, GOLD, 0);
+        if (n == 0) { hud.drawText("DU BESITZT KEIN AUTO", x + w / 2, y + h / 2, 0.8f, GRAY, 1); return; }
+        float bh = Math.min(hud.textHeight(1f) * 3f, (h - m * 3) / 6f);
+        for (int i = 0; i < n; i++) {
+            float by0 = y + h - m * 2.5f - (i + 1) * (bh + m * 0.5f);
+            hud.box(x + m, by0, w - 2 * m, bh, 0.2f, 0.4f, 0.3f, 1f);
+            hud.drawText(eco.myCar(i).type.displayName.toUpperCase(), x + w / 2, by0 + bh / 2 + hud.textHeight(0.8f) / 2, 0.8f, WHITE, 1);
+            add(x + m, by0, w - 2 * m, bh, B_CAR0 + i);
+        }
+        if (msgTime > 0) { msgTime -= Gdx.graphics.getDeltaTime(); hud.drawText(msg, x + w / 2, y + m, 0.75f, RED, 1); }
+    }
+
+    private void drawService(Hud hud, float x, float y, float w, float h, float m) {
+        boolean taxi = screen == TAXI;
+        sb.setLength(0);
+        String l1, l2;
+        if (taxi) {
+            int c = taxiCost();
+            l1 = "TAXI ZUM WEGPUNKT";
+            l2 = c < 0 ? "KEIN WEGPUNKT GESETZT" : sb.append("PREIS: CHF ").append(c).toString();
+        } else {
+            l1 = "ANWALT";
+            l2 = world.wantedLevel <= 0 ? "DU WIRST NICHT GESUCHT" : sb.append("PREIS: CHF ").append(world.wantedLevel * LAWYER_PER_STAR).toString();
+        }
+        hud.drawText(l1, x + w / 2, y + h - m * 2f, 1f, GOLD, 1);
+        hud.drawText(l2, x + w / 2, y + h - m * 2f - hud.textHeight(1f) * 2f, 0.8f, WHITE, 1);
+        float bh = hud.textHeight(1f) * 3.5f;
+        float by0 = y + h / 2 - bh;
+        hud.box(x + m, by0, w - 2 * m, bh, 0.15f, 0.6f, 0.25f, 1f);
+        hud.drawText(taxi ? "FAHREN" : "BEZAHLEN", x + w / 2, by0 + bh / 2 + hud.textHeight(1f) / 2, 1f, WHITE, 1);
+        add(x + m, by0, w - 2 * m, bh, taxi ? B_DOTAXI : B_DOLAWYER);
+        if (msgTime > 0) { msgTime -= Gdx.graphics.getDeltaTime(); hud.drawText(msg, x + w / 2, by0 - m * 2f, 0.75f, RED, 1); }
     }
 
     private void drawKeypad(Hud hud, float x, float y, float w, float h, float m) {

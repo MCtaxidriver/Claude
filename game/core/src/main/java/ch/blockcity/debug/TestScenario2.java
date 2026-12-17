@@ -34,6 +34,7 @@ final class TestScenario2 {
         else if (name.equals("shopw") || name.equals("shopc")) shopMenu(w, c, name.equals("shopw"));
         else if (name.equals("tuning")) tuning(w);
         else if (name.equals("showroom")) { if (step == 0 && t > 1.5f) { ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("car_shop", w.player.pos); if (p != null) { w.player.pos.set(p.pos.x + 3f, 0, p.pos.z + 5f); w.player.yaw = 3.14f; w.camera.yaw = 3.14f; w.camera.snapTo(w); } step = 1; } }
+        else if (name.equals("phone")) { if (step == 0 && t > 1f) { step = 1; w.money = Math.max(w.money, 5000); ch.blockcity.activities.PhoneHud.debugOpen(); } }
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
     }
 

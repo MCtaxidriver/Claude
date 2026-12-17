@@ -35,6 +35,7 @@ final class Race {
 
     // ---- Rivalen ----
     static final boolean RIVALS_ON = true;
+    static final boolean DBG = System.getenv("BLOCKCITY_PROFILE") != null || System.getenv("BLOCKCITY_DEBUG") != null;
     static final int NR = 2, WIN_BONUS = 200;
     static final class Rival {
         Car car; ch.blockcity.entity.Character drv; final RoadFollower fol = new RoadFollower();
@@ -104,7 +105,7 @@ final class Race {
         }
         place = 1 + ahead;
         logT += dt;
-        if (logT > 3f) { logT = 0; for (int i = 0; i < NR; i++) if (rv[i] != null) Gdx.app.log("RACE", "rival" + i + " tgt=" + (int) cx[Math.min(rv[i].cp, N - 1)] + "," + (int) cz[Math.min(rv[i].cp, N - 1)] + " cp=" + rv[i].cp + " x=" + (int) rv[i].car.pos.x + " z=" + (int) rv[i].car.pos.z + " v=" + (int) rv[i].car.speed + " place=" + place); }
+        if (logT > 3f) { logT = 0; if (DBG) for (int i = 0; i < NR; i++) if (rv[i] != null) Gdx.app.log("RACE", "rival" + i + " tgt=" + (int) cx[Math.min(rv[i].cp, N - 1)] + "," + (int) cz[Math.min(rv[i].cp, N - 1)] + " cp=" + rv[i].cp + " x=" + (int) rv[i].car.pos.x + " z=" + (int) rv[i].car.pos.z + " v=" + (int) rv[i].car.speed + " place=" + place); }
     }
     float logT;
 
@@ -115,7 +116,7 @@ final class Race {
         c.pos.set(r.lastX, w.groundHeight(r.lastX, r.lastZ, 0f), r.lastZ);
         c.yaw = MathUtils.atan2(tx - r.lastX, tz - r.lastZ);
         c.speed = 0; r.fol.edge = -1; r.stuckT = 0; r.noProgT = 0;
-        Gdx.app.log("RACE", "rival teleport cp=" + r.cp);
+        if (DBG) Gdx.app.log("RACE", "rival teleport cp=" + r.cp);
     }
 
     void steer(RoadNetwork rn, Rival r, float dt, float scale) {
@@ -216,7 +217,7 @@ final class Race {
             cx[n] = hit.x; cz[n] = hit.z; total += (float) Math.sqrt((hit.x - ox) * (hit.x - ox) + (hit.z - oz) * (hit.z - oz));
             ox = hit.x; oz = hit.z; n++;
         }
-        if (n < N) { w.toast("Hier ist kein Rennen möglich – fahr auf eine grössere Strasse", 3f); return; }
+        if (n < N) { w.toast("Hier ist kein Rennen möglich, fahr auf eine grössere Strasse", 3f); return; }
         float base = total * 1.35f;
         gold = base / 21f; silver = base / 15f; bronze = base / 10.5f;
         active = true; phase = COUNT; countT = 3.99f; cp = 0; t = 0; medal = 0; reward = 0; goT = 0;
@@ -224,7 +225,7 @@ final class Race {
         place = 1; hP = -1;
         removeRivals(); spawnRivals((Vehicle) w.player.vehicle);
         Navigator nv = Navigator.get(w);
-        if (nv != null) { nv.setWaypoint(cx[0], cz[0], "Checkpoint 1"); nv.refresh(w); }
+        if (nv != null) { nv.pushWaypoint("Checkpoint"); nv.setWaypoint(cx[0], cz[0], "Checkpoint 1"); nv.refresh(w); }
         w.toast("Strassenrennen: Fahre durch alle Checkpoints!", 3f);
     }
 
@@ -278,6 +279,7 @@ final class Race {
         sRes1 = sRes1 + (RIVALS_ON ? "   PLATZ " + place + "/" + (NR + 1) : "");
         sRes3 = record ? "NEUE BESTZEIT!" : "BESTZEIT " + fmt(Minigames.bestRaceMs / 1000f);
         beep(1f);
+        System.out.println("[RACE] result place=" + place + "/" + (NR + 1) + " reward=" + reward + " medal=" + medal);
     }
 
     void end(boolean abort) {
@@ -285,7 +287,7 @@ final class Race {
         active = false;
         removeRivals();
         Navigator nv = Navigator.get(w);
-        if (nv != null && nv.wpName.startsWith("Checkpoint")) nv.clearWaypoint();
+        if (nv != null) nv.popWaypoint(w, "Checkpoint");
     }
 
     void render3d(RenderContext ctx) {
@@ -333,7 +335,7 @@ final class Race {
                 hud.drawText(c == 0 ? "LOS!" : String.valueOf(c), W / 2, H * 0.62f, 2.5f + 1.5f * fr, c == 1 ? Ui.GREEN : Ui.GOLD, 1);
                 hud.drawText("BEREIT MACHEN", W / 2, H * 0.4f, 0.8f, Ui.WHITE, 1);
             } else if (goT > 0) hud.drawText("LOS!", W / 2, H * 0.62f, 4f, Ui.GREEN, 1);
-            else if (t < 12f) hud.drawText("FAHRE DURCH ALLE LEUCHTENDEN CHECKPOINTS – SO SCHNELL DU KANNST", W / 2, H * 0.3f, 0.6f, Ui.WHITE, 1);
+            else if (t < 12f) hud.drawText("FAHR SO SCHNELL DU KANNST DURCH ALLE CHECKPOINTS", W / 2, H * 0.3f, 0.6f, Ui.WHITE, 1);
         } else {
             float pw = W * 0.5f, ph = H * 0.4f, px = (W - pw) / 2, py = H * 0.4f;
             Ui.panel(hud, px, py, pw, ph);

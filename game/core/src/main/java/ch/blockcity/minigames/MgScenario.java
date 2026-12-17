@@ -40,6 +40,7 @@ final class MgScenario implements Hud.Overlay {
             case "mg_chop": chop(w); break;
             case "mg_race": race(w); break;
             case "mg_raceslow": race(w); break;
+            case "mg_racefull": race(w); break;
             case "mg_pizza": if (step == 0 && t > 1.5f) { mg.pizza.start(); step = 1; } else if (step == 1 && mg.pizza.active && !mg.pizza.done && w.player.vehicle != null && t > 4f + mg.pizza.idx * 2f) { w.player.vehicle.pos.set(mg.pizza.tx, w.player.vehicle.pos.y, mg.pizza.tz); w.player.vehicle.speed = 2f; } break;
             case "mg_pizzat": if (step == 0 && t > 1.5f) { mg.pizza.start(); step = 1; } else if (step == 1 && t > 3f) { mg.pizza.left = 1f; step = 2; } break;
             case "mg_zwave": zwave(w); break;
@@ -140,7 +141,14 @@ final class MgScenario implements Hud.Overlay {
             mg.race.start();
             step = 1;
         }
-        if (step == 1 && mg.race.active && mg.race.phase == Race.RUN && w.player.vehicle != null && !"mg_raceslow".equals(System.getenv("BLOCKCITY_SCENARIO"))) {
+        if (step == 1 && mg.race.active && mg.race.phase == Race.RUN && w.player.vehicle != null && !"mg_raceslow".equals(name)) {
+            if ("mg_racefull".equals(name)) {
+                int lead = 0; boolean fin = false;
+                for (int i = 0; i < Race.NR; i++) if (mg.race.rv[i] != null) { lead = Math.max(lead, mg.race.rv[i].cp); if (mg.race.rv[i].finishT >= 0) fin = true; }
+                int cpn = mg.race.cp;
+                if (cpn < Race.N && (cpn < Race.N - 1 ? lead > cpn : (fin || t > 150f))) w.player.vehicle.pos.set(mg.race.cx[cpn], w.player.vehicle.pos.y, mg.race.cz[cpn]);
+                return;
+            }
             // Test: zum naechsten Checkpoint teleportieren
             if (t > 6f + mg.race.cp * 0.8f && mg.race.cp < Race.N) { w.player.vehicle.pos.set(mg.race.cx[mg.race.cp], w.player.vehicle.pos.y, mg.race.cz[mg.race.cp]); }
         }

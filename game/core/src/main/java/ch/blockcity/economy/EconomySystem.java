@@ -95,6 +95,16 @@ public class EconomySystem implements GameSystem {
         return sb.toString();
     }
 
+    /** Handy: Anzahl noch existierender gekaufter Autos (bereinigt tote Eintraege). */
+    public int myCarCount() {
+        for (int i = myCars.size - 1; i >= 0; i--) {
+            Car c = myCars.get(i);
+            if (c.removed || c.dead || c.type == null) { myCars.removeIndex(i); myPaint.removeIndex(i); }
+        }
+        return myCars.size;
+    }
+    public Car myCar(int i) { return myCars.get(i); }
+
     /** Gehoert das Auto dem Spieler (im Autohaus gekauft)? */
     public boolean isMine(ch.blockcity.entity.Vehicle v) { return myCars.contains((Car) (v instanceof Car ? v : null), true); }
 

@@ -64,6 +64,19 @@ public class Navigator implements GameSystem {
         recomputeT = 0f;
     }
 
+    private boolean svHas; private float svX, svZ; private String svName = "";
+    /** Minispiel setzt eigenes Ziel: Spieler-Wegpunkt merken (nur wenn nicht schon ein Minispiel-Ziel). */
+    public void pushWaypoint(String mgPrefix) {
+        if (hasWp && !wpName.startsWith(mgPrefix)) { svHas = true; svX = wpX; svZ = wpZ; svName = wpName; }
+    }
+    /** Minispiel-Ziel entfernen und gemerkten Wegpunkt des Spielers wiederherstellen. */
+    public void popWaypoint(GameWorld w, String mgPrefix) {
+        if (hasWp && !wpName.startsWith(mgPrefix)) return;
+        clearWaypoint();
+        if (svHas) { svHas = false; setWaypoint(svX, svZ, svName); }
+        refresh(w);
+    }
+
     public void clearWaypoint() { hasWp = false; recomputeT = 0f; rn = 0; active = false; }
 
     @Override
