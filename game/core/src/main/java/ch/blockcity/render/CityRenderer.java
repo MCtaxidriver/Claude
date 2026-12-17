@@ -236,8 +236,9 @@ public class CityRenderer implements Disposable {
         p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat);
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) groundProps(x, z);
         if (city.roads != null) roadProps(x0, z0);
+        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) extraGround(x, z);
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
-        if (bl != null) for (int k = 0; k < bl.size(); k++) buildingProps(bl.get(k));
+        if (bl != null) for (int k = 0; k < bl.size(); k++) { buildingProps(bl.get(k)); extraRoof(bl.get(k)); }
         p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat);
         if (bl != null) for (int k = 0; k < bl.size(); k++) windows(bl.get(k));
         p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat);
@@ -845,6 +846,73 @@ public class CityRenderer implements Disposable {
         }
     }
 
+
+    // ------------------------------------------------------------------ Belebung: Brunnen, Bushaltestellen, Kioske, Werbetafeln
+
+    private void extraGround(int x, int z) {
+        byte t = city.tiles[idx(x, z)];
+        float wx = x * CELL, wz = z * CELL;
+        if (t == PLAZA && city.district[idx(x, z)] == D_PARK && city.tile(x - 1, z) == PLAZA && city.tile(x + 1, z) == PLAZA
+                && city.tile(x, z - 1) == PLAZA && city.tile(x, z + 1) == PLAZA) {
+            float fx = wx + 4, fz = wz + 4;
+            box(fx, 0.3f, fz, 6.4f, 0.6f, 6.4f, 0.72f, 0.72f, 0.74f);
+            box(fx, 0.55f, fz, 5.4f, 0.12f, 5.4f, 0.25f, 0.55f, 0.85f);
+            box(fx, 1.2f, fz, 0.9f, 2.4f, 0.9f, 0.8f, 0.8f, 0.82f);
+            box(fx, 2.5f, fz, 2.6f, 0.25f, 2.6f, 0.75f, 0.75f, 0.78f);
+            box(fx, 3.0f, fz, 0.35f, 1.0f, 0.35f, 0.6f, 0.82f, 0.95f);
+            return;
+        }
+        if (t == PARK && hash(x, z, 70) > 0.9f) { // bunte Blumenbeete
+            float[][] pal = {{0.95f, 0.25f, 0.3f}, {0.98f, 0.8f, 0.2f}, {0.85f, 0.35f, 0.8f}, {1f, 1f, 1f}};
+            for (int k = 0; k < 4; k++) {
+                float[] q = pal[(int) (hash(x, z, 71 + k) * 4) % 4];
+                box(wx + 2.2f + (k % 2) * 3.4f, 0.25f, wz + 2.2f + (k / 2) * 3.4f, 1.6f, 0.5f, 1.6f, q[0], q[1], q[2]);
+            }
+            return;
+        }
+        if (t == SIDEWALK && x >= BO + 1 && z >= BO + 1) {
+            int lx = (x - BO - 1) % BL, lz = (z - BO - 1) % BL;
+            if (lx != 4 || (lz != 0 && lz != 7)) return;
+            float h = hash(x, z, 72);
+            if (h < 0.86f) return;
+            float zc = lz == 0 ? wz + 1.5f : wz + CELL - 1.5f, sg = lz == 0 ? -1 : 1;
+            if (h < 0.94f) { // Bushaltestelle
+                box(wx + 4, 2.7f, zc, 4.4f, 0.2f, 1.5f, 0.15f, 0.45f, 0.8f);
+                box(wx + 2.0f, 1.3f, zc, 0.15f, 2.6f, 0.15f, 0.3f, 0.3f, 0.34f);
+                box(wx + 6.0f, 1.3f, zc, 0.15f, 2.6f, 0.15f, 0.3f, 0.3f, 0.34f);
+                box(wx + 4, 1.5f, zc - sg * 0.6f, 4.2f, 2.4f, 0.1f, 0.7f, 0.85f, 0.95f);
+                box(wx + 4, 0.6f, zc, 3f, 0.12f, 0.6f, 0.5f, 0.33f, 0.18f);
+                box(wx + 6.4f, 3.2f, zc + sg * 0.9f, 0.9f, 0.9f, 0.1f, 0.95f, 0.8f, 0.1f);
+            } else { // Kiosk
+                float[][] pal = {{0.85f, 0.25f, 0.2f}, {0.2f, 0.6f, 0.4f}, {0.25f, 0.5f, 0.85f}};
+                float[] q = pal[(int) (hash(x, z, 73) * 3) % 3];
+                box(wx + 4, 1.2f, zc, 2.6f, 2.4f, 2f, q[0], q[1], q[2]);
+                box(wx + 4, 2.6f, zc, 3.2f, 0.3f, 2.6f, 0.95f, 0.95f, 0.9f);
+                box(wx + 4, 1.5f, zc - sg * 1.02f, 1.8f, 0.9f, 0.08f, 0.15f, 0.2f, 0.3f);
+                box(wx + 4, 0.95f, zc - sg * 1.1f, 2.2f, 0.12f, 0.35f, 0.5f, 0.33f, 0.18f);
+            }
+        }
+    }
+
+    private void extraRoof(CityMap.Building bd) {
+        if (bd.name != null || bd.kind == D_SUBURB || bd.height < 9) return;
+        if (bd.kind != D_DOWNTOWN && bd.kind != D_RESIDENTIAL && bd.kind != D_INDUSTRIAL) return;
+        float hh = hash(bd.x0, bd.z0, 80);
+        if (hh > 0.4f) return;
+        float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
+        float cx = bd.x0 * CELL + w / 2, cz = bd.z0 * CELL + d / 2;
+        float h = bd.height;
+        boolean alongX = w >= d;
+        float pw = Math.min(10f, (alongX ? w : d) * 0.55f);
+        float oz = alongX ? 0 : 0;
+        float[][] pal = {{0.9f, 0.2f, 0.2f}, {0.2f, 0.55f, 0.9f}, {0.98f, 0.8f, 0.15f}, {0.25f, 0.75f, 0.4f}, {0.9f, 0.4f, 0.8f}};
+        float[] q = pal[(int) (hash(bd.x0, bd.z0, 81) * 5) % 5];
+        float px = alongX ? cx : cx + w * 0.3f, pz = alongX ? cz + d * 0.3f : cz;
+        float sx = alongX ? pw : 0.4f, sz = alongX ? 0.4f : pw;
+        box(px, h + 1.2f, pz, sx, 2.4f, sz, 0.25f, 0.25f, 0.28f);
+        box(px, h + 4.2f, pz, sx, 4f, sz, q[0], q[1], q[2]);
+        box(px + (alongX ? 0 : 0.25f), h + 4.2f, pz + (alongX ? 0.25f : 0), alongX ? pw * 0.7f : 0.15f, 2.6f, alongX ? 0.15f : pw * 0.7f, 1f, 1f, 1f);
+    }
 
     private void bench(float x, float z, boolean alongX) {
         float w = alongX ? 1.9f : 0.55f, d = alongX ? 0.55f : 1.9f;

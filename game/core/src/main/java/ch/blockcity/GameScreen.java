@@ -62,7 +62,7 @@ public class GameScreen extends ScreenAdapter {
         touch.update();
         if (autopilot) { controls.moveY = 1f; controls.lookDX += 1.5f; }
         ch.blockcity.debug.TestScenario.pre(world, controls, dt); // [DEBUG]
-        if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK)) controls.menuPressed = true;
+        if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK) && !ch.blockcity.activities.CameraApp.photoMode) controls.menuPressed = true;
         menu.update();
         if (controls.mapPressed) hud.showBigMap = !hud.showBigMap;
         long p0 = ch.blockcity.debug.Profiler.t();

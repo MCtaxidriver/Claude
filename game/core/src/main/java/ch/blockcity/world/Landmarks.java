@@ -61,6 +61,13 @@ public class Landmarks implements GameSystem {
     public int kfound;
     private float saveT;
 
+    // Geldbuendel (kleine Beute in Gassen/Parks)
+    public static final int BUN = 30;
+    final float[] bx = new float[BUN], by = new float[BUN], bz = new float[BUN];
+    final int[] bval = new int[BUN];
+    final long[] bgot = new long[BUN];
+    private ModelInstance bundle;
+
     public static Landmarks get(GameWorld w) { return w.system(Landmarks.class); }
 
     // ---------------------------------------------------------------- Aufbau
@@ -441,7 +448,29 @@ public class Landmarks implements GameSystem {
         for (int i = 0; i < KOFFER; i++) kval[i] = 250 + (int) (Math.pow((i * 7919 + 13) % 100 / 100.0, 2) * 1250 / 50) * 50;
     }
 
+    private void placeBundles(GameWorld w) {
+        CityMap c = w.city;
+        Random r = new Random(c.seed * 31 + 7);
+        int n = 0, guard = 0;
+        while (n < BUN && guard++ < 200000) {
+            int cx = 8 + r.nextInt(CityMap.SIZE - 16), cz = 8 + r.nextInt(CityMap.SIZE - 16);
+            byte t = c.tile(cx, cz);
+            boolean ok = (n % 2 == 0) ? t == CityMap.LOT : t == CityMap.PARK;
+            if (!ok || c.districtAt(CityMap.cellCenter(cx), CityMap.cellCenter(cz)) == CityMap.D_AIRPORT) continue;
+            float px = CityMap.cellCenter(cx), pz = CityMap.cellCenter(cz);
+            boolean close = false;
+            for (int k = 0; k < n; k++) { float dx = bx[k] - px, dz = bz[k] - pz; if (dx * dx + dz * dz < 30f * 30f) { close = true; break; } }
+            for (int k = 0; k < KOFFER && !close; k++) { float dx = kx[k] - px, dz = kz[k] - pz; if (dx * dx + dz * dz < 12f * 12f) close = true; }
+            if (close) continue;
+            bx[n] = px; by[n] = c.heightAt(cx, cz); bz[n] = pz; bval[n] = 50 + 10 * r.nextInt(16); n++;
+        }
+        for (; n < BUN; n++) { by[n] = -999f; bgot[n] = Long.MAX_VALUE; }
+    }
+
     private void buildShared() {
+        begin(false);
+        box(0, 0, 0, 0.5f, 0.14f, 0.3f, 0x3c9a4c); box(0, 0.14f, 0, 0.52f, 0.05f, 0.12f, 0xe8d890);
+        bundle = new ModelInstance(end());
         begin(false);
         box(0, 0, 0, 0.8f, 0.55f, 0.22f, 0x1f8a3a); box(0, 0.55f, 0, 0.3f, 0.12f, 0.12f, 0x145a28);
         box(0, 0.22f, 0.12f, 0.12f, 0.12f, 0.04f, 0xf0c030); box(0.25f, 0.28f, 0.12f, 0.1f, 0.06f, 0.04f, 0xf0c030); box(-0.25f, 0.28f, 0.12f, 0.1f, 0.06f, 0.04f, 0xf0c030);
@@ -468,6 +497,7 @@ public class Landmarks implements GameSystem {
     public Landmarks(GameWorld w) {
         place(w);
         placeKoffer(w);
+        placeBundles(w);
         buildShared();
         load();
     }
@@ -477,6 +507,14 @@ public class Landmarks implements GameSystem {
     private void load() {
         Preferences pr = prefs();
         if (pr == null) return;
+        String bs = pr.getString("buendel", "");
+        if (!bs.isEmpty()) {
+            String[] bp = bs.split(",");
+            long nw = System.currentTimeMillis();
+            for (int i = 0; i < BUN && i < bp.length; i++) {
+                try { long t = Long.parseLong(bp[i]); if (t > 0 && nw - t < RESPAWN_MS && bgot[i] != Long.MAX_VALUE) bgot[i] = t; } catch (NumberFormatException e) { }
+            }
+        }
         String s = pr.getString("koffer", "");
         if (s.isEmpty()) return;
         String[] parts = s.split(",");
@@ -495,6 +533,9 @@ public class Landmarks implements GameSystem {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < KOFFER; i++) { if (i > 0) sb.append(','); sb.append(kgot[i] == Long.MAX_VALUE ? 0 : kgot[i]); }
         pr.putString("koffer", sb.toString());
+        StringBuilder sb2 = new StringBuilder();
+        for (int i = 0; i < BUN; i++) { if (i > 0) sb2.append(','); sb2.append(bgot[i] == Long.MAX_VALUE ? 0 : bgot[i]); }
+        pr.putString("buendel", sb2.toString());
         pr.flush();
     }
 
@@ -515,6 +556,16 @@ public class Landmarks implements GameSystem {
                 save();
             }
         }
+        for (int i = 0; i < BUN; i++) {
+            if (bgot[i] != 0) continue;
+            float dx = bx[i] - p.pos.x, dz = bz[i] - p.pos.z, dy = by[i] - p.pos.y;
+            if (dx * dx + dz * dz < r * r && dy < 3f && dy > -3f) {
+                bgot[i] = System.currentTimeMillis();
+                w.addMoney(bval[i], null);
+                w.toast("+CHF " + bval[i] + " Geldbündel", 2.5f, new Color(0.6f, 1f, 0.6f, 1));
+                save();
+            }
+        }
         saveT += dt;
         if (saveT > 30f) { saveT = 0; respawnCheck(); }
     }
@@ -522,6 +573,7 @@ public class Landmarks implements GameSystem {
     private void respawnCheck() {
         long now = System.currentTimeMillis();
         for (int i = 0; i < KOFFER; i++) if (kgot[i] != 0 && kgot[i] != Long.MAX_VALUE && now - kgot[i] > RESPAWN_MS) { kgot[i] = 0; kfound--; }
+        for (int i = 0; i < BUN; i++) if (bgot[i] != 0 && bgot[i] != Long.MAX_VALUE && now - bgot[i] > RESPAWN_MS) bgot[i] = 0;
     }
 
     @Override
@@ -582,6 +634,15 @@ public class Landmarks implements GameSystem {
                 pillar.transform.setToTranslation(kx[i], ky[i], kz[i]);
                 ctx.batch.render(pillar, ctx.env);
             }
+        }
+        for (int i = 0; i < BUN; i++) {
+            if (bgot[i] != 0) continue;
+            float dx = bx[i] - p.pos.x, dz = bz[i] - p.pos.z;
+            if (dx * dx + dz * dz > 60f * 60f) continue;
+            tmpV.set(bx[i], by[i] + 0.4f, bz[i]);
+            if (!ctx.cam.frustum.sphereInFrustum(tmpV, 1f)) continue;
+            bundle.transform.setToTranslation(bx[i], by[i] + 0.35f + MathUtils.sin(t * 2f + i) * 0.08f, bz[i]).rotate(Vector3.Y, (t * 70f + i * 50f) % 360f);
+            ctx.batch.render(bundle, ctx.env);
         }
     }
 

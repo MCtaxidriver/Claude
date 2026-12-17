@@ -19,9 +19,12 @@ public class CameraApp extends PhoneApp {
         btn(hud, x + m, y + h / 2 - bh, w - 2 * m, bh, "FOTO MACHEN", 1f, 0.15f, 0.5f, 0.3f, 1);
     }
 
+    /** Fotomodus aktiv: BACK schliesst nur die Kamera, nicht das Pausemenü. */
+    public static boolean photoMode;
+
     @Override
     protected void press(int id) {
-        active = true; age = 0f;
+        active = true; age = 0f; photoMode = true;
         ch.blockcity.GameScreen gs = ch.blockcity.GameScreen.current;
         if (gs != null) gs.hud.hideHud = true;
         if (closePhone != null) closePhone.run();
@@ -32,7 +35,7 @@ public class CameraApp extends PhoneApp {
         if (!active) return;
         age += Gdx.graphics.getDeltaTime();
         if (age > 0.6f && Gdx.input != null && (Gdx.input.justTouched() || Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.ESCAPE) || Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK))) {
-            active = false; hud.hideHud = false;
+            active = false; photoMode = false; hud.hideHud = false;
         }
     }
 }

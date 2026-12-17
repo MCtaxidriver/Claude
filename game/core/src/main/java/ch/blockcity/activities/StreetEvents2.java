@@ -51,7 +51,7 @@ final class StreetEvents2 {
     boolean active() { return state != NONE; }
 
     private void end() {
-        System.out.println("[EV] end state=" + state + " t=" + time);
+        System.out.println("[EV] end state=" + state + " t=" + time + " money=" + dbgMoney);
         state = NONE; time = 0;
         if (getaway != null) { getaway.driver = null; if (getaway != vehOf()) getaway.removed = true; }
         for (Car c : new Car[] {cop1, cop2}) if (c != null) { c.driver = null; if (c != vehOf()) c.removed = true; }
@@ -92,7 +92,7 @@ final class StreetEvents2 {
             }
             case ROBBERS: {
                 ch.blockcity.city.CityMap.PointOfInterest bank = w.city.nearestPoi("bank", p.pos);
-                if (bank == null || bank.pos.dst2(p.pos) > 800f * 800f) {
+                if (bank == null || bank.pos.dst2(p.pos) > 160f * 160f) {
                     if (!Places.randomCurbAround(w.city, w.rnd, p.pos.x, p.pos.z, 35, 60, tmp)) return false;
                 } else Places.nearestWalkable(w.city, bank.pos.x, bank.pos.z, tmp);
                 if (!Places.randomCurbAround(w.city, w.rnd, tmp.x, tmp.z, 60, 100, tmp2)) return false;
@@ -275,10 +275,11 @@ final class StreetEvents2 {
     }
 
     // ---- Debug-Szenario: Ereignis in den Blick holen und Erfolgspfad simulieren ----
-    private float dbgT;
-    boolean dbgWin;
+    private float dbgT; private int dbgMoney;
+    boolean dbgWin; private int dbgKind;
     void debugFocus(GameWorld w) {
         if (state == NONE) return;
+        dbgKind = state;
         Player p = w.player;
         float fx2, fz2, yaw;
         if (state == CHASE && getaway != null) {
@@ -300,11 +301,14 @@ final class StreetEvents2 {
     }
 
     void debugTick(GameWorld w, float dt) {
-        dbgT += dt;
+        dbgT += dt; dbgMoney = w.money;
         Player p = w.player;
         if (dbgT > 14.9f && dbgT - dt <= 14.9f) System.out.println("[EV] t=15 state=" + state + " money=" + w.money + " wanted=" + w.wantedLevel);
         if (!dbgWin) return;
-        if (state == NONE) return;
+        if (state == NONE) {
+            if (dbgKind == ROBBERS && dbgT > 8f) for (ch.blockcity.npc.PickupSystem.Pickup pk : w.system(PickupSystem.class).all()) if (pk.active && "cash".equals(pk.type) && pk.amount == 400) { p.pos.set(pk.pos.x, p.pos.y, pk.pos.z); break; }
+            return;
+        }
         if (dbgT >= 7f && dbgT - dt < 7f) System.out.println("[EV] win-step state=" + state + " money=" + w.money);
         if (dbgT < 7f) return;
         switch (state) {
@@ -313,8 +317,8 @@ final class StreetEvents2 {
                 for (int i = 0; i < 2; i++) if (rob[i] != null && !rob[i].dead) { rob[i].health = 0; rob[i].dead = true; }
                 if (dbgT > 9f && rob[0] != null) { p.pos.set(rob[0].pos.x, rob[0].pos.y, rob[0].pos.z); }
                 break;
-            case BUSKER: if (npc != null) { p.pos.set(npc.pos.x + 1.5f, npc.pos.y, npc.pos.z); w.controls.actionPressed = true; } break;
-            default: if (npc != null) { p.pos.set(npc.pos.x + 1.5f, npc.pos.y, npc.pos.z); w.controls.actionPressed = dbgT < 7.1f; } break;
+            case BUSKER: if (npc != null) { p.pos.set(npc.pos.x + 1.5f, npc.pos.y, npc.pos.z); w.controls.actionPressed = dbgT > 7.3f && dbgT < 7.4f; } break;
+            default: if (npc != null) { p.pos.set(npc.pos.x + 1.5f, npc.pos.y, npc.pos.z); w.controls.actionPressed = dbgT > 7.3f && dbgT < 7.5f; } break;
         }
     }
 }

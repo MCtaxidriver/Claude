@@ -274,8 +274,6 @@ public class Hud implements Disposable {
             if (pv != null && touch.driveMode) {
                 drawText(speedStr, spX, spY - 0.22f * 0.1f * H() * 1.0f, 1.2f, tmpC.set(1, 1, 1, 1), 1);
                 drawText("KM/H", spX, spY - 0.1f * H() * 0.62f, 0.5f, tmpC.set(0.75f, 0.8f, 0.85f, 1), 1);
-            } else if (pv != null) {
-                drawText(speedStr + " KM/H", W / 2, 10 * s + 28 * s, 0.9f, tmpC.set(1, 1, 1, 1), 1);
             }
             if (Settings.showFps) {
                 int fps = Gdx.graphics.getFramesPerSecond();
@@ -311,6 +309,7 @@ public class Hud implements Disposable {
     private void drawSpeedo(Vehicle pv, int kmh, boolean round, float s) {
         float H = H(), W = W();
         if (!round) {
+            if (true) return; // Flugmodus: kein altes Tempo-Plättchen mehr
             float bw2 = 96 * s, bh2 = 24 * s;
             shapes.setColor(0, 0, 0, 0.55f); shapes.rect(W / 2 - bw2 / 2, 10 * s, bw2, bh2);
             float fr = Math.min(1f, kmh / 140f);
@@ -499,6 +498,7 @@ public class Hud implements Disposable {
         if (nav != null) nav.drawRoute(shapes, miniXf, Math.max(2.5f, 1.8f * s));
         // POIs: kleine Symbole, ferne Nebenorte ausgeblendet
         miniLn = 0;
+        int[] nIdx = new int[8]; float[] nD = new float[8]; int nN = 0;
         for (int pi = 0; pi < w.city.pois.size; pi++) {
             CityMap.PointOfInterest p = w.city.pois.get(pi);
             int ti = ch.blockcity.nav.MapScreen.typeIdx(p.type);
@@ -506,12 +506,23 @@ public class Hud implements Disposable {
             float dx = p.pos.x / CityMap.CELL - px, dz = p.pos.z / CityMap.CELL - pz;
             float lim = ch.blockcity.nav.MapScreen.minor(ti) ? cells * 0.55f : cells * 0.95f;
             if (Math.abs(dx) > lim || Math.abs(dz) > lim) continue;
+            float d2 = dx * dx + dz * dz;
+            int at = nN;
+            while (at > 0 && nD[at - 1] > d2) at--;
+            if (at >= 8) continue;
+            int last = Math.min(nN, 7);
+            for (int q = last; q > at; q--) { nD[q] = nD[q - 1]; nIdx[q] = nIdx[q - 1]; }
+            nD[at] = d2; nIdx[at] = pi; if (nN < 8) nN++;
+        }
+        for (int ni = 0; ni < nN; ni++) {
+            CityMap.PointOfInterest p = w.city.pois.get(nIdx[ni]);
+            int ti = ch.blockcity.nav.MapScreen.typeIdx(p.type);
             miniXf.apply(p.pos.x, p.pos.z);
             boolean clash = false;
-            for (int q = 0; q < miniLn && !clash; q++) { float ex = miniLx[q] - miniXf.x, ey = miniLy[q] - miniXf.y; if (ex * ex + ey * ey < 56f * s * s) clash = true; }
+            for (int q = 0; q < miniLn && !clash; q++) { float ex = miniLx[q] - miniXf.x, ey = miniLy[q] - miniXf.y; if (ex * ex + ey * ey < 90f * s * s) clash = true; }
             if (clash) continue;
-            ch.blockcity.nav.MapScreen.drawIcon(shapes, miniXf.x, miniXf.y, 3.6f * s, ti);
-            Icons.draw(shapes, Icons.MAP + ti, miniXf.x, miniXf.y, 3.6f * s * 1.45f);
+            ch.blockcity.nav.MapScreen.drawIcon(shapes, miniXf.x, miniXf.y, 4.4f * s, ti);
+            Icons.draw(shapes, Icons.MAP + ti, miniXf.x, miniXf.y, 4.4f * s * 1.45f);
             if (miniLn < miniLx.length) { miniLx[miniLn] = miniXf.x; miniLy[miniLn] = miniXf.y; miniLt[miniLn] = ti; miniLn++; }
         }
         float half = size / 2 - 5 * s;
