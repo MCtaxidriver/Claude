@@ -22,6 +22,10 @@ final class TestScenario2 {
         else if (name.equals("outfit")) {
             if (step == 0) { step = 1; ch.blockcity.economy.EconomySystem.get(w).debugEquip(arg() > 0 ? arg() : 2, 1); w.player.yaw = w.camera.yaw + 3.14159f; }
         }
+        else if (name.equals("armor")) {
+            if (step == 0 && t > 1f) { step = 1; w.money = 1000; ch.blockcity.combat.WeaponSystem.get(w).buyArmor(); System.out.println("[ARM] bought armor=" + w.player.armor + " money=" + w.money); }
+            else if (step == 1 && t > 4f) { step = 2; w.player.damage(20f, null); System.out.println("[ARM] after hit armor=" + w.player.armor + " hp=" + w.player.health); }
+        }
         else if (name.equals("wpn")) wpn(w);
         else if (name.equals("grenade")) grenade(w, c);
         else if (name.equals("boat") && arg() == 1) boatexit(w);

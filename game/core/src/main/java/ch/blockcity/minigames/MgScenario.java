@@ -147,7 +147,7 @@ final class MgScenario implements Hud.Overlay {
                 int lead = 0; boolean fin = false;
                 for (int i = 0; i < Race.NR; i++) if (mg.race.rv[i] != null) { lead = Math.max(lead, mg.race.rv[i].cp); if (mg.race.rv[i].finishT >= 0) fin = true; }
                 int cpn = mg.race.cp;
-                if (cpn < Race.N && (cpn < Race.N - 1 ? lead > cpn : (fin || t > 150f))) w.player.vehicle.pos.set(mg.race.cx[cpn], w.player.vehicle.pos.y, mg.race.cz[cpn]);
+                if (cpn < Race.N && (cpn < Race.N - 1 ? (lead > cpn || t > 20f + cpn * 15f) : (fin || t > 110f))) w.player.vehicle.pos.set(mg.race.cx[cpn], w.player.vehicle.pos.y, mg.race.cz[cpn]);
                 return;
             }
             // Test: zum naechsten Checkpoint teleportieren

@@ -325,7 +325,7 @@ final class Bowling implements Minigames.Game {
                 hud.drawText(msg, W / 2, H * 0.72f + (2f - msgT) * H * 0.04f, big ? 3.4f : 2.2f, big ? Ui.GREEN : Ui.WHITE, 1);
             }
         } else {
-            float pw = W * 0.6f, ph = H * 0.62f, px0 = (W - pw) / 2, py = H * 0.3f;
+            float pw = W * 0.6f, ph = H * 0.62f, px0 = (W - pw) / 2, py = H * 0.1f;
             Ui.panel(hud, px0, py, pw, ph);
             hud.drawText("SPIEL VORBEI", W / 2, py + ph - H * 0.04f, 1.6f, Ui.GOLD, 1);
             hud.drawText("PUNKTE: " + score, W / 2, py + ph - H * 0.17f, 1.4f, Ui.WHITE, 1);

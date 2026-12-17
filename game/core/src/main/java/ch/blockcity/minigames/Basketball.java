@@ -259,7 +259,7 @@ final class Basketball implements Minigames.Game {
             hud.drawText(phase == CHARGE ? "LOSLASSEN, WENN DER STRICH IM GRÜNEN BEREICH IST!" : "WERFEN HALTEN = KRAFT AUFLADEN, IM GRÜNEN BEREICH LOSLASSEN", W * 0.46f, H * 0.27f, 0.6f, Ui.WHITE, 1);
             if (streak >= 2) hud.drawText(serieStr, W * 0.5f, H * 0.82f, 0.8f, Ui.GOLD, 1);
         } else {
-            float pw = W * 0.6f, ph = H * 0.62f, px = (W - pw) / 2, py = H * 0.3f;
+            float pw = W * 0.6f, ph = H * 0.62f, px = (W - pw) / 2, py = H * 0.1f;
             Ui.panel(hud, px, py, pw, ph);
             hud.drawText("ZEIT ABGELAUFEN", W / 2, py + ph - H * 0.04f, 1.6f, Ui.GOLD, 1);
             hud.drawText("PUNKTE: " + score + "   KÖRBE: " + baskets, W / 2, py + ph - H * 0.17f, 1.3f, Ui.WHITE, 1);

@@ -306,6 +306,8 @@ public class WeaponSystem implements GameSystem, GameListener {
     private final Vector3 rayO = new Vector3(), rayD = new Vector3();
     /** Letzte Kamera-Strahl-Richtung durch das Fadenkreuz (für andere Module). */
     public Vector3 aimDirection() { return rayD; }
+    /** Nur Debug-Szenarien: Feuer halten, unabhaengig von der Systemreihenfolge. */
+    public boolean dbgFire;
 
     /** Kamerastrahl durch das Fadenkreuz: rayO/rayD. */
     private void camRay(GameWorld w) {
@@ -336,7 +338,7 @@ public class WeaponSystem implements GameSystem, GameListener {
 
     private void updateOnFoot(GameWorld w, Player p, Controls c, float dt) {
         Weapon wpn = weapon();
-        boolean wantFire = c.fire;
+        boolean wantFire = c.fire || dbgFire;
         if (c.reloadPressed) manualReload(w);
         float cy = w.camera.yaw;
         float fx = MathUtils.sin(cy), fz = MathUtils.cos(cy);

@@ -142,20 +142,21 @@ final class Range {
     /** Debug: Kamera per Feedback auf das frischeste Ziel richten und ueber den echten Waffenweg feuern. */
     void debugAimFire() {
         WeaponSystem ws = WeaponSystem.get(w);
-        if (ws == null || !active || done) { w.controls.fire = false; return; }
+        if (ws == null || !active || done) { ws0(false); return; }
         int b = -1; float bt = 0;
         for (int i = 0; i < MAXT; i++) if (tt[i] > bt) { bt = tt[i]; b = i; }
-        if (b < 0) { w.controls.fire = false; return; }
+        if (b < 0) { ws0(false); return; }
         d.set(tx[b] - w.camera.cam.position.x, ty[b] - w.camera.cam.position.y, tz[b] - w.camera.cam.position.z).nor();
         Vector3 r = ws.aimDirection();
         float ey = MathUtils.atan2(d.x, d.z) - MathUtils.atan2(r.x, r.z);
         while (ey > MathUtils.PI) ey -= MathUtils.PI2; while (ey < -MathUtils.PI) ey += MathUtils.PI2;
         float ep = (float) (Math.asin(d.y) - Math.asin(r.y));
         w.camera.yaw += ey * 0.5f; w.camera.pitch -= ep * 0.5f;
-        w.controls.fire = Math.abs(ey) < 0.01f && Math.abs(ep) < 0.01f;
-        if (Math.random() < 0.03) System.out.println("[RANGE] ey=" + ey + " ep=" + ep + " fire=" + w.controls.fire + " clip=" + ws.clip[Weapon.PISTOL] + " cur=" + ws.current + " reload=" + ws.reloading);
-        if (w.controls.fire && shots != dbgShots) { dbgShots = shots; System.out.println("[RANGE] shots=" + shots + " hits=" + hits + " score=" + score); }
+        ws.dbgFire = Math.abs(ey) < 0.01f && Math.abs(ep) < 0.01f;
+        if (Math.random() < 0.03) System.out.println("[RANGE] ey=" + ey + " ep=" + ep + " fire=" + ws.dbgFire + " clip=" + ws.clip[Weapon.PISTOL] + " cur=" + ws.current + " reload=" + ws.reloading);
+        if (ws.dbgFire && shots != dbgShots) { dbgShots = shots; System.out.println("[RANGE] shots=" + shots + " hits=" + hits + " score=" + score); }
     }
+    private void ws0(boolean f) { WeaponSystem x = WeaponSystem.get(w); if (x != null) x.dbgFire = f; }
     private int dbgShots = -1;
 
     /** Fuer Szenario: trifft das naechste Ziel genau in die Mitte. */

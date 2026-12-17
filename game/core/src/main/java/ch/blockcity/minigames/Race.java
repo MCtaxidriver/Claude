@@ -338,7 +338,7 @@ final class Race {
             } else if (goT > 0) hud.drawText("LOS!", W / 2, H * 0.62f, 4f, Ui.GREEN, 1);
             else if (t < 12f) hud.drawText("FAHR SO SCHNELL DU KANNST DURCH ALLE CHECKPOINTS", W / 2, H * 0.3f, 0.6f, Ui.WHITE, 1);
         } else {
-            float pw = W * 0.5f, ph = H * 0.4f, px = (W - pw) / 2, py = H * 0.4f;
+            float pw = W * 0.5f, ph = H * 0.4f, px = (W - pw) / 2, py = H * 0.22f;
             Ui.panel(hud, px, py, pw, ph);
             hud.drawText(sRes1, W / 2, py + ph - H * 0.05f, 1.4f, Ui.WHITE, 1);
             hud.drawText(sRes2, W / 2, py + ph - H * 0.16f, 1.3f, medal == 3 ? Ui.GOLD : Ui.GREEN, 1);
