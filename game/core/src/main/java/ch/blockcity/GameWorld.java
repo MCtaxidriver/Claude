@@ -102,6 +102,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.aircraft.AircraftSystem());
         // [ACTIVITIES]
         systems.add(new ch.blockcity.activities.Activities(this));
+        systems.add(new ch.blockcity.activities.Challenges(this));
         // [MINIGAMES]
         systems.add(new ch.blockcity.minigames.Minigames(this));
         systems.add(new ch.blockcity.nav.Navigator());

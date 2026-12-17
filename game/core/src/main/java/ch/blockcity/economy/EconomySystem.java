@@ -336,6 +336,13 @@ public class EconomySystem implements GameSystem {
         MenuUi.open(m);
     }
 
+    /** Debug: Besitzauto weit weg parken. */
+    public void debugOwnCar(String id, float x, float z) {
+        Car car = VehicleFactory.create(world, id, x, z, 0f, Color.RED);
+        car.trafficOwned = false;
+        myCars.add(car); myPaint.add(Color.rgba8888(Color.RED));
+    }
+
     private void buyCar(CityMap.PointOfInterest shop, VehicleType t, Color c) {
         if (!world.spendMoney(t.price, t.displayName + " gekauft")) return;
         Places.nearestRoad(world.city, shop.pos.x, shop.pos.z, tmp);

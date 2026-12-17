@@ -34,7 +34,8 @@ final class TestScenario2 {
         else if (name.equals("shopw") || name.equals("shopc")) shopMenu(w, c, name.equals("shopw"));
         else if (name.equals("tuning")) tuning(w);
         else if (name.equals("showroom")) { if (step == 0 && t > 1.5f) { ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("car_shop", w.player.pos); if (p != null) { w.player.pos.set(p.pos.x + 3f, 0, p.pos.z + 5f); w.player.yaw = 3.14f; w.camera.yaw = 3.14f; w.camera.snapTo(w); } step = 1; } }
-        else if (name.equals("phone")) { if (step == 0 && t > 1f) { step = 1; w.money = Math.max(w.money, 5000); ch.blockcity.activities.PhoneHud.debugOpen(); } }
+        else if (name.equals("phone")) phone(w);
+        else if (name.equals("tasks")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.Challenges.get(w).debugComplete(0); ch.blockcity.activities.PhoneHud.debugOpen(); ch.blockcity.activities.PhoneHud.debugScreen(7); } }
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
     }
 
@@ -202,6 +203,24 @@ final class TestScenario2 {
         for (ch.blockcity.entity.Vehicle v : w.vehicles) if (v instanceof ch.blockcity.boats.Boat && ((ch.blockcity.boats.Boat) v).driver == w.player) b = (ch.blockcity.boats.Boat) v;
         if (t > 6f && b != null) { b.debugThrottle = 0f; b.debugSteer = 0f; if (Math.abs(b.speed) < 7f) w.controls.actionPressed = true; }
         if (t - lastLog > 1.5f) { lastLog = t; System.out.println("[SCN2] boatexit t=" + (int) t + " veh=" + w.player.vehicle + " pos=" + w.player.pos + " swimming=" + w.player.swimming + " bspd=" + (b == null ? -1 : b.speed)); }
+    }
+
+    private static void phone(GameWorld w) {
+        int a = arg();
+        if (step == 0 && t > 1f) {
+            step = 1; w.money = Math.max(w.money, 5000);
+            if (a == 0) ch.blockcity.activities.PhoneHud.debugOpen();
+            else if (a == 1) { ch.blockcity.economy.EconomySystem.get(w).debugOwnCar("sedan", w.player.pos.x + 400f, w.player.pos.z + 300f); ch.blockcity.activities.PhoneHud.debugPage(4); }
+            else if (a == 2) { ch.blockcity.nav.Navigator.get(w).setWaypoint(w.player.pos.x + 600f, w.player.pos.z + 200f, "Test"); ch.blockcity.activities.PhoneHud.debugPage(5); }
+            else if (a == 3) { w.wantedLevel = 2; ch.blockcity.activities.PhoneHud.debugPage(6); }
+            else if (a == 4) ch.blockcity.activities.PhoneHud.debugPage(0);
+            System.out.println("[PH] open money=" + w.money + " pos=" + w.player.pos + " wanted=" + w.wantedLevel);
+        } else if (step == 1 && t > 3f && a >= 1 && a <= 3) {
+            step = 2;
+            ch.blockcity.activities.PhoneHud.debugDo();
+            ch.blockcity.economy.EconomySystem e = ch.blockcity.economy.EconomySystem.get(w);
+            System.out.println("[PH] done money=" + w.money + " wanted=" + w.wantedLevel + " pos=" + w.player.pos + (a == 1 ? " car=" + e.myCar(0).pos : ""));
+        } else if (step == 2 && t > 5f) { step = 3; System.out.println("[PH] after money=" + w.money + " wanted=" + w.wantedLevel + " pos=" + w.player.pos); }
     }
 
     private static int arg() { try { return Integer.parseInt(System.getenv("BLOCKCITY_SCN_ARG")); } catch (Exception e) { return 0; } }

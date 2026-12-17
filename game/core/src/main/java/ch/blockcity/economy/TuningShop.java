@@ -187,7 +187,7 @@ public class TuningShop implements GameSystem {
 
     private void buy(Car car, int price, String what, Runnable doIt) {
         if (!world.spendMoney(price, what)) return;
-        doIt.run();
+        doIt.run(); ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.TUNING);
         apply(car, tuneOf(car), true);
         world.toast(what + " eingebaut!", 2f, new Color(0.5f, 1f, 0.6f, 1));
         SaveSystem s = SaveSystem.get(world);

@@ -130,7 +130,7 @@ final class ZombieMode {
 
     private void nextWave() {
         pkN = 0;
-        wave++;
+        wave++; if (wave > 1) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.WAVE);
         // Richtungen: jede Welle kommen Zombies aus 1-4 Himmelsrichtungen
         dirN = Math.min(4, 1 + (wave + 1) / 2);
         dirA0 = w.rnd.nextFloat() * MathUtils.PI2;

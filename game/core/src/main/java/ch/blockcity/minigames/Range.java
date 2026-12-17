@@ -133,11 +133,30 @@ final class Range {
         }
         if (best < 0) return;
         int pts = bestPerp < CENTER ? 3 : 1;
-        score += pts; hits++;
+        score += pts; hits++; ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.RANGEHIT);
         sPop = "+" + pts; popT = 0.7f; popTot = pts;
         tt[best] = 0;
         ch.blockcity.audio.AudioSystem.play(w, "click", 1f);
     }
+
+    /** Debug: Kamera per Feedback auf das frischeste Ziel richten und ueber den echten Waffenweg feuern. */
+    void debugAimFire() {
+        WeaponSystem ws = WeaponSystem.get(w);
+        if (ws == null || !active || done) { w.controls.fire = false; return; }
+        int b = -1; float bt = 0;
+        for (int i = 0; i < MAXT; i++) if (tt[i] > bt) { bt = tt[i]; b = i; }
+        if (b < 0) { w.controls.fire = false; return; }
+        d.set(tx[b] - w.camera.cam.position.x, ty[b] - w.camera.cam.position.y, tz[b] - w.camera.cam.position.z).nor();
+        Vector3 r = ws.aimDirection();
+        float ey = MathUtils.atan2(d.x, d.z) - MathUtils.atan2(r.x, r.z);
+        while (ey > MathUtils.PI) ey -= MathUtils.PI2; while (ey < -MathUtils.PI) ey += MathUtils.PI2;
+        float ep = (float) (Math.asin(d.y) - Math.asin(r.y));
+        w.camera.yaw += ey * 0.5f; w.camera.pitch -= ep * 0.5f;
+        w.controls.fire = Math.abs(ey) < 0.01f && Math.abs(ep) < 0.01f;
+        if (Math.random() < 0.03) System.out.println("[RANGE] ey=" + ey + " ep=" + ep + " fire=" + w.controls.fire + " clip=" + ws.clip[Weapon.PISTOL] + " cur=" + ws.current + " reload=" + ws.reloading);
+        if (w.controls.fire && shots != dbgShots) { dbgShots = shots; System.out.println("[RANGE] shots=" + shots + " hits=" + hits + " score=" + score); }
+    }
+    private int dbgShots = -1;
 
     /** Fuer Szenario: trifft das naechste Ziel genau in die Mitte. */
     void autoHit() {

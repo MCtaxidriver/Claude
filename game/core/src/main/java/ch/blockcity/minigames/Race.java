@@ -267,6 +267,7 @@ final class Race {
         for (int i = 0; i < NR; i++) if (rv[i] != null && rv[i].finishT >= 0) ahead++;
         place = 1 + ahead;
         if (RIVALS_ON && place == 1) { reward += WIN_BONUS; }
+        if (place == 1 && RIVALS_ON) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.RACEWIN);
         w.addMoney(reward, "Strassenrennen");
         removeRivals();
         int ms = (int) (t * 1000);

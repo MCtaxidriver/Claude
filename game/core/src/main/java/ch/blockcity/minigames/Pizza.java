@@ -73,7 +73,7 @@ final class Pizza {
         if (dx * dx + dz * dz < RADIUS * RADIUS && (v == null || Math.abs(v.speed) < MAX_SPEED)) {
             int tip = Math.round(MAX_TIP * Math.max(0f, left) / limit);
             int pay = PAY + tip;
-            earned += pay; delivered++; idx++;
+            earned += pay; delivered++; idx++; ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.PIZZA);
             w.addMoney(pay, null);
             sPop = "+CHF " + PAY + ", Trinkgeld " + tip;
             popT = 2.5f;

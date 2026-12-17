@@ -28,5 +28,6 @@ public final class UiHooks {
         ch.blockcity.nav.MapScreen.install(s);
         // [ACTIVITIES]
         ch.blockcity.activities.PhoneHud.install(s);
+        { ch.blockcity.activities.Challenges c = ch.blockcity.activities.Challenges.get(s.world); if (c != null) s.hud.overlays.add(c); }
     }
 }

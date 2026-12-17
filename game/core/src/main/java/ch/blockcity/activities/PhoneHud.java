@@ -17,8 +17,8 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Handy-Overlay: Knopf "HANDY", Tastatur mit Cheat-Codes, Notizen, Statistik. Zeichnet auch Ereignis-Anzeigen. */
 public class PhoneHud implements Hud.Overlay {
-    private static final int HOME = 0, KEYPAD = 1, NOTES = 2, STATS = 3, CARS = 4, TAXI = 5, LAWYER = 6;
-    private static final int B_CARS = 23, B_TAXI = 24, B_LAWYER = 25, B_ACT = 26, B_DOTAXI = 27, B_DOLAWYER = 28, B_CAR0 = 100;
+    private static final int HOME = 0, KEYPAD = 1, NOTES = 2, STATS = 3, CARS = 4, TAXI = 5, LAWYER = 6, TASKS = 7;
+    private static final int B_CARS = 23, B_TAXI = 24, B_LAWYER = 25, B_ACT = 26, B_TASKS = 29, B_DOTAXI = 27, B_DOLAWYER = 28, B_CAR0 = 100;
     public static final int CAR_PRICE = 100, TAXI_PER_100M = 2, LAWYER_PER_STAR = 500;
     private float fade; private boolean fadeTp; private float fadeX, fadeZ;
     private static final int B_CLEAR = 10, B_CALL = 11, B_BACK = 12, B_CLOSE = 13, B_KEYPAD = 20, B_NOTES = 21, B_STATS = 22;
@@ -73,7 +73,16 @@ public class PhoneHud implements Hud.Overlay {
         last.input.setLength(0); last.input.append(code); last.call();
     }
 
+    public static void debugScreen(int sc) { if (last != null) last.screen = sc; }
+
     public static void debugOpen() { if (last != null) last.setOpen(true); }
+    /** Debug: Seite oeffnen (4 Auto, 5 Taxi, 6 Anwalt). */
+    public static void debugPage(int p) { if (last != null) { last.setOpen(true); last.screen = p; } }
+    /** Debug: Aktion der aktuellen Seite ausloesen (Auto 0 holen, Taxi fahren, Anwalt bezahlen). */
+    public static void debugDo() {
+        if (last == null) return;
+        if (last.screen == CARS) last.deliver(0); else if (last.screen == TAXI) last.doTaxi(); else if (last.screen == LAWYER) last.doLawyer();
+    }
 
     private void setOpen(boolean o) {
         open = o;
@@ -109,6 +118,7 @@ public class PhoneHud implements Hud.Overlay {
             case B_CARS: screen = CARS; msgTime = 0; break;
             case B_TAXI: screen = TAXI; msgTime = 0; break;
             case B_LAWYER: screen = LAWYER; msgTime = 0; break;
+            case B_TASKS: screen = TASKS; break;
             case B_ACT: setOpen(false); ch.blockcity.minigames.Minigames.get(world).openMenu(); break;
             case B_DOTAXI: doTaxi(); break;
             case B_DOLAWYER: doLawyer(); break;
@@ -145,6 +155,7 @@ public class PhoneHud implements Hud.Overlay {
         if (cost < 0) { say("Setze zuerst einen Wegpunkt auf der Karte", 2.5f); return; }
         if (world.wantedLevel > 0) { say("Mit Fahndung fährt kein Taxi!", 2.5f); return; }
         if (!world.spendMoney(cost, "Taxi")) { say("Zu wenig Geld", 2.5f); return; }
+        Challenges.bump(Challenges.TAXI);
         ch.blockcity.nav.Navigator n = ch.blockcity.nav.Navigator.get(world);
         ch.blockcity.missions.Places.nearestRoad(world.city, n.wpX, n.wpZ, rp);
         fadeX = rp.x; fadeZ = rp.z; fadeTp = true; fade = 1f;
@@ -270,6 +281,7 @@ public class PhoneHud implements Hud.Overlay {
             if (screen == KEYPAD) drawKeypad(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == CARS) drawCars(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == TAXI || screen == LAWYER) drawService(hud, sx, cy, sw, contentTop - cy, m);
+            else if (screen == TASKS) drawTasks(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == NOTES) drawNotes(hud, sx, cy, sw, contentTop - cy, m);
             else drawStats(hud, sx, cy, sw, contentTop - cy, m);
         }
@@ -277,8 +289,8 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     private void drawHome(Hud hud, float x, float y, float w, float h, float m) {
-        String[] names = {"MEIN AUTO", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK"};
-        int[] ids = {B_CARS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS};
+        String[] names = {"AUFGABEN", "MEIN AUTO", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK"};
+        int[] ids = {B_TASKS, B_CARS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS};
         float cw = (w - m * 3) / 2f, ch = Math.min(cw * 0.7f, (h - m * 5) / 4f);
         for (int i = 0; i < names.length; i++) {
             float cx = x + m + (i % 2) * (cw + m), cy = y + h - (i / 2 + 1) * (ch + m);
@@ -346,6 +358,24 @@ public class PhoneHud implements Hud.Overlay {
             float sz = id >= 10 ? 0.9f : 1.6f;
             hud.drawText(t, kx + kw / 2, ky + kh / 2 + hud.textHeight(sz) / 2, sz, WHITE, 1);
             add(kx, ky, kw, kh, id);
+        }
+    }
+
+    private void drawTasks(Hud hud, float x, float y, float w, float h, float m) {
+        hud.drawText("AUFGABEN", x + m, y + h - m * 0.5f, 1f, GOLD, 0);
+        Challenges c = Challenges.get(world);
+        if (c == null) return;
+        float rowH = Math.min(hud.textHeight(1f) * 5.2f, (h - m * 4f) / 3f);
+        for (int i = 0; i < Challenges.SLOTS; i++) {
+            float ry = y + h - m * 2.5f - hud.textHeight(1f) - (i + 1) * (rowH + m * 0.6f) + m;
+            hud.box(x + m, ry, w - 2 * m, rowH, 0.17f, 0.22f, 0.3f, 1f);
+            hud.drawText(c.text(i).toUpperCase(), x + m * 1.6f, ry + rowH - m * 0.8f, 0.55f, WHITE, 0);
+            float bw0 = w - 4 * m, bh0 = rowH * 0.22f, by0 = ry + m * 0.8f;
+            hud.box(x + m * 2f, by0, bw0, bh0, 0.05f, 0.06f, 0.08f, 1f);
+            hud.box(x + m * 2f, by0, bw0 * c.progress(i), bh0, 0.3f, 0.8f, 0.4f, 1f);
+            sb.setLength(0);
+            sb.append("CHF ").append(c.reward(i));
+            hud.drawText(sb.toString(), x + m * 1.6f, ry + rowH * 0.58f, 0.65f, GOLD, 0);
         }
     }
 
