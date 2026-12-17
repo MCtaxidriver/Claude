@@ -47,6 +47,9 @@ public class WeatherSystem implements GameSystem {
     }
 
     public String name() { return NAMES[state]; }
+    public int state() { return state; }
+    /** Handy: Wetter setzen (Werte werden im update sanft angeglichen). */
+    public void force(int s) { state = MathUtils.clamp(s, 0, 4); timer = 240f; }
 
     /** Nach dem Schlafen: neues Wetter wählen. */
     public void reroll() { pickNext(); timer = 120f + MathUtils.random(120f); }

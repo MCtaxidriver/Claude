@@ -927,6 +927,8 @@ public class CityGenerator {
                 {"weapon_shop", "Kaliber Kurt", "0.70", "0.70"},
                 {"car_shop", "Autohaus Turbo", "0.55", "0.35"},
                 {"car_shop", "Occasionen Meier", "0.25", "0.75"},
+                {"bike_shop", "Töff-Laden Rocky", "0.35", "0.55"},
+                {"boat_shop", "Bootshändler Seeblick", "0.50", "0.88"},
                 {"hospital", "Kantonsspital", "0.48", "0.58"},
                 {"hospital", "Klinik Nord", "0.30", "0.20"},
                 {"police", "Polizeiposten Mitte", "0.42", "0.40"},
@@ -951,6 +953,7 @@ public class CityGenerator {
             }
             b.name = p[1];
             b.sign = signFor(p[0]);
+            if (p[0].equals("bike_shop") || p[0].equals("boat_shop")) b.color = signFor(p[0]);
             m.pois.add(new PointOfInterest(p[0], p[1], px, pz));
         }
         // Läden auf den anderen Inseln (am Strassenrand)
@@ -958,6 +961,12 @@ public class CityGenerator {
         islandShop(I_DESERT, "weapon_shop", "Dune Munition");
         islandShop(I_RESORT, "clothes_shop", "Strandmode Mona");
         islandShop(I_RESORT, "car_shop", "Cabrio Palace");
+        islandShop(I_RESORT, "luxury_shop", "Luxus-Autohaus Royal");
+        islandShop(I_RESORT, "weapon_shop", "Strand Arsenal");
+        islandShop(I_DESERT, "car_shop", "Wüsten-Autohaus");
+        islandShop(I_FOREST, "car_shop", "Waldgarage Autohaus");
+        islandShop(I_FOREST, "weapon_shop", "Jäger Waffen");
+        airportPlaneShop();
         islandShop(I_FOREST, "gas_station", "Waldtankstelle");
         islandShop(I_RESORT, "hospital", "Klinik Palmenhain");
         islandShop(I_DESERT, "tuning_shop", "Wüsten-Tuning");
@@ -996,6 +1005,10 @@ public class CityGenerator {
         switch (type) {
             case "weapon_shop": return Color.rgba8888(0.8f, 0.12f, 0.1f, 1);
             case "car_shop": return Color.rgba8888(0.15f, 0.4f, 0.85f, 1);
+            case "luxury_shop": return Color.rgba8888(0.55f, 0.2f, 0.85f, 1);
+            case "bike_shop": return Color.rgba8888(0.95f, 0.5f, 0.1f, 1);
+            case "boat_shop": return Color.rgba8888(0.1f, 0.5f, 0.8f, 1);
+            case "plane_shop": return Color.rgba8888(0.3f, 0.8f, 0.9f, 1);
             case "hospital": return Color.rgba8888(1f, 1f, 1f, 1);
             case "police": return Color.rgba8888(0.1f, 0.15f, 0.55f, 1);
             case "clothes_shop": return Color.rgba8888(0.85f, 0.2f, 0.65f, 1);
@@ -1003,6 +1016,13 @@ public class CityGenerator {
             case "tuning_shop": return Color.rgba8888(0.95f, 0.45f, 0.05f, 1);
             default: return Color.rgba8888(0.95f, 0.85f, 0.15f, 1);
         }
+    }
+
+    /** Flugzeughändler auf dem Flughafen-Vorfeld zwischen Terminal und Hangar. */
+    private void airportPlaneShop() {
+        Building b = building(AP_X0 + 34, AP_Z0 + 36, 4, 4, 7, D_AIRPORT);
+        b.name = "Flugzeughändler Skyline"; b.sign = signFor("plane_shop"); b.color = signFor("plane_shop");
+        m.pois.add(new PointOfInterest("plane_shop", b.name, cellCenter(AP_X0 + 36), cellCenter(AP_Z0 + 34)));
     }
 
     /** Setzt ein kleines Geschäft neben eine Strasse der Insel. */
@@ -1024,6 +1044,7 @@ public class CityGenerator {
                 for (int xx = cx - 1; xx < cx + 5; xx++) m.tiles[idx(xx, cz - 1)] = PLAZA;
                 Building b = building(cx, cz, 4, 3, 6, kind);
                 b.name = name; b.sign = signFor(type);
+                if (type.equals("luxury_shop")) b.color = signFor(type);
                 m.pois.add(new PointOfInterest(type, name, cellCenter(cx + 2), cellCenter(cz - 1)));
                 return;
             }

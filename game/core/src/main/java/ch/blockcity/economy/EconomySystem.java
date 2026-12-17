@@ -68,7 +68,7 @@ public class EconomySystem implements GameSystem {
             w.city.pois.add(p.poi);
         }
         for (CityMap.PointOfInterest p : w.city.pois) {
-            if (p.type.equals("car_shop") || p.type.equals("clothes_shop") || p.type.equals("property") || p.type.equals("bank")) shops.add(p);
+            if (isDealer(p.type) || p.type.equals("clothes_shop") || p.type.equals("property") || p.type.equals("bank")) shops.add(p);
         }
     }
 
@@ -288,7 +288,9 @@ public class EconomySystem implements GameSystem {
 
     private void open(CityMap.PointOfInterest p) {
         switch (p.type) {
-            case "car_shop": openCarShop(p); break;
+            case "car_shop": case "luxury_shop": case "bike_shop": openCarShop(p); break;
+            case "boat_shop": openBoatShop(p); break;
+            case "plane_shop": openPlaneShop(p); break;
             case "clothes_shop": openClothes(p); break;
             case "bank": openBank(p); break;
             default:
@@ -297,19 +299,124 @@ public class EconomySystem implements GameSystem {
     }
 
     // ---------- Autohaus ----------
+    static boolean isDealer(String type) {
+        return type.equals("car_shop") || type.equals("luxury_shop") || type.equals("bike_shop") || type.equals("boat_shop") || type.equals("plane_shop");
+    }
+
+    /** Gehört der Typ in diesen Händler? Autohaus: normale Autos, Luxus: teure Autos, Töff-Laden: Zweiräder. */
+    private static boolean sells(String shopType, VehicleType t) {
+        if (!t.buyable || t.police) return false;
+        boolean bike = t.style == VehicleType.STYLE_BIKE;
+        switch (shopType) {
+            case "bike_shop": return bike;
+            case "luxury_shop": return !bike && t.style == VehicleType.STYLE_CAR && t.price >= 50000;
+            default: return !bike && !(t.style == VehicleType.STYLE_CAR && t.price >= 50000);
+        }
+    }
+
     private void openCarShop(CityMap.PointOfInterest shop) {
         MenuPanel m = new MenuPanel(shop.name);
-        m.text = "Wähle dein Traumauto. Nach dem Kauf steht es draussen auf der Strasse.";
+        m.text = shop.type.equals("bike_shop") ? "Roller und Töffs. Nach dem Kauf steht dein Töff draussen auf der Strasse."
+                : shop.type.equals("luxury_shop") ? "Nur das Beste vom Besten. Nach dem Kauf steht dein Wagen draussen auf der Strasse."
+                : "Wähle dein Traumauto. Nach dem Kauf steht es draussen auf der Strasse.";
         for (VehicleType t : VehicleType.all()) {
-            if (!t.buyable) continue;
+            if (!sells(shop.type, t)) continue;
             MenuPanel.Item it = m.add(t.displayName, MenuUi.chf(t.price), pp -> openColorMenu(shop, t));
             MenuUi.priceTag(it, world.money, t.price);
-            it.bar = Math.min(1f, t.maxSpeed / 60f);
             it.sub = it.enabled ? "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h" : "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h, es fehlen " + MenuUi.chf(t.price - world.money);
             it.bar = Math.min(1f, t.maxSpeed / 60f);
             it.swatch = swatchOf(t);
         }
         MenuUi.open(m);
+    }
+
+    // ---------- Bootshändler / Flugzeughändler (nicht gespeichert) ----------
+    private static final String[] BOAT_NAMES = {"Föhn Wellenreiter", "Aare Jetski", "Fischerboot Möwe"};
+    private static final int[] BOAT_PRICE = {38000, 9000, 14000};
+    private static final float[] BOAT_KMH = {108f, 86f, 32f};
+
+    private void openBoatShop(CityMap.PointOfInterest shop) {
+        MenuPanel m = new MenuPanel(shop.name);
+        m.text = "Boote für Aare und See. Dein Boot liegt nach dem Kauf im Wasser neben dem Laden (wird nicht gespeichert).";
+        for (int i = 0; i < BOAT_NAMES.length; i++) {
+            final int kind = i;
+            MenuPanel.Item it = m.add(BOAT_NAMES[i], MenuUi.chf(BOAT_PRICE[i]), pp -> buyBoat(shop, kind));
+            MenuUi.priceTag(it, world.money, BOAT_PRICE[i]);
+            it.sub = "Tempo " + (int) BOAT_KMH[i] + " km/h";
+            it.bar = Math.min(1f, BOAT_KMH[i] / 110f);
+        }
+        MenuUi.open(m);
+    }
+
+    private static final String[] AC_NAMES = {"Propellerflugzeug", "Kunstflugzeug", "Frachtjet", "Helikopter", "Transporthelikopter"};
+    private static final int[] AC_PRICE = {90000, 140000, 400000, 220000, 350000};
+
+    private void openPlaneShop(CityMap.PointOfInterest shop) {
+        MenuPanel m = new MenuPanel(shop.name);
+        m.text = "Flugzeuge und Helikopter. Dein Flieger steht nach dem Kauf auf dem Vorfeld (wird nicht gespeichert).";
+        for (int i = 0; i < AC_NAMES.length; i++) {
+            final int kind = i;
+            MenuPanel.Item it = m.add(AC_NAMES[i], MenuUi.chf(AC_PRICE[i]), pp -> buyAircraft(shop, kind));
+            MenuUi.priceTag(it, world.money, AC_PRICE[i]);
+            it.sub = i >= 3 ? "Senkrechtstarter" : "Braucht eine Piste";
+            it.bar = Math.min(1f, AC_PRICE[i] / 400000f);
+        }
+        MenuUi.open(m);
+    }
+
+    private final Vector3 spot = new Vector3();
+
+    /** Freier Platz in der Nähe: Wasser (water=true) oder offene Fläche, ohne anderes Fahrzeug im Radius clear. */
+    private boolean findFreeSpot(float x, float z, boolean water, float clear, Vector3 out) {
+        for (float r = 8f; r <= 90f; r += 4f) {
+            for (int k = 0; k < 16; k++) {
+                float a = k * 0.3927f + r * 0.11f;
+                float px = x + (float) Math.cos(a) * r, pz = z + (float) Math.sin(a) * r;
+                boolean ok = true;
+                for (int dx = -1; dx <= 1 && ok; dx++) for (int dz = -1; dz <= 1 && ok; dz++) {
+                    byte t = world.city.tileAt(px + dx * clear * 0.5f, pz + dz * clear * 0.5f);
+                    if (water ? t != CityMap.WATER : (t != CityMap.PLAZA && t != CityMap.RUNWAY && t != CityMap.GRASS && t != CityMap.LOT)) ok = false;
+                }
+                if (!ok) continue;
+                for (int i = 0; i < world.vehicles.size && ok; i++) {
+                    ch.blockcity.entity.Vehicle v = world.vehicles.get(i);
+                    float ddx = v.pos.x - px, ddz = v.pos.z - pz;
+                    if (ddx * ddx + ddz * ddz < clear * clear) ok = false;
+                }
+                if (ok) { out.set(px, 0, pz); return true; }
+            }
+        }
+        return false;
+    }
+
+    private void buyBoat(CityMap.PointOfInterest shop, int kind) {
+        int price = BOAT_PRICE[kind];
+        if (world.money < price) return;
+        if (!findFreeSpot(shop.pos.x, shop.pos.z, true, 14f, spot)) { world.toast("Kein freier Platz im Wasser", 3f, new Color(1f, 0.5f, 0.4f, 1)); return; }
+        if (!world.spendMoney(price, BOAT_NAMES[kind] + " gekauft")) return;
+        ch.blockcity.boats.Boat b = ch.blockcity.boats.Boat.create(world, kind, spot.x, spot.z, (float) Math.atan2(shop.pos.x - spot.x, shop.pos.z - spot.z));
+        b.trafficOwned = false;
+        MenuUi.close();
+        world.toast("Dein " + BOAT_NAMES[kind] + " liegt im Wasser beim Händler!", 4f, new Color(0.5f, 1f, 0.6f, 1));
+    }
+
+    private void buyAircraft(CityMap.PointOfInterest shop, int kind) {
+        int price = AC_PRICE[kind];
+        if (world.money < price) return;
+        float clear = kind == 2 ? 26f : 18f;
+        if (!findFreeSpot(shop.pos.x, shop.pos.z, false, clear, spot)) { world.toast("Kein freier Platz auf dem Vorfeld", 3f, new Color(1f, 0.5f, 0.4f, 1)); return; }
+        if (!world.spendMoney(price, AC_NAMES[kind] + " gekauft")) return;
+        float yaw = (float) Math.PI / 2f;
+        ch.blockcity.entity.Vehicle v;
+        switch (kind) {
+            case 0: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.PROP, spot.x, spot.z, yaw); break;
+            case 1: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.STUNT, spot.x, spot.z, yaw); break;
+            case 2: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.JET, spot.x, spot.z, yaw); break;
+            default: v = ch.blockcity.aircraft.Helicopter.create(world, kind == 4, spot.x, 0f, spot.z, yaw); break;
+        }
+        v.trafficOwned = false;
+        MenuUi.close();
+        world.toast("Dein " + AC_NAMES[kind] + " steht auf dem Vorfeld!", 4f, new Color(0.5f, 1f, 0.6f, 1));
     }
 
     /** Kräftigste (gesättigtste) Lackfarbe des Typs, sonst Grau. */
@@ -336,6 +443,18 @@ public class EconomySystem implements GameSystem {
         MenuUi.open(m);
     }
 
+    /** Fuer Handy-App: Farbpalette der Autos. */
+    public static int colorCount() { return CAR_COLORS.length; }
+    public static Color carColor(int i) { return CAR_COLORS[i]; }
+    public static String colorName(int i) { return PAL_NAMES[i]; }
+    /** Fuer Handy-App: gekauftes Auto in den Besitz aufnehmen. */
+    public void registerCar(Car car, Color c) {
+        car.trafficOwned = false;
+        myCars.add(car); myPaint.add(Color.rgba8888(c));
+    }
+    /** Jaehrliche Einnahmen pro Minute aus Immobilien. */
+    public int incomePerMinute() { return income(); }
+
     /** Debug: Besitzauto weit weg parken. */
     public void debugOwnCar(String id, float x, float z) {
         Car car = VehicleFactory.create(world, id, x, z, 0f, Color.RED);
@@ -344,15 +463,21 @@ public class EconomySystem implements GameSystem {
     }
 
     private void buyCar(CityMap.PointOfInterest shop, VehicleType t, Color c) {
-        if (!world.spendMoney(t.price, t.displayName + " gekauft")) return;
-        Places.nearestRoad(world.city, shop.pos.x, shop.pos.z, tmp);
+        if (buyVehicle(t, c, shop.pos.x, shop.pos.z) != null)
+            world.toast("Dein neuer " + t.displayName + " steht gleich neben dem Händler auf der Strasse!", 4f, new Color(0.5f, 1f, 0.6f, 1));
+    }
+
+    /** Kauft ein Auto/Töff (ohne Shop-POI nutzbar): bezahlt, spawnt es an der nächsten Strasse zu (x,z), speichert. Null wenn zu wenig Geld. */
+    public Car buyVehicle(VehicleType t, Color c, float x, float z) {
+        if (!world.spendMoney(t.price, t.displayName + " gekauft")) return null;
+        Places.nearestRoad(world.city, x, z, tmp);
         Car car = VehicleFactory.create(world, t.id, tmp.x, tmp.z, Places.roadYaw(world.city, tmp.x, tmp.z), c);
         car.trafficOwned = false;
         myCars.add(car); myPaint.add(Color.rgba8888(c));
         MenuUi.close();
-        world.toast("Dein neuer " + t.displayName + " steht gleich neben dem Autohaus auf der Strasse!", 4f, new Color(0.5f, 1f, 0.6f, 1));
         SaveSystem s = SaveSystem.get(world);
         if (s != null) s.save();
+        return car;
     }
 
     // ---------- Kleider ----------

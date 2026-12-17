@@ -323,7 +323,7 @@ public class Hud implements Disposable {
         spX = cx; spY = cy;
         float ms = pv instanceof ch.blockcity.entity.Car ? ((ch.blockcity.entity.Car) pv).maxSpeed : pv instanceof ch.blockcity.boats.Boat ? ((ch.blockcity.boats.Boat) pv).maxSpeed : 38f;
         int mx = Math.round(ms * 3.6f);
-        if (mx != speedMaxFor) { speedMaxFor = mx; speedMax = Math.max(60, (int) Math.ceil(mx * 1.15f / 20f) * 20); }
+        if (mx != speedMaxFor) { speedMaxFor = mx; speedMax = Math.max(80, (int) Math.ceil(mx * 1.3f / 40f) * 40); }
         float frac = Math.min(1f, kmh / (float) speedMax);
         float startA = 225f, sweep = 270f;
         shapes.setColor(0, 0, 0, 0.45f); shapes.circle(cx, cy, r, 40);
@@ -373,7 +373,7 @@ public class Hud implements Disposable {
         if (b.progress >= 0f) { // Ring: Aufladung
             shapes.setColor(1, 1, 1, 0.18f); shapes.circle(b.x, b.y, r * 1.14f, 32);
             if (b.progress > 0f) {
-                if (b.progress >= 1f) shapes.setColor(0.35f, 0.8f, 1f, 0.95f); else shapes.setColor(0.35f, 0.8f, 1f, 0.7f);
+                if (b.progress >= 1f) shapes.setColor(1f, 0.6f, 0.1f, 0.95f); else shapes.setColor(1f, 0.5f, 0.1f, 0.7f);
                 shapes.arc(b.x, b.y, r * 1.14f, 90f - 360f * b.progress, 360f * b.progress, 36);
             }
         }
@@ -385,8 +385,9 @@ public class Hud implements Disposable {
         if (b.icon == TouchControls.ICON_LEFT || b.icon == TouchControls.ICON_RIGHT) {
             float d = b.icon == TouchControls.ICON_LEFT ? -1f : 1f;
             shapes.setColor(1, 1, 1, ia);
-            shapes.triangle(b.x + d * r * 0.55f, b.y, b.x - d * r * 0.1f, b.y + r * 0.5f, b.x - d * r * 0.1f, b.y - r * 0.5f);
-            shapes.rect(Math.min(b.x - d * r * 0.5f, b.x - d * r * 0.1f), b.y - r * 0.16f, r * 0.4f, r * 0.32f);
+            float hx = b.x + d * r * 0.5f, bx = b.x + d * r * 0.05f, tx = b.x - d * r * 0.5f;
+            shapes.triangle(hx, b.y, bx, b.y + r * 0.5f, bx, b.y - r * 0.5f);
+            shapes.rect(Math.min(tx, bx), b.y - r * 0.17f, Math.abs(bx - tx), r * 0.34f);
         } else if (b.icon == TouchControls.ICON_DOOR) {
             float dw = r * 0.62f, dh = r * 0.95f;
             shapes.setColor(1, 1, 1, 0.9f);
@@ -397,11 +398,17 @@ public class Hud implements Disposable {
             shapes.rect(b.x + dw * 0.05f, b.y - dh * 0.12f, dw * 0.32f, dh * 0.07f); // Griff
         } else if (b.icon == TouchControls.ICON_FLAME) {
             boolean rdy = b.progress >= 1f;
-            shapes.setColor(rdy ? 0.45f : 0.7f, rdy ? 0.85f : 0.75f, 1f, ia);
-            shapes.circle(b.x, b.y - r * 0.16f, r * 0.36f, 16);
-            shapes.triangle(b.x - r * 0.34f, b.y - r * 0.02f, b.x + r * 0.34f, b.y - r * 0.02f, b.x + r * 0.04f, b.y + r * 0.66f);
-            shapes.setColor(1, 1, 1, ia);
-            shapes.circle(b.x, b.y - r * 0.2f, r * 0.17f, 12);
+            float pul = rdy ? 1f + 0.06f * (float) Math.sin(System.nanoTime() * 1e-9 * 7.0) : 0.9f;
+            float k = r * pul, fa = rdy ? 1f : 0.6f;
+            shapes.setColor(0.1f, 0.08f, 0.08f, 0.8f); shapes.circle(b.x, b.y, r * 0.96f, 28);
+            shapes.setColor(1f, 0.45f, 0.05f, fa);
+            shapes.circle(b.x, b.y - k * 0.2f, k * 0.34f, 16);
+            shapes.triangle(b.x - k * 0.34f, b.y - k * 0.12f, b.x + k * 0.34f, b.y - k * 0.12f, b.x, b.y + k * 0.7f);
+            shapes.setColor(1f, 0.75f, 0.1f, fa);
+            shapes.circle(b.x, b.y - k * 0.24f, k * 0.22f, 14);
+            shapes.triangle(b.x - k * 0.2f, b.y - k * 0.14f, b.x + k * 0.2f, b.y - k * 0.14f, b.x, b.y + k * 0.42f);
+            shapes.setColor(1f, 0.97f, 0.7f, fa);
+            shapes.circle(b.x, b.y - k * 0.28f, k * 0.1f, 10);
         } else if (b.icon == TouchControls.ICON_HAND) {
             shapes.setColor(1, 1, 1, ia);
             shapes.rect(b.x - r * 0.34f, b.y - r * 0.5f, r * 0.22f, r * 1.0f);
@@ -555,6 +562,10 @@ public class Hud implements Disposable {
         switch (type) {
             case "weapon_shop": shapes.setColor(1f, 0.3f, 0.2f, 1); break;
             case "car_shop": shapes.setColor(0.2f, 0.6f, 1f, 1); break;
+            case "luxury_shop": shapes.setColor(0.75f, 0.35f, 1f, 1); break;
+            case "bike_shop": shapes.setColor(0.95f, 0.6f, 0.2f, 1); break;
+            case "boat_shop": shapes.setColor(0.2f, 0.45f, 0.95f, 1); break;
+            case "plane_shop": shapes.setColor(0.4f, 0.85f, 0.95f, 1); break;
             case "hospital": shapes.setColor(1f, 1f, 1f, 1); break;
             case "police": shapes.setColor(0.1f, 0.2f, 0.9f, 1); break;
             case "airport": shapes.setColor(0.9f, 0.9f, 0.2f, 1); break;
