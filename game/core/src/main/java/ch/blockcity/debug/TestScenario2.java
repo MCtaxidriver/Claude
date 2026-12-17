@@ -325,6 +325,36 @@ final class TestScenario2 {
     private static void qa(GameWorld w) {
         try {
             ch.blockcity.economy.EconomySystem es = ch.blockcity.economy.EconomySystem.get(w);
+            if (arg() == 1 && step == 0 && t > 1.5f) {
+                step = 1;
+                ch.blockcity.entity.Car car = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", w.player.pos.x + 3, w.player.pos.z, 0f);
+                if (!w.vehicles.contains(car, true)) w.vehicles.add(car);
+                w.player.enterVehicle(w, car);
+                System.out.println("[QA] car hp " + car.health + "/" + car.maxHealth + " player " + w.player.health + "/" + w.player.maxHealth);
+                ch.blockcity.activities.PhoneHud.debugToggle(1);
+                car.damage(100f, null); System.out.println("[QA] carGod ON hp=" + car.health + " (expect unchanged)");
+                ch.blockcity.activities.PhoneHud.debugToggle(1);
+                car.damage(100f, null); System.out.println("[QA] carGod OFF hp=" + car.health + " (expect -100)");
+                ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
+                ch.blockcity.activities.PhoneHud.debugToggle(2);
+                ws.giveWeapon(ch.blockcity.combat.Weapon.PISTOL, 40);
+                ch.blockcity.activities.PhoneHud.debugToggle(3);
+                ch.blockcity.police.WantedSystem.addHeat(w, 3f); System.out.println("[QA] noPolice ON wanted=" + w.wantedLevel);
+                ch.blockcity.activities.PhoneHud.debugToggle(3);
+                ch.blockcity.police.WantedSystem.addHeat(w, 3f); System.out.println("[QA] noPolice OFF wanted=" + w.wantedLevel);
+                ch.blockcity.activities.PhoneHud.debugToggle(0);
+                w.player.exitVehicle(w); w.player.damage(500f, null); System.out.println("[QA] god ON player hp=" + w.player.health);
+                ch.blockcity.activities.PhoneHud.debugCheats();
+                return;
+            }
+            if (arg() == 2 && step == 0 && t > 1.5f) {
+                step = 1; ch.blockcity.activities.Cheats.ammo = true;
+                ch.blockcity.entity.Car car = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", w.player.pos.x + 3, w.player.pos.z, 0f);
+                if (!w.vehicles.contains(car, true)) w.vehicles.add(car);
+                w.player.enterVehicle(w, car); car.speed = 25f;
+            }
+            if (arg() == 2) { if (t - lastLog > 1f) { lastLog = t; System.out.println("[QA] hp=" + w.player.health + "/" + w.player.maxHealth + " veh=" + w.player.vehicle); } return; }
+            if (arg() == 1) return;
             if (step == 0 && t > 1.5f) {
                 step = 1; w.money = 2000000;
                 int a = arg();

@@ -31,7 +31,7 @@ public class CameraApp extends PhoneApp {
     public void tick(Hud hud) {
         if (!active) return;
         age += Gdx.graphics.getDeltaTime();
-        if (age > 0.6f && Gdx.input != null && (Gdx.input.justTouched() || Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.ESCAPE))) {
+        if (age > 0.6f && Gdx.input != null && (Gdx.input.justTouched() || Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.ESCAPE) || Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK))) {
             active = false; hud.hideHud = false;
         }
     }
