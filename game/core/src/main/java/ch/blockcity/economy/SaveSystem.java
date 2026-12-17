@@ -23,8 +23,9 @@ public class SaveSystem implements GameSystem {
     }
 
     private Preferences prefs() {
-        if (ch.blockcity.debug.TestScenario.env() != null) return null; // [DEBUG] Testlaeufe nicht speichern
-        return Gdx.app != null ? Gdx.app.getPreferences(PREFS) : null;
+        String sc = ch.blockcity.debug.TestScenario.env();
+        if (sc != null && !"saveload".equals(sc)) return null; // [DEBUG] Testlaeufe nicht speichern
+        return Gdx.app != null ? Gdx.app.getPreferences("saveload".equals(sc) ? PREFS + "-test" : PREFS) : null;
     }
 
     public void save() {

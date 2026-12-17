@@ -41,7 +41,46 @@ final class TestScenario2 {
         else if (name.equals("showroom")) { if (step == 0 && t > 1.5f) { ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("car_shop", w.player.pos); if (p != null) { w.player.pos.set(p.pos.x + 3f, 0, p.pos.z + 5f); w.player.yaw = 3.14f; w.camera.yaw = 3.14f; w.camera.snapTo(w); } step = 1; } }
         else if (name.equals("phone")) phone(w);
         else if (name.equals("tasks")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.Challenges.get(w).debugComplete(0); ch.blockcity.activities.PhoneHud.debugOpen(); ch.blockcity.activities.PhoneHud.debugScreen(7); } }
+        else if (name.equals("saveload")) { if (step == 0 && t > 2f) { step = 1; saveload(w); } }
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
+    }
+
+    private static boolean fails;
+    private static void chk(String f, Object b, Object a) {
+        boolean ok = String.valueOf(b).equals(String.valueOf(a));
+        if (!ok) fails = true;
+        System.out.println("[SAVE] " + f + "=" + b + "/" + a + (ok ? "" : " MISMATCH"));
+    }
+
+    private static void saveload(GameWorld w) {
+        ch.blockcity.economy.EconomySystem es = ch.blockcity.economy.EconomySystem.get(w);
+        ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
+        ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(w);
+        w.money = 12345;
+        es.debugOwnCar("sedan", 100f, 100f);
+        ch.blockcity.economy.TuningShop.get(w).debugTune(es.myCar(es.myCarCount() - 1));
+        ws.giveWeapon(ch.blockcity.combat.Weapon.PISTOL, 40);
+        w.player.armor = 50f;
+        es.hatsOwned = 1 | 4; es.glassesOwned = 1 | 2; es.hat = 2; es.glasses = 1;
+        ch.blockcity.minigames.Minigames.bestBasket = 77;
+        float b0 = w.player.armor;
+        int pistolAmmo = ws.totalAmmo(ch.blockcity.combat.Weapon.PISTOL);
+        String cars = es.carsCsv();
+        ss.save();
+        w.money = 0; w.player.armor = 0; es.hatsOwned = 0; es.glassesOwned = 0; es.hat = 0; es.glasses = 0;
+        ch.blockcity.minigames.Minigames.bestBasket = 0;
+        ws.removeAllWeapons();
+        ss.load();
+        chk("money", 12345, w.money);
+        chk("armor", b0, w.player.armor);
+        chk("pistolOwned", true, ws.hasWeapon(ch.blockcity.combat.Weapon.PISTOL));
+        chk("pistolAmmo", pistolAmmo, ws.totalAmmo(ch.blockcity.combat.Weapon.PISTOL));
+        chk("hatsOwned", 5, es.hatsOwned); chk("glassesOwned", 3, es.glassesOwned);
+        chk("hat", 2, es.hat); chk("glasses", 1, es.glasses);
+        chk("bestBasket", 77, ch.blockcity.minigames.Minigames.bestBasket);
+        System.out.println("[SAVE] cars(saved)=" + cars + " (tuning suffix expected :2,1,1; respawn happens in update)");
+        chk("carTuningInCsv", true, cars.endsWith(":2,1,1"));
+        System.out.println("[SAVE] RESULT " + (fails ? "FAIL" : "OK"));
     }
 
     /** Tuning-Werkstatt: Spieler im Auto vor der Werkstatt, Menue offen. */

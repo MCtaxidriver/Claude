@@ -68,6 +68,8 @@ public class TuningShop implements GameSystem {
         return t.motor + "," + t.armor + "," + (t.nitro ? 1 : 0);
     }
 
+    public void debugTune(Car c) { applyCsv(c, "2,1,1"); }
+
     void applyCsv(Car c, String s) {
         if (s == null) return;
         String[] p = s.split(",");
