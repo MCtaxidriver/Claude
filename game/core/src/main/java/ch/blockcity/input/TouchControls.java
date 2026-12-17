@@ -164,9 +164,9 @@ public class TouchControls extends InputAdapter {
         TouchButton a = get("action");
         if (a == null) return;
         if (p.dead) { a.visible = false; return; }
-        if (inVehicle) { a.visible = true; a.icon = ICON_DOOR; a.label = ""; }
+        if (inVehicle) { a.visible = true; a.icon = ICON_DOOR; a.label = p.vehicle.isAircraft() ? "" : (p.vehicle.showsRider() ? "ABSTEIGEN" : "AUSSTEIGEN"); }
         else if (p.actionContext) { a.visible = true; a.icon = ICON_NONE; a.label = p.actionContextLabel != null ? p.actionContextLabel : "OK"; }
-        else if (p.reachVehicle != null) { a.visible = true; a.icon = ICON_DOOR; a.label = ""; }
+        else if (p.reachVehicle != null) { a.visible = true; a.icon = ICON_DOOR; a.label = p.reachVehicle.showsRider() ? "AUFSTEIGEN" : "EINSTEIGEN"; }
         else a.visible = false;
     }
 

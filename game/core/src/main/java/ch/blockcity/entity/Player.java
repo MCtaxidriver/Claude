@@ -44,7 +44,7 @@ public class Player extends Character {
         Vehicle best = null; float bd = ENTER_RANGE * ENTER_RANGE;
         for (int i = 0, n = world.vehicles.size; i < n; i++) {
             Vehicle v = world.vehicles.get(i);
-            if (v.dead || v.removed || v == vehicle) continue;
+            if (v.dead || v.removed || v == vehicle || v.display) continue;
             if (Math.abs(v.speed) > ENTER_MAX_SPEED) continue;
             float look = 0.35f * v.speed;
             float cx = v.pos.x + v.forwardX() * look, cz = v.pos.z + v.forwardZ() * look;

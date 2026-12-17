@@ -40,6 +40,8 @@ public class SaveSystem implements GameSystem {
             p.putString("props", es.ownedCsv());
             p.putInteger("shirt", es.shirt);
             p.putInteger("pants", es.pants);
+            p.putInteger("hatsOwned", es.hatsOwned); p.putInteger("glassesOwned", es.glassesOwned);
+            p.putInteger("hat", es.hat); p.putInteger("glasses", es.glasses);
             p.putInteger("bank", es.bank);
             p.putString("mycars", es.carsCsv());
         }
@@ -68,7 +70,7 @@ public class SaveSystem implements GameSystem {
         MissionSystem ms = MissionSystem.get(w);
         if (ms != null) ms.loadCompleted(p.getString("missions", ""));
         EconomySystem es = EconomySystem.get(w);
-        if (es != null) { es.load(p.getString("props", ""), p.getInteger("shirt", 0), p.getInteger("pants", 0), p.getInteger("bank", 0)); es.loadCars(p.getString("mycars", "")); }
+        if (es != null) { es.load(p.getString("props", ""), p.getInteger("shirt", 0), p.getInteger("pants", 0), p.getInteger("bank", 0)); es.loadCars(p.getString("mycars", "")); es.loadAcc(p.getInteger("hatsOwned", 0), p.getInteger("glassesOwned", 0), p.getInteger("hat", 0), p.getInteger("glasses", 0)); }
         ch.blockcity.minigames.Minigames.bestBasket = Math.max(ch.blockcity.minigames.Minigames.bestBasket, p.getInteger("mgBb", 0));
         ch.blockcity.minigames.Minigames.bestBowl = Math.max(ch.blockcity.minigames.Minigames.bestBowl, p.getInteger("mgBowl", 0));
         ch.blockcity.minigames.Minigames.bestWave = Math.max(ch.blockcity.minigames.Minigames.bestWave, p.getInteger("mgWave", 0));

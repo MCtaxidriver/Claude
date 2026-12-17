@@ -1,13 +1,17 @@
 package ch.blockcity.minigames;
 
 import ch.blockcity.GameWorld;
+import com.badlogic.gdx.Gdx;
 import ch.blockcity.city.RoadNetwork;
 import ch.blockcity.entity.Vehicle;
 import ch.blockcity.missions.MarkerRenderer;
 import ch.blockcity.nav.Navigator;
 import ch.blockcity.render.RenderContext;
 import ch.blockcity.ui.Hud;
+import ch.blockcity.entity.Car;
+import ch.blockcity.city.RoadFollower;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.MathUtils;
 
 /** Strassenrennen: Checkpoints entlang echter Strassen, Rennen gegen die Uhr mit Gold/Silber/Bronze. Laeuft in der normalen Welt. */
 final class Race {
@@ -28,6 +32,122 @@ final class Race {
     final float[][] mk = new float[2][5];
     String sTime = "", sCp = "", sRes1 = "", sRes2 = "", sRes3 = "";
     int hT = -1, hC = -1;
+
+    // ---- Rivalen ----
+    static final boolean RIVALS_ON = true;
+    static final int NR = 2, WIN_BONUS = 200;
+    static final class Rival {
+        Car car; ch.blockcity.entity.Character drv; final RoadFollower fol = new RoadFollower();
+        int cp; float finishT = -1, stuckT, noProgT, cruise; final float[] mk = new float[5];
+        float lastX, lastZ, startX, startZ, startYaw;
+    }
+    final Rival[] rv = new Rival[NR];
+    int place = 1;
+    String sPlace = "";
+    int hP = -1;
+    static final String[] RIV_TYPE = {"sports", "sports"};
+    static final float[][] RIV_COL = {{1f, 0.2f, 0.9f}, {0.1f, 0.9f, 1f}};
+
+    void spawnRivals(Vehicle pv) {
+        if (!RIVALS_ON) return;
+        float lx = (float) Math.cos(pv.yaw), lz = -(float) Math.sin(pv.yaw);
+        for (int i = 0; i < NR; i++) {
+            float side = i == 0 ? 3.6f : -3.6f, back = i == 0 ? -3f : -7f;
+            float x = pv.pos.x + lx * side + pv.forwardX() * back, z = pv.pos.z + lz * side + pv.forwardZ() * back;
+            Rival r = new Rival();
+            r.car = ch.blockcity.vehicles.VehicleFactory.create(w, RIV_TYPE[i], x, z, pv.yaw, new Color(RIV_COL[i][0], RIV_COL[i][1], RIV_COL[i][2], 1f));
+            r.car.trafficOwned = false;
+            r.drv = ch.blockcity.missions.RoadDriver.makeDriver(w, r.car);
+            r.cruise = i == 0 ? 19f : 21f;
+            r.startX = r.lastX = r.car.pos.x; r.startZ = r.lastZ = r.car.pos.z; r.startYaw = pv.yaw;
+            r.mk[2] = RIV_COL[i][0]; r.mk[3] = RIV_COL[i][1]; r.mk[4] = RIV_COL[i][2];
+            rv[i] = r;
+        }
+    }
+
+    void removeRivals() {
+        for (int i = 0; i < NR; i++) {
+            Rival r = rv[i]; if (r == null) continue;
+            r.car.driver = null; r.drv.vehicle = null; r.car.removed = true; rv[i] = null;
+        }
+    }
+
+    float progress(float x, float z, int c) {
+        if (c >= N) return N * 1000f;
+        float dx = cx[c] - x, dz = cz[c] - z;
+        return c * 1000f - (float) Math.sqrt(dx * dx + dz * dz);
+    }
+
+    void updateRivals(float dt, Vehicle pv) {
+        float pp = progress(pv.pos.x, pv.pos.z, cp);
+        int ahead = 0;
+        RoadNetwork rn = w.city.roads;
+        for (int i = 0; i < NR; i++) {
+            Rival r = rv[i]; if (r == null) continue;
+            Car c = r.car;
+            if (phase == COUNT || rn == null) { c.drive(w, 0f, 0f, true, dt); continue; }
+            if (r.finishT >= 0) { c.drive(w, 0f, 0f, true, dt); ahead++; continue; }
+            // Checkpoint?
+            float dx = c.pos.x - cx[r.cp], dz = c.pos.z - cz[r.cp];
+            if (dx * dx + dz * dz < RADIUS * RADIUS) {
+                r.lastX = cx[r.cp]; r.lastZ = cz[r.cp]; r.cp++; r.noProgT = 0;
+                if (r.cp >= N) { r.finishT = t; ahead++; continue; }
+            }
+            float rp = progress(c.pos.x, c.pos.z, r.cp);
+            if (rp > pp) ahead++;
+            float scale = MathUtils.clamp(1f + (pp - rp) / 500f, 0.8f, 1.25f);
+            steer(rn, r, dt, scale);
+            // Festgefahren / kein Fortschritt -> auf Strasse zum letzten Checkpoint setzen
+            if (Math.abs(c.speed) < 1.5f || c.dead || c.exploded) r.stuckT += dt; else r.stuckT = 0;
+            r.noProgT += dt;
+            if (r.stuckT > 4f || r.noProgT > 35f) teleport(r);
+        }
+        place = 1 + ahead;
+        logT += dt;
+        if (logT > 5f) { logT = 0; for (int i = 0; i < NR; i++) if (rv[i] != null) Gdx.app.log("RACE", "rival" + i + " cp=" + rv[i].cp + " x=" + (int) rv[i].car.pos.x + " z=" + (int) rv[i].car.pos.z + " v=" + (int) rv[i].car.speed + " place=" + place); }
+    }
+    float logT;
+
+    void teleport(Rival r) {
+        Car c = r.car;
+        float tx = r.cp < N ? cx[r.cp] : r.lastX, tz = r.cp < N ? cz[r.cp] : r.lastZ;
+        if (c.dead || c.exploded) return;
+        c.pos.set(r.lastX, w.groundHeight(r.lastX, r.lastZ, 0f), r.lastZ);
+        c.yaw = MathUtils.atan2(tx - r.lastX, tz - r.lastZ);
+        c.speed = 0; r.fol.edge = -1; r.stuckT = 0; r.noProgT = 0;
+        Gdx.app.log("RACE", "rival teleport cp=" + r.cp);
+    }
+
+    void steer(RoadNetwork rn, Rival r, float dt, float scale) {
+        Car car = r.car; RoadFollower fol = r.fol;
+        if (!fol.attached()) { if (!fol.attach(rn, car.pos.x, car.pos.z, car.forwardX(), car.forwardZ(), 200f)) { car.drive(w, 0f, 0f, true, dt); return; } }
+        // Route: gierig zum Checkpoint
+        if (fol.nextEdge < 0 && fol.remaining(rn) < 45f) {
+            int node = fol.endNode(rn), deg = rn.degree(node), be = -1; float bd = 1e18f;
+            float gx = cx[Math.min(r.cp, N - 1)], gz = cz[Math.min(r.cp, N - 1)];
+            for (int k = 0; k < deg; k++) {
+                int e = rn.edgeAt(node, k);
+                if (e == fol.edge && deg > 1) continue;
+                int o = rn.otherNode(e, node);
+                float dx = rn.nx[o] - gx, dz = rn.nz[o] - gz, d = dx * dx + dz * dz + (e == fol.edge ? 1e6f : 0f);
+                if (d < bd) { bd = d; be = e; }
+            }
+            if (be >= 0) fol.forceNext(rn, be);
+        }
+        fol.update(rn, car.pos.x, car.pos.z, w.rnd, false, 0, 0);
+        float look = 7f + Math.min(Math.abs(car.speed), 24f) * 0.55f;
+        fol.target(rn, look, RoadNetwork.LANE);
+        float dx = fol.tx - car.pos.x, dz = fol.tz - car.pos.z;
+        float diff = MathUtils.atan2(dx, dz) - car.yaw;
+        while (diff > MathUtils.PI) diff -= MathUtils.PI2;
+        while (diff < -MathUtils.PI) diff += MathUtils.PI2;
+        float steer = MathUtils.clamp(-diff * 2.2f, -1f, 1f);
+        float target = r.cruise * scale * (Math.abs(diff) > 0.6f ? 0.45f : 1f) / (1f + fol.curve * 1.6f);
+        if (fol.remaining(rn) < 12f) target = Math.min(target, 10f);
+        float th = car.speed < target ? 1f : (car.speed > target + 3 ? -0.6f : 0.1f);
+        if (Math.abs(car.speed) < 1.2f && th > 0) r.stuckT += dt * 0.0f;
+        car.drive(w, th, steer, false, dt);
+    }
 
     Race(Minigames mg) { this.mg = mg; this.w = mg.w; }
 
@@ -101,6 +221,8 @@ final class Race {
         gold = base / 21f; silver = base / 15f; bronze = base / 10.5f;
         active = true; phase = COUNT; countT = 3.99f; cp = 0; t = 0; medal = 0; reward = 0; goT = 0;
         MenuClose();
+        place = 1; hP = -1;
+        removeRivals(); spawnRivals((Vehicle) w.player.vehicle);
         Navigator nv = Navigator.get(w);
         if (nv != null) { nv.setWaypoint(cx[0], cz[0], "Checkpoint 1"); nv.refresh(w); }
         w.toast("Strassenrennen: Fahre durch alle Checkpoints!", 3f);
@@ -116,6 +238,7 @@ final class Race {
         if (phase == DONE) { if (w.player.vehicle == null || goT <= 0 && t < 0) end(false); return; }
         Vehicle v = w.player.vehicle;
         if (v == null || w.player.dead) { end(false); w.toast("Rennen abgebrochen", 2f); return; }
+        updateRivals(dt, v);
         if (phase == COUNT) {
             int before = (int) countT;
             countT -= dt;
@@ -136,9 +259,15 @@ final class Race {
 
     private void finish() {
         phase = DONE;
+        for (int i = 0; i < NR; i++) if (rv[i] != null && rv[i].finishT >= 0 && rv[i].finishT < t) { }
         medal = t <= gold ? 3 : t <= silver ? 2 : t <= bronze ? 1 : 0;
         reward = medal == 3 ? GOLD_PAY : medal == 2 ? SILVER_PAY : medal == 1 ? BRONZE_PAY : 50;
+        int ahead = 0;
+        for (int i = 0; i < NR; i++) if (rv[i] != null && rv[i].finishT >= 0) ahead++;
+        place = 1 + ahead;
+        if (RIVALS_ON && place == 1) { reward += WIN_BONUS; }
         w.addMoney(reward, "Strassenrennen");
+        removeRivals();
         int ms = (int) (t * 1000);
         record = Minigames.bestRaceMs == 0 || ms < Minigames.bestRaceMs;
         if (record) Minigames.bestRaceMs = ms;
@@ -146,6 +275,7 @@ final class Race {
         String[] mn = {"KEINE MEDAILLE", "BRONZE", "SILBER", "GOLD"};
         sRes1 = "ZIEL!  ZEIT " + fmt(t);
         sRes2 = mn[medal] + "   +" + reward + " CHF";
+        sRes1 = sRes1 + (RIVALS_ON ? "   PLATZ " + place + "/" + (NR + 1) : "");
         sRes3 = record ? "NEUE BESTZEIT!" : "BESTZEIT " + fmt(Minigames.bestRaceMs / 1000f);
         beep(1f);
     }
@@ -153,6 +283,7 @@ final class Race {
     void end(boolean abort) {
         if (!active) return;
         active = false;
+        removeRivals();
         Navigator nv = Navigator.get(w);
         if (nv != null && nv.wpName.startsWith("Checkpoint")) nv.clearWaypoint();
     }
@@ -171,6 +302,7 @@ final class Race {
             return;
         }
         if (phase == DONE) return;
+        for (int i = 0; i < NR; i++) { Rival r = rv[i]; if (r != null && hud != null) { r.mk[0] = r.car.pos.x; r.mk[1] = r.car.pos.z; hud.markers.add(r.mk); } }
         for (int k = 0; k < 2; k++) {
             int i = cp + k;
             if (i >= N) break;
@@ -194,6 +326,7 @@ final class Race {
             if (tt != hT || cp != hC) { hT = tt; hC = cp; sTime = "ZEIT " + fmt(t); sCp = "CHECKPOINT " + Math.min(cp + 1, N) + "/" + N; }
             hud.drawText(sTime, W / 2, H * 0.965f, 1.2f, Ui.WHITE, 1);
             hud.drawText(sCp, W / 2, H * 0.905f, 0.8f, Ui.GOLD, 1);
+            if (RIVALS_ON) { if (hP != place) { hP = place; sPlace = "PLATZ " + place + "/" + (NR + 1); } hud.drawText(sPlace, W * 0.5f + H * 0.27f, H * 0.905f, 0.8f, place == 1 ? Ui.GREEN : Ui.WHITE, 1); }
             if (phase == COUNT) {
                 int c = (int) countT;
                 float fr = countT - c;

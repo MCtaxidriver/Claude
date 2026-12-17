@@ -40,6 +40,8 @@ public class EconomySystem implements GameSystem {
     private final GameWorld world;
     private final HashSet<String> owned = new HashSet<>();
     public int shirt, pants;
+    /** Accessoires: Bitmasken gekaufter Hüte/Brillen (Bit i = Index in HumanLook.HATS/GLASSES), ausgerüsteter Index (0 = ohne). */
+    public int hatsOwned, glassesOwned, hat, glasses;
     public int bank;
     private float incomeTimer;
     /** Hinweistext für das HUD (null = nichts in der Nähe). */
@@ -136,6 +138,44 @@ public class EconomySystem implements GameSystem {
         applyColors();
     }
 
+    public void loadAcc(int ho, int go, int h, int g) {
+        hatsOwned = ho; glassesOwned = go; hat = h; glasses = g;
+        applyAcc();
+    }
+
+    private void applyAcc() { ch.blockcity.entity.HumanLook.setAccessories(world.player.instance, hat, glasses); }
+
+    private static final String[] HAT_NAMES = {"Ohne", "Cap", "Cowboyhut", "Zylinder", "Helm", "Krone"};
+    private static final int[] HAT_PRICE = {0, 150, 400, 900, 600, 25000};
+    private static final String[] GL_NAMES = {"Ohne", "Sonnenbrille", "Skibrille"};
+    private static final int[] GL_PRICE = {0, 120, 300};
+
+    private void openAcc(CityMap.PointOfInterest shop, boolean isHat) {
+        MenuPanel m = new MenuPanel(isHat ? "Hüte" : "Brillen");
+        String[] names = isHat ? HAT_NAMES : GL_NAMES;
+        int[] price = isHat ? HAT_PRICE : GL_PRICE;
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            boolean has = i == 0 || ((isHat ? hatsOwned : glassesOwned) & (1 << i)) != 0;
+            MenuPanel.Item it = m.add(names[i], i == 0 ? null : has ? "GEKAUFT" : MenuUi.chf(price[i]), pp -> {
+                if (idx > 0 && ((isHat ? hatsOwned : glassesOwned) & (1 << idx)) == 0) {
+                    if (!world.spendMoney(price[idx], "Kleider")) return;
+                    if (isHat) hatsOwned |= 1 << idx; else glassesOwned |= 1 << idx;
+                }
+                if (isHat) hat = idx; else glasses = idx;
+                applyAcc();
+                openAcc(shop, isHat);
+            });
+            it.owned = (isHat ? hat : glasses) == i; it.highlight = it.owned;
+            if (!has) MenuUi.priceTag(it, world.money, price[i]);
+        }
+        m.add("Zurück", null, pp -> openClothes(shop));
+        MenuUi.open(m);
+    }
+
+    /** Debug: Hut + Brille ausrüsten. */
+    public void debugEquip(int h, int g) { hat = h; glasses = g; applyAcc(); }
+
     private void applyColors() {
         Color s = null, p = null;
         if (shirt != 0) { s = new Color(); Color.rgba8888ToColor(s, shirt); }
@@ -149,10 +189,56 @@ public class EconomySystem implements GameSystem {
         return n;
     }
 
+    private boolean showroomDone;
+    private static final float[][] SR_OFF = new float[40][2];
+
+    /** Parkt 3-4 Ausstellungsautos auf freien Flaechen (Hof/Gras/Park/Platz) neben jedem Autohaus. */
+    private void buildShowrooms(GameWorld w) {
+        Array<VehicleType> types = new Array<>();
+        for (VehicleType t : VehicleType.all()) if (t.buyable && !t.police && t.style != VehicleType.STYLE_BIKE && t.style != VehicleType.STYLE_BUS && t.style != VehicleType.STYLE_TRUCK) types.add(t);
+        if (types.size == 0) return;
+        types.sort((a, b) -> a.price - b.price);
+        Vector3 spot = new Vector3();
+        int ti = 0;
+        for (CityMap.PointOfInterest p : w.city.pois) {
+            if (!p.type.equals("car_shop")) continue;
+            float[] px = new float[4], pz = new float[4]; int n = 0;
+            { StringBuilder sb = new StringBuilder(); for (int zz = -16; zz <= 16; zz += 2) { for (int xx = -16; xx <= 16; xx += 2) sb.append(w.city.tileAt(p.pos.x + xx, p.pos.z + zz)); sb.append('\n'); } System.out.println(sb); }
+            for (float r = 7f; r <= 16f && n < 4; r += 2.5f) {
+                for (int k = 0; k < 12 && n < 4; k++) {
+                    float a = k * 0.5236f + r * 0.3f;
+                    float x = p.pos.x + (float) Math.cos(a) * r, z = p.pos.z + (float) Math.sin(a) * r;
+                    if (!openTile(w, x, z)) continue;
+                    boolean far = true;
+                    for (int j = 0; j < n; j++) { float dx = px[j] - x, dz = pz[j] - z; if (dx * dx + dz * dz < 20f) far = false; }
+                    if (!far) continue;
+                    if (!ch.blockcity.vehicles.VehicleFactory.findSafeSpot(w, x, z, 1.2f, spot) || Math.abs(spot.x - x) > 0.3f || Math.abs(spot.z - z) > 0.3f) continue;
+                    px[n] = x; pz[n] = z; n++;
+                }
+            }
+            System.out.println("[SCN2] showroom " + p.name + " cars=" + n);
+            for (int j = 0; j < n; j++) {
+                VehicleType t = types.get(Math.min(types.size - 1, (int) ((ti++ * 0.37f % 1f) * types.size)));
+                float yaw = (float) Math.atan2(p.pos.x - px[j], p.pos.z - pz[j]);
+                Car c = VehicleFactory.create(w, t.id, px[j], pz[j], yaw);
+                c.trafficOwned = false; c.display = true;
+            }
+        }
+    }
+
+    private boolean openTile(GameWorld w, float x, float z) {
+        for (int dx = -2; dx <= 2; dx += 2) for (int dz = -3; dz <= 3; dz += 3) {
+            byte t = w.city.tileAt(x + dx, z + dz);
+            if (t != CityMap.LOT && t != CityMap.GRASS && t != CityMap.PARK && t != CityMap.PLAZA) return false;
+        }
+        return true;
+    }
+
     // ---------- Update ----------
     @Override
     public void update(GameWorld w, float dt) {
         if (!pendingCars.isEmpty()) spawnSavedCars();
+        if (!showroomDone) { showroomDone = true; buildShowrooms(w); }
         incomeTimer += dt;
         if (incomeTimer >= 60f) {
             incomeTimer = 0;
@@ -174,7 +260,17 @@ public class EconomySystem implements GameSystem {
             float d = dx * dx + dz * dz;
             if (d < bd) { bd = d; near = p; }
         }
-        if (near == null || MenuUi.isOpen()) return;
+        if (near == null || MenuUi.isOpen()) {
+            if (near == null && !MenuUi.isOpen()) {
+                for (int i = 0; i < w.vehicles.size; i++) {
+                    ch.blockcity.entity.Vehicle v = w.vehicles.get(i);
+                    if (!v.display || v.removed) continue;
+                    float dx = v.pos.x - w.player.pos.x, dz = v.pos.z - w.player.pos.z;
+                    if (dx * dx + dz * dz < 25f) { hint = v.displayName + ", CHF " + v.price + " – kaufen im Autohaus"; break; }
+                }
+            }
+            return;
+        }
         w.player.claimAction("SHOP");
         hint = "Tippe: " + near.name;
         if (w.controls.actionPressed) {
@@ -253,6 +349,8 @@ public class EconomySystem implements GameSystem {
         m.text = "Neue Kleider, neues Leben. Jedes Teil kostet " + MenuUi.chf(CLOTHES_PRICE) + ".";
         m.add("Oberteil wählen", null, pp -> openPalette(shop, true));
         m.add("Hose wählen", null, pp -> openPalette(shop, false));
+        m.add("Hut wählen", null, pp -> openAcc(shop, true));
+        m.add("Brille wählen", null, pp -> openAcc(shop, false));
         m.add("Zurück zum Standard", "gratis", pp -> {
             shirt = 0; pants = 0;
             world.player.setColors(new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.15f, 0.25f, 0.55f, 1), null);

@@ -107,6 +107,19 @@ public class Models implements Disposable {
         boxes("a_glasses", dark, new float[]{0, 0.24f, 0.185f, 0.4f, 0.08f, 0.02f});
         boxes("a_beanie", acc, new float[]{0, 0.46f, 0, 0.4f, 0.14f, 0.42f}, new float[]{0, 0.35f, 0, 0.4f, 0.06f, 0.42f});
         boxes("a_hat", acc, new float[]{0, 0.5f, 0, 0.4f, 0.14f, 0.4f}, new float[]{0, 0.43f, 0, 0.64f, 0.03f, 0.64f});
+        Material xr = mat("x_red", new Color(0.8f, 0.12f, 0.12f, 1)), xbr = mat("x_brown", new Color(0.5f, 0.32f, 0.15f, 1));
+        Material xbl = mat("x_black", new Color(0.05f, 0.05f, 0.06f, 1)), xg = mat("x_grey", new Color(0.55f, 0.58f, 0.62f, 1));
+        Material xgo = mat("x_gold", new Color(1f, 0.8f, 0.15f, 1)), xo = mat("x_orange", new Color(1f, 0.5f, 0.1f, 1));
+        boxes("x_cap", xr, new float[]{0, 0.46f, 0, 0.4f, 0.12f, 0.4f}, new float[]{0, 0.42f, 0.27f, 0.34f, 0.03f, 0.18f});
+        boxes("x_cowboy", xbr, new float[]{0, 0.52f, 0, 0.38f, 0.18f, 0.38f}, new float[]{0, 0.43f, 0, 0.8f, 0.03f, 0.7f});
+        boxes("x_top", xbl, new float[]{0, 0.68f, 0, 0.34f, 0.4f, 0.34f}, new float[]{0, 0.44f, 0, 0.56f, 0.03f, 0.56f});
+        boxes("x_helm", xg, new float[]{0, 0.5f, 0, 0.44f, 0.22f, 0.44f}, new float[]{0, 0.3f, 0, 0.44f, 0.2f, 0.44f}, new float[]{0, 0.6f, 0, 0.1f, 0.1f, 0.3f});
+        boxes("x_crown", xgo, new float[]{0, 0.46f, 0, 0.4f, 0.1f, 0.4f}, new float[]{-0.15f, 0.58f, 0.15f, 0.07f, 0.14f, 0.07f},
+                new float[]{0.15f, 0.58f, 0.15f, 0.07f, 0.14f, 0.07f}, new float[]{-0.15f, 0.58f, -0.15f, 0.07f, 0.14f, 0.07f},
+                new float[]{0.15f, 0.58f, -0.15f, 0.07f, 0.14f, 0.07f}, new float[]{0, 0.6f, 0, 0.08f, 0.18f, 0.08f});
+        boxes("x_sun", xbl, new float[]{-0.09f, 0.24f, 0.19f, 0.15f, 0.1f, 0.02f}, new float[]{0.09f, 0.24f, 0.19f, 0.15f, 0.1f, 0.02f},
+                new float[]{0, 0.26f, 0.19f, 0.04f, 0.03f, 0.02f});
+        boxes("x_ski", xo, new float[]{0, 0.25f, 0.2f, 0.4f, 0.16f, 0.03f}, new float[]{0, 0.25f, 0, 0.4f, 0.04f, 0.4f});
         Model m = mb.end();
         // Standard: nur kurze Haare (Part 0 + 1)
         for (Node n : m.nodes) if (n.id.equals("hair"))

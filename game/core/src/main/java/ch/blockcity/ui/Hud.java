@@ -262,6 +262,10 @@ public class Hud implements Disposable {
                 if (b.label == null || b.label.isEmpty()) continue;
                 float ls = b.rw > 0 ? 0.85f : (b.label.length() > 7 ? 0.55f : 0.65f);
                 float tp = pf.height(PixelFont.px(s, ls));
+                if (b.icon == TouchControls.ICON_DOOR && b.rw <= 0) {
+                    drawText(b.label, b.x, b.y - b.radius - 4 * s, 0.6f, tmpC.set(1, 1, 1, 0.95f), 1);
+                    continue;
+                }
                 drawText(b.label, b.x, b.rw > 0 ? b.y - b.rh * 0.45f + tp / 2 : b.y + tp / 2, ls, tmpC.set(1, 1, 1, 0.95f), 1);
             }
             ty = H * 0.78f;

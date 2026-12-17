@@ -19,6 +19,9 @@ final class TestScenario2 {
         if (name.equals("c2")) c2(w, dt);
         else if (name.equals("dialog")) dialog(w, dt);
         else if (name.equals("looks")) looks(w);
+        else if (name.equals("outfit")) {
+            if (step == 0) { step = 1; ch.blockcity.economy.EconomySystem.get(w).debugEquip(arg() > 0 ? arg() : 2, 1); w.player.yaw = w.camera.yaw + 3.14159f; }
+        }
         else if (name.equals("wpn")) wpn(w);
         else if (name.equals("boat") && arg() == 1) boatexit(w);
         else if (name.equals("menuclose")) { if (t > 2f && step == 0) { w.controls.menuPressed = true; step = 1; } if (t > 1f && t - lastLog > 1f) { lastLog = t; System.out.println("[SCN2] menu paused=" + w.paused + " t=" + (int) t); } }
@@ -29,6 +32,7 @@ final class TestScenario2 {
         else if (name.equals("misc") || name.equals("gang") || name.startsWith("event")) ch.blockcity.activities.Activities.get(w).debugRun(w, name, dt);
         else if (name.equals("shopw") || name.equals("shopc")) shopMenu(w, c, name.equals("shopw"));
         else if (name.equals("tuning")) tuning(w);
+        else if (name.equals("showroom")) { if (step == 0 && t > 1.5f) { ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("car_shop", w.player.pos); if (p != null) { w.player.pos.set(p.pos.x + 3f, 0, p.pos.z + 5f); w.player.yaw = 3.14f; w.camera.yaw = 3.14f; w.camera.snapTo(w); } step = 1; } }
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
     }
 

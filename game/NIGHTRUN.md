@@ -46,6 +46,7 @@ Fahrzeuge (km/h Spitze, Beschleunigung a0 m/s^2 mit Abregelung bei hoher Geschwi
 Pico 140/3.9 (0-100 ca. 9 s), Limousine 150/4.3, Kombi 150/4.0, Blitz GT 200/6.5 (0-100 ca. 5 s), Orkan R 250/8.3,
 Praesident 190/4.7, Gaemse 160/3.6, Pickup 150/3.4, Kastenwagen 130/3.0, Lastwagen 100/1.8, Bus 85/1.5,
 Streifenwagen 170/5.2, Ambulanz 140/3.4, Feuerwehr 105/1.9, Toeff 170/6.1. Traffic-KI nutzt eigene Zielgeschwindigkeit (max 60 % bzw. 9-15 m/s).
+Kleiderladen Accessoires (CHF): Cap 150, Cowboyhut 400, Zylinder 900, Helm 600, Krone 25000; Sonnenbrille 120, Skibrille 300. Einmal kaufen, danach gratis wechseln; gespeichert in SaveSystem.
 Polizei: 1 Stern = Verhaftung (Beamter 2 s neben stehendem Spieler), kein Schuss; 2 = Schuesse (Streuung x2.4, 3.8 Schaden, ca. 1.5 s Takt);
 3 = Rammen, mehr Einheiten; 4 = Strassensperren, Streuung x1.15; 5 = Heli, Streuung x0.8, 6.5 Schaden. Weste absorbiert 70 %.
 Kosten: Spital 10 % (min 100, max 3000), Verhaftung 15 % (min 50, max 5000), Waffen bleiben erhalten.

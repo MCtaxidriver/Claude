@@ -59,6 +59,30 @@ public final class HumanLook {
         mi.calculateTransforms();
     }
 
+    /** Shop-Accessoires (Hut/Brille, 0 = keiner) am Kopf ein-/ausblenden. Hut ersetzt Haar-Oberseite nicht, sitzt darueber. */
+    public static final String[] HATS = {null, "x_cap", "x_cowboy", "x_top", "x_helm", "x_crown"};
+    public static final String[] GLASSES = {null, "x_sun", "x_ski"};
+
+    public static void setAccessories(ModelInstance mi, int hat, int glasses) {
+        if (mi == null) return;
+        Node h = mi.getNode("hair");
+        if (h == null) return;
+        for (int i = 0; i < h.parts.size; i++) {
+            NodePart np = h.parts.get(i);
+            String id = np.meshPart.id;
+            if (id.startsWith("x_")) {
+                np.enabled = (hat > 0 && hat < HATS.length && id.equals(HATS[hat])) || (glasses > 0 && glasses < GLASSES.length && id.equals(GLASSES[glasses]));
+            }
+        }
+        // Hut verdeckt Haar-Oberseite/Zusatzteile nicht aktiv: Haare unter dem Hut ausblenden
+        if (hat > 0 && hat < HATS.length) {
+            for (int i = 0; i < h.parts.size; i++) {
+                String id = h.parts.get(i).meshPart.id;
+                if (id.equals("hair") || id.equals("h_afro") || id.equals("h_cap") || id.equals("a_hat") || id.equals("a_beanie")) h.parts.get(i).enabled = false;
+            }
+        }
+    }
+
     private static void scale(Node n, float x, float y, float z) {
         if (n != null) n.scale.set(x, y, z);
     }
