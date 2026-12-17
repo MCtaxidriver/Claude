@@ -45,11 +45,18 @@ final class TestScenario2 {
         else if (name.equals("racering")) racering(w);
         else if (name.equals("swim")) swim(w, c, dt);
         else if (name.equals("map")) map(w, c, dt);
+        else if (name.equals("dealers")) {
+            ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("plane_shop", w.player.pos);
+            if (p != null && step == 0 && t > 1.5f) { w.money = 500000; w.player.pos.set(p.pos.x, 0, p.pos.z); w.camera.snapTo(w); step = 1; t = 0; }
+            else if (p != null && step == 1 && t > 1f) { c.actionPressed = true; step = 2; System.out.println("[SCN2] dealers menu " + p.name); for (ch.blockcity.city.CityMap.PointOfInterest q : w.city.pois) if (q.type.endsWith("_shop")) System.out.println("[SCN2] poi " + q.type + " " + q.name + " " + (int) q.pos.x + "," + (int) q.pos.z); }
+        }
         else if (name.equals("misc") || name.equals("gang") || name.startsWith("event")) ch.blockcity.activities.Activities.get(w).debugRun(w, name, dt);
         else if (name.equals("shopw") || name.equals("shopc")) shopMenu(w, c, name.equals("shopw"));
         else if (name.equals("tuning")) tuning(w);
         else if (name.equals("showroom")) { if (step == 0 && t > 1.5f) { ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("car_shop", w.player.pos); if (p != null) { w.player.pos.set(p.pos.x + 3f, 0, p.pos.z + 5f); w.player.yaw = 3.14f; w.camera.yaw = 3.14f; w.camera.snapTo(w); } step = 1; } }
         else if (name.equals("phone")) phone(w);
+        else if (name.equals("casino")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.PhoneHud.debugCasino(arg()); if (arg() == 1) ch.blockcity.activities.PhoneHud.debugHands(8); ch.blockcity.activities.PhoneHud.debugCasino(arg()); } }
+        else if (name.equals("apps")) apps(w);
         else if (name.equals("tasks")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.Challenges.get(w).debugComplete(0); ch.blockcity.activities.PhoneHud.debugOpen(); ch.blockcity.activities.PhoneHud.debugScreen(7); } }
         else if (name.equals("saveload")) { if (step == 0 && t > 2f) { step = 1; saveload(w); } }
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
@@ -277,6 +284,28 @@ final class TestScenario2 {
             ch.blockcity.economy.EconomySystem e = ch.blockcity.economy.EconomySystem.get(w);
             System.out.println("[PH] done money=" + w.money + " wanted=" + w.wantedLevel + " pos=" + w.player.pos + (a == 1 ? " car=" + e.myCar(0).pos : ""));
         } else if (step == 2 && t > 5f) { step = 3; System.out.println("[PH] after money=" + w.money + " wanted=" + w.wantedLevel + " pos=" + w.player.pos); }
+    }
+
+    private static void apps(GameWorld w) {
+        int a = arg();
+        if (step == 0 && t > 1f) {
+            step = 1; w.money = Math.max(w.money, 60000);
+            ch.blockcity.activities.PhoneHud h = null;
+            if (a == 0) ch.blockcity.activities.PhoneHud.debugHomePage(0);
+            else if (a == 1) ch.blockcity.activities.PhoneHud.debugHomePage(1);
+            else if (a == 2) ch.blockcity.activities.PhoneHud.debugApp(0);
+            else if (a == 3) { ch.blockcity.activities.PhoneHud.debugApp(0); ch.blockcity.activities.PhoneHud.debugCarShop().debugChoose(3); }
+            else if (a == 4) ch.blockcity.activities.PhoneHud.debugApp(1);
+            else if (a == 5) ch.blockcity.activities.PhoneHud.debugApp(2);
+            else if (a == 6) { ch.blockcity.activities.PhoneHud.debugApp(0); ch.blockcity.activities.PhoneHud.debugCarShop().debugChoose(0); }
+            System.out.println("[APPS] open money=" + w.money + " pos=" + w.player.pos);
+        } else if (step == 1 && t > 3f && a == 3) {
+            step = 2;
+            ch.blockcity.activities.CarShopApp cs = ch.blockcity.activities.PhoneHud.debugCarShop();
+            int before = w.money;
+            boolean ok = cs.debugBuy();
+            System.out.println("[APPS] buy ok=" + ok + " money " + before + " -> " + w.money + " spawn=" + cs.lastSpawn + " player=" + w.player.pos + " owned=" + ch.blockcity.economy.EconomySystem.get(w).myCarCount());
+        }
     }
 
     private static int arg() { try { return Integer.parseInt(System.getenv("BLOCKCITY_SCN_ARG")); } catch (Exception e) { return 0; } }

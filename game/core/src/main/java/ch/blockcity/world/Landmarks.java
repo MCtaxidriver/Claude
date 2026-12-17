@@ -1,0 +1,553 @@
+package ch.blockcity.world;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.city.CityMap;
+import ch.blockcity.entity.Player;
+import ch.blockcity.render.RenderContext;
+import ch.blockcity.systems.GameSystem;
+import ch.blockcity.weather.WeatherSystem;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.VertexAttributes.Usage;
+import com.badlogic.gdx.graphics.g3d.Material;
+import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
+import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
+import com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
+
+import com.badlogic.gdx.utils.Array;
+import java.util.Random;
+
+/**
+ * Einzigartige Wahrzeichen (Riesenrad, Leuchtturm, Stadion ...) und 40 versteckte Geldkoffer.
+ * Statische Teile sind je Wahrzeichen ein Mesh (Vertexfarben), animierte Teile eigene Instanzen.
+ */
+public class Landmarks implements GameSystem {
+    public static final int KOFFER = 40;
+    private static final long RESPAWN_MS = 24L * 3600L * 1000L;
+    private static final long ATTR = Usage.Position | Usage.Normal | Usage.ColorPacked;
+
+    // Typen
+    static final int WHEEL = 0, LIGHTHOUSE = 1, STADIUM = 2, CHURCH = 3, WATERTOWER = 4, WINDMILLS = 5, RADIO = 6, STATUE = 7, WAREHOUSE = 8, GARAGE = 9;
+    static final String[] NAMES = {"Riesenrad", "Leuchtturm", "Stadion", "Kirche", "Wasserturm", "Windpark", "Funkturm", "Statue", "Lagerhalle", "Garage"};
+    static final int[] RADIUS = {4, 2, 5, 3, 2, 3, 2, 2, 3, 2};
+
+    public static class Lm {
+        public int type; public float x, y, z, yaw, radius;
+        public String name;
+        Model body, anim; ModelInstance bodyI, animI;
+        final Vector3 c = new Vector3();
+    }
+
+    public final Array<Lm> list = new Array<>();
+    private Model gondolaM, kofferM;
+    private ModelInstance[] gondolas = new ModelInstance[8];
+    private ModelInstance[] blades = new ModelInstance[3];
+    private ModelInstance koffer;
+    private final Matrix4 tmpM = new Matrix4();
+    private final Vector3 tmpV = new Vector3();
+
+    // Geldkoffer
+    public final float[] kx = new float[KOFFER], ky = new float[KOFFER], kz = new float[KOFFER];
+    final int[] kval = new int[KOFFER];
+    final long[] kgot = new long[KOFFER];
+    public int kfound;
+    private float saveT;
+
+    public static Landmarks get(GameWorld w) { return w.system(Landmarks.class); }
+
+    // ---------------------------------------------------------------- Aufbau
+    private final ModelBuilder mb = new ModelBuilder();
+    private MeshPartBuilder p;
+    private final Matrix4 m = new Matrix4();
+    private final Color col = new Color();
+
+    private void begin(boolean glow) {
+        mb.begin();
+        Material mat = new Material("lm", ColorAttribute.createDiffuse(Color.WHITE));
+        if (glow) mat.set(ColorAttribute.createEmissive(1f, 0.92f, 0.55f, 1f));
+        p = mb.part("p", GL20.GL_TRIANGLES, ATTR, mat);
+    }
+    private Model end() { p.setVertexTransform(null); return mb.end(); }
+
+    private void box(float x, float y0, float z, float sx, float sy, float sz, int rgb) {
+        Color.rgba8888ToColor(col, (rgb << 8) | 0xff);
+        p.setColor(col);
+        m.setToTranslation(x, y0 + sy * 0.5f, z);
+        p.setVertexTransform(m);
+        BoxShapeBuilder.build(p, sx, sy, sz);
+    }
+    /** Gedrehte Box um Achse (ax,ay,az) mit Mittelpunkt (x,yc,z). */
+    private void rbox(float x, float yc, float z, float sx, float sy, float sz, float ax, float ay, float az, float deg, int rgb) {
+        Color.rgba8888ToColor(col, (rgb << 8) | 0xff);
+        p.setColor(col);
+        m.setToTranslation(x, yc, z).rotate(ax, ay, az, deg);
+        p.setVertexTransform(m);
+        BoxShapeBuilder.build(p, sx, sy, sz);
+    }
+    /** Pyramide aus Stufen (quadratisch). */
+    private void pyramid(float x, float y0, float z, float base, float h, int steps, int rgb) {
+        for (int i = 0; i < steps; i++) {
+            float k = 1f - i / (float) steps;
+            box(x, y0 + h * i / steps, z, base * k, h / steps + 0.02f, base * k, rgb);
+        }
+    }
+
+    private Model buildBody(int type) {
+        begin(false);
+        switch (type) {
+            case WHEEL: {
+                box(0, 0, 0, 22, 0.4f, 7, 0x8a8a8a);
+                float ang = MathUtils.atan2(7f, 15.5f) * MathUtils.radDeg;
+                for (int s = -1; s <= 1; s += 2) {
+                    rbox(-3.5f, 7.75f, s * 2.6f, 0.9f, 16.9f, 0.9f, 0, 0, 1, -ang, 0xd8d8e0);
+                    rbox(3.5f, 7.75f, s * 2.6f, 0.9f, 16.9f, 0.9f, 0, 0, 1, ang, 0xd8d8e0);
+                    box(-7f, 0.4f, s * 2.6f, 1.6f, 0.5f, 1.6f, 0x555555); box(7f, 0.4f, s * 2.6f, 1.6f, 0.5f, 1.6f, 0x555555);
+                }
+                box(0, 15f, 0, 1.2f, 1.2f, 6.4f, 0xc03030);
+                box(-9f, 0.4f, 0, 3f, 3f, 3f, 0xe8c040); box(-9f, 3.4f, 0, 3.4f, 0.4f, 3.4f, 0xc03030);
+                break;
+            }
+            case LIGHTHOUSE: {
+                box(0, 0, 0, 11, 0.3f, 11, 0x7a7a72);
+                for (int i = 0; i < 6; i++) { float w = 5f - i * 0.3f; box(0, 0.3f + i * 4f, 0, w, 4f, w, i % 2 == 0 ? 0xd83a30 : 0xf2f2f2); }
+                box(0, 24.3f, 0, 6.2f, 0.5f, 6.2f, 0x404048);
+                for (int i = 0; i < 4; i++) { float a = i * 90f; rbox(MathUtils.cosDeg(a) * 3f, 25.1f, MathUtils.sinDeg(a) * 3f, 0.15f, 1.1f, 0.15f, 0, 1, 0, 0, 0x404048); }
+                box(0, 24.8f, 0, 3.2f, 3.6f, 3.2f, 0xaad8f0);
+                pyramid(0, 28.4f, 0, 4.2f, 2.6f, 4, 0x303038);
+                box(5f, 0.3f, 0f, 4f, 3f, 4f, 0xf2f2f2); box(5f, 3.3f, 0, 4.6f, 0.4f, 4.6f, 0xb04030);
+                break;
+            }
+            case STADIUM: {
+                // Spielfeld
+                box(0, 0, 0, 42, 0.15f, 30, 0x3a9a3a);
+                box(0, 0.16f, 0, 0.4f, 0.02f, 28, 0xf0f0f0); box(0, 0.16f, 0, 6f, 0.03f, 6f, 0x4aa84a);
+                box(0, 0.16f, -14f, 40f, 0.03f, 0.3f, 0xf0f0f0); box(0, 0.16f, 14f, 40f, 0.03f, 0.3f, 0xf0f0f0);
+                box(-20f, 0.16f, 0, 0.3f, 0.03f, 28.3f, 0xf0f0f0); box(20f, 0.16f, 0, 0.3f, 0.03f, 28.3f, 0xf0f0f0);
+                // Tribünen (3 Stufen) auf allen vier Seiten, in den Ecken Ovalecken
+                for (int t = 0; t < 4; t++) {
+                    float h = 1.6f + t * 1.5f, off = 17f + t * 2.2f, offX = 23f + t * 2.2f;
+                    int c = t % 2 == 0 ? 0xb83030 : 0xe0e0e0;
+                    box(0, 0, -off, 2 * offX, h, 2.2f, c); box(0, 0, off, 2 * offX, h, 2.2f, c);
+                    box(-offX, 0, 0, 2.2f, h, 2 * off, c); box(offX, 0, 0, 2.2f, h, 2 * off, c);
+                }
+                // Aussenwand + Dach vorn/hinten
+                box(0, 0, -29f, 66, 9f, 1f, 0xc8c4b8); box(0, 0, 29f, 66, 9f, 1f, 0xc8c4b8);
+                box(-34f, 0, 0, 1f, 9f, 59, 0xc8c4b8); box(34f, 0, 0, 1f, 9f, 59, 0xc8c4b8);
+                box(0, 9f, -25f, 66, 0.6f, 9f, 0x606878); box(0, 9f, 25f, 66, 0.6f, 9f, 0x606878);
+                // Tore (Lücken wirken durch dunkle Fläche) und Flutlichtmasten
+                for (int i = 0; i < 4; i++) {
+                    float fx = (i % 2 == 0 ? -1 : 1) * 36f, fz = (i < 2 ? -1 : 1) * 30f;
+                    box(fx, 0, fz, 1.2f, 22f, 1.2f, 0x888890); box(fx, 22f, fz, 5f, 2.5f, 1f, 0xf6f0c0);
+                }
+                box(-21.5f, 0, 0, 0.3f, 2.4f, 7.3f, 0xeeeeee); box(21.5f, 0, 0, 0.3f, 2.4f, 7.3f, 0xeeeeee);
+                break;
+            }
+            case CHURCH: {
+                box(0, 0, 0, 12, 0.3f, 22, 0xa8a49a);
+                box(0, 0.3f, 2f, 9f, 9f, 16f, 0xe6dccb);
+                // Satteldach
+                rbox(-2.4f, 11.2f, 2f, 0.5f, 6f, 17f, 0, 0, 1, 40, 0x9a3a2a); rbox(2.4f, 11.2f, 2f, 0.5f, 6f, 17f, 0, 0, 1, -40, 0x9a3a2a);
+                // Turm mit Uhr
+                box(0, 0.3f, -8f, 5f, 20f, 5f, 0xe6dccb);
+                box(0, 20.3f, -8f, 5.4f, 0.5f, 5.4f, 0x806050);
+                pyramid(0, 20.8f, -8f, 5.2f, 9f, 6, 0x405060);
+                box(0, 24f, -10.55f, 3f, 3f, 0.2f, 0xf6f6f0); box(0, 25.3f, -10.7f, 0.15f, 1.2f, 0.1f, 0x202020); box(0.5f, 25.5f, -10.7f, 1f, 0.15f, 0.1f, 0x202020);
+                box(0, 24f, -5.45f, 3f, 3f, 0.2f, 0xf6f6f0);
+                box(2.55f, 24f, -8f, 0.2f, 3f, 3f, 0xf6f6f0); box(-2.55f, 24f, -8f, 0.2f, 3f, 3f, 0xf6f6f0);
+                // Fenster, Portal (offen, +Z)
+                for (int i = 0; i < 3; i++) { box(4.55f, 3f, -1f + i * 5f, 0.1f, 4f, 1.4f, 0x5a78b8); box(-4.55f, 3f, -1f + i * 5f, 0.1f, 4f, 1.4f, 0x5a78b8); }
+                box(0, 0.3f, 10.05f, 2.6f, 4f, 0.2f, 0x5a3a20);
+                box(0, 0.3f, 12f, 3.5f, 0.3f, 3f, 0x9a948a);
+                // Kreuz
+                box(0, 29.8f, -8f, 0.3f, 2.4f, 0.3f, 0xe8c040); box(0, 30.8f, -8f, 1.4f, 0.3f, 0.3f, 0xe8c040);
+                break;
+            }
+            case WATERTOWER: {
+                for (int i = 0; i < 4; i++) { float sx = (i % 2 == 0 ? -1 : 1) * 2.2f, sz = (i < 2 ? -1 : 1) * 2.2f; box(sx, 0, sz, 0.7f, 13f, 0.7f, 0x808890); }
+                box(0, 5f, 0, 5f, 0.3f, 0.3f, 0x808890); box(0, 9f, 0, 0.3f, 0.3f, 5f, 0x808890);
+                box(0, 13f, 0, 7f, 0.5f, 7f, 0x606068);
+                box(0, 13.5f, 0, 6.4f, 5f, 6.4f, 0x4a7ab0); box(0, 13.5f, 0, 6.8f, 0.6f, 6.8f, 0xe8e8e8); box(0, 17.5f, 0, 6.8f, 0.6f, 6.8f, 0xe8e8e8);
+                pyramid(0, 18.5f, 0, 6.4f, 3.5f, 4, 0x303840);
+                box(0, 22f, 0, 0.2f, 2f, 0.2f, 0xc03030);
+                break;
+            }
+            case WINDMILLS: {
+                for (int i = 0; i < 3; i++) {
+                    float[] pos = windPos(i);
+                    for (int k = 0; k < 5; k++) { float w = 1.3f - k * 0.12f; box(pos[0], k * 5f, pos[1], w, 5f, w, 0xf0f0f0); }
+                    box(pos[0], 25f, pos[1] + 0.2f, 1.6f, 1.6f, 3.4f, 0xd8d8d8);
+                }
+                break;
+            }
+            case RADIO: {
+                box(0, 0, 0, 8, 0.3f, 8, 0x7a7a72);
+                for (int k = 0; k < 8; k++) {
+                    float w = 5f - k * 0.45f;
+                    for (int i = 0; i < 4; i++) { float sx = (i % 2 == 0 ? -1 : 1) * w * 0.5f, sz = (i < 2 ? -1 : 1) * w * 0.5f; box(sx, 0.3f + k * 6f, sz, 0.35f, 6f, 0.35f, k % 2 == 0 ? 0xd83a30 : 0xf2f2f2); }
+                    box(0, 0.3f + k * 6f + 2.8f, 0, w, 0.25f, 0.25f, 0xc0c0c8); box(0, 0.3f + k * 6f + 2.8f, 0, 0.25f, 0.25f, w, 0xc0c0c8);
+                }
+                box(0, 48.3f, 0, 0.4f, 16f, 0.4f, 0xd83a30);
+                box(0, 40f, 0, 3.5f, 1f, 3.5f, 0x404048); box(0, 41f, 0, 2f, 1.2f, 2f, 0xe8e8e8);
+                box(0, 64f, 0, 0.7f, 0.7f, 0.7f, 0xff2020);
+                break;
+            }
+            case STATUE: {
+                box(0, 0, 0, 12, 0.3f, 12, 0xc8c0b0);
+                box(0, 0.3f, 0, 6, 1.2f, 6, 0x9a9488); box(0, 1.5f, 0, 4.4f, 1.2f, 4.4f, 0xb8b0a0); box(0, 2.7f, 0, 3.2f, 3f, 3.2f, 0xa8a090);
+                int g = 0x4aa89a; // grünspan
+                box(-0.6f, 5.7f, 0, 0.9f, 4.2f, 0.9f, g); box(0.6f, 5.7f, 0, 0.9f, 4.2f, 0.9f, g);
+                box(0, 9.9f, 0, 2.6f, 4.6f, 1.6f, g);
+                box(0, 14.5f, 0, 1.6f, 1.7f, 1.6f, g);
+                box(-1.8f, 11.5f, 0, 1f, 3f, 1f, g);
+                box(1.9f, 11.5f, 0, 1f, 5.5f, 1f, g); // erhobener Arm
+                box(1.9f, 17f, 0, 1.4f, 0.4f, 1.4f, 0x806040); box(1.9f, 17.4f, 0, 0.8f, 1.6f, 0.8f, 0xf0a020);
+                for (int i = 0; i < 5; i++) { rbox(MathUtils.cosDeg(i * 72f + 90) * 0.9f, 15.9f, MathUtils.sinDeg(i * 72f + 90) * 0.9f, 0.25f, 1.4f, 0.25f, 0, 0, 1, 0, g); }
+                break;
+            }
+            case WAREHOUSE: {
+                // 24 x 20, offen nach +Z; Ground y=0
+                box(0, 0, 0, 25, 0.25f, 21, 0x8c8c88);
+                box(0, 0.25f, -10f, 24f, 8f, 0.6f, 0xb0b8c0); box(-12f, 0.25f, 0, 0.6f, 8f, 20f, 0xa8b0b8); box(12f, 0.25f, 0, 0.6f, 8f, 20f, 0xa8b0b8);
+                box(0, 8.2f, 0, 25.6f, 0.5f, 21f, 0x5a6a80);
+                box(-10.5f, 0.25f, 9.6f, 0.8f, 8f, 0.8f, 0x707880); box(10.5f, 0.25f, 9.6f, 0.8f, 8f, 0.8f, 0x707880);
+                box(0, 0.25f, 9.6f, 0.8f, 8f, 0.8f, 0x707880);
+                // Regale + Kisten
+                for (int i = 0; i < 3; i++) {
+                    box(-9f + i * 0.0f, 0.25f, -7f + i * 5f, 3f, 5f, 0.4f, 0xe08020);
+                    for (int k = 0; k < 3; k++) { box(-9.3f, 0.25f + k * 1.7f, -7f + i * 5f, 1.4f, 1.4f, 1.8f, k % 2 == 0 ? 0xc89050 : 0xa07040); box(-8.3f, 0.25f + k * 1.7f, -7f + i * 5f, 1.1f, 1.2f, 1.6f, 0xb88040); }
+                }
+                box(5f, 0.25f, -6f, 3f, 2f, 3f, 0xc89050); box(5f, 2.25f, -6f, 2f, 1.5f, 2f, 0xa07040); box(8f, 0.25f, -3f, 2.4f, 2.4f, 2.4f, 0x4a78c0);
+                box(4f, 0.25f, 0f, 1.8f, 1.2f, 3.4f, 0xf0c030); box(4f, 1.45f, 1.2f, 0.2f, 3f, 0.2f, 0x404040); // Hubstapler
+                for (int i = 0; i < 3; i++) box(-3f + i * 3f, 7.6f, 0, 0.4f, 0.3f, 18f, 0xfff8d0);
+                break;
+            }
+            case GARAGE: {
+                box(0, 0, 0, 13, 0.25f, 11, 0x7c7c78);
+                box(0, 0.25f, -5f, 12f, 4.6f, 0.5f, 0xd8d0b8); box(-6f, 0.25f, 0, 0.5f, 4.6f, 10f, 0xd0c8b0); box(6f, 0.25f, 0, 0.5f, 4.6f, 10f, 0xd0c8b0);
+                box(0, 4.85f, 0, 13.4f, 0.4f, 11f, 0xb04030);
+                box(0, 0.25f, 4f, 10f, 0.3f, 1f, 0x555555);
+                box(-3.5f, 0.25f, -1f, 1f, 1.1f, 3.2f, 0x505860); box(-3.5f, 1.35f, -1f, 0.5f, 0.6f, 2.6f, 0xf0c030);   // Hebebuehne
+                box(3.5f, 0.25f, -3.8f, 2.4f, 1.6f, 0.9f, 0xc03030); box(3.5f, 1.85f, -3.8f, 2.2f, 0.2f, 0.8f, 0x303030); // Werkbank/Werkzeugkasten
+                box(0, 3.7f, -4.6f, 6f, 1f, 0.1f, 0xf0f0f0); box(0, 3.9f, -4.7f, 5f, 0.6f, 0.1f, 0xc03030);
+                box(2f, 0.25f, 1.5f, 1.2f, 0.9f, 1.2f, 0x3a3a3a);
+                break;
+            }
+        }
+        return end();
+    }
+
+    private static float[] windPos(int i) { return new float[]{(i - 1) * 15f, (i % 2 == 0 ? -4f : 6f)}; }
+
+    private Model buildAnim(int type) {
+        switch (type) {
+            case WHEEL: {
+                begin(false);
+                float R = 13f;
+                for (int s = -1; s <= 1; s += 2) {
+                    for (int i = 0; i < 24; i++) {
+                        float a = i * 15f;
+                        rbox(MathUtils.cosDeg(a) * R, MathUtils.sinDeg(a) * R, s * 1.6f, 0.5f, 3.6f, 0.5f, 0, 0, 1, a, i % 2 == 0 ? 0xe84a4a : 0xf0f0f0);
+                    }
+                    for (int i = 0; i < 8; i++) rbox(0, 0, s * 1.6f, 0.3f, 2 * R, 0.3f, 0, 0, 1, i * 22.5f, 0xd0d0d8);
+                }
+                for (int i = 0; i < 8; i++) { float a = i * 45f; rbox(MathUtils.cosDeg(a) * R, MathUtils.sinDeg(a) * R, 0, 0.3f, 0.3f, 3.4f, 0, 0, 1, 0, 0x808890); }
+                box(0, -0.8f, 0, 1.6f, 1.6f, 4.6f, 0xe8c040);
+                return end();
+            }
+            case LIGHTHOUSE: {
+                begin(true);
+                box(0, -0.4f, 0, 1.2f, 0.8f, 1.2f, 0xfff0a0);
+                box(0, -0.25f, 18f, 0.5f, 0.5f, 36f, 0xfff0a0); box(0, -0.25f, -18f, 0.5f, 0.5f, -36f, 0xfff0a0);
+                return end();
+            }
+            case WINDMILLS: {
+                begin(false);
+                box(0, -0.5f, 0.4f, 1f, 1f, 1.4f, 0xd8d8d8);
+                for (int i = 0; i < 3; i++) rbox(0, 0, 0.4f, 0.7f, 11f, 0.15f, 0, 0, 1, 0, 0xf4f4f4);
+                for (int i = 0; i < 3; i++) rbox(0, 0, 0.4f, 0.7f, 11f, 0.15f, 0, 0, 1, i * 120f, 0xf4f4f4);
+                return end();
+            }
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- Platzierung
+    private boolean freeTile(byte t) { return t == CityMap.GRASS || t == CityMap.PARK || t == CityMap.LOT || t == CityMap.PLAZA || t == CityMap.SIDEWALK || t == CityMap.BEACH; }
+
+    private boolean freeArea(CityMap c, int cx, int cz, int r) {
+        float h0 = c.heightAt(cx, cz);
+        for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
+            int x = cx + dx, z = cz + dz;
+            if (!CityMap.inside(x, z) || !freeTile(c.tile(x, z))) return false;
+            if (Math.abs(c.heightAt(x, z) - h0) > 0.35f) return false;
+            if (c.districtAt(CityMap.cellCenter(x), CityMap.cellCenter(z)) == CityMap.D_AIRPORT) return false;
+        }
+        return true;
+    }
+
+    private static final int[] DX = {0, 1, 0, -1}, DZ = {1, 0, -1, 0};
+
+    /** Richtung (0..3) zur naechsten Strasse oder -1. */
+    private int roadDir(CityMap c, int cx, int cz, int r) {
+        for (int k = r + 1; k <= r + 5; k++) for (int d = 0; d < 4; d++) if (c.isRoad(cx + DX[d] * k, cz + DZ[d] * k)) return d;
+        return -1;
+    }
+    private int waterDir(CityMap c, int cx, int cz, int r) {
+        for (int k = r + 1; k <= r + 4; k++) for (int d = 0; d < 4; d++) if (c.tile(cx + DX[d] * k, cz + DZ[d] * k) == CityMap.WATER) return d;
+        return -1;
+    }
+
+    private void place(GameWorld w) {
+        CityMap c = w.city;
+        Random r = new Random(c.seed * 131 + 977);
+        int[] order = {STADIUM, WHEEL, LIGHTHOUSE, CHURCH, WAREHOUSE, GARAGE, WINDMILLS, RADIO, WATERTOWER, STATUE};
+        for (int type : order) {
+            int rad = RADIUS[type];
+            for (int tries = 0; tries < 60000; tries++) {
+                int cx = 14 + r.nextInt(CityMap.SIZE - 28), cz = 14 + r.nextInt(CityMap.SIZE - 28);
+                if (!freeArea(c, cx, cz, rad)) continue;
+                int rd = roadDir(c, cx, cz, rad), wd = waterDir(c, cx, cz, rad);
+                if (type == LIGHTHOUSE) { if (wd < 0) continue; }
+                else if (type != WINDMILLS && type != RADIO && rd < 0) continue;
+                else if ((type == WINDMILLS || type == RADIO) && rd >= 0 && tries < 20000) continue; // gern abseits
+                float px = CityMap.cellCenter(cx), pz = CityMap.cellCenter(cz);
+                boolean near = false;
+                for (Lm o : list) { float dx = o.x - px, dz = o.z - pz; if (dx * dx + dz * dz < 260f * 260f) { near = true; break; } }
+                if (near) continue;
+                Lm l = new Lm();
+                l.type = type; l.x = px; l.z = pz; l.y = c.heightAt(cx, cz); l.name = NAMES[type];
+                int fd = type == LIGHTHOUSE ? (wd >= 0 ? wd : 0) : (rd >= 0 ? rd : 0);
+                l.yaw = MathUtils.atan2(DX[fd], DZ[fd]);
+                l.radius = (rad + 1) * CityMap.CELL;
+                if (type == STADIUM) l.yaw = (fd % 2 == 0) ? 0f : MathUtils.PI * 0.5f;
+                l.body = buildBody(type);
+                l.bodyI = new ModelInstance(l.body);
+                l.bodyI.transform.setToTranslation(l.x, l.y, l.z).rotate(Vector3.Y, l.yaw * MathUtils.radDeg);
+                l.anim = buildAnim(type);
+                if (l.anim != null) l.animI = new ModelInstance(l.anim);
+                if (type == LIGHTHOUSE) l.radius = 40f;
+                if (type == RADIO) l.radius = 70f;
+                l.c.set(l.x, l.y + 12f, l.z);
+                list.add(l);
+                c.pois.add(poiFor(l));
+                break;
+            }
+        }
+    }
+
+    private CityMap.PointOfInterest poiFor(Lm l) { return new CityMap.PointOfInterest("landmark", l.name, l.x, l.z); }
+
+    /** Lokale Koordinaten in Welt umrechnen. */
+    private void toWorld(Lm l, float lx, float lz, Vector3 out) {
+        float s = MathUtils.sin(l.yaw), co = MathUtils.cos(l.yaw);
+        out.set(l.x + lx * co + lz * s, l.y, l.z - lx * s + lz * co);
+    }
+
+    private void placeKoffer(GameWorld w) {
+        CityMap c = w.city;
+        Random r = new Random(c.seed * 17 + 5);
+        int n = 0;
+        // Innenräume
+        float[][] lagerhalle = {{-8f, -2f}, {8f, -8f}, {-2f, 4f}};
+        float[][] garage = {{4f, 2f}, {-3.5f, -4f}};
+        float[][] stadion = {{0f, 0f}, {-15f, 8f}, {15f, -8f}, {-24.5f, -10f}};
+        float[][] kirche = {{0f, 6f}, {0f, -8f}};
+        for (Lm l : list) {
+            float[][] spots = l.type == WAREHOUSE ? lagerhalle : l.type == GARAGE ? garage : l.type == STADIUM ? stadion : l.type == CHURCH ? kirche : l.type == WHEEL ? new float[][]{{-9f, 2f}} : l.type == LIGHTHOUSE ? new float[][]{{5f, 3f}} : null;
+            if (spots == null) continue;
+            for (float[] s : spots) {
+                if (n >= KOFFER) break;
+                toWorld(l, s[0], s[1], tmpV);
+                kx[n] = tmpV.x; ky[n] = l.y; kz[n] = tmpV.z; n++;
+            }
+        }
+        int guard = 0;
+        while (n < KOFFER && guard++ < 200000) {
+            int cx = 8 + r.nextInt(CityMap.SIZE - 16), cz = 8 + r.nextInt(CityMap.SIZE - 16);
+            byte t = c.tile(cx, cz);
+            int cat = n % 4; // 0 Gasse/Hof, 1 Park, 2 Strand, 3 Plaza/Gehsteig an Gebaeude
+            boolean ok;
+            if (cat == 0) ok = t == CityMap.LOT;
+            else if (cat == 1) ok = t == CityMap.PARK;
+            else if (cat == 2) ok = t == CityMap.BEACH;
+            else ok = (t == CityMap.PLAZA || t == CityMap.SIDEWALK) && c.tile(cx + 1, cz) == CityMap.BUILDING;
+            if (!ok || c.districtAt(CityMap.cellCenter(cx), CityMap.cellCenter(cz)) == CityMap.D_AIRPORT) continue;
+            float px = CityMap.cellCenter(cx), pz = CityMap.cellCenter(cz);
+            boolean close = false;
+            for (int k = 0; k < n; k++) { float dx = kx[k] - px, dz = kz[k] - pz; if (dx * dx + dz * dz < 45f * 45f) { close = true; break; } }
+            if (close) continue;
+            kx[n] = px; ky[n] = c.heightAt(cx, cz); kz[n] = pz; n++;
+        }
+        for (; n < KOFFER; n++) { kx[n] = 0; ky[n] = -999f; kz[n] = 0; kgot[n] = Long.MAX_VALUE; }
+        for (int i = 0; i < KOFFER; i++) kval[i] = 250 + (int) (Math.pow((i * 7919 + 13) % 100 / 100.0, 2) * 1250 / 50) * 50;
+    }
+
+    private void buildShared() {
+        begin(false);
+        box(0, 0, 0, 0.8f, 0.55f, 0.22f, 0x1f8a3a); box(0, 0.55f, 0, 0.3f, 0.12f, 0.12f, 0x145a28);
+        box(0, 0.22f, 0.12f, 0.12f, 0.12f, 0.04f, 0xf0c030); box(0.25f, 0.28f, 0.12f, 0.1f, 0.06f, 0.04f, 0xf0c030); box(-0.25f, 0.28f, 0.12f, 0.1f, 0.06f, 0.04f, 0xf0c030);
+        kofferM = end();
+        koffer = new ModelInstance(kofferM);
+        // Lichtsaeule
+        begin(true);
+        box(0, 0, 0, 0.06f, 3.6f, 0.06f, 0x40ff80);
+        gondolaM = end(); // (Name irrefuehrend: Saeule)
+        pillar = new ModelInstance(gondolaM);
+        begin(false);
+        box(0, -2.2f, 0, 2.4f, 1.9f, 2.0f, 0xffffff); box(0, -0.3f, 0, 2.6f, 0.25f, 2.2f, 0x505058); box(-0.9f, -0.5f, 0, 0.1f, 0.5f, 0.1f, 0x505058); box(0.9f, -0.5f, 0, 0.1f, 0.5f, 0.1f, 0x505058);
+        gondM = end();
+        int[] gc = {0xe84a4a, 0x4a8ae8, 0xf0c030, 0x4ac870, 0xe87ab0, 0xf08a30, 0x8a5ae8, 0x40c8d8};
+        for (int i = 0; i < 8; i++) {
+            gondolas[i] = new ModelInstance(gondM);
+            gondolas[i].materials.get(0).set(ColorAttribute.createDiffuse(new Color((gc[i] << 8) | 0xff)));
+        }
+    }
+    private Model gondM; private ModelInstance pillar;
+
+    // ---------------------------------------------------------------- System
+    public Landmarks(GameWorld w) {
+        place(w);
+        placeKoffer(w);
+        buildShared();
+        load();
+    }
+
+    private Preferences prefs() { try { return Gdx.app != null ? Gdx.app.getPreferences("blockcity_landmarks") : null; } catch (Throwable t) { return null; } }
+
+    private void load() {
+        Preferences pr = prefs();
+        if (pr == null) return;
+        String s = pr.getString("koffer", "");
+        if (s.isEmpty()) return;
+        String[] parts = s.split(",");
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < KOFFER && i < parts.length; i++) {
+            try {
+                long t = Long.parseLong(parts[i]);
+                if (t > 0 && now - t < RESPAWN_MS && kgot[i] != Long.MAX_VALUE) { kgot[i] = t; kfound++; }
+            } catch (NumberFormatException e) { }
+        }
+    }
+
+    private void save() {
+        Preferences pr = prefs();
+        if (pr == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < KOFFER; i++) { if (i > 0) sb.append(','); sb.append(kgot[i] == Long.MAX_VALUE ? 0 : kgot[i]); }
+        pr.putString("koffer", sb.toString());
+        pr.flush();
+    }
+
+    private boolean avail(int i) { return kgot[i] == 0 || (kgot[i] != Long.MAX_VALUE && false); }
+
+    @Override
+    public void update(GameWorld w, float dt) {
+        Player p = w.player;
+        if (p.dead) return;
+        float r = p.vehicle != null ? 2.8f : 1.6f;
+        for (int i = 0; i < KOFFER; i++) {
+            if (kgot[i] != 0) continue;
+            float dx = kx[i] - p.pos.x, dz = kz[i] - p.pos.z, dy = ky[i] - p.pos.y;
+            if (dx * dx + dz * dz < r * r && dy < 3f && dy > -3f) {
+                kgot[i] = System.currentTimeMillis(); kfound++;
+                w.addMoney(kval[i], null);
+                w.toast("+CHF " + kval[i] + " Geldkoffer (" + kfound + "/" + KOFFER + ")", 3f, new Color(0.4f, 1f, 0.5f, 1));
+                save();
+            }
+        }
+        saveT += dt;
+        if (saveT > 30f) { saveT = 0; respawnCheck(); }
+    }
+
+    private void respawnCheck() {
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < KOFFER; i++) if (kgot[i] != 0 && kgot[i] != Long.MAX_VALUE && now - kgot[i] > RESPAWN_MS) { kgot[i] = 0; kfound--; }
+    }
+
+    @Override
+    public void render3d(GameWorld w, RenderContext ctx) {
+        float t = w.time;
+        float dark = WeatherSystem.dark;
+        Vector3 cam = ctx.cam.position;
+        for (int i = 0; i < list.size; i++) {
+            Lm l = list.get(i);
+            float lim = ctx.viewDistance + l.radius;
+            if (l.c.dst2(cam) > lim * lim) continue;
+            if (!ctx.cam.frustum.sphereInFrustum(l.c, l.radius + 8f)) continue;
+            ctx.batch.render(l.bodyI, ctx.env);
+            float yawDeg = l.yaw * MathUtils.radDeg;
+            switch (l.type) {
+                case WHEEL: {
+                    l.animI.transform.setToTranslation(l.x, l.y, l.z).rotate(Vector3.Y, yawDeg).translate(0, 15.5f, 0).rotate(Vector3.Z, -t * 4f);
+                    ctx.batch.render(l.animI, ctx.env);
+                    for (int g = 0; g < 8; g++) {
+                        float a = -t * 4f * MathUtils.degRad + g * MathUtils.PI2 / 8f;
+                        gondolas[g].transform.setToTranslation(l.x, l.y, l.z).rotate(Vector3.Y, yawDeg).translate(MathUtils.cos(a) * 13f, 15.5f + MathUtils.sin(a) * 13f, 0);
+                        ctx.batch.render(gondolas[g], ctx.env);
+                    }
+                    break;
+                }
+                case LIGHTHOUSE: {
+                    if (dark > 0.15f) {
+                        l.animI.transform.setToTranslation(l.x, l.y + 26.6f, l.z).rotate(Vector3.Y, t * 60f);
+                        ctx.batch.render(l.animI, ctx.env);
+                    }
+                    break;
+                }
+                case WINDMILLS: {
+                    for (int k = 0; k < 3; k++) {
+                        float[] pos = windPos(k);
+                        l.animI.transform.setToTranslation(l.x, l.y, l.z).rotate(Vector3.Y, yawDeg).translate(pos[0], 25.8f, pos[1] + 1.6f).rotate(Vector3.Z, t * (40f + k * 9f));
+                        ctx.batch.render(l.animI, ctx.env);
+                    }
+                    break;
+                }
+                default: break;
+            }
+        }
+        // Geldkoffer
+        float maxD = Math.min(ctx.viewDistance, 130f);
+        Player p = w.player;
+        for (int i = 0; i < KOFFER; i++) {
+            if (kgot[i] != 0) continue;
+            float dx = kx[i] - p.pos.x, dz = kz[i] - p.pos.z;
+            float d2 = dx * dx + dz * dz;
+            if (d2 > maxD * maxD) continue;
+            tmpV.set(kx[i], ky[i] + 0.8f, kz[i]);
+            if (!ctx.cam.frustum.sphereInFrustum(tmpV, 2f)) continue;
+            float bob = MathUtils.sin(t * 2.2f + i) * 0.12f;
+            koffer.transform.setToTranslation(kx[i], ky[i] + 0.7f + bob, kz[i]).rotate(Vector3.Y, (t * 100f + i * 40f) % 360f).translate(0, -0.1f, 0);
+            ctx.batch.render(koffer, ctx.env);
+            if (d2 < 70f * 70f) {
+                pillar.transform.setToTranslation(kx[i], ky[i], kz[i]);
+                ctx.batch.render(pillar, ctx.env);
+            }
+        }
+    }
+
+    /** Fuer Tests: Position vor einem Wahrzeichen (Index) schreiben, Rueckgabe false wenn nicht vorhanden. */
+    public boolean debugViewpoint(int idx, Vector3 pos, float[] yawOut) {
+        if (idx < 0 || idx >= list.size) return false;
+        Lm l = list.get(idx);
+        float dist = l.type == RADIO ? 90f : l.type == STADIUM ? 70f : l.type == WHEEL ? 50f : 36f;
+        // von der Frontseite (+Z lokal) her anschauen
+        float fx = MathUtils.sin(l.yaw), fz = MathUtils.cos(l.yaw);
+        pos.set(l.x + fx * dist, l.y, l.z + fz * dist);
+        yawOut[0] = MathUtils.atan2(-fx, -fz);
+        return true;
+    }
+
+    public boolean debugKofferNear(int i, Vector3 pos) {
+        if (i < 0 || i >= KOFFER || ky[i] < -900f) return false;
+        pos.set(kx[i] + 4f, ky[i], kz[i]);
+        return true;
+    }
+}

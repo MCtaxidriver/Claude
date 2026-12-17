@@ -395,7 +395,6 @@ public class EconomySystem implements GameSystem {
         if (!findFreeSpot(shop.pos.x, shop.pos.z, true, 14f, spot)) { world.toast("Kein freier Platz im Wasser", 3f, new Color(1f, 0.5f, 0.4f, 1)); return; }
         if (!world.spendMoney(price, BOAT_NAMES[kind] + " gekauft")) return;
         ch.blockcity.boats.Boat b = ch.blockcity.boats.Boat.create(world, kind, spot.x, spot.z, (float) Math.atan2(shop.pos.x - spot.x, shop.pos.z - spot.z));
-        b.trafficOwned = false;
         MenuUi.close();
         world.toast("Dein " + BOAT_NAMES[kind] + " liegt im Wasser beim Händler!", 4f, new Color(0.5f, 1f, 0.6f, 1));
     }
@@ -414,7 +413,6 @@ public class EconomySystem implements GameSystem {
             case 2: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.JET, spot.x, spot.z, yaw); break;
             default: v = ch.blockcity.aircraft.Helicopter.create(world, kind == 4, spot.x, 0f, spot.z, yaw); break;
         }
-        v.trafficOwned = false;
         MenuUi.close();
         world.toast("Dein " + AC_NAMES[kind] + " steht auf dem Vorfeld!", 4f, new Color(0.5f, 1f, 0.6f, 1));
     }

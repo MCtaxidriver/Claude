@@ -957,13 +957,13 @@ public class CityGenerator {
             m.pois.add(new PointOfInterest(p[0], p[1], px, pz));
         }
         // Läden auf den anderen Inseln (am Strassenrand)
+        islandShop(I_DESERT, "car_shop", "Wüsten-Autohaus");
         islandShop(I_DESERT, "gas_station", "Wüsten-Tankstelle");
         islandShop(I_DESERT, "weapon_shop", "Dune Munition");
         islandShop(I_RESORT, "clothes_shop", "Strandmode Mona");
         islandShop(I_RESORT, "car_shop", "Cabrio Palace");
         islandShop(I_RESORT, "luxury_shop", "Luxus-Autohaus Royal");
         islandShop(I_RESORT, "weapon_shop", "Strand Arsenal");
-        islandShop(I_DESERT, "car_shop", "Wüsten-Autohaus");
         islandShop(I_FOREST, "car_shop", "Waldgarage Autohaus");
         islandShop(I_FOREST, "weapon_shop", "Jäger Waffen");
         airportPlaneShop();
@@ -1028,17 +1028,20 @@ public class CityGenerator {
     /** Setzt ein kleines Geschäft neben eine Strasse der Insel. */
     private void islandShop(int isl, String type, String name) {
         RoadNetwork.Hit h = new RoadNetwork.Hit();
-        for (int t = 0; t < 400; t++) {
-            float a = rnd.nextFloat() * MathUtils.PI2, rr = ISL[isl][2] * (0.2f + rnd.nextFloat() * 0.5f);
+        int c1 = 0, c2 = 0, c3 = 0, c4 = 0;
+        for (int t = 0; t < 1500; t++) {
+            float a = rnd.nextFloat() * MathUtils.PI2, rr = ISL[isl][2] * (0.1f + rnd.nextFloat() * 0.8f);
             float x = (ISL[isl][0] + MathUtils.sin(a) * rr) * CELL, z = (ISL[isl][1] + MathUtils.cos(a) * rr) * CELL;
-            if (!net.nearestEdgePoint(x, z, 40f, h) || h.dist > 30f) continue;
-            if (!land(cellOf(h.x), cellOf(h.z))) continue;
+            if (!net.nearestEdgePoint(x, z, 160f, h)) { c1++; continue; }
+            if (!land(cellOf(h.x), cellOf(h.z))) { c2++; continue; }
             // Gebäude 4x3 südlich der Strasse: Eingang an der -z-Seite
-            for (int side = -1; side <= 1; side += 2) {
-                float ox = h.x - h.tz * side * 14f, oz = h.z + h.tx * side * 14f;
+            for (int side = -1; side <= 3; side += 2) for (int off = 0; off < 4; off++) {
+                int sd = side > 1 ? 1 : -1;
+                float dist = 16f + off * 5f;
+                float ox = h.x - h.tz * sd * dist, oz = h.z + h.tx * sd * dist;
                 int cx = cellOf(ox) - 2, cz = cellOf(oz) - 1;
-                if (!areaOk(cx - 1, cz - 2, 6, 6)) continue;
-                if (owner[idx(cx, cz)] - 1 != isl) continue;
+                if (!areaOk(cx - 1, cz - 2, 6, 6)) { c3++; continue; }
+                if (owner[idx(cx, cz)] - 1 != isl) { c4++; continue; }
                 byte kind = m.district[idx(cx, cz)];
                 for (int zz = cz; zz < cz + 3; zz++) for (int xx = cx; xx < cx + 4; xx++) { m.tiles[idx(xx, zz)] = GRASS; m.buildingId[idx(xx, zz)] = -1; }
                 for (int xx = cx - 1; xx < cx + 5; xx++) m.tiles[idx(xx, cz - 1)] = PLAZA;
@@ -1056,7 +1059,7 @@ public class CityGenerator {
             for (int x = x0; x < x0 + w; x++) {
                 if (!inside(x, z) || shore[idx(x, z)] < 3) return false;
                 byte t = m.tiles[idx(x, z)];
-                if (t != GRASS && t != PARK && t != TREE) return false;
+                if (t != GRASS && t != PARK && t != TREE && t != LOT) return false;
             }
         return true;
     }

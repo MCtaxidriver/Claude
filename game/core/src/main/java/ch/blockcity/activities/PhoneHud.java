@@ -37,6 +37,12 @@ public class PhoneHud implements Hud.Overlay {
             GOLD = new Color(1f, 0.85f, 0.25f, 1), GRAY = new Color(0.75f, 0.78f, 0.85f, 1),
             RED = new Color(1f, 0.45f, 0.4f, 1);
 
+    private static final int APP0 = 50, B_APP0 = 400, B_PREVPAGE = 390, B_NEXTPAGE = 391;
+    private int homePage;
+    private final CameraApp camera = new CameraApp();
+    private final Casino casino = new Casino();
+    private final CarShopApp carShop = new CarShopApp();
+    private final PhoneApp[] apps = {carShop, new BankApp(), new WeatherApp(), camera, casino};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -52,7 +58,10 @@ public class PhoneHud implements Hud.Overlay {
     private GameWorld world;
     private final TouchControls.MenuTouchHandler handler = this::onTouch;
 
-    private PhoneHud(TouchControls t, Activities a) { touch = t; act = a; }
+    private PhoneHud(TouchControls t, Activities a) {
+        touch = t; act = a;
+        for (PhoneApp pa : apps) pa.closePhone = () -> setOpen(false);
+    }
 
     public static void install(GameScreen s) {
         Activities a = Activities.get(s.world);
@@ -80,6 +89,15 @@ public class PhoneHud implements Hud.Overlay {
 
     public static void debugScreen(int sc) { if (last != null) last.screen = sc; }
 
+    /** Debug: App oeffnen (0 Auto kaufen, 1 Bank, 2 Wetter, 3 Kamera). */
+    public static void debugApp(int i) { if (last != null && i >= 0 && i < last.apps.length) { last.setOpen(true); last.press(B_APP0 + i); } }
+    /** Debug: Seite der Startseite. */
+    public static void debugHomePage(int p) { if (last != null) { last.setOpen(true); last.homePage = p; } }
+    public static CarShopApp debugCarShop() { return last == null ? null : last.carShop; }
+
+    public static void debugCasino(int a) { if (last != null) { last.setOpen(true); for (int i = 0; i < last.apps.length; i++) if (last.apps[i] == last.casino) last.press(B_APP0 + i); last.casino.debugSetup(last.world, a); } }
+    public static void debugHands(int n) { if (last != null) last.casino.debugHands(last.world, n); }
+
     public static void debugOpen() { if (last != null) last.setOpen(true); }
     /** Debug: Seite oeffnen (4 Auto, 5 Taxi, 6 Anwalt). */
     public static void debugPage(int p) { if (last != null) { last.setOpen(true); last.screen = p; } }
@@ -106,11 +124,15 @@ public class PhoneHud implements Hud.Overlay {
         for (int i = 0; i < nb; i++) {
             if (x >= bx[i] && x <= bx[i] + bw[i] && y >= by[i] && y <= by[i] + bh[i]) { press(bid[i]); return true; }
         }
+        if (screen >= APP0 && apps[screen - APP0].tap(x, y)) return true;
         if (x < px || x > px + pw || y < py || y > py + ph) setOpen(false);
         return true;
     }
 
     private void press(int id) {
+        if (id >= B_APP0 && id < B_APP0 + apps.length) { screen = APP0 + (id - B_APP0); apps[id - B_APP0].world = world; apps[id - B_APP0].onOpen(); return; }
+        if (id == B_PREVPAGE) { homePage = Math.max(0, homePage - 1); return; }
+        if (id == B_NEXTPAGE) { homePage++; return; }
         if (id <= 9) { if (input.length() < 8) input.append((char) ('0' + id)); return; }
         switch (id) {
             case B_CLEAR: if (input.length() > 0) input.setLength(input.length() - 1); break;
@@ -279,6 +301,7 @@ public class PhoneHud implements Hud.Overlay {
             float a = fade > 0.85f ? (1f - fade) / 0.15f : fade < 0.2f ? fade / 0.2f : 1f;
             hud.box(0, 0, hud.W(), hud.H(), 0f, 0f, 0f, Math.max(0f, Math.min(1f, a)));
         }
+        camera.tick(hud);
         if (!open) {
             if (Cheats.any() && !hud.hideHud) hud.drawText("CHEAT", hud.W() - 8f * hud.scale, hud.H() * 0.5f, 0.6f, RED, 2);
             act.events.drawHud(w, hud);
@@ -327,7 +350,8 @@ public class PhoneHud implements Hud.Overlay {
             hud.drawText("ZURÜCK", sx + m + bk * 1.2f, sy + m * 0.5f + bk * 0.5f + hud.textHeight(0.9f) * 0.5f, 0.9f, WHITE, 1);
             add(sx + m, sy + m * 0.5f, bk * 2.4f, bk, B_BACK);
             float cy = sy + bk + m * 1.5f;
-            if (screen == KEYPAD) drawKeypad(hud, sx, cy, sw, contentTop - cy, m);
+            if (screen >= APP0) apps[screen - APP0].render(world, hud, sx, cy, sw, contentTop - cy, m);
+            else if (screen == KEYPAD) drawKeypad(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == CARS) drawCars(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == TAXI || screen == LAWYER) drawService(hud, sx, cy, sw, contentTop - cy, m);
             else if (screen == CHEATS) drawCheats(hud, sx, cy, sw, contentTop - cy, m);
@@ -341,12 +365,32 @@ public class PhoneHud implements Hud.Overlay {
     private void drawHome(Hud hud, float x, float y, float w, float h, float m) {
         String[] names = {"AUFGABEN", "MEIN AUTO", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK", "CHEATS"};
         int[] ids = {B_TASKS, B_CARS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS, B_CHEATS};
-        float cw = (w - m * 3) / 2f, ch = Math.min(cw * 0.7f, (h - m * 6) / 5f);
-        for (int i = 0; i < names.length; i++) {
-            float cx = x + m + (i % 2) * (cw + m), cy = y + h - (i / 2 + 1) * (ch + m);
+        int total = names.length + apps.length, perPage = 8, pages = (total + perPage - 1) / perPage;
+        if (homePage >= pages) homePage = pages - 1;
+        float navH = pages > 1 ? hud.textHeight(1f) * 2.4f : 0f;
+        float cw = (w - m * 3) / 2f, ch = Math.min(cw * 0.7f, (h - navH - m * 5) / 4f);
+        for (int k = 0; k < perPage; k++) {
+            int i = homePage * perPage + k;
+            if (i >= total) break;
+            String nm = i < names.length ? names[i] : apps[i - names.length].title();
+            int id = i < names.length ? ids[i] : B_APP0 + (i - names.length);
+            float cx = x + m + (k % 2) * (cw + m), cy = y + h - (k / 2 + 1) * (ch + m);
             hud.box(cx, cy, cw, ch, 0.2f + (i % 4) * 0.07f, 0.35f, 0.6f - (i % 3) * 0.1f, 1f);
-            hud.drawText(names[i], cx + cw / 2, cy + ch / 2 + hud.textHeight(0.8f) / 2, 0.8f, WHITE, 1);
-            add(cx, cy, cw, ch, ids[i]);
+            float sz = 0.8f;
+            while (sz > 0.4f && hud.textWidth(nm, sz) > cw - 10f) sz -= 0.05f;
+            hud.drawText(nm, cx + cw / 2, cy + ch / 2 + hud.textHeight(sz) / 2, sz, WHITE, 1);
+            add(cx, cy, cw, ch, id);
+        }
+        if (pages > 1) {
+            float nw = cw * 0.5f, ny = y + m * 0.3f;
+            hud.box(x + m, ny, nw, navH, 0.25f, 0.3f, 0.4f, 1f);
+            hud.drawText("<", x + m + nw / 2, ny + navH / 2 + hud.textHeight(1f) / 2, 1f, WHITE, 1);
+            add(x + m, ny, nw, navH, B_PREVPAGE);
+            hud.box(x + w - m - nw, ny, nw, navH, 0.25f, 0.3f, 0.4f, 1f);
+            hud.drawText(">", x + w - m - nw / 2, ny + navH / 2 + hud.textHeight(1f) / 2, 1f, WHITE, 1);
+            add(x + w - m - nw, ny, nw, navH, B_NEXTPAGE);
+            sb.setLength(0); sb.append(homePage + 1).append(" / ").append(pages);
+            hud.drawText(sb.toString(), x + w / 2, ny + navH / 2 + hud.textHeight(0.8f) / 2, 0.8f, GRAY, 1);
         }
     }
 
