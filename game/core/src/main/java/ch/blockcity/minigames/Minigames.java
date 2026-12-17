@@ -34,7 +34,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     /** Wird vom PedestrianSystem (und sollte vom TrafficSystem) gelesen: waehrend des Zombie-Modus keine Passanten. */
     public static boolean zombieActive;
     // Rekorde / Statistik (auch fuer Achievements)
-    public static int bestBasket, bestBowl, bestWave, bestKills, carsSold, strikesTotal, basketsTotal, bestRaceMs;
+    public static int bestBasket, bestBowl, bestWave, bestKills, carsSold, strikesTotal, basketsTotal, bestRaceMs, bestPizza;
 
     /** Ein pausierendes Overlay-Spiel. */
     interface Game {
@@ -48,6 +48,13 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     public static Minigames get(GameWorld w) { return w.system(Minigames.class); }
 
+    /** Debug/Szenarien: Position des Rennstart-Rings i (x,z) oder false. */
+    public boolean raceStart(int i, com.badlogic.gdx.math.Vector3 out) {
+        if (!race.startsInit) race.initStarts();
+        if (i >= race.nStart) return false;
+        out.set(race.sx[i], 0, race.sz[i]); return true;
+    }
+
     final GameWorld w;
     GameScreen screen;
     Preferences prefs;
@@ -57,6 +64,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     final ZombieMode zombies;
     final ChopShop chop;
     final Race race;
+    final Pizza pizza;
     final Color tmpC = new Color();
 
     // Standorte (Mitte in Weltmetern); site*Ok = gefunden
@@ -96,6 +104,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             bestKills = prefs.getInteger("kills", 0); carsSold = prefs.getInteger("sold", 0); strikesTotal = prefs.getInteger("strikes", 0);
             basketsTotal = prefs.getInteger("baskets", 0);
             bestRaceMs = prefs.getInteger("race", 0);
+            bestPizza = prefs.getInteger("pizza", 0);
         }
         zombieActive = false;
         Sites.build();
@@ -121,6 +130,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         chop = new ChopShop(this);
         zombies = new ZombieMode(this);
         race = new Race(this);
+        pizza = new Pizza(this);
         basketball = new Basketball(this);
         bowling = new Bowling(this);
     }
@@ -144,6 +154,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         prefs.putInteger("kills", bestKills); prefs.putInteger("sold", carsSold); prefs.putInteger("strikes", strikesTotal);
         prefs.putInteger("baskets", basketsTotal);
         prefs.putInteger("race", bestRaceMs);
+        prefs.putInteger("pizza", bestPizza);
         prefs.flush();
     }
 
@@ -190,14 +201,15 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (screen != null) {
             TouchControls.TouchButton zb = screen.touch.get("zombieEnd");
             if (zb != null) {
-                zb.visible = (zombies.active || race.active) && active == null;
+                zb.visible = (zombies.active || race.active || pizza.active) && active == null;
                 boolean h = zb.held && zb.visible;
-                if (h && !wasZEnd) { if (race.active) race.end(true); else zombies.end(false); }
+                if (h && !wasZEnd) { if (race.active) race.end(true); else if (pizza.active) pizza.end(); else zombies.end(false); }
                 wasZEnd = h;
             }
         }
         zombies.update(dt);
         race.update(dt);
+        pizza.update(dt);
         chop.update(dt);
         if (w.player.dead || w.player.vehicle != null || zombies.active || active != null) { checkTaxi(); return; }
         float px = w.player.pos.x, pz = w.player.pos.z;
@@ -245,7 +257,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     // ---------------- Menue ----------------
     public void openMenu() {
-        if (zombies.active || race.active) { w.toast("Aktivität läuft: ENDE-Knopf zum Beenden", 2.5f); return; }
+        if (zombies.active || race.active || pizza.active) { w.toast("Aktivität läuft: ENDE-Knopf zum Beenden", 2.5f); return; }
         MenuPanel p = new MenuPanel("Aktivitäten");
         p.text = "Verdiene Geld und kaufe damit Autos im Autohaus und Waffen im Waffenladen. Wähle eine Aktivität:";
         p.add("Taxi fahren", "Fahrgäste", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);
@@ -253,6 +265,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  Rekord " + bestBasket : "–", pp -> detail(2)).enabled = courtOk;
         p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  Rekord " + bestBowl : "–", pp -> detail(3)).enabled = laneOk;
         p.add("Strassenrennen", bestRaceMs > 0 ? "Bestzeit " + Race.fmt(bestRaceMs / 1000f) : "Auto nötig", pp -> detail(5));
+        p.add("Pizza-Kurier", bestPizza > 0 ? "Rekord CHF " + bestPizza : "Gratis Vespina", pp -> detail(6));
         p.add("Zombie-Modus", "Rekord Welle " + bestWave, pp -> detail(4));
         MenuUi.open(p);
     }
@@ -305,6 +318,11 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
                 p = new MenuPanel("Strassenrennen");
                 p.text = "Rennen gegen die Uhr in deinem Auto: 7 Checkpoints auf echten Strassen. Gold CHF 600, Silber 350, Bronze 200. Der nächste Checkpoint ist dein GPS-Ziel.\nBestzeit: " + (bestRaceMs > 0 ? Race.fmt(bestRaceMs / 1000f) : "–");
                 p.add("Rennen starten", "Los!", pp -> race.start());
+                break;
+            case 6:
+                p = new MenuPanel("Pizza-Kurier");
+                p.text = "5 Pizzen an Adressen in der Stadt liefern, jede mit Zeitlimit. Fahre langsam in den orangen Kreis. CHF 60 pro Pizza plus bis CHF 40 Trinkgeld. Du bekommst eine Vespina.\nRekord: CHF " + bestPizza;
+                p.add("Schicht starten", "Los!", pp -> pizza.start());
                 break;
             default:
                 p = new MenuPanel("Zombie-Modus");
@@ -409,6 +427,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         }
         zombies.drawHud(hud);
         race.drawHud(hud);
+        pizza.drawHud(hud);
         chop.drawHud(hud);
     }
 
@@ -437,6 +456,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (active != null) active.render3d(ctx);
         zombies.render3d(ctx);
         race.render3d(ctx);
+        pizza.render3d(ctx);
         // GPS
         if (gpsType >= 0 && active == null) {
             float gx, gz;

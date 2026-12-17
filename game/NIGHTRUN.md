@@ -54,6 +54,7 @@ Einkommen (Stand Nacht 2, Ziel ca. 300-400 CHF/Min mit Minigames, spaeter 600-90
  Basketball 18 CHF/Punkt (60 s, ca. 200-350/Runde), Bowling 9 CHF/Punkt (ca. 700-1100/Spiel), Zombie 10+2*Welle pro Kill + 60*Welle Wellenbonus,
  Taxi 70 + 0.3/m + Zeitbonus pro Fahrt (Ambulanz 150 + 0.3/m), Autoverwertung 6-22 % des Neupreises (je nach Zustand, Wunschliste +50 %, Polizeiauto min 3000 x1.4),
  Strassenrennen (7 Checkpoints, Auto noetig): Gold 600 / Silber 350 / Bronze 200 / sonst 50 CHF (~2-3 Min).
+ Pizza-Kurier (5 Lieferungen, Vespina gratis, Limit 15 s + 1 s/12 m): 60 CHF/Pizza + bis 40 Trinkgeld (~300-500 pro Runde, ~1.5 Min).
  Fussgaenger 5-55, Immobilien siehe unten. Story-Missionen (falls aktiv) 400-15000.
 Meilensteine: nach ca. 10 Min Minigames: Pistole + Munition + Brünig Pico (3000); nach ca. 45 Min: Säntis Gämse 26k / Pickup 18k bzw. Blitz GT 34k (mit Autoverwertung);
  nach einigen Stunden: Präsident 70k, Orkan R 150k, Stadtbus 150k; Flugzeuge: Propeller 90k, Kunstflug 140k, Jet 400k, Heli 220k/350k (Preise nur im Flughafen/Aircraft, nicht im Autohaus).
@@ -61,5 +62,6 @@ Autos (Autohaus, CHF): Pico 3000, Limousine 9000, Kombi 10000, Taxi 9000, Vespin
 Gekaufte Autos werden gespeichert (SaveSystem "mycars": Typ, Farbe, letzte Position) und beim Laden wieder auf die Strasse gestellt; verkauft/zerstoert = weg aus der Liste.
 Immobilien (Einnahmen/Min, Amortisation ca. 2.5 h): Kiosk 15k/100, Waschstrasse 40k/270, Club 110k/730, Hotel 280k/1800.
 Wohnungen 45k/90k/160k.
+Tuning-Werkstatt (CHF): Reparieren 30-600 (nach Schaden), Motor 2500/6000/12000, Panzerung 2000/5000/10000, Nitro 4000 (2 s Schub, 10 s Pause), Lack 800.
 HUD-Layout: Alle Knoepfe in Bildschirmhoehen-Einheiten + 3 % sicherer Rand (TouchControls.SAFE/safeX, Hud.safeX()); Texte in PixelFont; obere Knopfreihe (HANDY/JOB/KARTE/II) bei y=0.905H, r=0.06H.
 Neu: VehicleFactory.findSafeSpot (Auto wird automatisch aus Gebaeuden geschoben); Waffen-HUD-Label im Titel/Menue und in Flugzeugen/Booten versteckt.

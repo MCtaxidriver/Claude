@@ -45,7 +45,7 @@ final class Race {
     final float[][] smk = new float[NS][5];
     float hintT;
 
-    private void initStarts() {
+    void initStarts() {
         startsInit = true;
         RoadNetwork rn = w.city.roads;
         if (rn == null) return;

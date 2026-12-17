@@ -23,6 +23,7 @@ final class TestScenario2 {
         else if (name.equals("boat") && arg() == 1) boatexit(w);
         else if (name.equals("menuclose")) { if (t > 2f && step == 0) { w.controls.menuPressed = true; step = 1; } if (t > 1f && t - lastLog > 1f) { lastLog = t; System.out.println("[SCN2] menu paused=" + w.paused + " t=" + (int) t); } }
         else if (name.equals("bike")) bike(w, c);
+        else if (name.equals("racering")) racering(w);
         else if (name.equals("swim")) swim(w, c, dt);
         else if (name.equals("map")) map(w, c, dt);
         else if (name.equals("misc") || name.equals("gang") || name.startsWith("event")) ch.blockcity.activities.Activities.get(w).debugRun(w, name, dt);
@@ -39,6 +40,16 @@ final class TestScenario2 {
             w.player.enterVehicle(w, car); w.camera.snapTo(w); step = 1;
         }
         c.moveY = 0.6f;
+    }
+
+    private static void racering(GameWorld w) {
+        if (step != 0) return;
+        com.badlogic.gdx.math.Vector3 p = new com.badlogic.gdx.math.Vector3();
+        if (!ch.blockcity.minigames.Minigames.get(w).raceStart(0, p)) return;
+        float yaw = ch.blockcity.missions.Places.roadYaw(w.city, p.x, p.z);
+        float d = 22f;
+        ch.blockcity.entity.Car car = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", p.x - (float) Math.sin(yaw) * d, p.z - (float) Math.cos(yaw) * d, yaw);
+        w.player.enterVehicle(w, car); w.camera.snapTo(w); step = 1;
     }
 
     private static void tuning(GameWorld w) {
