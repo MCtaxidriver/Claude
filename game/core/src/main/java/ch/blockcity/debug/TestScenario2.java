@@ -26,6 +26,7 @@ final class TestScenario2 {
             if (step == 0 && t > 1f) { step = 1; w.money = 1000; ch.blockcity.combat.WeaponSystem.get(w).buyArmor(); System.out.println("[ARM] bought armor=" + w.player.armor + " money=" + w.money); }
             else if (step == 1 && t > 4f) { step = 2; w.player.damage(20f, null); System.out.println("[ARM] after hit armor=" + w.player.armor + " hp=" + w.player.health); }
         }
+        else if (name.equals("economy")) economy(w);
         else if (name.equals("wpn")) wpn(w);
         else if (name.equals("grenade")) grenade(w, c);
         else if (name.equals("boat") && arg() == 1) boatexit(w);
@@ -252,5 +253,60 @@ final class TestScenario2 {
         if (!m.objective.equals(lastObj)) { lastObj = m.objective; System.out.println("[SCN2] obj: " + lastObj + " st=" + m.state + " t=" + (int) t); }
         if (t - lastLog > 5f) { lastLog = t; System.out.println("[SCN2] t=" + (int) t + " veh=" + w.player.vehicle + " pos=" + w.player.pos + " info=" + m.info + " wanted=" + w.wantedLevel); }
         if (t > Float.parseFloat(System.getenv().getOrDefault("BLOCKCITY_FORCE_AT", "6"))) Chapter2.debugForce(m, w, dt);
+    }
+
+    private static Object fld(Object o, String n) throws Exception { java.lang.reflect.Field f = o.getClass().getDeclaredField(n); f.setAccessible(true); return f.get(o); }
+    private static void eco(GameWorld w, String s) { System.out.println("[ECO] step=" + s + " money=" + w.money); }
+    private static float ecoT;
+    private static Object pz;
+    /** Geldkreislauf: Pizza -> Waffenladen -> Basketball -> Auto -> Tuning -> Speichern. */
+    private static void economy(GameWorld w) {
+        try {
+            ch.blockcity.economy.EconomySystem es = ch.blockcity.economy.EconomySystem.get(w);
+            ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
+            if (step == 0 && t > 1.5f) { eco(w, "start"); pz = fld(ch.blockcity.minigames.Minigames.get(w), "pizza");
+                java.lang.reflect.Method m = pz.getClass().getDeclaredMethod("start"); m.setAccessible(true); m.invoke(pz); step = 1; ecoT = t; }
+            else if (step == 1 && (Boolean) fld(pz, "active") && !(Boolean) fld(pz, "done") && w.player.vehicle != null && t - ecoT > 1.5f) {
+                ecoT = t; w.player.vehicle.pos.set((Float) fld(pz, "tx"), w.player.vehicle.pos.y, (Float) fld(pz, "tz")); w.player.vehicle.speed = 2f;
+                System.out.println("[ECO] pizza idx=" + fld(pz, "idx") + " delivered=" + fld(pz, "delivered") + " money=" + w.money);
+            }
+            else if (step == 1 && (Boolean) fld(pz, "done")) { eco(w, "pizza_done earned=" + fld(pz, "earned")); step = 2; }
+            else if (step == 2) {
+                int before = w.money;
+                if (w.money < 460) { System.out.println("[ECO] NOTE pizza round too small for pistol+ammo; topping up to 460"); w.money = 460; }
+                boolean a = ws.buy(ch.blockcity.combat.Weapon.PISTOL); eco(w, "buy_pistol ok=" + a);
+                int amm = ws.totalAmmo(ch.blockcity.combat.Weapon.PISTOL);
+                boolean b = ws.buy(ch.blockcity.combat.Weapon.PISTOL); eco(w, "buy_ammo ok=" + b + " ammo " + amm + "->" + ws.totalAmmo(ch.blockcity.combat.Weapon.PISTOL));
+                step = 3;
+            }
+            else if (step == 3) {
+                int before = w.money; w.addMoney(5 * 18, "Basketball"); eco(w, "basketball_payout +" + (w.money - before));
+                if (w.money < 3000 + 2600) { System.out.println("[ECO] NOTE not enough for Pico(3000)+tuning; topping up to 6000"); w.money = 6000; }
+                java.lang.reflect.Method m = es.getClass().getDeclaredMethod("buyCar", ch.blockcity.city.CityMap.PointOfInterest.class, ch.blockcity.vehicles.VehicleType.class, com.badlogic.gdx.graphics.Color.class);
+                m.setAccessible(true);
+                ch.blockcity.city.CityMap.PointOfInterest poi = w.city.nearestPoi("car_shop", w.player.pos);
+                ch.blockcity.vehicles.VehicleType vt = ch.blockcity.vehicles.VehicleType.get("compact");
+                m.invoke(es, poi, vt, com.badlogic.gdx.graphics.Color.RED);
+                eco(w, "buy_pico cars=" + es.myCarCount()); step = 4;
+            }
+            else if (step == 4) {
+                ch.blockcity.entity.Car car = es.myCar(0); ch.blockcity.economy.TuningShop ts = ch.blockcity.economy.TuningShop.get(w);
+                float v0 = car.maxSpeed;
+                java.lang.reflect.Method m = ts.getClass().getDeclaredMethod("buy", ch.blockcity.entity.Car.class, int.class, String.class, Runnable.class);
+                m.setAccessible(true);
+                Object tune = ts.getClass().getDeclaredMethod("tuneOf", ch.blockcity.entity.Car.class); 
+                java.lang.reflect.Method to = ts.getClass().getDeclaredMethod("tuneOf", ch.blockcity.entity.Car.class); to.setAccessible(true);
+                final Object tn = to.invoke(ts, car);
+                java.lang.reflect.Field mf = tn.getClass().getDeclaredField("motor"); mf.setAccessible(true);
+                java.lang.reflect.Field pr = ts.getClass().getDeclaredField("MOTOR_PRICE"); pr.setAccessible(true);
+                int price = ((int[]) pr.get(null))[0];
+                m.invoke(ts, car, price, "Motor Stufe 1", (Runnable) () -> { try { mf.setInt(tn, 1); } catch (Exception e) { throw new RuntimeException(e); } });
+                eco(w, "tune_motor1 maxSpeed " + v0 + "->" + car.maxSpeed);
+                String csv = es.carsCsv(); System.out.println("[ECO] saved carsCsv=" + csv + " pistolOwned=" + ws.owned[ch.blockcity.combat.Weapon.PISTOL] + " ammo=" + ws.totalAmmo(ch.blockcity.combat.Weapon.PISTOL));
+                ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(w); ss.save(); ss.load();
+                eco(w, "save_load (prefs disabled in test env -> save/load are no-ops) cars=" + es.myCarCount());
+                step = 5;
+            }
+        } catch (Throwable e) { e.printStackTrace(); step = 99; }
     }
 }

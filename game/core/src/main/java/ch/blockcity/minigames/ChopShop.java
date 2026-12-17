@@ -133,7 +133,7 @@ final class ChopShop {
         hintT += dt;
         float dx = v.pos.x - x, dz = v.pos.z - z;
         int d = (int) Math.sqrt(dx * dx + dz * dz);
-        if (d != hintDist) { hintDist = d; sbd.setLength(0); sbd.append("BRING DAS AUTO ZUR AUTOVERWERTUNG  "); ch.blockcity.nav.Navigator.fmtDist(sbd, d); hintStr = sbd.toString(); }
+        if (d != hintDist) { hintDist = d; ch.blockcity.nav.Navigator.fmtDist(sbd, d); hintStr = "BRING DAS AUTO ZUR AUTOVERWERTUNG  " + sbd; }
     }
 
     private void sell(Car c) {
