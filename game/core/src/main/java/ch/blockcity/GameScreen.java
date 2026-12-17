@@ -89,12 +89,11 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void pause() {
         // App im Hintergrund: Pausemenü öffnen
-        boolean playing = menu != null && !menu.isOpen() && !world.paused;
         if (menu != null) menu.openPause();
         Settings.save();
         try {
             ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(world);
-            if (playing && ss != null && !world.player.dead) ss.save();
+            if (ss != null && !world.player.dead) ss.save();
         } catch (RuntimeException e) { Gdx.app.error("GameScreen", "save on pause failed", e); }
     }
 

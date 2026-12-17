@@ -66,7 +66,7 @@ public class CombatHud implements Hud.Overlay {
         float W = hud.W(), H = hud.H(), s = hud.scale;
         if (ws.shopOpen != null) {
             touch.menuHandler = handler;
-            if (w.controls.menuPressed) ws.closeShop();
+            if (w.controls.menuPressed) { w.controls.menuPressed = false; ws.closeShop(); }
         } else if (touch.menuHandler == handler) {
             touch.menuHandler = null;
         }

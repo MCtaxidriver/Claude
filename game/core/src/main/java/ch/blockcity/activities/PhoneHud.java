@@ -238,7 +238,10 @@ public class PhoneHud implements Hud.Overlay {
             act.events.drawHud(w, hud);
             return;
         }
-        if (w.controls.menuPressed) setOpen(false);
+        if (w.controls.menuPressed) {
+            w.controls.menuPressed = false;
+            if (screen != HOME) screen = HOME; else setOpen(false);
+        }
         handleKeys();
         drawPhone(hud);
     }
