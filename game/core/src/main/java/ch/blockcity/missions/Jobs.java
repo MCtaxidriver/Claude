@@ -105,7 +105,7 @@ public final class Jobs {
             if (f == lastFare) return;
             lastFare = f;
             sbi.setLength(0);
-            sbi.append("FAHRPREIS ").append(f).append(" CHF (SCHNELL = BONUS, SCHADEN = ABZUG)");
+            sbi.append("FAHRPREIS ").append(f).append(" CHF  (SCHNELL = BONUS)");
             info = sbi.toString();
         }
 

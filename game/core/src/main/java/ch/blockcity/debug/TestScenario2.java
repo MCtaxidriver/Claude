@@ -23,6 +23,7 @@ final class TestScenario2 {
             if (step == 0) { step = 1; ch.blockcity.economy.EconomySystem.get(w).debugEquip(arg() > 0 ? arg() : 2, 1); w.player.yaw = w.camera.yaw + 3.14159f; }
         }
         else if (name.equals("wpn")) wpn(w);
+        else if (name.equals("grenade")) grenade(w, c);
         else if (name.equals("boat") && arg() == 1) boatexit(w);
         else if (name.equals("menuclose")) { if (t > 2f && step == 0) { w.controls.menuPressed = true; step = 1; } if (t > 1f && t - lastLog > 1f) { lastLog = t; System.out.println("[SCN2] menu paused=" + w.paused + " t=" + (int) t); } }
         else if (name.equals("bike")) bike(w, c);
@@ -151,6 +152,21 @@ final class TestScenario2 {
     }
 
     /** Waffen-Sichtbarkeit: arg = Waffen-ID in der Hand (alle anderen im Besitz), Kamera schaut nach +Z. */
+    private static ch.blockcity.entity.Car grCar;
+    private static void grenade(GameWorld w, Controls c) {
+        ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
+        if (step == 0 && t > 1f) {
+            ws.giveWeapon(ch.blockcity.combat.Weapon.GRENADE, 5);
+            ws.select(ch.blockcity.combat.Weapon.GRENADE);
+            w.camera.yaw = 0f; w.player.yaw = 0f;
+            float x = w.player.pos.x, z = w.player.pos.z + 10f;
+            grCar = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", x, z, 1.57f);
+            System.out.println("[SCN2] grenade car hp=" + grCar.health + " id=" + grCar);
+            step = 1; lastLog = t;
+        } else if (step == 1 && t - lastLog > 1.2f) { c.fire = true; step = 2; lastLog = t; }
+        else if (step == 2) { c.fire = false; if (t - lastLog > 4f) { System.out.println("[SCN2] grenade car hp=" + grCar.health + " removed=" + grCar.removed); step = 3; } }
+    }
+
     private static void wpn(GameWorld w) {
         ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
         if (step == 0) {

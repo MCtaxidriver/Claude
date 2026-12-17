@@ -52,6 +52,7 @@ Polizei: 1 Stern = Verhaftung (Beamter 2 s neben stehendem Spieler), kein Schuss
 Kosten: Spital 10 % (min 100, max 3000), Verhaftung 15 % (min 50, max 5000), Waffen bleiben erhalten.
 Waffen (Preis / Munitionspaket): Schlaeger 150, Pistole 400 (+36 Schuss 60), MP 1500 (+90 = 120), Schrot 2200 (+18 = 100), Sturmgewehr 4000 (+90 = 200), Sniper 6000 (+15 = 250), Rakete 12000 (+4 = 600), Granate 1000 (+3 = 300, max 10), Weste 500 (absorbiert 60 %), Erste Hilfe 150. Waffenladen zeigt pro Waffe Kaufpreis bzw. "+N = CHF x" Nachfuellung.
 Einkommen (Stand Nacht 2, Ziel ca. 300-400 CHF/Min mit Minigames, spaeter 600-900 mit Zombie-Wellen/Autoverwertung):
+ Schiessstand 8 CHF/Punkt (60 s, Mitte 3 / sonst 1 Punkt, ca. 30-60 Punkte = 250-500 CHF),
  Basketball 18 CHF/Punkt (60 s, ca. 200-350/Runde), Bowling 9 CHF/Punkt (ca. 700-1100/Spiel), Zombie 10+2*Welle pro Kill + 60*Welle Wellenbonus,
  Taxi 70 + 0.3/m + Zeitbonus pro Fahrt (Ambulanz 150 + 0.3/m), Autoverwertung 6-22 % des Neupreises (je nach Zustand, Wunschliste +50 %, Polizeiauto min 3000 x1.4),
  Strassenrennen (7 Checkpoints, Auto noetig): Gold 600 / Silber 350 / Bronze 200 / sonst 50 CHF (~2-3 Min).

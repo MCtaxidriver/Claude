@@ -190,7 +190,6 @@ public class EconomySystem implements GameSystem {
     }
 
     private boolean showroomDone;
-    private static final float[][] SR_OFF = new float[40][2];
 
     /** Parkt 3-4 Ausstellungsautos auf freien Flaechen (Hof/Gras/Park/Platz) neben jedem Autohaus. */
     private void buildShowrooms(GameWorld w) {
@@ -215,7 +214,6 @@ public class EconomySystem implements GameSystem {
                     px[n] = x; pz[n] = z; n++;
                 }
             }
-            System.out.println("[SCN2] showroom " + p.name + " cars=" + n);
             for (int j = 0; j < n; j++) {
                 VehicleType t = types.get(Math.min(types.size - 1, (int) ((ti++ * 0.37f % 1f) * types.size)));
                 float yaw = (float) Math.atan2(p.pos.x - px[j], p.pos.z - pz[j]);
@@ -265,7 +263,7 @@ public class EconomySystem implements GameSystem {
                     ch.blockcity.entity.Vehicle v = w.vehicles.get(i);
                     if (!v.display || v.removed) continue;
                     float dx = v.pos.x - w.player.pos.x, dz = v.pos.z - w.player.pos.z;
-                    if (dx * dx + dz * dz < 25f) { hint = v.displayName + ", CHF " + v.price + " – kaufen im Autohaus"; break; }
+                    if (dx * dx + dz * dz < 25f) { hint = v.displayName + ", CHF " + v.price + ", kaufen im Autohaus"; break; }
                 }
             }
             return;

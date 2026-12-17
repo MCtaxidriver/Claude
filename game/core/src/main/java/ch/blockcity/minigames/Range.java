@@ -1,0 +1,209 @@
+package ch.blockcity.minigames;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.combat.Weapon;
+import ch.blockcity.combat.WeaponSystem;
+import ch.blockcity.missions.MarkerRenderer;
+import ch.blockcity.nav.Navigator;
+import ch.blockcity.render.RenderContext;
+import ch.blockcity.ui.Hud;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
+
+/** Schiessstand: 60 s lang auftauchende Scheiben treffen. Mitte 3 Punkte, sonst 1. CHF 8 pro Punkt. */
+final class Range {
+    static final int MAXT = 5, PAY = 8;
+    static final float TIME = 60f, R = 0.95f, CENTER = 0.38f;
+
+    final Minigames mg;
+    final GameWorld w;
+    boolean active, done, ok;
+    float x, z, left, doneT, spawnT, popT, popTot;
+    int score, hits, shots, earned;
+    boolean record;
+    final float[] tx = new float[MAXT], tz = new float[MAXT], ty = new float[MAXT], tvx = new float[MAXT], tt = new float[MAXT];
+    final boolean[] tbox = new boolean[MAXT];
+    final float[] mk = new float[5];
+    final Color red = new Color(0.9f, 0.12f, 0.1f, 1), white = new Color(0.97f, 0.97f, 0.97f, 1), wood = new Color(0.65f, 0.45f, 0.2f, 1), ring = new Color(0.9f, 0.2f, 0.15f, 0.9f);
+    String sTime = "", sInfo = "", sPop = "", sRes1 = "", sRes2 = "", sRes3 = "";
+    int hT = -1, hS = -1;
+    // gesicherter Waffenzustand
+    private int sCur, sClip, sRes;
+    private boolean sOwn;
+    private int lastClip;
+    private final Vector3 o = new Vector3(), d = new Vector3();
+
+    Range(Minigames mg) { this.mg = mg; this.w = mg.w; }
+
+    void init(float ax, float az) {
+        float[] p = new float[2];
+        if (Sites.find(w.city, ax, az, 3, 3, 3, 120, -1, p)) {
+            ok = true; x = p[0]; z = p[1];
+            w.city.pois.add(new ch.blockcity.city.CityMap.PointOfInterest("range", "Schiessstand", x, z));
+        }
+    }
+
+    void start() {
+        if (active || w.player.dead) return;
+        ch.blockcity.economy.MenuUi.close();
+        WeaponSystem ws = WeaponSystem.get(w);
+        if (ws == null) return;
+        if (w.player.vehicle != null) w.player.exitVehicle(w);
+        int P = Weapon.PISTOL;
+        sCur = ws.current; sOwn = ws.owned[P]; sClip = ws.clip[P]; sRes = ws.reserve[P];
+        ws.owned[P] = true; ws.current = P; ws.reloading = false;
+        ws.clip[P] = Weapon.ALL[P].clip; ws.reserve[P] = 99;
+        lastClip = ws.clip[P];
+        active = true; done = false; left = TIME; score = hits = shots = 0; spawnT = 0.3f; popT = 0;
+        for (int i = 0; i < MAXT; i++) tt[i] = 0;
+        Navigator nv = Navigator.get(w);
+        if (nv != null && nv.hasWp && "Schiessstand".equals(nv.wpName)) nv.clearWaypoint();
+        w.toast("Schiessstand: 60 Sekunden, triff die Scheiben!", 3f);
+    }
+
+    private void restore() {
+        WeaponSystem ws = WeaponSystem.get(w);
+        if (ws == null) return;
+        int P = Weapon.PISTOL;
+        ws.owned[P] = sOwn; ws.clip[P] = sClip; ws.reserve[P] = sRes; ws.current = sCur; ws.reloading = false;
+    }
+
+    private void spawn() {
+        for (int i = 0; i < MAXT; i++) {
+            if (tt[i] > 0) continue;
+            float a = w.camera.yaw + MathUtils.random(-0.6f, 0.6f), dist = MathUtils.random(10f, 25f);
+            float px = w.player.pos.x + MathUtils.sin(a) * dist, pz = w.player.pos.z + MathUtils.cos(a) * dist;
+            tx[i] = px; tz[i] = pz;
+            tbox[i] = w.rnd.nextInt(4) == 0;
+            ty[i] = w.groundHeight(px, pz, 0f) + (tbox[i] ? 0.5f : MathUtils.random(1.2f, 2.2f));
+            tvx[i] = w.rnd.nextInt(3) == 0 ? MathUtils.random(1.2f, 2.5f) * (w.rnd.nextBoolean() ? 1 : -1) : 0f;
+            tt[i] = MathUtils.random(1.5f, 2.5f);
+            return;
+        }
+    }
+
+    void update(float dt) {
+        if (!active) {
+            if (!ok || mg.active != null || w.player.dead || w.player.vehicle != null) return;
+            float dx = w.player.pos.x - x, dz = w.player.pos.z - z;
+            if (dx * dx + dz * dz < 4f * 4f) {
+                w.player.claimAction("SCHIESSSTAND");
+                if (w.controls.actionPressed) { w.controls.actionPressed = false; start(); }
+            }
+            return;
+        }
+        if (popT > 0) popT -= dt;
+        if (done) { doneT -= dt; return; }
+        if (w.player.dead) { end(); return; }
+        left -= dt;
+        WeaponSystem ws = WeaponSystem.get(w);
+        int P = Weapon.PISTOL;
+        if (ws != null) {
+            ws.owned[P] = true;
+            if (ws.current != P && ws.hasWeapon(ws.current) && Weapon.ALL[ws.current].isMelee()) { /* Faeuste ok, aber wir wollen schiessen */ ws.current = P; }
+            if (ws.current == P) {
+                if (ws.clip[P] < lastClip) { shots++; shoot(ws); }
+                ws.reserve[P] = 99;
+                if (ws.clip[P] < 3 || ws.reloading) { ws.clip[P] = Weapon.ALL[P].clip; ws.reloading = false; }
+                lastClip = ws.clip[P];
+            }
+        }
+        for (int i = 0; i < MAXT; i++) {
+            if (tt[i] <= 0) continue;
+            tt[i] -= dt; tx[i] += tvx[i] * dt * MathUtils.cos(w.camera.yaw); tz[i] -= tvx[i] * dt * MathUtils.sin(w.camera.yaw);
+        }
+        spawnT -= dt;
+        if (spawnT <= 0) { spawn(); spawnT = 0.6f; }
+        if (left <= 0) finish();
+    }
+
+    /** Strahl aus Kamera durch Fadenkreuz gegen Zielkugeln. */
+    private void shoot(WeaponSystem ws) {
+        o.set(w.camera.cam.position); d.set(ws.aimDirection());
+        int best = -1; float bestT = 1e9f, bestPerp = 0;
+        for (int i = 0; i < MAXT; i++) {
+            if (tt[i] <= 0) continue;
+            float cx = tx[i] - o.x, cy = ty[i] - o.y, cz = tz[i] - o.z;
+            float t = cx * d.x + cy * d.y + cz * d.z;
+            if (t < 1f || t >= bestT) continue;
+            float px = cx - d.x * t, py = cy - d.y * t, pz = cz - d.z * t;
+            float perp = (float) Math.sqrt(px * px + py * py + pz * pz);
+            if (perp < R) { best = i; bestT = t; bestPerp = perp; }
+        }
+        if (best < 0) return;
+        int pts = bestPerp < CENTER ? 3 : 1;
+        score += pts; hits++;
+        sPop = "+" + pts; popT = 0.7f; popTot = pts;
+        tt[best] = 0;
+        ch.blockcity.audio.AudioSystem.play(w, "click", 1f);
+    }
+
+    /** Fuer Szenario: trifft das naechste Ziel genau in die Mitte. */
+    void autoHit() {
+        for (int i = 0; i < MAXT; i++) if (tt[i] > 0) { score += 3; hits++; shots++; sPop = "+3"; popT = 0.7f; tt[i] = 0; return; }
+    }
+
+    private void finish() {
+        done = true; doneT = 8f;
+        restore();
+        earned = score * PAY;
+        w.addMoney(earned, null);
+        if (score > Minigames.bestRange) { Minigames.bestRange = score; record = true; } else record = false;
+        mg.save();
+        sRes1 = "SCHIESSSTAND";
+        sRes2 = score + " Punkte  +" + earned + " CHF";
+        sRes3 = hits + " Treffer / " + shots + " Schüsse   " + (record ? "NEUER REKORD!" : "REKORD " + Minigames.bestRange);
+    }
+
+    void end() {
+        if (!active) return;
+        if (!done) restore();
+        active = false; done = false;
+    }
+
+    void render3d(RenderContext ctx) {
+        MarkerRenderer mr = MarkerRenderer.get();
+        Hud hud = mg.screen != null ? mg.screen.hud : null;
+        if (!active && ok) {
+            float gy = w.groundHeight(x, z, 0f);
+            mr.pillar(ctx, x, gy, z, 2.2f, 60f, ring);
+            mr.arrow(ctx, x, gy + 5f, z, 1.5f, ring);
+            if (hud != null) { mk[0] = x; mk[1] = z; mk[2] = ring.r; mk[3] = ring.g; mk[4] = ring.b; hud.markers.add(mk); }
+        }
+        if (!active || done) return;
+        for (int i = 0; i < MAXT; i++) {
+            if (tt[i] <= 0) continue;
+            float gy = w.groundHeight(tx[i], tz[i], 0f);
+            float yaw = MathUtils.atan2(w.player.pos.x - tx[i], w.player.pos.z - tz[i]);
+            float fx = MathUtils.sin(yaw) * 0.06f, fz = MathUtils.cos(yaw) * 0.06f;
+            if (tbox[i]) { mr.box(ctx, tx[i], ty[i] - 0.5f, tz[i], yaw, 1.0f, 1.0f, 1.0f, wood); continue; }
+            mr.box(ctx, tx[i], gy, tz[i], yaw, 0.18f, ty[i] - gy - 0.9f, 0.18f, wood);
+            float c = ty[i] - 0.95f;
+            mr.box(ctx, tx[i], c, tz[i], yaw, 1.9f, 1.9f, 0.14f, red);
+            mr.box(ctx, tx[i] + fx, c + 0.3f, tz[i] + fz, yaw, 1.3f, 1.3f, 0.14f, white);
+            mr.box(ctx, tx[i] + fx * 2, c + 0.55f, tz[i] + fz * 2, yaw, 0.7f, 0.7f, 0.14f, red);
+        }
+    }
+
+    void drawHud(Hud hud) {
+        if (!active) return;
+        float W = hud.W(), H = hud.H();
+        if (popT > 0) hud.drawText(sPop, W / 2 + W * 0.07f, H * 0.62f, 1.6f, popTot >= 3 ? Ui.GOLD : Ui.GREEN, 1);
+        if (!done) {
+            hud.box(W * 0.5f - H * 0.36f, H * 0.86f, H * 0.72f, H * 0.12f, 0, 0, 0, 0.55f);
+            int tm = (int) Math.ceil(Math.max(0f, left));
+            if (tm != hT || score != hS) { hT = tm; hS = score; sTime = "ZEIT " + tm + " s"; sInfo = "PUNKTE " + score + "   CHF " + score * PAY; }
+            hud.drawText(sTime, W / 2, H * 0.965f, 1.2f, left < 10f ? Ui.RED : Ui.WHITE, 1);
+            hud.drawText(sInfo, W / 2, H * 0.905f, 0.8f, Ui.GOLD, 1);
+            hud.drawText("TRIFF DIE SCHEIBEN MIT FEUER – MITTE = 3 PUNKTE", W / 2, H * 0.3f, 0.6f, Ui.WHITE, 1);
+        } else {
+            float pw = W * 0.55f, ph = H * 0.4f, px = (W - pw) / 2, py = H * 0.4f;
+            Ui.panel(hud, px, py, pw, ph);
+            hud.drawText(sRes1, W / 2, py + ph - H * 0.05f, 1.4f, Ui.WHITE, 1);
+            hud.drawText(sRes2, W / 2, py + ph - H * 0.16f, 1.3f, Ui.GREEN, 1);
+            hud.drawText(sRes3, W / 2, py + ph - H * 0.26f, 0.8f, record ? Ui.GOLD : Ui.GREY, 1);
+            hud.drawText("ENDE-KNOPF = FERTIG", W / 2, py + H * 0.04f, 0.55f, Ui.GREY, 1);
+        }
+    }
+}
