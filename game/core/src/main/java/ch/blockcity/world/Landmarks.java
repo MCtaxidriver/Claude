@@ -35,9 +35,9 @@ public class Landmarks implements GameSystem {
     private static final long ATTR = Usage.Position | Usage.Normal | Usage.ColorPacked;
 
     // Typen
-    static final int WHEEL = 0, LIGHTHOUSE = 1, STADIUM = 2, CHURCH = 3, WATERTOWER = 4, WINDMILLS = 5, RADIO = 6, STATUE = 7, WAREHOUSE = 8, GARAGE = 9;
-    static final String[] NAMES = {"Riesenrad", "Leuchtturm", "Stadion", "Kirche", "Wasserturm", "Windpark", "Funkturm", "Statue", "Lagerhalle", "Garage"};
-    static final int[] RADIUS = {4, 2, 5, 3, 2, 3, 2, 2, 3, 2};
+    static final int WHEEL = 0, LIGHTHOUSE = 1, STADIUM = 2, CHURCH = 3, WATERTOWER = 4, WINDMILLS = 5, RADIO = 6, STATUE = 7, WAREHOUSE = 8, GARAGE = 9, CLUB = 10, MARKET = 11, FIRE = 12, BURGER = 13;
+    static final String[] NAMES = {"Riesenrad", "Leuchtturm", "Stadion", "Kirche", "Wasserturm", "Windpark", "Funkturm", "Statue", "Lagerhalle", "Garage", "Nachtclub", "Supermarkt", "Feuerwache", "Burger-Bude"};
+    static final int[] RADIUS = {4, 2, 5, 3, 2, 3, 2, 2, 3, 2, 2, 2, 2, 2};
 
     public static class Lm {
         public int type; public float x, y, z, yaw, radius;
@@ -105,6 +105,13 @@ public class Landmarks implements GameSystem {
             float k = 1f - i / (float) steps;
             box(x, y0 + h * i / steps, z, base * k, h / steps + 0.02f, base * k, rgb);
         }
+    }
+
+    /** Gemeinsame Halle 15x13 offen nach +Z, Rueckwand z=-6, Seitenwaende x=+-7. */
+    private void shell(int wall, int trim, int floor, float h) {
+        box(0, 0, 0, 15, 0.25f, 13, floor);
+        box(0, 0.25f, -6f, 14f, h, 0.5f, wall); box(-7f, 0.25f, 0, 0.5f, h, 12f, wall); box(7f, 0.25f, 0, 0.5f, h, 12f, wall);
+        box(0, 0.25f, -5.7f, 14f, 0.5f, 0.1f, trim); box(-6.7f, 0.25f, 0, 0.1f, 0.5f, 12f, trim); box(6.7f, 0.25f, 0, 0.1f, 0.5f, 12f, trim);
     }
 
     private Model buildBody(int type) {
@@ -236,6 +243,61 @@ public class Landmarks implements GameSystem {
                 for (int i = 0; i < 3; i++) box(-3f + i * 3f, 7.6f, 0, 0.4f, 0.3f, 18f, 0xfff8d0);
                 break;
             }
+            case CLUB: {
+                shell(0x2a1a3a, 0x15101e, 0x1a1a24, 5.2f);
+                int[] tc = {0xff2a9a, 0x2affff, 0xffe02a, 0x8a2aff, 0x2aff6a};
+                for (int i = 0; i < 6; i++) for (int j = 0; j < 4; j++) box(-3.5f + i * 1.4f, 0.25f, -0.5f + j * 1.4f, 1.3f, 0.06f, 1.3f, tc[(i + j * 2) % 5]);
+                box(0, 0.25f, -4.8f, 4.4f, 1.1f, 1.1f, 0x333340); box(0, 1.35f, -4.8f, 4.5f, 0.1f, 1.2f, 0x111118);
+                box(-1.1f, 1.45f, -4.8f, 1.1f, 0.12f, 0.9f, 0xcccccc); box(1.1f, 1.45f, -4.8f, 1.1f, 0.12f, 0.9f, 0xcccccc); box(0, 1.45f, -4.7f, 0.5f, 0.3f, 0.5f, 0x2affff);
+                box(-3.6f, 0.25f, -5.2f, 1.1f, 2.2f, 0.9f, 0x151515); box(3.6f, 0.25f, -5.2f, 1.1f, 2.2f, 0.9f, 0x151515);
+                box(5.6f, 0.25f, -1f, 1.2f, 1.1f, 7f, 0x6a3a20); box(5.6f, 1.35f, -1f, 1.4f, 0.12f, 7.2f, 0x222222);
+                for (int i = 0; i < 4; i++) { box(4.2f, 0.25f, -3.5f + i * 1.8f, 0.5f, 0.8f, 0.5f, 0xc03030); }
+                for (int i = 0; i < 5; i++) box(6.8f, 1.6f + (i % 2) * 0.9f, -3.5f + i * 1.5f, 0.2f, 0.5f, 0.3f, tc[i]);
+                box(0, 5.25f, -3f, 14.8f, 0.4f, 6.2f, 0x15101e);
+                box(0, 5.65f, -1.5f, 8f, 1.4f, 0.3f, 0xff2a9a); box(0, 5.85f, -1.3f, 7f, 0.9f, 0.1f, 0x2affff);
+                box(-6.9f, 0.25f, 6f, 0.15f, 5f, 0.15f, 0xff2a9a); box(6.9f, 0.25f, 6f, 0.15f, 5f, 0.15f, 0x2affff);
+                break;
+            }
+            case MARKET: {
+                shell(0xe8e8e0, 0x4aa04a, 0xc8c8c0, 5.2f);
+                int[] pc = {0xe84a4a, 0x4a8ae8, 0xf0c030, 0x4ac870, 0xe87ab0, 0xf08a30};
+                for (int r = 0; r < 3; r++) {
+                    float z = -4.2f + r * 2.3f;
+                    box(0, 0.25f, z, 10.5f, 0.1f, 0.9f, 0x707880); box(0, 0.25f, z, 10.5f, 2f, 0.12f, 0x909aa4);
+                    for (int lvl = 0; lvl < 3; lvl++) { box(0, 0.5f + lvl * 0.65f, z, 10.5f, 0.06f, 0.9f, 0xaab4be);
+                        for (int k = 0; k < 11; k++) box(-5f + k * 1f, 0.56f + lvl * 0.65f, z + ((k % 2) * 0.2f - 0.1f), 0.7f, 0.5f, 0.5f, pc[(k + lvl * 2 + r) % 6]); }
+                }
+                for (int i = 0; i < 2; i++) { float x = -4.5f + i * 3.5f; box(x, 0.25f, 3.6f, 2.6f, 1f, 0.9f, 0x555a60); box(x, 1.25f, 3.6f, 2.4f, 0.06f, 0.6f, 0x222222); box(x + 1.6f, 0.25f, 3.6f, 0.4f, 1.5f, 0.4f, 0x2a6ac0); }
+                for (int i = 0; i < 3; i++) { float x = 3.8f + i * 0.9f; box(x, 0.2f, 4.2f, 0.7f, 0.12f, 0.9f, 0x333333); box(x, 0.32f, 4.2f, 0.7f, 0.5f, 0.9f, 0xb0b8c0); box(x - 0.3f, 0.8f, 3.7f, 0.1f, 0.8f, 0.1f, 0xb0b8c0); }
+                box(0, 5.25f, -3f, 14.8f, 0.4f, 6.2f, 0x4aa04a);
+                box(0, 5.65f, -1.5f, 7f, 1.3f, 0.3f, 0xe84a4a); box(0, 5.85f, -1.3f, 6f, 0.8f, 0.1f, 0xffffff);
+                break;
+            }
+            case FIRE: {
+                shell(0xc83030, 0xe8e0d0, 0x8c8c88, 5.6f);
+                box(0, 0.25f, -1.5f, 2.8f, 0.4f, 8f, 0x222222);
+                for (int i = 0; i < 4; i++) box((i % 2 == 0 ? -1.5f : 1.5f), 0.25f, (i < 2 ? -4.2f : 1.4f), 0.5f, 1.1f, 1.1f, 0x111111);
+                box(0, 0.65f, 2.2f, 2.8f, 2.0f, 2.4f, 0xd02020); box(0, 1.4f, 3.4f, 2.4f, 0.9f, 0.1f, 0xaad8f0);
+                box(0, 0.65f, -2.2f, 2.8f, 2.0f, 4.8f, 0xd02020); box(0, 1.2f, -2.2f, 2.85f, 0.15f, 4.8f, 0xf2f2f2);
+                box(0, 2.65f, -1.5f, 0.8f, 0.15f, 5.8f, 0xcccccc); box(-0.35f, 2.8f, -1.5f, 0.06f, 0.2f, 5.8f, 0xcccccc); box(0.35f, 2.8f, -1.5f, 0.06f, 0.2f, 5.8f, 0xcccccc);
+                box(0, 2.65f, 2.2f, 1.2f, 0.2f, 0.4f, 0x2a6aff); box(0, 2.65f, 2.5f, 0.3f, 0.3f, 0.3f, 0xffe02a);
+                for (int i = 0; i < 3; i++) { box(-6.4f, 0.8f + i * 0.5f, -3f + i * 0.0f, 0.5f, 0.4f, 1.6f, 0xf0c030); box(-6.4f, 0.3f + i * 0.0f, 0.5f + i * 1.1f, 0.5f, 0.5f, 0.9f, 0xf0c030); }
+                box(5.0f, 3.2f, -4f, 3.6f, 0.2f, 3.6f, 0x6a5a4a); box(3.4f, 0.25f, -3.1f, 0.15f, 3.0f, 0.15f, 0xc0c0c8);
+                box(5.5f, 0.25f, -5.2f, 2.4f, 0.8f, 0.8f, 0x3a3a40);
+                break;
+            }
+            case BURGER: {
+                box(0, 0, 0, 13, 0.25f, 14, 0x9a9a92);
+                box(0, 0.25f, -6f, 11f, 3.6f, 0.4f, 0xe8c040); box(-5.5f, 0.25f, -3.5f, 0.4f, 3.6f, 5f, 0xe8c040); box(5.5f, 0.25f, -3.5f, 0.4f, 3.6f, 5f, 0xe8c040);
+                box(0, 3.85f, -4f, 12f, 0.35f, 4.4f, 0xc03030);
+                box(-2.2f, 0.25f, -2.0f, 6.4f, 1.1f, 0.9f, 0xd8d8d0); box(-2.2f, 1.35f, -2.0f, 6.6f, 0.1f, 1.0f, 0xc03030);
+                box(1.4f, 0.25f, -3.8f, 2.6f, 1.0f, 1.2f, 0x555a60); box(1.4f, 1.25f, -3.8f, 2.2f, 0.1f, 0.9f, 0x151515); box(-0.8f, 0.25f, -5.2f, 1.2f, 1.9f, 0.9f, 0xb0b8c0);
+                box(0, 2.0f, -5.7f, 5f, 1.4f, 0.1f, 0x222222); for (int i = 0; i < 4; i++) { box(-1.8f + i * 1.2f, 2.9f - i * 0.0f, -5.6f, 0.9f, 0.15f, 0.05f, 0xf0f0f0); box(-1.8f + i * 1.2f, 2.5f, -5.6f, 0.9f, 0.15f, 0.05f, 0xe8c040); box(-1.8f + i * 1.2f, 2.1f, -5.6f, 0.9f, 0.15f, 0.05f, 0xe84a4a); }
+                box(0, 4.2f, -4f, 3.4f, 0.5f, 3.2f, 0xd89a40); box(0, 4.7f, -4f, 3.4f, 0.3f, 3.2f, 0x4aa84a); box(0, 5.0f, -4f, 3.4f, 0.4f, 3.2f, 0x6a3a20); box(0, 5.4f, -4f, 3.4f, 0.6f, 3.2f, 0xd89a40);
+                for (int i = 0; i < 3; i++) { float x = -4.2f + i * 4.2f; box(x, 0.25f, 3.5f, 1.5f, 0.1f, 1.5f, 0xe84a4a); box(x, 0.25f, 3.5f, 0.15f, 0.9f, 0.15f, 0x333333); box(x, 1.15f, 3.5f, 1.7f, 0.1f, 1.7f, 0xf2f2f2);
+                    for (int k = 0; k < 2; k++) { float sx = x + (k == 0 ? -1.3f : 1.3f); box(sx, 0.25f, 3.5f, 0.15f, 0.6f, 0.15f, 0x333333); box(sx, 0.85f, 3.5f, 0.55f, 0.12f, 0.55f, 0xc03030); } }
+                break;
+            }
             case GARAGE: {
                 box(0, 0, 0, 13, 0.25f, 11, 0x7c7c78);
                 box(0, 0.25f, -5f, 12f, 4.6f, 0.5f, 0xd8d0b8); box(-6f, 0.25f, 0, 0.5f, 4.6f, 10f, 0xd0c8b0); box(6f, 0.25f, 0, 0.5f, 4.6f, 10f, 0xd0c8b0);
@@ -315,7 +377,7 @@ public class Landmarks implements GameSystem {
     private void place(GameWorld w) {
         CityMap c = w.city;
         Random r = new Random(c.seed * 131 + 977);
-        int[] order = {STADIUM, WHEEL, LIGHTHOUSE, CHURCH, WAREHOUSE, GARAGE, WINDMILLS, RADIO, WATERTOWER, STATUE};
+        int[] order = {STADIUM, WHEEL, LIGHTHOUSE, CHURCH, WAREHOUSE, GARAGE, WINDMILLS, RADIO, WATERTOWER, STATUE, CLUB, MARKET, FIRE, BURGER};
         for (int type : order) {
             int rad = RADIUS[type];
             for (int tries = 0; tries < 60000; tries++) {
@@ -328,12 +390,21 @@ public class Landmarks implements GameSystem {
                 float px = CityMap.cellCenter(cx), pz = CityMap.cellCenter(cz);
                 boolean near = false;
                 for (Lm o : list) { float dx = o.x - px, dz = o.z - pz; if (dx * dx + dz * dz < 260f * 260f) { near = true; break; } }
-                if (near) continue;
+                if (near && type < CLUB) continue;
+                if (type >= CLUB) {
+                    boolean close = false;
+                    for (Lm o : list) { float dx = o.x - px, dz = o.z - pz; if (dx * dx + dz * dz < 120f * 120f) { close = true; break; } }
+                    if (close) continue;
+                    byte dist = c.districtAt(px, pz);
+                    boolean good = type == CLUB ? dist == CityMap.D_DOWNTOWN : type == MARKET ? (dist == CityMap.D_RESIDENTIAL || dist == CityMap.D_SUBURB) : type == FIRE ? (dist == CityMap.D_DOWNTOWN || dist == CityMap.D_RESIDENTIAL) : (dist == CityMap.D_BEACH || dist == CityMap.D_RESORT || dist == CityMap.D_DOWNTOWN);
+                    if (!good && tries < 40000) continue;
+                }
                 Lm l = new Lm();
                 l.type = type; l.x = px; l.z = pz; l.y = c.heightAt(cx, cz); l.name = NAMES[type];
                 int fd = type == LIGHTHOUSE ? (wd >= 0 ? wd : 0) : (rd >= 0 ? rd : 0);
                 l.yaw = MathUtils.atan2(DX[fd], DZ[fd]);
                 l.radius = (rad + 1) * CityMap.CELL;
+                if (type >= CLUB) { l.radius = 14f; l.yaw = MathUtils.atan2(DX[fd], DZ[fd]); }
                 if (type == STADIUM) l.yaw = (fd % 2 == 0) ? 0f : MathUtils.PI * 0.5f;
                 l.body = buildBody(type);
                 l.bodyI = new ModelInstance(l.body);
@@ -342,7 +413,7 @@ public class Landmarks implements GameSystem {
                 if (l.anim != null) l.animI = new ModelInstance(l.anim);
                 if (type == LIGHTHOUSE) l.radius = 40f;
                 if (type == RADIO) l.radius = 70f;
-                l.c.set(l.x, l.y + 12f, l.z);
+                l.c.set(l.x, l.y + (type >= CLUB ? 3f : 12f), l.z);
                 list.add(l);
                 c.pois.add(poiFor(l));
                 addColliders(c, l);
@@ -369,6 +440,22 @@ public class Landmarks implements GameSystem {
                 break;
             case WAREHOUSE:
                 lbox(c, l, -12.3f, -10.3f, 12.3f, -9.7f, 8f); lbox(c, l, -12.3f, -10f, -11.7f, 10f, 8f); lbox(c, l, 11.7f, -10f, 12.3f, 10f, 8f);
+                break;
+            case CLUB:
+                lbox(c, l, -7.3f, -6.3f, 7.3f, -5.7f, 5.5f); lbox(c, l, -7.3f, -6f, -6.7f, 6f, 5.5f); lbox(c, l, 6.7f, -6f, 7.3f, 6f, 5.5f);
+                lbox(c, l, -2.2f, -5.4f, 2.2f, -4.2f, 1.4f); lbox(c, l, 5f, -4.5f, 6.2f, 2.5f, 1.4f);
+                break;
+            case MARKET:
+                lbox(c, l, -7.3f, -6.3f, 7.3f, -5.7f, 5.5f); lbox(c, l, -7.3f, -6f, -6.7f, 6f, 5.5f); lbox(c, l, 6.7f, -6f, 7.3f, 6f, 5.5f);
+                for (int i = 0; i < 3; i++) lbox(c, l, -5.3f, -4.6f + i * 2.3f, 5.3f, -3.8f + i * 2.3f, 2.4f);
+                break;
+            case FIRE:
+                lbox(c, l, -7.3f, -6.3f, 7.3f, -5.7f, 5.8f); lbox(c, l, -7.3f, -6f, -6.7f, 6f, 5.8f); lbox(c, l, 6.7f, -6f, 7.3f, 6f, 5.8f);
+                lbox(c, l, -1.4f, -5.5f, 1.4f, 3.4f, 3f);
+                break;
+            case BURGER:
+                lbox(c, l, -5.7f, -6.2f, 5.7f, -5.8f, 4f); lbox(c, l, -5.7f, -6f, -5.3f, -1f, 4f); lbox(c, l, 5.3f, -6f, 5.7f, -1f, 4f);
+                lbox(c, l, -5.5f, -2.5f, 1f, -1.5f, 1.4f); lbox(c, l, 0f, -4.5f, 2.8f, -3.1f, 1.4f);
                 break;
             case GARAGE:
                 lbox(c, l, -6.25f, -5.25f, 6.25f, -4.75f, 4.6f); lbox(c, l, -6.25f, -5f, -5.75f, 5f, 4.6f); lbox(c, l, 5.75f, -5f, 6.25f, 5f, 4.6f);
