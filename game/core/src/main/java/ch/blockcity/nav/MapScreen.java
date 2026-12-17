@@ -350,12 +350,11 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
 
     private void icon(ShapeRenderer sh, float x, float y, float r, int t) {
         drawIcon(sh, x, y, r, t);
-        queueLetter(x, y, t);
+        ch.blockcity.ui.Icons.draw(sh, ch.blockcity.ui.Icons.MAP + t, x, y, r * 1.45f);
     }
 
     private void flushLetters(float size) {
         float th = hud.textHeight(size);
-        for (int i = 0; i < nlq; i++) hud.drawText(LET[lqt[i]], lqx[i], lqy[i] + th / 2, LET[lqt[i]].length() > 1 ? size * 0.8f : size, tc.set(1f, 1f, 1f, 1f), 1);
         nlq = 0;
     }
 

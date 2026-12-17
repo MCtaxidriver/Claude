@@ -32,15 +32,18 @@ public class StreetEvents {
     private CityMap.PointOfInterest shop;
     private final StringBuilder sb = new StringBuilder(40);
 
-    StreetEvents(Activities a) { act = a; }
+    private final StreetEvents2 ev2;
 
-    boolean active() { return state != NONE; }
+    StreetEvents(Activities a) { act = a; ev2 = new StreetEvents2(a); }
+
+    boolean active() { return state != NONE || ev2.active(); }
 
     int dbgPick = -1;
     void debugStart(GameWorld w, int pick) { dbgPick = pick; state = NONE; start(w); dbgPick = -1; }
 
     void update(GameWorld w, float dt) {
         Player p = w.player;
+        if (ev2.active()) { ev2.update(w, dt); return; }
         if (state == NONE) {
             timer -= dt;
             if (timer <= 0) {
@@ -61,10 +64,11 @@ public class StreetEvents {
     private void end(float nextIn) { state = NONE; timer = nextIn; eventTime = 0; van = null; rival = null; shop = null; }
 
     private void start(GameWorld w) {
-        int pick = dbgPick >= 0 ? dbgPick : (w.rnd.nextBoolean() ? 0 : 2); // Rennen entfernt: Strassenrennen ist jetzt Minigame
+        int pick = dbgPick >= 0 ? dbgPick : new int[] {0, 2, 3, 4, 5, 6}[w.rnd.nextInt(6)]; // Rennen entfernt: Strassenrennen ist jetzt Minigame
         Player p = w.player;
         eventTime = 0;
         timer = 150f + w.rnd.nextFloat() * 90f;
+        if (pick >= 3) { if (!ev2.start(w, pick - 2)) timer = 20f; return; }
         if (pick == 0) {
             if (!Places.randomRoadAround(w.city, w.rnd, p.pos.x, p.pos.z, 90, 140, tmp)) { timer = 20f; return; }
             van = VehicleFactory.create(w, "van", tmp.x, tmp.z, Places.roadYaw(w.city, tmp.x, tmp.z), new Color(0.25f, 0.28f, 0.33f, 1));
@@ -184,6 +188,7 @@ public class StreetEvents {
     }
 
     void render(GameWorld w, RenderContext ctx) {
+        ev2.render(w, ctx);
         Boxes b = act.boxes;
         if (state == RACE) b.draw(ctx, w, CYAN, true, tx, 0f, tz, 1.2f, 40f, 1.2f, w.time * 60f);
         else if (state == SALE && shop != null) b.draw(ctx, w, PINK, true, shop.pos.x, 0f, shop.pos.z, 0.9f, 30f, 0.9f, w.time * 60f);
@@ -195,6 +200,7 @@ public class StreetEvents {
     }
 
     void drawHud(GameWorld w, Hud hud) {
+        ev2.drawHud(w, hud);
         if (state == RACE) {
             sb.setLength(0);
             sb.append("RENNEN  ").append(Math.max(0, (int) (limit - eventTime))).append(" S  ")

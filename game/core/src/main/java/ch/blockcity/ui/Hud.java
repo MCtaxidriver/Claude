@@ -511,6 +511,7 @@ public class Hud implements Disposable {
             for (int q = 0; q < miniLn && !clash; q++) { float ex = miniLx[q] - miniXf.x, ey = miniLy[q] - miniXf.y; if (ex * ex + ey * ey < 56f * s * s) clash = true; }
             if (clash) continue;
             ch.blockcity.nav.MapScreen.drawIcon(shapes, miniXf.x, miniXf.y, 3.6f * s, ti);
+            Icons.draw(shapes, Icons.MAP + ti, miniXf.x, miniXf.y, 3.6f * s * 1.45f);
             if (miniLn < miniLx.length) { miniLx[miniLn] = miniXf.x; miniLy[miniLn] = miniXf.y; miniLt[miniLn] = ti; miniLn++; }
         }
         float half = size / 2 - 5 * s;
@@ -544,10 +545,6 @@ public class Hud implements Disposable {
         shapes.setColor(0.2f, 0.5f, 1f, 1f);
         shapes.circle(cx, cy, 2.2f * s, 10);
         shapes.end();
-        for (int i = 0; i < miniLn; i++) {
-            String lt = ch.blockcity.nav.MapScreen.LET[miniLt[i]];
-            drawText(lt, miniLx[i], miniLy[i] + pf.height(PixelFont.px(s, 0.4f)) / 2, lt.length() > 1 ? 0.3f : 0.4f, tmpC.set(1f, 1f, 1f, 1f), 1);
-        }
         Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
         shapes.begin(ShapeRenderer.ShapeType.Line);
         shapes.setColor(0, 0, 0, 0.8f);

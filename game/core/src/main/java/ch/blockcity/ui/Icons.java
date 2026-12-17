@@ -1,0 +1,267 @@
+package ch.blockcity.ui;
+
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+
+/** Gemeinsame Piktogramme (Handy-Apps, Karte, Minimap). ShapeRenderer muss im Filled-Modus laufen. */
+public final class Icons {
+    private Icons() {}
+
+    public static final int AUFGABEN = 0, AUTO = 1, SCHATZ = 2, CASINO = 3, BANK = 4, WETTER = 5, KAMERA = 6, TAXI = 7, ANWALT = 8,
+            AKT = 9, CHEATS = 10, TASTATUR = 11, NOTIZEN = 12, STATISTIK = 13;
+    /** Kartentyp t (MapScreen-Index) -> Icon-Id MAP + t */
+    public static final int MAP = 32;
+
+    private static final float[] STAR = new float[20];
+    static {
+        for (int i = 0; i < 10; i++) {
+            double a = Math.PI / 2 + i * Math.PI / 5;
+            float r = (i & 1) == 0 ? 0.42f : 0.18f;
+            STAR[i * 2] = 0.5f + (float) Math.cos(a) * r;
+            STAR[i * 2 + 1] = 0.5f + (float) Math.sin(a) * r;
+        }
+    }
+
+    public static int phoneId(String nm) {
+        switch (nm) {
+            case "AUFGABEN": return AUFGABEN;
+            case "AUTO KAUFEN": case "MEIN AUTO": return AUTO;
+            case "SCHATZSUCHE": return SCHATZ;
+            case "CASINO": return CASINO;
+            case "BANK": return BANK;
+            case "WETTER": return WETTER;
+            case "KAMERA": return KAMERA;
+            case "TAXI RUFEN": return TAXI;
+            case "ANWALT": return ANWALT;
+            case "AKTIVITÄTEN": return AKT;
+            case "CHEATS": return CHEATS;
+            case "TASTATUR": return TASTATUR;
+            case "NOTIZEN": return NOTIZEN;
+            case "STATISTIK": return STATISTIK;
+            default: return -1;
+        }
+    }
+
+    private static ShapeRenderer sr;
+    private static float ox, oy, sz;
+
+    private static void r(float fx, float fy, float fw, float fh, float cr, float cg, float cb) {
+        sr.setColor(cr, cg, cb, 1f);
+        sr.rect(ox + fx * sz, oy + fy * sz, fw * sz, fh * sz);
+    }
+    private static void tri(float x1, float y1, float x2, float y2, float x3, float y3, float cr, float cg, float cb) {
+        sr.setColor(cr, cg, cb, 1f);
+        sr.triangle(ox + x1 * sz, oy + y1 * sz, ox + x2 * sz, oy + y2 * sz, ox + x3 * sz, oy + y3 * sz);
+    }
+    private static void circ(float fx, float fy, float fr, float cr, float cg, float cb) {
+        sr.setColor(cr, cg, cb, 1f);
+        sr.circle(ox + fx * sz, oy + fy * sz, fr * sz, sz < 14f ? 8 : 16);
+    }
+    private static void star(float cr, float cg, float cb) {
+        sr.setColor(cr, cg, cb, 1f);
+        for (int i = 0; i < 10; i++) {
+            int j = (i + 1) % 10;
+            sr.triangle(ox + 0.5f * sz, oy + 0.5f * sz, ox + STAR[i * 2] * sz, oy + STAR[i * 2 + 1] * sz, ox + STAR[j * 2] * sz, oy + STAR[j * 2 + 1] * sz);
+        }
+    }
+
+    /** Zeichnet das Piktogramm id zentriert bei (cx,cy), size = Seitenlaenge des Symbolfelds. */
+    public static void draw(ShapeRenderer shapes, int id, float cx, float cy, float size) {
+        sr = shapes; sz = size; ox = cx - size / 2; oy = cy - size / 2;
+        boolean sm = size < 14f;
+        switch (id) {
+            case AUTO:
+                r(0.2f, 0.32f, 0.6f, 0.22f, 1f, 1f, 1f);
+                r(0.32f, 0.5f, 0.36f, 0.16f, 0.9f, 0.95f, 1f);
+                r(0.26f, 0.24f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
+                r(0.6f, 0.24f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
+                break;
+            case SCHATZ:
+                r(0.2f, 0.25f, 0.6f, 0.3f, 0.5f, 0.28f, 0.08f);
+                r(0.18f, 0.5f, 0.64f, 0.14f, 0.65f, 0.4f, 0.1f);
+                r(0.44f, 0.42f, 0.12f, 0.18f, 1f, 0.85f, 0.2f);
+                r(0.2f, 0.72f, 0.2f, 0.06f, 1f, 0.85f, 0.2f);
+                break;
+            case CASINO:
+                r(0.2f, 0.25f, 0.34f, 0.5f, 1f, 1f, 1f);
+                r(0.28f, 0.58f, 0.1f, 0.1f, 0.85f, 0.15f, 0.15f);
+                r(0.5f, 0.3f, 0.3f, 0.45f, 0.95f, 0.95f, 0.8f);
+                r(0.58f, 0.46f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
+                break;
+            case BANK:
+                r(0.22f, 0.22f, 0.56f, 0.56f, 1f, 0.85f, 0.25f);
+                r(0.44f, 0.3f, 0.12f, 0.4f, 0.6f, 0.45f, 0.05f);
+                r(0.36f, 0.6f, 0.28f, 0.08f, 0.6f, 0.45f, 0.05f);
+                r(0.36f, 0.32f, 0.28f, 0.08f, 0.6f, 0.45f, 0.05f);
+                break;
+            case WETTER:
+                r(0.52f, 0.52f, 0.28f, 0.28f, 1f, 0.85f, 0.2f);
+                r(0.2f, 0.28f, 0.55f, 0.2f, 1f, 1f, 1f);
+                r(0.3f, 0.42f, 0.3f, 0.16f, 1f, 1f, 1f);
+                break;
+            case KAMERA:
+                r(0.2f, 0.25f, 0.6f, 0.4f, 0.9f, 0.9f, 0.95f);
+                r(0.32f, 0.6f, 0.2f, 0.1f, 0.9f, 0.9f, 0.95f);
+                r(0.4f, 0.32f, 0.24f, 0.26f, 0.15f, 0.15f, 0.2f);
+                r(0.46f, 0.38f, 0.12f, 0.14f, 0.4f, 0.6f, 0.9f);
+                break;
+            case TAXI:
+                r(0.36f, 0.62f, 0.28f, 0.12f, 1f, 1f, 1f);
+                r(0.2f, 0.3f, 0.6f, 0.3f, 1f, 1f, 0.9f);
+                r(0.2f, 0.42f, 0.6f, 0.06f, 0.1f, 0.1f, 0.1f);
+                r(0.28f, 0.24f, 0.12f, 0.1f, 0.1f, 0.1f, 0.1f);
+                r(0.6f, 0.24f, 0.12f, 0.1f, 0.1f, 0.1f, 0.1f);
+                break;
+            case ANWALT:
+                r(0.46f, 0.22f, 0.08f, 0.5f, 1f, 1f, 1f);
+                r(0.2f, 0.66f, 0.6f, 0.07f, 1f, 1f, 1f);
+                r(0.2f, 0.46f, 0.18f, 0.06f, 1f, 1f, 1f);
+                r(0.62f, 0.46f, 0.18f, 0.06f, 1f, 1f, 1f);
+                r(0.34f, 0.2f, 0.32f, 0.07f, 1f, 1f, 1f);
+                break;
+            case AKT:
+                r(0.3f, 0.5f, 0.4f, 0.28f, 1f, 0.85f, 0.2f);
+                r(0.44f, 0.3f, 0.12f, 0.2f, 1f, 0.85f, 0.2f);
+                r(0.32f, 0.2f, 0.36f, 0.1f, 1f, 0.85f, 0.2f);
+                r(0.2f, 0.56f, 0.1f, 0.14f, 1f, 0.85f, 0.2f);
+                r(0.7f, 0.56f, 0.1f, 0.14f, 1f, 0.85f, 0.2f);
+                break;
+            case AUFGABEN:
+                for (int i = 0; i < 3; i++) {
+                    r(0.2f, 0.25f + i * 0.2f, 0.12f, 0.12f, 1f, 1f, 1f);
+                    r(0.4f, 0.28f + i * 0.2f, 0.4f, 0.06f, 1f, 1f, 1f);
+                }
+                break;
+            case CHEATS:
+                r(0.26f, 0.38f, 0.48f, 0.38f, 1f, 1f, 1f);
+                r(0.34f, 0.24f, 0.32f, 0.16f, 1f, 1f, 1f);
+                r(0.34f, 0.5f, 0.12f, 0.12f, 0.1f, 0.1f, 0.1f);
+                r(0.54f, 0.5f, 0.12f, 0.12f, 0.1f, 0.1f, 0.1f);
+                break;
+            case TASTATUR:
+                for (int a = 0; a < 3; a++) for (int c = 0; c < 3; c++)
+                    r(0.22f + c * 0.2f, 0.2f + a * 0.2f, 0.14f, 0.14f, 1f, 1f, 1f);
+                break;
+            case NOTIZEN:
+                r(0.24f, 0.18f, 0.52f, 0.64f, 1f, 1f, 0.85f);
+                for (int i = 0; i < 4; i++) r(0.32f, 0.28f + i * 0.12f, 0.36f, 0.04f, 0.3f, 0.3f, 0.35f);
+                break;
+            case STATISTIK:
+                r(0.22f, 0.2f, 0.14f, 0.2f, 1f, 1f, 1f);
+                r(0.43f, 0.2f, 0.14f, 0.38f, 1f, 1f, 1f);
+                r(0.64f, 0.2f, 0.14f, 0.55f, 1f, 1f, 1f);
+                break;
+            case MAP + 0: // Waffenladen: Pistole
+                r(0.12f, 0.52f, 0.76f, 0.2f, 1f, 1f, 1f);
+                r(0.18f, 0.18f, 0.24f, 0.36f, 1f, 1f, 1f);
+                if (!sm) r(0.42f, 0.4f, 0.14f, 0.14f, 1f, 1f, 1f);
+                break;
+            case MAP + 1: // Autohaus
+                car(1f, 1f, 1f, sm);
+                break;
+            case MAP + 14: // Luxus: goldenes Auto + Krone
+                car(1f, 0.85f, 0.2f, sm);
+                r(0.3f, 0.76f, 0.4f, 0.1f, 1f, 0.85f, 0.2f);
+                if (!sm) { r(0.3f, 0.84f, 0.08f, 0.08f, 1f, 0.85f, 0.2f); r(0.46f, 0.84f, 0.08f, 0.08f, 1f, 0.85f, 0.2f); r(0.62f, 0.84f, 0.08f, 0.08f, 1f, 0.85f, 0.2f); }
+                break;
+            case MAP + 2: // Spital: Kreuz
+                r(0.38f, 0.14f, 0.24f, 0.72f, 1f, 1f, 1f);
+                r(0.14f, 0.38f, 0.72f, 0.24f, 1f, 1f, 1f);
+                break;
+            case MAP + 3: // Polizei: Abzeichen
+                tri(0.5f, 0.9f, 0.1f, 0.3f, 0.9f, 0.3f, 1f, 1f, 1f);
+                tri(0.5f, 0.1f, 0.1f, 0.7f, 0.9f, 0.7f, 1f, 1f, 1f);
+                if (!sm) circ(0.5f, 0.5f, 0.12f, 0.15f, 0.25f, 0.9f);
+                break;
+            case MAP + 4: // Kleider: T-Shirt
+                r(0.28f, 0.16f, 0.44f, 0.56f, 1f, 1f, 1f);
+                r(0.1f, 0.5f, 0.8f, 0.2f, 1f, 1f, 1f);
+                r(0.1f, 0.4f, 0.16f, 0.12f, 1f, 1f, 1f);
+                r(0.74f, 0.4f, 0.16f, 0.12f, 1f, 1f, 1f);
+                if (!sm) r(0.42f, 0.66f, 0.16f, 0.06f, 0.9f, 0.3f, 0.7f);
+                break;
+            case MAP + 5: // Bank: Muenze
+                circ(0.5f, 0.5f, 0.38f, 1f, 0.9f, 0.3f);
+                if (!sm) { circ(0.5f, 0.5f, 0.27f, 0.8f, 0.62f, 0.1f); r(0.44f, 0.3f, 0.12f, 0.4f, 1f, 0.9f, 0.3f); } else r(0.44f, 0.3f, 0.12f, 0.4f, 0.8f, 0.62f, 0.1f);
+                break;
+            case MAP + 6: // Tankstelle: Zapfsaeule
+                r(0.2f, 0.12f, 0.4f, 0.76f, 1f, 1f, 1f);
+                r(0.28f, 0.54f, 0.24f, 0.22f, 0.3f, 0.3f, 0.3f);
+                r(0.6f, 0.52f, 0.14f, 0.07f, 1f, 1f, 1f);
+                r(0.74f, 0.2f, 0.08f, 0.4f, 1f, 1f, 1f);
+                break;
+            case MAP + 7: case MAP + 17: // Flughafen / Flugzeughaendler: Flugzeug
+                r(0.1f, 0.44f, 0.8f, 0.12f, 1f, 1f, 1f);
+                tri(0.4f, 0.56f, 0.64f, 0.56f, 0.32f, 0.9f, 1f, 1f, 1f);
+                tri(0.4f, 0.44f, 0.64f, 0.44f, 0.32f, 0.1f, 1f, 1f, 1f);
+                tri(0.1f, 0.56f, 0.28f, 0.56f, 0.1f, 0.72f, 1f, 1f, 1f);
+                tri(0.1f, 0.44f, 0.28f, 0.44f, 0.1f, 0.28f, 1f, 1f, 1f);
+                break;
+            case MAP + 8: // Zuhause: Haus
+                r(0.24f, 0.16f, 0.52f, 0.38f, 1f, 1f, 1f);
+                tri(0.1f, 0.52f, 0.9f, 0.52f, 0.5f, 0.88f, 1f, 1f, 1f);
+                r(0.44f, 0.16f, 0.12f, 0.22f, 0.25f, 0.45f, 0.25f);
+                break;
+            case MAP + 9: // Autoverwertung: Presse ueber Auto
+                r(0.12f, 0.16f, 0.76f, 0.16f, 1f, 1f, 1f);
+                r(0.28f, 0.32f, 0.44f, 0.14f, 0.85f, 0.85f, 0.85f);
+                r(0.1f, 0.6f, 0.8f, 0.14f, 1f, 1f, 1f);
+                r(0.44f, 0.74f, 0.12f, 0.16f, 1f, 1f, 1f);
+                break;
+            case MAP + 10: // Basketball
+                circ(0.5f, 0.5f, 0.38f, 1f, 1f, 1f);
+                r(0.12f, 0.47f, 0.76f, 0.06f, 0.3f, 0.15f, 0.05f);
+                r(0.47f, 0.12f, 0.06f, 0.76f, 0.3f, 0.15f, 0.05f);
+                break;
+            case MAP + 11: // Bowling: Pin
+                circ(0.5f, 0.78f, 0.12f, 1f, 1f, 1f);
+                r(0.43f, 0.5f, 0.14f, 0.2f, 1f, 1f, 1f);
+                circ(0.5f, 0.32f, 0.24f, 1f, 1f, 1f);
+                if (!sm) r(0.4f, 0.5f, 0.2f, 0.05f, 0.9f, 0.2f, 0.2f);
+                break;
+            case MAP + 12: // Tuning: Schraubenschluessel
+                wrench();
+                break;
+            case MAP + 13: // Schiessstand: Zielscheibe
+                circ(0.5f, 0.5f, 0.4f, 1f, 1f, 1f);
+                circ(0.5f, 0.5f, 0.28f, 0.8f, 0.1f, 0.1f);
+                circ(0.5f, 0.5f, 0.15f, 1f, 1f, 1f);
+                if (!sm) circ(0.5f, 0.5f, 0.06f, 0.8f, 0.1f, 0.1f);
+                break;
+            case MAP + 15: // Toeff: Motorrad
+                circ(0.24f, 0.3f, 0.16f, 1f, 1f, 1f);
+                circ(0.78f, 0.3f, 0.16f, 1f, 1f, 1f);
+                if (!sm) { circ(0.24f, 0.3f, 0.07f, 0.2f, 0.2f, 0.2f); circ(0.78f, 0.3f, 0.07f, 0.2f, 0.2f, 0.2f); }
+                r(0.24f, 0.4f, 0.4f, 0.12f, 1f, 1f, 1f);
+                r(0.4f, 0.5f, 0.24f, 0.14f, 1f, 1f, 1f);
+                sr.setColor(1f, 1f, 1f, 1f);
+                sr.rectLine(ox + 0.62f * sz, oy + 0.46f * sz, ox + 0.78f * sz, oy + 0.3f * sz, 0.07f * sz);
+                r(0.6f, 0.62f, 0.22f, 0.06f, 1f, 1f, 1f);
+                break;
+            case MAP + 16: // Boote: Segelboot
+                tri(0.08f, 0.38f, 0.92f, 0.38f, 0.76f, 0.16f, 1f, 1f, 1f);
+                tri(0.08f, 0.38f, 0.76f, 0.16f, 0.24f, 0.16f, 1f, 1f, 1f);
+                tri(0.5f, 0.88f, 0.5f, 0.44f, 0.84f, 0.44f, 1f, 1f, 1f);
+                r(0.46f, 0.42f, 0.05f, 0.46f, 1f, 1f, 1f);
+                break;
+            case MAP + 18: // Wahrzeichen: Stern
+                star(1f, 1f, 1f);
+                break;
+            default:
+                r(0.3f, 0.3f, 0.4f, 0.4f, 1f, 1f, 1f);
+        }
+    }
+
+    private static void car(float cr, float cg, float cb, boolean sm) {
+        r(0.1f, 0.28f, 0.8f, 0.22f, cr, cg, cb);
+        r(0.26f, 0.48f, 0.48f, 0.18f, cr * 0.9f, cg * 0.95f, cb);
+        r(0.18f, 0.18f, 0.18f, 0.16f, 0.1f, 0.1f, 0.1f);
+        r(0.64f, 0.18f, 0.18f, 0.16f, 0.1f, 0.1f, 0.1f);
+    }
+
+    private static void wrench() {
+        sr.setColor(1f, 1f, 1f, 1f);
+        sr.rectLine(ox + 0.22f * sz, oy + 0.22f * sz, ox + 0.62f * sz, oy + 0.62f * sz, 0.16f * sz);
+        circ(0.7f, 0.7f, 0.2f, 1f, 1f, 1f);
+        circ(0.78f, 0.78f, 0.09f, 0.15f, 0.15f, 0.15f);
+    }
+}

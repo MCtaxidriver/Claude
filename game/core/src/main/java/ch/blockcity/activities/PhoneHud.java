@@ -435,91 +435,14 @@ public class PhoneHud implements Hud.Overlay {
         }
         hud.box(x, y, s, s, cr, cg, cb, 1f);
         hud.box(x, y + s * 0.5f, s, s * 0.5f, 1f, 1f, 1f, 0.08f);
-        switch (nm) {
-            case "AUTO KAUFEN": case "MEIN AUTO":
-                ir(hud, x, y, s, 0.2f, 0.32f, 0.6f, 0.22f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.32f, 0.5f, 0.36f, 0.16f, 0.9f, 0.95f, 1f);
-                ir(hud, x, y, s, 0.26f, 0.24f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
-                ir(hud, x, y, s, 0.6f, 0.24f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
-                break;
-            case "SCHATZSUCHE":
-                ir(hud, x, y, s, 0.2f, 0.25f, 0.6f, 0.3f, 0.5f, 0.28f, 0.08f);
-                ir(hud, x, y, s, 0.18f, 0.5f, 0.64f, 0.14f, 0.65f, 0.4f, 0.1f);
-                ir(hud, x, y, s, 0.44f, 0.42f, 0.12f, 0.18f, 1f, 0.85f, 0.2f);
-                ir(hud, x, y, s, 0.2f, 0.72f, 0.2f, 0.06f, 1f, 0.85f, 0.2f);
-                break;
-            case "CASINO":
-                ir(hud, x, y, s, 0.2f, 0.25f, 0.34f, 0.5f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.28f, 0.58f, 0.1f, 0.1f, 0.85f, 0.15f, 0.15f);
-                ir(hud, x, y, s, 0.5f, 0.3f, 0.3f, 0.45f, 0.95f, 0.95f, 0.8f);
-                ir(hud, x, y, s, 0.58f, 0.46f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
-                break;
-            case "BANK":
-                ir(hud, x, y, s, 0.22f, 0.22f, 0.56f, 0.56f, 1f, 0.85f, 0.25f);
-                ir(hud, x, y, s, 0.44f, 0.3f, 0.12f, 0.4f, 0.6f, 0.45f, 0.05f);
-                ir(hud, x, y, s, 0.36f, 0.6f, 0.28f, 0.08f, 0.6f, 0.45f, 0.05f);
-                ir(hud, x, y, s, 0.36f, 0.32f, 0.28f, 0.08f, 0.6f, 0.45f, 0.05f);
-                break;
-            case "WETTER":
-                ir(hud, x, y, s, 0.52f, 0.52f, 0.28f, 0.28f, 1f, 0.85f, 0.2f);
-                ir(hud, x, y, s, 0.2f, 0.28f, 0.55f, 0.2f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.3f, 0.42f, 0.3f, 0.16f, 1f, 1f, 1f);
-                break;
-            case "KAMERA":
-                ir(hud, x, y, s, 0.2f, 0.25f, 0.6f, 0.4f, 0.9f, 0.9f, 0.95f);
-                ir(hud, x, y, s, 0.32f, 0.6f, 0.2f, 0.1f, 0.9f, 0.9f, 0.95f);
-                ir(hud, x, y, s, 0.4f, 0.32f, 0.24f, 0.26f, 0.15f, 0.15f, 0.2f);
-                ir(hud, x, y, s, 0.46f, 0.38f, 0.12f, 0.14f, 0.4f, 0.6f, 0.9f);
-                break;
-            case "TAXI RUFEN":
-                ir(hud, x, y, s, 0.36f, 0.62f, 0.28f, 0.12f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.2f, 0.3f, 0.6f, 0.3f, 1f, 1f, 0.9f);
-                ir(hud, x, y, s, 0.2f, 0.42f, 0.6f, 0.06f, 0.1f, 0.1f, 0.1f);
-                ir(hud, x, y, s, 0.28f, 0.24f, 0.12f, 0.1f, 0.1f, 0.1f, 0.1f);
-                ir(hud, x, y, s, 0.6f, 0.24f, 0.12f, 0.1f, 0.1f, 0.1f, 0.1f);
-                break;
-            case "ANWALT":
-                ir(hud, x, y, s, 0.46f, 0.22f, 0.08f, 0.5f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.2f, 0.66f, 0.6f, 0.07f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.2f, 0.46f, 0.18f, 0.06f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.62f, 0.46f, 0.18f, 0.06f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.34f, 0.2f, 0.32f, 0.07f, 1f, 1f, 1f);
-                break;
-            case "AKTIVITÄTEN":
-                ir(hud, x, y, s, 0.3f, 0.5f, 0.4f, 0.28f, 1f, 0.85f, 0.2f);
-                ir(hud, x, y, s, 0.44f, 0.3f, 0.12f, 0.2f, 1f, 0.85f, 0.2f);
-                ir(hud, x, y, s, 0.32f, 0.2f, 0.36f, 0.1f, 1f, 0.85f, 0.2f);
-                ir(hud, x, y, s, 0.2f, 0.56f, 0.1f, 0.14f, 1f, 0.85f, 0.2f);
-                ir(hud, x, y, s, 0.7f, 0.56f, 0.1f, 0.14f, 1f, 0.85f, 0.2f);
-                break;
-            case "AUFGABEN":
-                for (int i = 0; i < 3; i++) {
-                    ir(hud, x, y, s, 0.2f, 0.25f + i * 0.2f, 0.12f, 0.12f, 1f, 1f, 1f);
-                    ir(hud, x, y, s, 0.4f, 0.28f + i * 0.2f, 0.4f, 0.06f, 1f, 1f, 1f);
-                }
-                break;
-            case "CHEATS":
-                ir(hud, x, y, s, 0.26f, 0.38f, 0.48f, 0.38f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.34f, 0.24f, 0.32f, 0.16f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.34f, 0.5f, 0.12f, 0.12f, 0.1f, 0.1f, 0.1f);
-                ir(hud, x, y, s, 0.54f, 0.5f, 0.12f, 0.12f, 0.1f, 0.1f, 0.1f);
-                break;
-            case "TASTATUR":
-                for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++)
-                    ir(hud, x, y, s, 0.22f + c * 0.2f, 0.2f + r * 0.2f, 0.14f, 0.14f, 1f, 1f, 1f);
-                break;
-            case "NOTIZEN":
-                ir(hud, x, y, s, 0.24f, 0.18f, 0.52f, 0.64f, 1f, 1f, 0.85f);
-                for (int i = 0; i < 4; i++) ir(hud, x, y, s, 0.32f, 0.28f + i * 0.12f, 0.36f, 0.04f, 0.3f, 0.3f, 0.35f);
-                break;
-            case "STATISTIK":
-                ir(hud, x, y, s, 0.22f, 0.2f, 0.14f, 0.2f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.43f, 0.2f, 0.14f, 0.38f, 1f, 1f, 1f);
-                ir(hud, x, y, s, 0.64f, 0.2f, 0.14f, 0.55f, 1f, 1f, 1f);
-                break;
-            default:
-                ir(hud, x, y, s, 0.3f, 0.3f, 0.4f, 0.4f, 1f, 1f, 1f);
-        }
+        int iid = ch.blockcity.ui.Icons.phoneId(nm);
+        boolean wasB = hud.batch.isDrawing();
+        if (wasB) hud.batch.end();
+        com.badlogic.gdx.Gdx.gl.glEnable(com.badlogic.gdx.graphics.GL20.GL_BLEND);
+        hud.shapes.begin(com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType.Filled);
+        ch.blockcity.ui.Icons.draw(hud.shapes, iid, x + s / 2, y + s / 2, s);
+        hud.shapes.end();
+        if (wasB) hud.batch.begin();
     }
 
     private void drawCars(Hud hud, float x, float y, float w, float h, float m) {
