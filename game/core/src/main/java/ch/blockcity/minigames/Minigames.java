@@ -48,6 +48,9 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     public static Minigames get(GameWorld w) { return w.system(Minigames.class); }
 
+    /** true, wenn ein Minispiel/Aktivität läuft (für Zufallsereignisse). */
+    public boolean isBusy() { return active != null || zombies.active || race.active || pizza.active || range.active; }
+
     /** Debug/Szenarien: Position des Rennstart-Rings i (x,z) oder false. */
     public boolean raceStart(int i, com.badlogic.gdx.math.Vector3 out) {
         if (!race.startsInit) race.initStarts();

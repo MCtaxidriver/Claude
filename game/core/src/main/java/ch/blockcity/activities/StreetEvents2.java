@@ -51,6 +51,7 @@ final class StreetEvents2 {
     boolean active() { return state != NONE; }
 
     private void end() {
+        System.out.println("[EV] end state=" + state + " t=" + time);
         state = NONE; time = 0;
         if (getaway != null) { getaway.driver = null; if (getaway != vehOf()) getaway.removed = true; }
         for (Car c : new Car[] {cop1, cop2}) if (c != null) { c.driver = null; if (c != vehOf()) c.removed = true; }
@@ -270,6 +271,50 @@ final class StreetEvents2 {
             float tw = hud.textWidth(sb.toString(), 1f), th = hud.textHeight(1f), pad = 8 * hud.scale;
             hud.box(hud.W() / 2 - tw / 2 - pad, hud.H() - 70 * hud.scale - th - pad * 0.6f, tw + 2 * pad, th + 1.6f * pad, 0f, 0f, 0f, 0.6f);
             hud.drawText(sb.toString(), hud.W() / 2, hud.H() - 70 * hud.scale, 1f, WHITEC, 1);
+        }
+    }
+
+    // ---- Debug-Szenario: Ereignis in den Blick holen und Erfolgspfad simulieren ----
+    private float dbgT;
+    boolean dbgWin;
+    void debugFocus(GameWorld w) {
+        if (state == NONE) return;
+        Player p = w.player;
+        float fx2, fz2, yaw;
+        if (state == CHASE && getaway != null) {
+            yaw = getaway.yaw; fx2 = getaway.pos.x; fz2 = getaway.pos.z;
+            float px = fx2 + MathUtils.sin(yaw) * 28f, pz = fz2 + MathUtils.cos(yaw) * 28f;
+            p.pos.set(px, w.groundHeight(px, pz, 0), pz); p.yaw = yaw + MathUtils.PI;
+        } else {
+            Object o = state == ROBBERS ? rob[0] : state == CRASH ? (Object) crash1 : npc;
+            if (state == ROBBERS) { fx2 = rob[0].pos.x; fz2 = rob[0].pos.z; }
+            else if (state == CRASH) { fx2 = crash1.pos.x; fz2 = crash1.pos.z; }
+            else { fx2 = npc.pos.x; fz2 = npc.pos.z; }
+            float dx = p.pos.x - fx2, dz = p.pos.z - fz2, l = Math.max(0.1f, (float) Math.sqrt(dx * dx + dz * dz));
+            Places.nearestWalkable(w.city, fx2 + dx / l * 12f, fz2 + dz / l * 12f, tmp);
+            p.pos.set(tmp.x, w.groundHeight(tmp.x, tmp.z, 0), tmp.z);
+            p.yaw = MathUtils.atan2(fx2 - p.pos.x, fz2 - p.pos.z);
+        }
+        w.camera.snapTo(w);
+        System.out.println("[EV] focus kind=" + state + " ev=(" + fx2 + "," + fz2 + ") player=" + p.pos);
+    }
+
+    void debugTick(GameWorld w, float dt) {
+        dbgT += dt;
+        Player p = w.player;
+        if (dbgT > 14.9f && dbgT - dt <= 14.9f) System.out.println("[EV] t=15 state=" + state + " money=" + w.money + " wanted=" + w.wantedLevel);
+        if (!dbgWin) return;
+        if (state == NONE) return;
+        if (dbgT >= 7f && dbgT - dt < 7f) System.out.println("[EV] win-step state=" + state + " money=" + w.money);
+        if (dbgT < 7f) return;
+        switch (state) {
+            case CHASE: if (getaway != null) getaway.dead = true; break;
+            case ROBBERS:
+                for (int i = 0; i < 2; i++) if (rob[i] != null && !rob[i].dead) { rob[i].health = 0; rob[i].dead = true; }
+                if (dbgT > 9f && rob[0] != null) { p.pos.set(rob[0].pos.x, rob[0].pos.y, rob[0].pos.z); }
+                break;
+            case BUSKER: if (npc != null) { p.pos.set(npc.pos.x + 1.5f, npc.pos.y, npc.pos.z); w.controls.actionPressed = true; } break;
+            default: if (npc != null) { p.pos.set(npc.pos.x + 1.5f, npc.pos.y, npc.pos.z); w.controls.actionPressed = dbgT < 7.1f; } break;
         }
     }
 }

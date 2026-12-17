@@ -36,6 +36,9 @@ public class StreetEvents {
 
     StreetEvents(Activities a) { act = a; ev2 = new StreetEvents2(a); }
 
+    void debugFocus(GameWorld w) { ev2.debugFocus(w); }
+    void debugTick(GameWorld w, float dt, boolean win) { ev2.dbgWin = win; ev2.debugTick(w, dt); }
+
     boolean active() { return state != NONE || ev2.active(); }
 
     int dbgPick = -1;
@@ -49,7 +52,8 @@ public class StreetEvents {
             if (timer <= 0) {
                 timer = 30f;
                 ch.blockcity.missions.MissionSystem ms = ch.blockcity.missions.MissionSystem.get(w);
-                if (!p.dead && w.wantedLevel == 0 && (ms == null || ms.active == null) && !(p.vehicle != null && p.vehicle.isAircraft())) start(w);
+                ch.blockcity.minigames.Minigames mg = ch.blockcity.minigames.Minigames.get(w);
+                if (!p.dead && !w.paused && (mg == null || !mg.isBusy()) && w.wantedLevel == 0 && (ms == null || ms.active == null) && !(p.vehicle != null && p.vehicle.isAircraft())) start(w);
             }
             return;
         }

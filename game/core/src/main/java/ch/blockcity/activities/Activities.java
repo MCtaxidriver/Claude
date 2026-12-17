@@ -133,7 +133,8 @@ public class Activities implements GameSystem, GameListener {
                 dbgStep = 1; dbgT = 0; dbgF = p.health;
             } else if (dbgStep == 1 && dbgT > 12f) { System.out.println("[SCN2] gang fight: hp " + dbgF + " -> " + p.health + " wanted=" + w.wantedLevel); dbgStep = 2; }
         } else if (sc.startsWith("event")) {
-            if (dbgStep == 0) { events.debugStart(w, sc.equals("events") ? 2 + Math.max(1, Math.min(4, Integer.parseInt(System.getenv().getOrDefault("BLOCKCITY_SCN_ARG", "1")))) : sc.length() > 5 ? sc.charAt(5) - '0' : 0); dbgStep = 1; dbgT = 0; System.out.println("[SCN2] event active=" + events.active()); }
+            if (dbgStep == 0) { events.debugStart(w, sc.equals("events") ? 2 + Math.max(1, Math.min(4, Integer.parseInt(System.getenv().getOrDefault("BLOCKCITY_SCN_ARG", "1")))) : sc.length() > 5 ? sc.charAt(5) - '0' : 0); events.debugFocus(w); dbgStep = 1; dbgT = 0; System.out.println("[SCN2] event active=" + events.active()); }
+            if (dbgStep == 1) events.debugTick(w, dt, System.getenv("BLOCKCITY_SCN_WIN") != null);
             else if (dbgStep == 1 && dbgT > 6f) { System.out.println("[SCN2] event still active=" + events.active()); dbgStep = 2; }
         }
     }

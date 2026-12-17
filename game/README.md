@@ -10,18 +10,24 @@ Ich habe das Spiel in einer Nacht mit mehreren Claude-Agents gebaut, nur für de
 
 ## Spielinhalt
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
-- Waffenladen (Erste Hilfe, Schutzweste, Granaten), Kleiderladen (Hüte, Brillen), Autohaus mit Ausstellungsautos
-- Tuning-Werkstatt: Motor, Panzerung, Nitro, Lack, Reparatur
+- Spezialisierte Händler auf den grossen Inseln: Autohaus, Luxus-Autohaus, Töff-Laden, Bootshändler, Flugzeughändler
+- Waffenläden (Erste Hilfe, Schutzweste, Granaten), Kleiderläden, Tuning-Werkstatt (Motor, Panzerung, Nitro, Lack, Reparatur)
 - Aktivitäten: Taxi, Strassenrennen, Pizza-Kurier, Schiessstand, Zombies, Basketball, Bowling
-- Handy mit Apps: Mein Auto, Taxi rufen, Anwalt, Aktivitäten, Aufgaben (Tagesaufgaben)
+- Handy als Tablet mit 15 Apps: Aufgaben, Mein Auto, Taxi rufen, Anwalt, Aktivitäten, Tastatur, Notizen, Statistik, Cheats, Auto kaufen (das Auto erscheint direkt), Bank, Wetter, Kamera, Casino (Blackjack, Spielautomat, Roulette), Schatzsuche
+- Karte mit Symbolen, Filtern (Alle, Shops, Aktivitäten, Wichtig) und Routenanzeige. Der Pfeil zeigt nur bei gewähltem Ziel
+- 10 Sehenswürdigkeiten mit 40 versteckten Geldkoffern
+- Strassenereignisse: Verfolgungsjagd, Bankräuber, Strassenmusiker, Unfall
+- Cheats: Unsterblichkeit, unzerstörbares Auto, unendlich Munition, keine Polizei, Geld, Zeit, Mondgravitation
+- Spielerleben 200, Fahrzeuge sind deutlich robuster
 - Polizei, Banden, Bank, Immobilien, Erfolge
 
 ## Steuerung (Touch)
-- Links: Joystick zum Laufen, im Auto Pfeile sowie GAS und BREMSE
+- Links: Joystick zum Laufen, im Auto Pfeile zum Lenken
 - Rechts wischen: Kamera drehen
 - Türknopf: ein- und aussteigen, Shops betreten
-- FEUER (Fadenkreuz zielt), WAFFE, LADEN, SPRUNG, NITRO im Auto
-- Minikarte antippen: grosse Karte, antippen setzt einen Wegpunkt
+- Im Auto: Tacho oben rechts, GAS und BREMSE, NITRO-Flamme, P als Handbremse, AUSSTEIGEN neben dem Tacho
+- Fadenkreuz zielt, FEUER schiesst (auch aus dem Auto), WAFFE, LADEN, SPRUNG
+- Minikarte antippen: grosse Karte. Symbol antippen und ROUTE wählen. ZIEL LÖSCHEN (X) unter der Minikarte
 - JOB: Aktivitäten, HANDY: Apps, II: Pause
 
 ## Bauen
