@@ -35,6 +35,9 @@ public class RoadDriver {
     /**
      * Ein Fahrschritt. flee = Position, vor der geflüchtet wird (oder null). speedScale skaliert die Zielgeschwindigkeit.
      */
+    /** Verfolgungsziel (z.B. Spieler); null = normale Fahrt. */
+    public Vector3 chase;
+
     public void update(GameWorld w, float dt, Vector3 flee, float speedScale) {
         if (car.dead || car.exploded) { car.updateIdle(w, dt); return; }
         RoadNetwork net = w.city.roads;
@@ -51,10 +54,17 @@ public class RoadDriver {
             reattachT = 3f;
             if (off && !fol.attach(net, car.pos.x, car.pos.z, car.forwardX(), car.forwardZ(), 200f)) { car.drive(w, 0f, 0f, true, dt); return; }
         }
+        fol.hasChase = chase != null;
+        if (chase != null) { fol.chX = chase.x; fol.chZ = chase.z; }
         fol.update(net, car.pos.x, car.pos.z, w.rnd, flee != null, flee != null ? flee.x : 0f, flee != null ? flee.z : 0f);
         float look = 7f + Math.min(Math.abs(car.speed), 18f) * 0.55f;
         fol.target(net, look, RoadNetwork.LANE);
         float dx = fol.tx - car.pos.x, dz = fol.tz - car.pos.z;
+        if (chase != null) {
+            float cx = chase.x - car.pos.x, cz = chase.z - car.pos.z;
+            // nah am Ziel oder Ziel abseits der Strasse: direkt darauf zu
+            if (cx * cx + cz * cz < 40f * 40f) { dx = cx; dz = cz; }
+        }
         float desired = MathUtils.atan2(dx, dz);
         float diff = desired - car.yaw;
         while (diff > MathUtils.PI) diff -= MathUtils.PI2;

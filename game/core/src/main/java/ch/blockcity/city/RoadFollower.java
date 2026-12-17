@@ -13,6 +13,7 @@ public final class RoadFollower {
     public float s;
     public int nextEdge = -1, nextDir;
     private final RoadNetwork.Hit h = new RoadNetwork.Hit(), h2 = new RoadNetwork.Hit();
+    public boolean hasChase; public float chX, chZ; // Verfolgungsziel: Kante mit bester Richtung zum Ziel wählen
     public float tx, tz; // Zielpunkt (nach target())
     public float curve;  // Richtungswechsel (rad) der nächsten ~18 m (nach target())
 
@@ -85,6 +86,13 @@ public final class RoadFollower {
             int e = n.edgeAt(node, k);
             if (e == edge) continue;
             float score = rnd.nextFloat() * 2f;
+            if (hasChase && !hasFlee) {
+                int o = n.otherNode(e, node);
+                float ox = n.nx[o] - n.nx[node], oz = n.nz[o] - n.nz[node];
+                float tx2 = chX - n.nx[node], tz2 = chZ - n.nz[node];
+                float ll = (float) Math.sqrt((ox * ox + oz * oz) * (tx2 * tx2 + tz2 * tz2));
+                if (ll > 1e-3f) score += 6f * (ox * tx2 + oz * tz2) / ll;
+            }
             if (hasFlee) {
                 int o = n.otherNode(e, node);
                 float d0 = (n.nx[node] - fx) * (n.nx[node] - fx) + (n.nz[node] - fz) * (n.nz[node] - fz);

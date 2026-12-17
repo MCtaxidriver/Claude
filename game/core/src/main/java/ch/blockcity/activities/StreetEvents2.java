@@ -83,8 +83,8 @@ final class StreetEvents2 {
                 cop2 = VehicleFactory.create(w, "police", tmp.x - fx * 30f, tmp.z - fz * 30f, yaw, null);
                 cop1.sirenOn = cop2.sirenOn = true;
                 RoadDriver.makeDriver(w, cop1); RoadDriver.makeDriver(w, cop2);
-                c1Drv = new RoadDriver(cop1); c1Drv.cruise = 21f;
-                c2Drv = new RoadDriver(cop2); c2Drv.cruise = 20f;
+                c1Drv = new RoadDriver(cop1); c1Drv.cruise = 21f;  c1Drv.chase = getaway.pos;
+                c2Drv = new RoadDriver(cop2); c2Drv.cruise = 20f;  c2Drv.chase = getaway.pos;
                 stillT = 0;
                 state = CHASE;
                 w.toast("VERFOLGUNGSJAGD! Stoppe den Fluchtwagen: +500 CHF", 5f, GOLD);
