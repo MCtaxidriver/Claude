@@ -71,9 +71,8 @@ final class MgScenario implements Hud.Overlay {
         Bowling b = mg.bowling;
         if (step == 1 && mg.active == b) {
             switch (b.phase) {
-                case Bowling.AIM: if (b.settleT >= 0) { mg.mainPressed = true; } break;
-                case Bowling.SPIN: if (Math.abs(b.meter - 0.5f) < 0.04f) mg.mainPressed = true; break;
-                case Bowling.POWER: if (Math.abs(b.meter - 0.85f) < 0.04f) mg.mainPressed = true; break;
+                case Bowling.AIM: mg.mainDown = true; break;
+                case Bowling.POWER: if (Math.abs(b.meter - 0.85f) < 0.04f) { mg.mainDown = false; mg.mainReleased = true; } break;
                 case Bowling.RESULT: System.out.println("[MG] BOWL result score=" + b.score + " reward=" + b.reward + " rolls=" + b.nRolls); step = 2; break;
                 default: break;
             }

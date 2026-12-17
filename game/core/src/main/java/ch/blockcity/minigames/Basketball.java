@@ -26,6 +26,9 @@ final class Basketball implements Minigames.Game {
     int bounces, cT = -1, cS = -1, cP = -1, cR = -1;
     String top1 = "", top2 = "";
     String msg = "";
+    String pop = "", popSub = "", serieStr = "";
+    float popT;
+    final com.badlogic.gdx.graphics.Color popC = new com.badlogic.gdx.graphics.Color();
     float ringX, ringZ, cx, cz, ry, fy;
 
     Basketball(Minigames mg) {
@@ -92,6 +95,7 @@ final class Basketball implements Minigames.Game {
 
     @Override public void update(float dt) {
         if (msgT > 0) msgT -= dt;
+        if (popT > 0) popT -= dt;
         if (phase == RESULT) {
             if (mg.mainPressed) begin();
             else if (mg.altPressed) finish();
@@ -192,7 +196,8 @@ final class Basketball implements Minigames.Game {
         streak++;
         int pts = spotPoints() + (streak >= 3 ? 1 : 0);
         score += pts; baskets++; Minigames.basketsTotal++;
-        msg = "KORB! +" + pts + (streak >= 3 ? " SERIE" : ""); msgT = 1.4f;
+        msg = "KORB!"; msgT = 1.4f;
+        pop = "+" + pts; popT = 1.3f; serieStr = "SERIE x" + streak; popSub = streak >= 3 ? "SERIE x" + streak + "  BONUS +1" : (streak == 2 ? "SERIE x2" : "");
         vel.x *= 0.3f; vel.z *= 0.3f; vel.y = Math.min(vel.y, -2f);
         ch.blockcity.audio.AudioSystem.play(w, "click", 1f);
     }
@@ -241,9 +246,18 @@ final class Basketball implements Minigames.Game {
             // Kraftanzeige rechts
             float mx = W * 0.93f, my = H * 0.4f, mh = H * 0.45f, mw = H * 0.05f;
             if (phase == CHARGE || phase == READY) Ui.meter(hud, mx, my, mw, mh, phase == CHARGE ? meter : 0f, ideal, 0.07f, true);
-            if (msgT > 0) hud.drawText(msg, W / 2, H * 0.72f, 2f, msg.startsWith("KORB") ? Ui.GREEN : Ui.RED, 1);
-            if (phase == READY && score == 0 && baskets == 0 && timeLeft > TIME - 6f)
-                hud.drawText("HALTEN, IM GRÜNEN BEREICH LOSLASSEN", W / 2, H * 0.2f, 0.8f, Ui.WHITE, 1);
+            if (msgT > 0 && !msg.startsWith("KORB")) hud.drawText(msg, W / 2, H * 0.72f, 2f, Ui.RED, 1);
+            if (popT > 0) {
+                float k = popT / 1.3f, grow = Math.min(1f, (1.3f - popT) * 8f);
+                popC.set(0.45f, 1f, 0.5f, Math.min(1f, k * 2.5f));
+                float y = H * 0.55f + (1f - k) * H * 0.12f;
+                hud.drawText(pop, W / 2, y, 4f + 3f * (1f - grow < 0 ? 0 : (1f - grow)) + 2f * grow, popC, 1);
+                hud.drawText("KORB!", W / 2, y - hud.textHeight(6f) - H * 0.01f, 1.4f, popC, 1);
+                if (!popSub.isEmpty()) { popC.set(1f, 0.85f, 0.2f, Math.min(1f, k * 2.5f)); hud.drawText(popSub, W / 2, y - hud.textHeight(6f) - H * 0.09f, 1f, popC, 1); }
+            }
+            // Anleitung (immer sichtbar)
+            hud.drawText(phase == CHARGE ? "LOSLASSEN, WENN DER STRICH IM GRÜNEN BEREICH IST!" : "WERFEN HALTEN = KRAFT AUFLADEN, IM GRÜNEN BEREICH LOSLASSEN", W / 2, H * 0.12f, 0.7f, Ui.WHITE, 1);
+            if (streak >= 2) hud.drawText(serieStr, W * 0.5f, H * 0.82f, 0.8f, Ui.GOLD, 1);
         } else {
             float pw = W * 0.6f, ph = H * 0.62f, px = (W - pw) / 2, py = H * 0.3f;
             Ui.panel(hud, px, py, pw, ph);

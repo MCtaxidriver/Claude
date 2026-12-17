@@ -811,6 +811,9 @@ public class WeaponSystem implements GameSystem, GameListener {
 
     // ---------- 3D ----------
 
+    /** Darstellungsgroesse der Waffe in der Hand (Klötzchen-Proportionen, gut sichtbar von hinten). */
+    private static final float GUN_SCALE = 1.9f;
+
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
         Player p = w.player;
@@ -820,7 +823,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             Node arm = p.instance.getNode("armR");
             if (wi != null && arm != null) {
                 wi.transform.set(p.instance.transform).mul(arm.globalTransform)
-                        .translate(0, -0.62f, 0.02f).rotate(Vector3.X, 90f).scale(1.4f, 1.4f, 1.4f);
+                        .translate(0, -0.62f, 0.02f).rotate(Vector3.X, 90f).scale(GUN_SCALE, GUN_SCALE, GUN_SCALE);
                 ctx.batch.render(wi, ctx.env);
             }
         }
@@ -838,7 +841,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             ModelInstance wi = weaponInstances[wid];
             Node arm = c.instance.getNode("armR");
             if (wi == null || arm == null) continue;
-            wi.transform.set(c.instance.transform).mul(arm.globalTransform).translate(0, -0.62f, 0.02f).rotate(Vector3.X, 90f).scale(1.4f, 1.4f, 1.4f);
+            wi.transform.set(c.instance.transform).mul(arm.globalTransform).translate(0, -0.62f, 0.02f).rotate(Vector3.X, 90f).scale(GUN_SCALE, GUN_SCALE, GUN_SCALE);
             ctx.batch.render(wi, ctx.env);
         }
         // Projektile

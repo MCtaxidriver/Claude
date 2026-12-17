@@ -19,6 +19,7 @@ final class TestScenario2 {
         if (name.equals("c2")) c2(w, dt);
         else if (name.equals("dialog")) dialog(w, dt);
         else if (name.equals("looks")) looks(w);
+        else if (name.equals("wpn")) wpn(w);
         else if (name.equals("boat") && arg() == 1) boatexit(w);
         else if (name.equals("menuclose")) { if (t > 2f && step == 0) { w.controls.menuPressed = true; step = 1; } if (t > 1f && t - lastLog > 1f) { lastLog = t; System.out.println("[SCN2] menu paused=" + w.paused + " t=" + (int) t); } }
         else if (name.equals("swim")) swim(w, c, dt);
@@ -100,6 +101,23 @@ final class TestScenario2 {
         } else if (step == 1 && t > 1f) {
             com.badlogic.gdx.math.Vector3 s = ms.starts[ms.story.length - 8 + arg()];
             w.player.pos.set(s.x, w.groundHeight(s.x, s.z, 0), s.z); step = 2;
+        }
+    }
+
+    /** Waffen-Sichtbarkeit: arg = Waffen-ID in der Hand (alle anderen im Besitz), Kamera schaut nach +Z. */
+    private static void wpn(GameWorld w) {
+        ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
+        if (step == 0) {
+            for (int i = 0; i < ch.blockcity.combat.Weapon.ALL.length; i++) ws.giveWeapon(i, 100);
+            ws.select(Math.max(0, Math.min(8, arg() % 10)));
+            w.camera.yaw = 0f; step = 1;
+        }
+        int mode = arg() / 10; // 1 = von der Seite, 2 = von vorne (Rueckenansicht der Gegenseite)
+        if (mode > 0) {
+            ch.blockcity.entity.Player p = w.player;
+            w.camera.override = true; w.camera.overrideFov = 55f;
+            w.camera.overridePos.set(p.pos.x + (mode == 1 ? 3.2f : 0f), p.pos.y + 1.5f, p.pos.z + (mode == 1 ? 0f : 3.5f));
+            w.camera.overrideLook.set(p.pos.x, p.pos.y + 1.1f, p.pos.z);
         }
     }
 

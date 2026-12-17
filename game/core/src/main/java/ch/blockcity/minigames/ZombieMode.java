@@ -15,6 +15,13 @@ import ch.blockcity.ui.Hud;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.VertexAttributes.Usage;
+import com.badlogic.gdx.graphics.g3d.Material;
+import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 
 /** Zombie-Ueberlebensmodus: Wellen von Zombies rund um den Spieler. */
 final class ZombieMode {
@@ -29,7 +36,40 @@ final class ZombieMode {
     private int pendingPay, hW = -1, hL = -1, hK = -1, hE = -1, hB = -1;
     private String sW = "", sL = "", sK = "", sE = "", sBan = "", sB = "";
 
-    ZombieMode(Minigames mg) { this.mg = mg; this.w = mg.w; }
+    // Pickups zwischen den Wellen: 0 = Leben, 1 = Munition
+    static final int MAXPK = 6;
+    private final float[] pkx = new float[MAXPK], pkz = new float[MAXPK];
+    private final int[] pkk = new int[MAXPK];
+    private final float[][] pkMark = new float[MAXPK][5];
+    private int pkN;
+    private float clearT, spin, dirA0;
+    private int dirN;
+    private final float[] dirs = new float[4];
+    private String sClear = "";
+    private static Model pkModel;
+    private ModelInstance pkHealth, pkAmmo;
+    private final com.badlogic.gdx.math.Vector3 t3 = new com.badlogic.gdx.math.Vector3();
+
+    ZombieMode(Minigames mg) {
+        this.mg = mg; this.w = mg.w;
+        try {
+            if (pkModel == null) {
+                ModelBuilder mb = new ModelBuilder();
+                mb.begin();
+                com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder a = mb.part("h", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal, new Material(ColorAttribute.createDiffuse(0.9f, 0.15f, 0.15f, 1f)));
+                com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(a, 0.7f, 0.7f, 0.7f);
+                a.setVertexTransform(new com.badlogic.gdx.math.Matrix4().setToTranslation(0, 0.5f, 0));
+                com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(a, 0.2f, 0.9f, 0.9f);
+                com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(a, 0.9f, 0.2f, 0.9f);
+                com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder b = mb.part("a", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal, new Material(ColorAttribute.createDiffuse(0.95f, 0.8f, 0.15f, 1f)));
+                b.setVertexTransform(new com.badlogic.gdx.math.Matrix4().setToTranslation(0, 0.5f, 0));
+                com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(b, 0.8f, 0.5f, 0.5f);
+                pkModel = mb.end();
+            }
+            pkHealth = new ModelInstance(pkModel, "h");
+            pkAmmo = new ModelInstance(pkModel, "a");
+        } catch (Throwable t) { pkHealth = pkAmmo = null; }
+    }
 
     void start() {
         if (active || mg.active != null) return;

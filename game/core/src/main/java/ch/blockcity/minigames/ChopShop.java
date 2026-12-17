@@ -26,6 +26,22 @@ final class ChopShop {
     private final Vector3 tmp = new Vector3();
     private float[] mark = new float[5];
     private String lastInfo = "";
+    // Gestohlenes Auto: Hinweis + GPS, Verkaufskarte
+    private Car hintCar;
+    private float hintT, saleT;
+    private String saleName = "", saleBase = "", saleDmg = "", salePay = "", saleBonus = "";
+    private final StringBuilder sbd = new StringBuilder();
+    private String hintStr = "";
+    private int hintDist = -1;
+
+    boolean isStolen(Vehicle v) {
+        if (!(v instanceof Car)) return false;
+        Car c = (Car) v;
+        if (c.type == null || c.exploded || c.dead || ch.blockcity.missions.VehicleSpawner.isTaxi(c) || ch.blockcity.missions.VehicleSpawner.isAmbulance(c)) return false;
+        if (c.isAircraft()) return false;
+        ch.blockcity.economy.EconomySystem es = ch.blockcity.economy.EconomySystem.get(w);
+        return es == null || !es.isMine(c);
+    }
 
     ChopShop(Minigames mg) {
         this.mg = mg; this.w = mg.w;
@@ -90,9 +106,11 @@ final class ChopShop {
 
     void update(float dt) {
         if (w.time >= nextRefresh) { refresh(); w.toast("Autoverwertung: neue Wunschliste", 3f, ringCol); }
+        if (saleT > 0) saleT -= dt;
         if (!ok) return;
         Player p = w.player;
         Vehicle v = p.vehicle;
+        stolenHint(p, v, dt);
         if (v == null || !(v instanceof Car) || ((Car) v).type == null || p.dead || Minigames.zombieActive) { dwell = 0; return; }
         float dx = v.pos.x - x, dz = v.pos.z - z;
         if (dx * dx + dz * dz > R * R) { dwell = 0; return; }
@@ -101,9 +119,32 @@ final class ChopShop {
         if (dwell >= DWELL) sell((Car) v);
     }
 
+    private void stolenHint(Player p, Vehicle v, float dt) {
+        if (v == null || p.dead || Minigames.zombieActive || !isStolen(v)) { hintCar = null; hintT = 0; return; }
+        Car c = (Car) v;
+        if (hintCar != c) {
+            hintCar = c; hintT = 0f;
+            ch.blockcity.nav.Navigator nav = ch.blockcity.nav.Navigator.get(w);
+            if (nav != null && !nav.hasWp) {
+                nav.setWaypoint(x, z, "Autoverwertung");
+                w.toast("GPS: Autoverwertung", 2.5f, ringCol);
+            }
+        }
+        hintT += dt;
+        float dx = v.pos.x - x, dz = v.pos.z - z;
+        int d = (int) Math.sqrt(dx * dx + dz * dz);
+        if (d != hintDist) { hintDist = d; sbd.setLength(0); sbd.append("BRING DAS AUTO ZUR AUTOVERWERTUNG  "); ch.blockcity.nav.Navigator.fmtDist(sbd, d); hintStr = sbd.toString(); }
+    }
+
     private void sell(Car c) {
         dwell = 0;
         int val = value(c);
+        float hf = Math.max(0.1f, Math.min(1f, c.health / Math.max(1f, c.maxHealth)));
+        saleName = c.displayName; saleT = 6f;
+        saleBase = "NEUWERT: " + c.type.price + " CHF";
+        saleDmg = "ZUSTAND: " + Math.round(hf * 100f) + " %  (SCHADEN " + Math.round((1f - hf) * 100f) + " %)";
+        saleBonus = wished(c) ? "WUNSCHLISTE: +50 %" : (c.type.police ? "POLIZEIAUTO: ZUSCHLAG, ABER FAHNDUNG!" : "");
+        salePay = "AUSZAHLUNG: " + val + " CHF";
         boolean wishCar = wished(c), police = c.type.police;
         String name = c.displayName;
         Player p = w.player;
@@ -131,8 +172,22 @@ final class ChopShop {
     }
 
     void drawHud(Hud hud) {
-        if (dwell <= 0f) return;
         float W = hud.W(), H = hud.H();
+        if (hintCar != null && dwell <= 0f && !w.paused) {
+            hud.box(W / 2 - H * 0.62f, H * 0.765f, H * 1.24f, H * 0.065f, 0, 0, 0, 0.55f);
+            hud.drawText(hintStr, W / 2, H * 0.815f, 0.8f, Ui.GOLD, 1);
+        }
+        if (saleT > 0f) {
+            float pw = H * 1.0f, ph = H * 0.4f, px = W / 2 - pw / 2, py = H * 0.38f;
+            Ui.panel(hud, px, py, pw, ph);
+            float ty = py + ph - H * 0.035f, st = H * 0.07f;
+            hud.drawText("AUTO VERKAUFT: " + saleName, W / 2, ty, 0.95f, Ui.GOLD, 1);
+            hud.drawText(saleBase, W / 2, ty - st, 0.8f, Ui.WHITE, 1);
+            hud.drawText(saleDmg, W / 2, ty - 2 * st, 0.8f, Ui.GREY, 1);
+            if (!saleBonus.isEmpty()) hud.drawText(saleBonus, W / 2, ty - 3 * st, 0.8f, Ui.GREEN, 1);
+            hud.drawText(salePay, W / 2, ty - 4.2f * st, 1.1f, Ui.GREEN, 1);
+        }
+        if (dwell <= 0f) return;
         Car c = w.player.vehicle instanceof Car ? (Car) w.player.vehicle : null;
         hud.drawText("VERKAUFE... " + (c != null ? value(c) + " CHF" : ""), W / 2, H * 0.62f, 1.2f, Ui.GOLD, 1);
         hud.box(W * 0.4f, H * 0.52f, W * 0.2f, H * 0.03f, 0, 0, 0, 0.6f);

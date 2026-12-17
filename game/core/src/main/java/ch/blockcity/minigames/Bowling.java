@@ -88,8 +88,9 @@ final class Bowling implements Minigames.Game {
         }
         Ui.setRect(mg.rExit, W * 0.03f, H * 0.84f, W * 0.2f, H * 0.96f);
         if (phase == AIM) {
-            Ui.setRect(mg.rLeft, W * 0.03f, H * 0.06f, W * 0.2f, H * 0.28f);
-            Ui.setRect(mg.rRight, W * 0.22f, H * 0.06f, W * 0.39f, H * 0.28f);
+            Ui.setRect(mg.rLeft, W * 0.03f, H * 0.06f, W * 0.17f, H * 0.28f);
+            Ui.setRect(mg.rRight, W * 0.19f, H * 0.06f, W * 0.33f, H * 0.28f);
+            Ui.setRect(mg.rAlt, W * 0.35f, H * 0.06f, W * 0.58f, H * 0.28f);
         }
         if (phase == AIM || phase == SPIN || phase == POWER) Ui.setRect(mg.rMain, W * 0.66f, H * 0.06f, W * 0.97f, H * 0.3f);
     }
@@ -106,8 +107,10 @@ final class Bowling implements Minigames.Game {
             case AIM:
                 if (mg.leftDown) startX = Math.max(-0.7f, startX - 0.7f * dt);
                 if (mg.rightDown) startX = Math.min(0.7f, startX + 0.7f * dt);
+                startX = Math.max(-0.7f, Math.min(0.7f, startX + mg.dragDx * 0.0016f));
+                if (mg.altPressed) spinSel = spinSel == 0 ? 1 : (spinSel == 1 ? -1 : 0);
                 ball.x = lx + startX;
-                if (mg.mainPressed) { phase = SPIN; meter = 0.5f; meterDir = 1f; }
+                if (mg.mainDown || mg.mainPressed) { phase = POWER; meter = 0f; meterDir = 1f; spin = spinSel * 0.8f; }
                 break;
             case SPIN:
                 meter += meterDir * dt * 1.3f;
@@ -115,9 +118,9 @@ final class Bowling implements Minigames.Game {
                 if (mg.mainPressed) { spin = (meter - 0.5f) * 2f; phase = POWER; meter = 0f; meterDir = 1f; }
                 break;
             case POWER:
-                meter += meterDir * dt * 1.7f;
+                meter += meterDir * dt * 1.5f;
                 if (meter > 1f) { meter = 1f; meterDir = -1f; } else if (meter < 0f) { meter = 0f; meterDir = 1f; }
-                if (mg.mainPressed) { power = meter; launch(); }
+                if (mg.mainReleased || !mg.mainDown) { power = meter; launch(); }
                 break;
             case ROLL:
                 rollBall(dt);
@@ -234,6 +237,7 @@ final class Bowling implements Minigames.Game {
         toAim();
     }
     boolean firstStrike;
+    int spinSel;
     int upBefore = 10;
 
     private void removeDown() {
@@ -308,18 +312,18 @@ final class Bowling implements Minigames.Game {
             if (phase == AIM) {
                 Ui.button(hud, mg.rLeft, "<", mg.leftDown, false, 1.6f);
                 Ui.button(hud, mg.rRight, ">", mg.rightDown, false, 1.6f);
-                Ui.button(hud, mg.rMain, "DRALL", false, true, 1f);
-                hud.drawText("ZIELEN MIT DEN PFEILEN", W * 0.21f, H * 0.34f, 0.7f, Ui.WHITE, 1);
-            } else if (phase == SPIN) {
-                Ui.button(hud, mg.rMain, "TIPPEN: DRALL", true, true, 0.8f);
-                Ui.meter(hud, W * 0.3f, H * 0.12f, W * 0.34f, H * 0.06f, meter, 0.5f, 0.06f, false);
-                hud.drawText("LINKS-DRALL    MITTE    RECHTS-DRALL", W * 0.47f, H * 0.23f, 0.6f, Ui.GREY, 1);
+                Ui.button(hud, mg.rAlt, spinSel == 0 ? "DRALL: KEIN" : (spinSel > 0 ? "DRALL: RECHTS" : "DRALL: LINKS"), false, false, 0.65f);
+                Ui.button(hud, mg.rMain, "WERFEN (HALTEN)", false, true, 0.8f);
+                hud.drawText("ZIELEN: PFEILE ODER WISCHEN.  WERFEN HALTEN = KRAFT, LOSLASSEN = WURF", W / 2, H * 0.36f, 0.65f, Ui.WHITE, 1);
             } else if (phase == POWER) {
-                Ui.button(hud, mg.rMain, "TIPPEN: KRAFT", true, true, 0.8f);
+                Ui.button(hud, mg.rMain, "LOSLASSEN!", true, true, 0.9f);
                 Ui.meter(hud, W * 0.3f, H * 0.12f, W * 0.34f, H * 0.06f, meter, 0.85f, 0.1f, false);
-                hud.drawText("KRAFT", W * 0.47f, H * 0.23f, 0.7f, Ui.GREY, 1);
+                hud.drawText("KRAFT: LOSLASSEN IM GRÜNEN BEREICH", W * 0.47f, H * 0.23f, 0.7f, Ui.WHITE, 1);
             }
-            if (msgT > 0) hud.drawText(msg, W / 2, H * 0.72f, 2.2f, msg.startsWith("STRIKE") || msg.startsWith("SPARE") ? Ui.GREEN : Ui.WHITE, 1);
+            if (msgT > 0) {
+                boolean big = msg.startsWith("STRIKE") || msg.startsWith("SPARE");
+                hud.drawText(msg, W / 2, H * 0.72f + (2f - msgT) * H * 0.04f, big ? 3.4f : 2.2f, big ? Ui.GREEN : Ui.WHITE, 1);
+            }
         } else {
             float pw = W * 0.6f, ph = H * 0.62f, px0 = (W - pw) / 2, py = H * 0.3f;
             Ui.panel(hud, px0, py, pw, ph);

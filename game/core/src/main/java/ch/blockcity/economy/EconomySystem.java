@@ -90,6 +90,9 @@ public class EconomySystem implements GameSystem {
         return sb.toString();
     }
 
+    /** Gehoert das Auto dem Spieler (im Autohaus gekauft)? */
+    public boolean isMine(ch.blockcity.entity.Vehicle v) { return myCars.contains((Car) (v instanceof Car ? v : null), true); }
+
     public void loadCars(String csv) { pendingCars = csv == null ? "" : csv; }
 
     private void spawnSavedCars() {

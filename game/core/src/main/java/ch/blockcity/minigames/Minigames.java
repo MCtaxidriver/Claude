@@ -80,6 +80,9 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     final float[] rMain = new float[4], rAlt = new float[4], rLeft = new float[4], rRight = new float[4], rExit = new float[4];
     boolean mainDown, mainPressed, mainReleased, altPressed, leftDown, rightDown, exitPressed;
     private boolean mainWasDown;
+    /** Horizontale Wischbewegung (Pixel) ausserhalb der Knoepfe seit dem letzten Poll. */
+    float dragDx;
+    private final float[] ptxPrev = new float[MAXP];
 
     float settleDummy;
     private final TouchControls.MenuTouchHandler handler = (x, y) -> active != null;
@@ -241,17 +244,30 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         MenuPanel p = new MenuPanel("Aktivitäten");
         p.text = "Verdiene Geld und kaufe damit Autos im Autohaus und Waffen im Waffenladen. Wähle eine Aktivität:";
         p.add("Taxi fahren", "Fahrgäste", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);
-        p.add("Autos verschieben", "Autoverwertung", pp -> detail(1));
-        p.add("Basketball", courtOk ? "Rekord " + bestBasket : "–", pp -> detail(2)).enabled = courtOk;
-        p.add("Bowling", laneOk ? "Rekord " + bestBowl : "–", pp -> detail(3)).enabled = laneOk;
-        p.add("Zombie-Modus", "Welle " + bestWave, pp -> detail(4));
+        p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) : "–", pp -> detail(1)).enabled = chop.ok;
+        p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  Rekord " + bestBasket : "–", pp -> detail(2)).enabled = courtOk;
+        p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  Rekord " + bestBowl : "–", pp -> detail(3)).enabled = laneOk;
+        p.add("Zombie-Modus", "Rekord Welle " + bestWave, pp -> detail(4));
         MenuUi.open(p);
     }
 
     void detailPublic(int t) { detail(t); }
 
+    private final StringBuilder dsb = new StringBuilder();
+    private String distStr(float x, float z) {
+        float dx = x - w.player.pos.x, dz = z - w.player.pos.z;
+        dsb.setLength(0);
+        ch.blockcity.nav.Navigator.fmtDist(dsb, (float) Math.sqrt(dx * dx + dz * dz));
+        return dsb.toString();
+    }
+
     private void detail(int type) {
         MenuPanel p;
+        if (type >= 1 && type <= 3 && (type != 1 || chop.ok) && (type != 2 || courtOk) && (type != 3 || laneOk)) {
+            String[] n = {"", "Autoverwertung", "Basketballplatz", "Bowlingbahn"};
+            ch.blockcity.nav.Navigator nv0 = ch.blockcity.nav.Navigator.get(w);
+            if (nv0 == null || !nv0.hasWp || !n[type].equals(nv0.wpName)) setGps(type, null);
+        }
         switch (type) {
             case 0:
                 p = new MenuPanel("Taxi fahren");
@@ -264,20 +280,20 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
                 });
                 break;
             case 1:
-                p = new MenuPanel("Autos verschieben");
+                p = new MenuPanel("Autos stehlen & verkaufen");
                 p.text = chop.menuText();
                 p.onRefresh = () -> { p.text = chop.menuText(); };
-                p.add("Navigation zur Autoverwertung", chop.ok ? "GPS" : "–", pp -> { setGps(1, null); MenuUi.close(); }).enabled = chop.ok;
+                p.add("GPS-Route zur Autoverwertung", chop.ok ? distStr(chop.x, chop.z) : "–", pp -> { setGps(1, null); MenuUi.close(); }).enabled = chop.ok;
                 break;
             case 2:
                 p = new MenuPanel("Basketball");
-                p.text = "60 Sekunden Körbe werfen. Halte den Wurf-Knopf, lass im grünen Bereich los. Nahe Würfe geben 2 Punkte, von weit weg 3. Belohnung: Punkte mal 10 CHF.\nRekord: " + bestBasket + " Punkte";
-                p.add("Navigation zum Basketballplatz", courtOk ? "GPS" : "–", pp -> { setGps(2, null); MenuUi.close(); }).enabled = courtOk;
+                p.text = "60 Sekunden Körbe werfen. Halte den Wurf-Knopf, lass im grünen Bereich los. Nahe Würfe geben 2 Punkte, von weit weg 3. Belohnung: Punkte mal 18 CHF.\nRekord: " + bestBasket + " Punkte";
+                p.add("GPS-Route zum Basketballplatz", courtOk ? distStr(courtPos[0], courtPos[1]) : "–", pp -> { setGps(2, null); MenuUi.close(); }).enabled = courtOk;
                 break;
             case 3:
                 p = new MenuPanel("Bowling");
                 p.text = "5 Runden. Ziele mit den Pfeilen, wähle Drall und Kraft mit je einem Tipp. Strike und Spare geben Bonus. Belohnung nach Punkten.\nRekord: " + bestBowl + " Punkte";
-                p.add("Navigation zur Bowlingbahn", laneOk ? "GPS" : "–", pp -> { setGps(3, null); MenuUi.close(); }).enabled = laneOk;
+                p.add("GPS-Route zur Bowlingbahn", laneOk ? distStr(lanePos[0], lanePos[1]) : "–", pp -> { setGps(3, null); MenuUi.close(); }).enabled = laneOk;
                 break;
             default:
                 p = new MenuPanel("Zombie-Modus");
@@ -285,14 +301,24 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
                 p.add("Zombie-Modus starten", "Los!", pp -> startZombies());
                 break;
         }
-        if (gpsType >= 0) p.add("Marker entfernen", null, pp -> { gpsType = -1; gpsVehicle = null; MenuUi.close(); });
+        ch.blockcity.nav.Navigator nv = ch.blockcity.nav.Navigator.get(w);
+        if (gpsType >= 0 || (nv != null && nv.hasWp)) p.add("Route entfernen", null, pp -> { gpsType = -1; gpsVehicle = null; ch.blockcity.nav.Navigator n2 = ch.blockcity.nav.Navigator.get(w); if (n2 != null) n2.clearWaypoint(); MenuUi.close(); });
         p.add("Zurück", null, pp -> openMenu());
         MenuUi.open(p);
     }
 
     void setGps(int type, Vehicle v) {
-        gpsType = type; gpsVehicle = v;
         String[] n = {"Taxi", "Autoverwertung", "Basketballplatz", "Bowlingbahn"};
+        ch.blockcity.nav.Navigator nav = ch.blockcity.nav.Navigator.get(w);
+        if (type > 0 && nav != null) { // GPS-Route ueber den Navigator
+            float gx = type == 1 ? chop.x : type == 2 ? courtPos[0] : lanePos[0], gz = type == 1 ? chop.z : type == 2 ? courtPos[1] : lanePos[1];
+            nav.setWaypoint(gx, gz, n[type]);
+            nav.refresh(w);
+            gpsType = -1; gpsVehicle = null;
+            w.toast("GPS-Route: " + n[type], 2.5f, gpsColor);
+            return;
+        }
+        gpsType = type; gpsVehicle = v;
         w.toast("Marker gesetzt: " + n[type], 2.5f, gpsColor);
     }
 
@@ -323,7 +349,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     private void poll(float H) {
         boolean anyMain = false, pressMain = false, anyLeft = false, anyRight = false;
-        altPressed = false; exitPressed = false;
+        altPressed = false; exitPressed = false; dragDx = 0f;
         for (int i = 0; i < MAXP; i++) {
             pdPrev[i] = pd[i];
             pd[i] = Gdx.input.isTouched(i);
@@ -331,6 +357,9 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             if (!pd[i]) continue;
             boolean fresh = !pdPrev[i];
             float x = ptx[i], y = pty[i];
+            if (!pdPrev[i] || inRect(rMain, x, y) || inRect(rLeft, x, y) || inRect(rRight, x, y) || inRect(rAlt, x, y) || inRect(rExit, x, y)) { /* kein Wischen */ }
+            else dragDx += x - ptxPrev[i];
+            ptxPrev[i] = x;
             if (inRect(rMain, x, y)) { anyMain = true; if (fresh) pressMain = true; }
             if (inRect(rLeft, x, y)) anyLeft = true;
             if (inRect(rRight, x, y)) anyRight = true;

@@ -209,16 +209,13 @@ public class Navigator implements GameSystem {
 
     private void buildArrow() {
         ModelBuilder mb = new ModelBuilder();
-        Material m = new Material("navarrow", ColorAttribute.createDiffuse(1f, 0.85f, 0.1f, 1f), ColorAttribute.createEmissive(0.6f, 0.45f, 0f, 1f));
+        Material m = new Material("navarrow", ColorAttribute.createDiffuse(1f, 0.85f, 0.1f, 1f), ColorAttribute.createEmissive(0.3f, 0.22f, 0f, 1f));
         mb.begin();
         MeshPartBuilder b = mb.part("a", GL20.GL_TRIANGLES, com.badlogic.gdx.graphics.VertexAttributes.Usage.Position | com.badlogic.gdx.graphics.VertexAttributes.Usage.Normal, m);
-        // Winkel (Chevron) nach +Z, in Stufen; Ränder je 0.22 breit
-        float[][] st = {{0.50f, -0.36f}, {0.36f, -0.12f}, {0.22f, 0.12f}, {0.08f, 0.36f}};
-        for (float[] r : st) {
-            BoxShapeBuilder.build(b, -r[0], 0f, r[1], 0.26f, 0.2f, 0.28f);
-            BoxShapeBuilder.build(b, r[0], 0f, r[1], 0.26f, 0.2f, 0.28f);
-        }
-        BoxShapeBuilder.build(b, 0f, 0f, 0.56f, 0.2f, 0.16f, 0.2f);   // Spitze
+        // Pfeil nach +Z: Schaft + Kopf aus Stufen, die zur Spitze schmaler und flacher werden
+        BoxShapeBuilder.build(b, 0f, 0f, -0.4f, 0.22f, 0.22f, 0.6f);
+        float[][] st = {{0.05f, 0.95f, 0.3f}, {0.3f, 0.7f, 0.26f}, {0.55f, 0.45f, 0.22f}, {0.78f, 0.2f, 0.18f}};
+        for (float[] r : st) BoxShapeBuilder.build(b, 0f, 0f, r[0], r[1], r[2], 0.26f);
         arrowModel = mb.end();
         arrowInst = new ModelInstance(arrowModel);
     }
@@ -260,9 +257,9 @@ public class Navigator implements GameSystem {
         float sc;
         if (veh) {
             ch.blockcity.entity.Vehicle v = w.player.vehicle;
-            ax = v.pos.x; az = v.pos.z; y = v.pos.y + 2.5f + bob; sc = 1.5f;
-        } else { y = w.player.pos.y + 2.65f + bob; sc = 1.35f; }
-        arrowInst.transform.setToTranslation(ax, y, az).rotate(Vector3.Y, arrowYaw * MathUtils.radiansToDegrees).rotate(Vector3.X, 35f).scale(sc, sc, sc);
+            ax = v.pos.x; az = v.pos.z; y = v.pos.y + 2.5f + bob; sc = 1.2f;
+        } else { y = w.player.pos.y + 2.65f + bob; sc = 0.8f; }
+        arrowInst.transform.setToTranslation(ax, y, az).rotate(Vector3.Y, arrowYaw * MathUtils.radiansToDegrees).rotate(Vector3.X, 12f).scale(sc, sc, sc);
         tmp.set(ax, y, az);
         ctx.draw(arrowInst, tmp, 3f);
     }

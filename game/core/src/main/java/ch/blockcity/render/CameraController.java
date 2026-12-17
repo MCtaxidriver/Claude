@@ -117,7 +117,7 @@ public class CameraController {
         target.set(smoothTarget);
         shoulder += ((shoulderWanted && v == null ? 1f : 0f) - shoulder) * Math.min(1f, 7f * Math.min(dt, 0.1f));
         shoulderWanted = false;
-        if (shoulder > 0.005f) { target.x -= MathUtils.cos(yaw) * 0.85f * shoulder; target.z += MathUtils.sin(yaw) * 0.85f * shoulder; }
+        if (shoulder > 0.005f) { target.x += MathUtils.cos(yaw) * 0.85f * shoulder; target.z -= MathUtils.sin(yaw) * 0.85f * shoulder; } // Kamera über der Waffenschulter (Waffe bleibt sichtbar)
 
         float cp = MathUtils.cos(pitch), sp = MathUtils.sin(pitch);
         dir.set(-MathUtils.sin(yaw) * cp, sp, -MathUtils.cos(yaw) * cp); // vom Ziel zur Kamera
