@@ -12,6 +12,7 @@ public class Controls {
     public float lookDX, lookDY;
 
     // gehaltene Tasten
+    public boolean actionHeld; // Aktionsknopf gehalten (Ueberfall)
     public boolean fire, jump, sprint, brake, up, down;
 
     // Impulse
@@ -27,7 +28,7 @@ public class Controls {
     /** Zu Beginn jedes Frames: gehaltene Werte zurücksetzen (Eingabequellen addieren danach neu). */
     public void beginFrame() {
         moveX = moveY = 0;
-        fire = jump = sprint = brake = up = down = false;
+        fire = jump = sprint = brake = up = down = actionHeld = false;
     }
 
     public void endFrame() {

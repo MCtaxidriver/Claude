@@ -104,6 +104,38 @@ public class CityMap {
         extraBoxes.add(minX); extraBoxes.add(minZ); extraBoxes.add(maxX); extraBoxes.add(maxZ); extraBoxes.add(top);
     }
 
+
+    private float pnx, pnz;
+    /** Props pro Zelle (1-basierter Index in propBoxes, 0 = keiner). */
+    public int[] propIdx;
+    public final com.badlogic.gdx.utils.FloatArray propBoxes = new com.badlogic.gdx.utils.FloatArray();
+    public void addPropBox(int cx, int cz, float minX, float minZ, float maxX, float maxZ, float top) {
+        if (!inside(cx, cz)) return;
+        if (propIdx == null) propIdx = new int[SIZE * SIZE];
+        if (propIdx[idx(cx, cz)] != 0) return;
+        propBoxes.add(minX); propBoxes.add(minZ); propBoxes.add(maxX); propBoxes.add(maxZ); propBoxes.add(top);
+        propIdx[idx(cx, cz)] = propBoxes.size / 5;
+    }
+    private boolean boxPush(Vector3 pos, float radius, float minX, float minZ, float maxX, float maxZ) {
+        if (pos.x < minX - radius || pos.x > maxX + radius || pos.z < minZ - radius || pos.z > maxZ + radius) return false;
+        float qx = MathUtils.clamp(pos.x, minX, maxX), qz = MathUtils.clamp(pos.z, minZ, maxZ);
+        float dx = pos.x - qx, dz = pos.z - qz, d2 = dx * dx + dz * dz;
+        if (d2 >= radius * radius) return false;
+        if (d2 < 1e-6f) {
+            float l = pos.x - minX, r = maxX - pos.x, b = pos.z - minZ, f = maxZ - pos.z;
+            float m = Math.min(Math.min(l, r), Math.min(b, f));
+            if (m == l) { pos.x = minX - radius; pnx -= 1; }
+            else if (m == r) { pos.x = maxX + radius; pnx += 1; }
+            else if (m == b) { pos.z = minZ - radius; pnz -= 1; }
+            else { pos.z = maxZ + radius; pnz += 1; }
+        } else {
+            float d = (float) Math.sqrt(d2), push = radius - d;
+            pos.x += dx / d * push; pos.z += dz / d * push;
+            pnx += dx / d; pnz += dz / d;
+        }
+        return true;
+    }
+
     /** Ist die Zelle für einen Körper auf Höhe y blockiert? (Gebäude höher als y, Wasser zählt nicht als Wand). */
     public boolean isSolid(int cx, int cz, float y) {
         if (!inside(cx, cz)) return true;
@@ -121,27 +153,24 @@ public class CityMap {
     public boolean resolveCircle(Vector3 pos, float radius, Vector3 normalOut) {
         boolean hit = false;
         float nx = 0, nz = 0;
+        pnx = 0; pnz = 0;
         for (int i = 0; i < extraBoxes.size; i += 5) {
-            float minX = extraBoxes.items[i], minZ = extraBoxes.items[i + 1], maxX = extraBoxes.items[i + 2], maxZ = extraBoxes.items[i + 3];
             if (pos.y >= extraBoxes.items[i + 4] - 0.3f) continue;
-            if (pos.x < minX - radius || pos.x > maxX + radius || pos.z < minZ - radius || pos.z > maxZ + radius) continue;
-            float qx = MathUtils.clamp(pos.x, minX, maxX), qz = MathUtils.clamp(pos.z, minZ, maxZ);
-            float dx = pos.x - qx, dz = pos.z - qz, d2 = dx * dx + dz * dz;
-            if (d2 >= radius * radius) continue;
-            if (d2 < 1e-6f) {
-                float l = pos.x - minX, r = maxX - pos.x, b = pos.z - minZ, f = maxZ - pos.z;
-                float m = Math.min(Math.min(l, r), Math.min(b, f));
-                if (m == l) { pos.x = minX - radius; nx -= 1; }
-                else if (m == r) { pos.x = maxX + radius; nx += 1; }
-                else if (m == b) { pos.z = minZ - radius; nz -= 1; }
-                else { pos.z = maxZ + radius; nz += 1; }
-            } else {
-                float d = (float) Math.sqrt(d2), push = radius - d;
-                pos.x += dx / d * push; pos.z += dz / d * push;
-                nx += dx / d; nz += dz / d;
-            }
-            hit = true;
+            if (boxPush(pos, radius, extraBoxes.items[i], extraBoxes.items[i + 1], extraBoxes.items[i + 2], extraBoxes.items[i + 3])) hit = true;
         }
+        if (propIdx != null) { // Strassen-Props (Brunnen, Kiosk, Haltestelle): nur Zellen in der Naehe
+            int px0 = cellOf(pos.x - radius), px1 = cellOf(pos.x + radius), pz0 = cellOf(pos.z - radius), pz1 = cellOf(pos.z + radius);
+            for (int cz = pz0; cz <= pz1; cz++) for (int cx = px0; cx <= px1; cx++) {
+                if (!inside(cx, cz)) continue;
+                int k = propIdx[idx(cx, cz)];
+                if (k <= 0) continue;
+                k = (k - 1) * 5;
+                float[] pb = propBoxes.items;
+                if (pos.y >= pb[k + 4] - 0.3f) continue;
+                if (boxPush(pos, radius, pb[k], pb[k + 1], pb[k + 2], pb[k + 3])) hit = true;
+            }
+        }
+        nx = pnx; nz = pnz;
         int cx0 = cellOf(pos.x - radius), cx1 = cellOf(pos.x + radius);
         int cz0 = cellOf(pos.z - radius), cz1 = cellOf(pos.z + radius);
         for (int cz = cz0; cz <= cz1; cz++) {

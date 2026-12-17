@@ -860,6 +860,7 @@ public class CityRenderer implements Disposable {
             box(fx, 1.2f, fz, 0.9f, 2.4f, 0.9f, 0.8f, 0.8f, 0.82f);
             box(fx, 2.5f, fz, 2.6f, 0.25f, 2.6f, 0.75f, 0.75f, 0.78f);
             box(fx, 3.0f, fz, 0.35f, 1.0f, 0.35f, 0.6f, 0.82f, 0.95f);
+            city.addPropBox(x, z, fx - 3.2f, fz - 3.2f, fx + 3.2f, fz + 3.2f, 0.6f + 2f);
             return;
         }
         if (t == PARK && hash(x, z, 70) > 0.9f) { // bunte Blumenbeete
@@ -883,6 +884,7 @@ public class CityRenderer implements Disposable {
                 box(wx + 4, 1.5f, zc - sg * 0.6f, 4.2f, 2.4f, 0.1f, 0.7f, 0.85f, 0.95f);
                 box(wx + 4, 0.6f, zc, 3f, 0.12f, 0.6f, 0.5f, 0.33f, 0.18f);
                 box(wx + 6.4f, 3.2f, zc + sg * 0.9f, 0.9f, 0.9f, 0.1f, 0.95f, 0.8f, 0.1f);
+                city.addPropBox(x, z, wx + 1.9f, zc - 0.8f, wx + 6.1f, zc + 0.8f, 2.7f);
             } else { // Kiosk
                 float[][] pal = {{0.85f, 0.25f, 0.2f}, {0.2f, 0.6f, 0.4f}, {0.25f, 0.5f, 0.85f}};
                 float[] q = pal[(int) (hash(x, z, 73) * 3) % 3];
@@ -890,6 +892,7 @@ public class CityRenderer implements Disposable {
                 box(wx + 4, 2.6f, zc, 3.2f, 0.3f, 2.6f, 0.95f, 0.95f, 0.9f);
                 box(wx + 4, 1.5f, zc - sg * 1.02f, 1.8f, 0.9f, 0.08f, 0.15f, 0.2f, 0.3f);
                 box(wx + 4, 0.95f, zc - sg * 1.1f, 2.2f, 0.12f, 0.35f, 0.5f, 0.33f, 0.18f);
+                city.addPropBox(x, z, wx + 2.6f, zc - 1.1f, wx + 5.4f, zc + 1.1f, 2.7f);
             }
         }
     }

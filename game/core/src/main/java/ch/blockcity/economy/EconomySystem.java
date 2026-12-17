@@ -278,6 +278,7 @@ public class EconomySystem implements GameSystem {
             }
             return;
         }
+        if (Robbery.blocks(w, near)) return;
         w.player.claimAction("SHOP");
         hint = "Tippe: " + near.name;
         if (w.controls.actionPressed) {

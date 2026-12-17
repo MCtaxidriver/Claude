@@ -668,4 +668,12 @@ public class Landmarks implements GameSystem {
         pos.set(kx[i] + 4f, ky[i], kz[i]);
         return true;
     }
+
+    /** Test: Position naechst dem Geldbuendel i (aktiviert es neu). */
+    public boolean debugBundle(int i, Vector3 pos, boolean on) {
+        if (i < 0 || i >= BUN || by[i] < -900f) return false;
+        bgot[i] = 0;
+        if (on) pos.set(bx[i], by[i], bz[i]); else pos.set(bx[i] + 5f, by[i], bz[i]);
+        return true;
+    }
 }

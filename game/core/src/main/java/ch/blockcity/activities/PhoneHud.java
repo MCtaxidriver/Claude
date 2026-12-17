@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final CameraApp camera = new CameraApp();
     private final Casino casino = new Casino();
     private final CarShopApp carShop = new CarShopApp();
-    private final PhoneApp[] apps = {carShop, new BankApp(), new WeatherApp(), camera, casino, new TreasureApp()};
+    private final PhoneApp[] apps = {carShop, new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -430,6 +430,7 @@ public class PhoneHud implements Hud.Overlay {
             case "WETTER": cr = 0.3f; cg = 0.6f; cb = 0.9f; break;
             case "KAMERA": cr = 0.35f; cg = 0.35f; cb = 0.4f; break;
             case "SCHATZSUCHE": cr = 0.55f; cg = 0.4f; cb = 0.2f; break;
+            case "IMMOBILIEN": cr = 0.2f; cg = 0.45f; cb = 0.6f; break;
             case "CASINO": cr = 0.1f; cg = 0.4f; cb = 0.2f; break;
             default: cr = 0.3f; cg = 0.4f; cb = 0.55f; break;
         }

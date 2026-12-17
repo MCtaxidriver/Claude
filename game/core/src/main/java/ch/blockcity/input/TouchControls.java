@@ -146,6 +146,7 @@ public class TouchControls extends InputAdapter {
         controls.up |= held("up");
         controls.down |= held("down");
         controls.actionPressed |= pressed("action");
+        controls.actionHeld |= held("action");
         controls.weaponNextPressed |= pressed("weapon");
         controls.menuPressed |= pressed("menu");
         if (mapTap) { controls.mapPressed = true; mapTap = false; }

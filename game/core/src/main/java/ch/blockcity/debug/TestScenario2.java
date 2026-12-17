@@ -40,6 +40,7 @@ final class TestScenario2 {
                 if (ok) { w.player.pos.set(v.x, v.y + 0.2f, v.z); w.player.yaw = yaw[0]; w.camera.yaw = yaw[0]; w.camera.snapTo(w); }
             }
         }
+        else if (name.equals("props")) props(w);
         else if (name.equals("looks")) looks(w);
         else if (name.equals("outfit")) {
             if (step == 0) { step = 1; ch.blockcity.economy.EconomySystem.get(w).debugEquip(arg() > 0 ? arg() : 2, 1); w.player.yaw = w.camera.yaw + 3.14159f; }
@@ -69,6 +70,8 @@ final class TestScenario2 {
         else if (name.equals("phone")) phone(w);
         else if (name.equals("casino")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.PhoneHud.debugCasino(arg()); if (arg() == 1) ch.blockcity.activities.PhoneHud.debugHands(8); ch.blockcity.activities.PhoneHud.debugCasino(arg()); } }
         else if (name.equals("apps")) apps(w);
+        else if (name.equals("rob")) rob(w, c);
+        else if (name.equals("immo")) immo(w);
         else if (name.equals("qa")) qa(w);
         else if (name.equals("tasks")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.Challenges.get(w).debugComplete(0); ch.blockcity.activities.PhoneHud.debugOpen(); ch.blockcity.activities.PhoneHud.debugScreen(7); } }
         else if (name.equals("saveload")) { if (step == 0 && t > 2f) { step = 1; saveload(w); } }
@@ -299,6 +302,33 @@ final class TestScenario2 {
         } else if (step == 2 && t > 5f) { step = 3; System.out.println("[PH] after money=" + w.money + " wanted=" + w.wantedLevel + " pos=" + w.player.pos); }
     }
 
+    private static void rob(GameWorld w, Controls c) {
+        String type = arg() == 1 ? "bank" : "clothes_shop";
+        ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi(type, w.player.pos);
+        if (p == null) { if (step == 0) { step = 1; System.out.println("[ROB] no poi " + type); } return; }
+        if (step == 0 && t > 1f) {
+            step = 1; w.money = 1000; ch.blockcity.activities.Cheats.noPolice = false;
+            ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
+            ws.giveWeapon(ch.blockcity.combat.Weapon.PISTOL, 30); ws.select(ch.blockcity.combat.Weapon.PISTOL);
+            w.player.pos.set(p.pos.x, 0, p.pos.z + 1f); w.camera.snapTo(w);
+        }
+        if (step >= 1 && t > 2f && t < 40f) c.actionHeld = true;
+        if (step >= 1 && t - lastLog > 2f) { lastLog = t; System.out.println("[ROB] t=" + (int) t + " money=" + w.money + " wanted=" + w.wantedLevel + " prog=" + ch.blockcity.economy.Robbery.get(w).shown + " label=" + w.player.actionContextLabel + " heat=" + ch.blockcity.police.WantedSystem.get(w).heat + " nopol=" + ch.blockcity.activities.Cheats.noPolice); }
+    }
+
+    private static void immo(GameWorld w) {
+        ch.blockcity.economy.Immobilien im = ch.blockcity.economy.Immobilien.get(w);
+        if (step == 0 && t > 1f) {
+            step = 1; w.money = 130000;
+            if (arg() >= 1) { im.buy(0); im.buy(1); }
+            ch.blockcity.activities.PhoneHud.debugApp(6);
+            System.out.println("[IMMO] money=" + w.money + " mask=" + im.mask());
+        } else if (step == 1 && t > 3f && arg() >= 1) {
+            step = 2; int before = w.money; im.debugPayDay();
+            System.out.println("[IMMO] payday " + before + " -> " + w.money + " daily=" + im.dailyIncome());
+        }
+    }
+
     private static void apps(GameWorld w) {
         int a = arg();
         if (step == 0 && t > 1f) {
@@ -461,5 +491,61 @@ final class TestScenario2 {
                 step = 5;
             }
         } catch (Throwable e) { e.printStackTrace(); step = 99; }
+    }
+
+    private static float ph(int a, int b, int s) {
+        int h = a * 374761393 + b * 668265263 + s * 1442695041;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) & 0xffff) / 65535f;
+    }
+
+    /** arg: 1 Brunnen, 2 Bushaltestelle, 3 Kiosk, 4 Geldbuendel (laeuft hinein), n+10 = n-tes Vorkommnis. */
+    private static void props(GameWorld w) {
+        if (step != 0 || t < 1f) {
+            if (step == 1 && t > 4f) { step = 2; System.out.println("[PROPS] after walk money=" + w.money); }
+            return;
+        }
+        step = 1;
+        int a = arg(), kind = a % 10, skip = a / 10;
+        ch.blockcity.city.CityMap c = w.city;
+        final float CELL = ch.blockcity.city.CityMap.CELL;
+        float tx = -1, tz = -1, px = 0, pz = 0;
+        if (kind == 4) {
+            com.badlogic.gdx.math.Vector3 v = new com.badlogic.gdx.math.Vector3();
+            ch.blockcity.world.Landmarks lm = ch.blockcity.world.Landmarks.get(w);
+            if (!lm.debugBundle(skip, v, false)) { System.out.println("[PROPS] no bundle " + skip); return; }
+            w.money = 0;
+            w.player.pos.set(v.x, v.y + 0.2f, v.z); w.player.yaw = (float) Math.atan2(-5f, 0f) + 1.5708f; w.camera.yaw = w.player.yaw; w.camera.snapTo(w);
+            lm.debugBundle(skip, v, true);
+            System.out.println("[PROPS] bundle at " + v + " moneyBefore=" + w.money);
+            w.player.pos.set(v.x, v.y, v.z);
+            return;
+        }
+        int found = 0;
+        outer:
+        for (int z = 20; z < ch.blockcity.city.CityMap.SIZE - 20; z++) for (int x = 20; x < ch.blockcity.city.CityMap.SIZE - 20; x++) {
+            byte t0 = c.tiles[ch.blockcity.city.CityMap.idx(x, z)];
+            float wx = x * CELL, wz = z * CELL;
+            if (kind == 1 && t0 == ch.blockcity.city.CityMap.PLAZA && c.district[ch.blockcity.city.CityMap.idx(x, z)] == ch.blockcity.city.CityMap.D_PARK
+                    && c.tile(x - 1, z) == t0 && c.tile(x + 1, z) == t0 && c.tile(x, z - 1) == t0 && c.tile(x, z + 1) == t0) {
+                if (found++ < skip) continue;
+                tx = wx + 4; tz = wz + 4; px = tx; pz = tz + 14; break outer;
+            }
+            if ((kind == 2 || kind == 3) && t0 == ch.blockcity.city.CityMap.SIDEWALK) {
+                int bo = 6, bl = 9;
+                int lx = (x - bo - 1) % bl, lz = (z - bo - 1) % bl;
+                if (lx != 4 || (lz != 0 && lz != 7)) continue;
+                float h = ph(x, z, 72);
+                if (h < 0.86f || (kind == 2) != (h < 0.94f)) continue;
+                if (found++ < skip) continue;
+                float sg = lz == 0 ? -1 : 1;
+                tx = wx + 4; tz = lz == 0 ? wz + 1.5f : wz + CELL - 1.5f; px = tx + 3f; pz = tz - sg * (skip >= 5 ? 5f : -9f); break outer;
+            }
+        }
+        if (tx < 0) { System.out.println("[PROPS] none kind=" + kind); return; }
+        w.player.pos.set(px, 0.2f, pz);
+        float yaw = (float) Math.atan2(tx - px, tz - pz);
+        w.player.yaw = yaw; w.camera.yaw = yaw; w.camera.snapTo(w);
+        System.out.println("[PROPS] kind=" + kind + " target=" + tx + "," + tz + " player=" + px + "," + pz);
     }
 }

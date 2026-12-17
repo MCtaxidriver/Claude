@@ -1,0 +1,56 @@
+package ch.blockcity.economy;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.systems.GameSystem;
+import com.badlogic.gdx.graphics.Color;
+
+/** Handy-Immobilien: kaufbare Objekte mit Tageseinkommen (einmal pro Spieltag, Tageswechsel = dayTime laeuft ueber 24 h). */
+public class Immobilien implements GameSystem {
+    public static final String[] NAMES = {"WOHNUNG ALTSTADT", "LOFT AM BAHNHOF", "VILLA AM SEE", "PENTHOUSE", "EINKAUFSZENTRUM", "HOTEL AM STRAND"};
+    public static final int[] PRICE = {25000, 60000, 120000, 200000, 300000, 400000};
+    public static final int[] INCOME = {400, 1000, 2100, 3600, 5300, 7000};
+    public static final int N = NAMES.length;
+
+    private final GameWorld world;
+    private int owned; // Bitmaske
+    private float lastDay = -1f;
+
+    public static Immobilien get(GameWorld w) { return w.system(Immobilien.class); }
+
+    public Immobilien(GameWorld w) { world = w; }
+
+    public boolean owns(int i) { return (owned & (1 << i)) != 0; }
+
+    public int dailyIncome() {
+        int s = 0;
+        for (int i = 0; i < N; i++) if (owns(i)) s += INCOME[i];
+        return s;
+    }
+
+    /** Kauft Objekt i; false wenn schon besessen oder zu wenig Geld. */
+    public boolean buy(int i) {
+        if (i < 0 || i >= N || owns(i) || world.money < PRICE[i]) return false;
+        world.money -= PRICE[i];
+        owned |= 1 << i;
+        world.toast("Gekauft: " + NAMES[i], 2.5f, new Color(1f, 0.85f, 0.25f, 1));
+        return true;
+    }
+
+    public int mask() { return owned; }
+    public void setMask(int m) { owned = m; }
+
+    /** Debug: Tageswechsel ausloesen. */
+    public void debugPayDay() { payDay(); }
+
+    private void payDay() {
+        int inc = dailyIncome();
+        if (inc > 0) world.addMoney(inc, "Mieteinnahmen");
+    }
+
+    @Override
+    public void update(GameWorld w, float dt) {
+        float d = w.dayTime;
+        if (lastDay >= 0f && d < lastDay - 12f) payDay(); // Mitternacht ueberschritten
+        lastDay = d;
+    }
+}

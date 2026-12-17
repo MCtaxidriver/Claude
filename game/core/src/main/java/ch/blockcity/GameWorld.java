@@ -92,6 +92,8 @@ public class GameWorld {
         // [ECONOMY]
         systems.add(new ch.blockcity.economy.EconomySystem(this));
         systems.add(new ch.blockcity.economy.TuningShop(this));
+        systems.add(new ch.blockcity.economy.Robbery(this));
+        systems.add(new ch.blockcity.economy.Immobilien(this));
         systems.add(new ch.blockcity.economy.SaveSystem(this));
         // [HOME]
         systems.add(new ch.blockcity.home.HomeSystem(this));
