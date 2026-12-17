@@ -57,7 +57,7 @@ Einkommen (Stand Nacht 2, Ziel ca. 300-400 CHF/Min mit Minigames, spaeter 600-90
  Fussgaenger 5-55, Immobilien siehe unten. Story-Missionen (falls aktiv) 400-15000.
 Meilensteine: nach ca. 10 Min Minigames: Pistole + Munition + Brünig Pico (3000); nach ca. 45 Min: Säntis Gämse 26k / Pickup 18k bzw. Blitz GT 34k (mit Autoverwertung);
  nach einigen Stunden: Präsident 70k, Orkan R 150k, Stadtbus 150k; Flugzeuge: Propeller 90k, Kunstflug 140k, Jet 400k, Heli 220k/350k (Preise nur im Flughafen/Aircraft, nicht im Autohaus).
-Autos (Autohaus, CHF): Pico 3000, Limousine 9000, Kombi 10000, Taxi 9000, Töff 8000, Kastenwagen 16000, Pickup 18000, Gämse 26000, Blitz GT 34000, Lastwagen 60000, Präsident 70000, Orkan R 150000, Bus 150000.
+Autos (Autohaus, CHF): Pico 3000, Limousine 9000, Kombi 10000, Taxi 9000, Vespina 1500, Töff 8000, Blitzrad 12000, Kastenwagen 16000, Pickup 18000, Gämse 26000, Blitz GT 34000, Lastwagen 60000, Präsident 70000, Orkan R 150000, Bus 150000.
 Gekaufte Autos werden gespeichert (SaveSystem "mycars": Typ, Farbe, letzte Position) und beim Laden wieder auf die Strasse gestellt; verkauft/zerstoert = weg aus der Liste.
 Immobilien (Einnahmen/Min, Amortisation ca. 2.5 h): Kiosk 15k/100, Waschstrasse 40k/270, Club 110k/730, Hotel 280k/1800.
 Wohnungen 45k/90k/160k.

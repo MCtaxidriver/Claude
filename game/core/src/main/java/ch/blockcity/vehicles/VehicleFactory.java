@@ -264,6 +264,15 @@ public final class VehicleFactory {
                 break;
             }
             case VehicleType.STYLE_BIKE: {
+                if (t.id.equals("scooter")) {
+                    s.box(paint, 0, y0 + 0.22f, -0.2f, 0.34f, 0.3f, 0.8f);      // Heck
+                    s.box(paint, 0, y0 + 0.12f, 0.18f, 0.3f, 0.1f, 0.5f);       // Trittbrett
+                    s.box(paint, 0, y0 + 0.45f, L * 0.3f, 0.3f, 0.5f, 0.2f);    // Beinschild
+                    s.box(dark, 0, y0 + 0.43f, -0.25f, 0.3f, 0.1f, 0.5f);       // Sitz
+                    s.box(dark, 0, y0 + 0.78f, L * 0.3f, 0.6f, 0.06f, 0.06f);   // Lenker
+                    s.box(glass, 0, y0 + 0.72f, L * 0.38f, 0.2f, 0.12f, 0.05f);
+                    break;
+                }
                 s.box(paint, 0, y0 + 0.3f, 0.1f, 0.3f, 0.3f, L * 0.45f);
                 s.box(paint, 0, y0 + 0.56f, 0.3f, 0.3f, 0.2f, 0.5f);       // Tank
                 s.box(dark, 0, y0 + 0.5f, -0.25f, 0.28f, 0.1f, 0.6f);      // Sitz

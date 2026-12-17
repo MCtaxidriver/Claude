@@ -22,6 +22,7 @@ final class TestScenario2 {
         else if (name.equals("wpn")) wpn(w);
         else if (name.equals("boat") && arg() == 1) boatexit(w);
         else if (name.equals("menuclose")) { if (t > 2f && step == 0) { w.controls.menuPressed = true; step = 1; } if (t > 1f && t - lastLog > 1f) { lastLog = t; System.out.println("[SCN2] menu paused=" + w.paused + " t=" + (int) t); } }
+        else if (name.equals("bike")) bike(w, c);
         else if (name.equals("swim")) swim(w, c, dt);
         else if (name.equals("map")) map(w, c, dt);
         else if (name.equals("misc") || name.equals("gang") || name.startsWith("event")) ch.blockcity.activities.Activities.get(w).debugRun(w, name, dt);
@@ -31,6 +32,15 @@ final class TestScenario2 {
     }
 
     /** Tuning-Werkstatt: Spieler im Auto vor der Werkstatt, Menue offen. */
+    private static void bike(GameWorld w, Controls c) {
+        if (step == 0) {
+            com.badlogic.gdx.math.Vector3 rp = ch.blockcity.missions.Places.nearestRoad(w.city, w.player.pos.x, w.player.pos.z, new com.badlogic.gdx.math.Vector3());
+            ch.blockcity.entity.Car car = ch.blockcity.vehicles.VehicleFactory.create(w, "sportbike", rp.x, rp.z, ch.blockcity.missions.Places.roadYaw(w.city, rp.x, rp.z));
+            w.player.enterVehicle(w, car); w.camera.snapTo(w); step = 1;
+        }
+        c.moveY = 0.6f;
+    }
+
     private static void tuning(GameWorld w) {
         ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("tuning_shop", w.player.pos);
         if (p == null) { if (step == 0) { System.out.println("[SCN2] kein tuning_shop"); step = 9; } return; }

@@ -37,12 +37,55 @@ final class Race {
         return m + ":" + (sec < 10 ? "0" : "") + sec + "." + (h < 10 ? "0" : "") + h;
     }
 
-    void start() {
+    // ---- Start-Ringe ----
+    static final int NS = 3;
+    final float[] sx = new float[NS], sz = new float[NS], sy = new float[NS];
+    int nStart; boolean startsInit;
+    final Color cStart = new Color(1f, 0.85f, 0.1f, 0.9f);
+    final float[][] smk = new float[NS][5];
+    float hintT;
+
+    private void initStarts() {
+        startsInit = true;
+        RoadNetwork rn = w.city.roads;
+        if (rn == null) return;
+        boolean[] used = new boolean[rn.edgeCount];
+        for (int k = 0; k < NS; k++) {
+            int best = -1; float bl = 0;
+            for (int e = 0; e < rn.edgeCount; e++) {
+                if (rn.eBridge[e] || rn.eLen[e] <= bl) continue;
+                rn.sample(e, 1, rn.eLen[e] * 0.5f, hit);
+                boolean ok = true;
+                for (int i = 0; i < nStart; i++) { float dx = hit.x - sx[i], dz = hit.z - sz[i]; if (dx * dx + dz * dz < 300f * 300f) ok = false; }
+                if (ok) { best = e; bl = rn.eLen[e]; }
+            }
+            if (best < 0) break;
+            rn.sample(best, 1, rn.eLen[best] * 0.5f, hit);
+            sx[nStart] = hit.x; sz[nStart] = hit.z; nStart++;
+        }
+    }
+
+    void tickStarts(float dt) {
+        if (active) return;
+        if (!startsInit) initStarts();
+        Vehicle v = w.player.vehicle;
+        hintT = 0;
+        if (v == null) return;
+        for (int i = 0; i < nStart; i++) {
+            float dx = v.pos.x - sx[i], dz = v.pos.z - sz[i], d2 = dx * dx + dz * dz;
+            if (d2 < 7f * 7f) { startAt(sx[i], sz[i]); return; }
+            if (d2 < 45f * 45f) hintT = 1;
+        }
+    }
+
+    void start() { startAt(w.player.pos.x, w.player.pos.z); }
+
+    void startAt(float px0, float pz0) {
         if (active) return;
         if (!(w.player.vehicle instanceof Vehicle) || w.player.vehicle == null) { w.toast("Du brauchst ein Auto", 2.5f); return; }
         RoadNetwork rn = w.city.roads;
         if (rn == null) { w.toast("Keine Strassen gefunden", 2.5f); return; }
-        float px = w.player.pos.x, pz = w.player.pos.z, ox = px, oz = pz, total = 0f;
+        float ox = px0, oz = pz0, total = 0f;
         int n = 0;
         for (int tries = 0; tries < 60 && n < N; tries++) {
             float lo = 110f + (tries > 30 ? -40f : 0f), hi = 230f;
@@ -68,7 +111,7 @@ final class Race {
     private void beep(float v) { ch.blockcity.audio.AudioSystem.play(w, "click", v); }
 
     void update(float dt) {
-        if (!active) return;
+        if (!active) { tickStarts(dt); return; }
         if (goT > 0) goT -= dt;
         if (phase == DONE) { if (w.player.vehicle == null || goT <= 0 && t < 0) end(false); return; }
         Vehicle v = w.player.vehicle;
@@ -115,9 +158,19 @@ final class Race {
     }
 
     void render3d(RenderContext ctx) {
-        if (!active || phase == DONE) return;
         MarkerRenderer mr = MarkerRenderer.get();
         Hud hud = mg.screen != null ? mg.screen.hud : null;
+        if (!active) {
+            for (int i = 0; i < nStart; i++) {
+                float gy = w.groundHeight(sx[i], sz[i], 0f);
+                mr.pillar(ctx, sx[i], gy, sz[i], 1.2f, 25f, cStart);
+                mr.ring(ctx, sx[i], gy + 3.5f, sz[i], 0f, 4f, cStart);
+                mr.ring(ctx, sx[i], gy + 3.5f, sz[i], 1.5708f, 4f, cStart);
+                if (hud != null) { float[] m = smk[i]; m[0] = sx[i]; m[1] = sz[i]; m[2] = 1f; m[3] = 0.85f; m[4] = 0.1f; hud.markers.add(m); }
+            }
+            return;
+        }
+        if (phase == DONE) return;
         for (int k = 0; k < 2; k++) {
             int i = cp + k;
             if (i >= N) break;
@@ -130,8 +183,11 @@ final class Race {
     }
 
     void drawHud(Hud hud) {
-        if (!active) return;
         float W = hud.W(), H = hud.H();
+        if (!active) {
+            if (hintT > 0) hud.drawText("Rennen starten? Fahr durch den Ring", W / 2, H * 0.3f, 0.8f, Ui.GOLD, 1);
+            return;
+        }
         if (phase != DONE) {
             hud.box(W * 0.5f - H * 0.36f, H * 0.86f, H * 0.72f, H * 0.12f, 0, 0, 0, 0.55f);
             int tt = (int) (t * 10);
@@ -140,7 +196,9 @@ final class Race {
             hud.drawText(sCp, W / 2, H * 0.905f, 0.8f, Ui.GOLD, 1);
             if (phase == COUNT) {
                 int c = (int) countT;
-                hud.drawText(c == 0 ? "LOS!" : String.valueOf(c), W / 2, H * 0.62f, 4f, Ui.GOLD, 1);
+                float fr = countT - c;
+                hud.drawText(c == 0 ? "LOS!" : String.valueOf(c), W / 2, H * 0.62f, 2.5f + 1.5f * fr, c == 1 ? Ui.GREEN : Ui.GOLD, 1);
+                hud.drawText("BEREIT MACHEN", W / 2, H * 0.4f, 0.8f, Ui.WHITE, 1);
             } else if (goT > 0) hud.drawText("LOS!", W / 2, H * 0.62f, 4f, Ui.GREEN, 1);
             else if (t < 12f) hud.drawText("FAHRE DURCH ALLE LEUCHTENDEN CHECKPOINTS – SO SCHNELL DU KANNST", W / 2, H * 0.3f, 0.6f, Ui.WHITE, 1);
         } else {

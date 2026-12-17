@@ -154,6 +154,14 @@ public final class VehicleType {
         t = add(new VehicleType("motorbike", "Föhn Töff 600", 8000, 170, 6.1f, 2.1f, 0.7f, 0.55f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 220; t.health = 60; t.grip = 26; t.turnRate = 2.6f;
         t.paints = BRIGHT; t.trafficWeight = 0.6f;
+
+        t = add(new VehicleType("scooter", "Vespina", 1500, 70, 3.0f, 1.8f, 0.6f, 0.5f, 0f));
+        t.style = STYLE_BIKE; t.wheelR = 0.26f; t.mass = 120; t.health = 45; t.grip = 20; t.turnRate = 2.7f;
+        t.paints = BRIGHT; t.trafficWeight = 0.5f;
+
+        t = add(new VehicleType("sportbike", "Blitzrad", 12000, 230, 9.0f, 2.1f, 0.7f, 0.55f, 0f));
+        t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 200; t.health = 55; t.grip = 30; t.turnRate = 2.7f;
+        t.paints = BRIGHT; t.trafficWeight = 0.3f;
     }
 
     /** Zufälliger Verkehrstyp, gewichtet nach trafficWeight; district (CityMap.D_*) verschiebt die Mischung. */

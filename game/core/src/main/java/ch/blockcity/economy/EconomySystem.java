@@ -209,10 +209,15 @@ public class EconomySystem implements GameSystem {
         MenuUi.open(m);
     }
 
-    /** Erste kräftige Lackfarbe (nicht fast weiss), sonst Grau. */
+    /** Kräftigste (gesättigtste) Lackfarbe des Typs, sonst Grau. */
     private static Color swatchOf(VehicleType t) {
-        if (t.paints != null) for (Color c : t.paints) if (c != null && (c.r < 0.93f || c.g < 0.93f || c.b < 0.93f)) return c;
-        return Color.GRAY;
+        Color best = null; float bs = -1f;
+        if (t.paints != null) for (Color c : t.paints) {
+            if (c == null) continue;
+            float sat = Math.max(c.r, Math.max(c.g, c.b)) - Math.min(c.r, Math.min(c.g, c.b));
+            if (sat > bs) { bs = sat; best = c; }
+        }
+        return best != null && bs > 0.12f ? best : Color.GRAY;
     }
 
     private void openColorMenu(CityMap.PointOfInterest shop, VehicleType t) {
