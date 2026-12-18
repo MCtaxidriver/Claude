@@ -49,7 +49,7 @@ public class Challenges implements GameSystem, GameListener, Hud.Overlay {
         world = w; inst = this;
         boolean loaded = false;
         try {
-            prefs = Gdx.app != null ? Gdx.app.getPreferences(PREFS) : null;
+            prefs = Gdx.app != null ? Gdx.app.getPreferences(ch.blockcity.Worlds.prefs(PREFS)) : null;
             if (prefs != null && prefs.contains("g0")) {
                 for (int i = 0; i < NB; i++) cnt[i] = prefs.getFloat("c" + i, 0f);
                 for (int i = 0; i < SLOTS; i++) { goal[i] = prefs.getInteger("g" + i, -1); base[i] = prefs.getFloat("b" + i, 0f); }

@@ -600,7 +600,7 @@ public class Landmarks implements GameSystem {
         load();
     }
 
-    private Preferences prefs() { try { return Gdx.app != null ? Gdx.app.getPreferences("blockcity_landmarks") : null; } catch (Throwable t) { return null; } }
+    private Preferences prefs() { try { return Gdx.app != null ? Gdx.app.getPreferences(ch.blockcity.Worlds.prefs("blockcity_landmarks")) : null; } catch (Throwable t) { return null; } }
 
     private void load() {
         Preferences pr = prefs();

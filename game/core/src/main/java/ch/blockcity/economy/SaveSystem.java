@@ -25,12 +25,13 @@ public class SaveSystem implements GameSystem {
     private Preferences prefs() {
         String sc = ch.blockcity.debug.TestScenario.env();
         if (sc != null && !"saveload".equals(sc)) return null; // [DEBUG] Testlaeufe nicht speichern
-        return Gdx.app != null ? Gdx.app.getPreferences("saveload".equals(sc) ? PREFS + "-test" : PREFS) : null;
+        return Gdx.app != null ? Gdx.app.getPreferences("saveload".equals(sc) ? PREFS + "-test" : ch.blockcity.Worlds.prefs(PREFS)) : null;
     }
 
     public void save() {
         Preferences p = prefs();
         if (p == null) return;
+        if (ch.blockcity.debug.TestScenario.env() == null && !ch.blockcity.Worlds.exists(ch.blockcity.Worlds.current)) return; // keine Welt gewählt
         GameWorld w = world;
         p.putInteger("version", 1);
         p.putInteger("money", w.money);

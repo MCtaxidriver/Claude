@@ -153,7 +153,10 @@ public class PhoneHud implements Hud.Overlay {
             case B_TAXI: screen = TAXI; msgTime = 0; break;
             case B_LAWYER: screen = LAWYER; msgTime = 0; break;
             case B_TASKS: screen = TASKS; break;
-            case B_CHEATS: screen = CHEATS; break;
+            case B_CHEATS:
+                if (ch.blockcity.Worlds.cheatsOn()) screen = CHEATS;
+                else world.toast("In dieser Welt sind Cheats ausgeschaltet.", 3f, RED);
+                break;
             case B_ACT: setOpen(false); ch.blockcity.minigames.Minigames.get(world).openMenu(); break;
             case B_DOTAXI: doTaxi(); break;
             case B_DOLAWYER: doLawyer(); break;

@@ -54,7 +54,7 @@ public class Achievements implements GameSystem, GameListener {
     public Achievements(GameWorld w) {
         world = w;
         try {
-            prefs = Gdx.app != null ? Gdx.app.getPreferences(PREFS) : null;
+            prefs = Gdx.app != null ? Gdx.app.getPreferences(ch.blockcity.Worlds.prefs(PREFS)) : null;
             if (prefs != null) {
                 for (int i = 0; i < N; i++) done[i] = prefs.getBoolean("a" + i, false);
                 for (int i = 0; i < N_STATS; i++) stat[i] = prefs.getFloat("s" + i, 0f);

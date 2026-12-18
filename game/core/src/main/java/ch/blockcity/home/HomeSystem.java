@@ -148,7 +148,7 @@ public class HomeSystem implements GameSystem {
     }
 
     // ---------- Speicher ----------
-    private Preferences prefs() { return Gdx.app != null ? Gdx.app.getPreferences(SaveSystem.PREFS) : null; }
+    private Preferences prefs() { return Gdx.app != null ? Gdx.app.getPreferences(ch.blockcity.Worlds.prefs(SaveSystem.PREFS)) : null; }
 
     private void persist() {
         for (Home h : homes) refreshPoi(h);

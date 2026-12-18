@@ -34,6 +34,7 @@ public class GameScreen extends ScreenAdapter {
         ch.blockcity.debug.TestScenario.touchRef = touch; // [DEBUG]
         long seed = 20261215L;
         Settings.load();
+        Worlds.init();
         world = new GameWorld(controls, seed);
         renderer = new WorldRenderer(world);
         hud = new Hud(world, touch);
@@ -49,6 +50,7 @@ public class GameScreen extends ScreenAdapter {
         menu.apply();
         ch.blockcity.ui.Tutorial.install(this);
         if (autopilot || System.getenv("BLOCKCITY_NOTITLE") != null) menu.startNow();
+        else if (Worlds.consumeAutostart()) menu.play(); // nach Weltwechsel direkt ins Spiel
         if (System.getenv("BLOCKCITY_MENU") != null) menu.debugOpen(System.getenv("BLOCKCITY_MENU"));
     }
 

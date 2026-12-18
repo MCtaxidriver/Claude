@@ -49,7 +49,7 @@ public class Activities implements GameSystem, GameListener {
 
 
     static Preferences prefs() {
-        try { return Gdx.app != null ? Gdx.app.getPreferences(PREFS) : null; } catch (Throwable t) { return null; }
+        try { return Gdx.app != null ? Gdx.app.getPreferences(ch.blockcity.Worlds.prefs(PREFS)) : null; } catch (Throwable t) { return null; }
     }
 
     void markDirty() { dirty = true; }

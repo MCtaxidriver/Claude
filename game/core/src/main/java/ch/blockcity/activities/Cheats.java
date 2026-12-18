@@ -25,12 +25,13 @@ public final class Cheats {
     }
 
     private static Preferences prefs() {
-        try { return Gdx.app != null ? Gdx.app.getPreferences("blockcity-settings") : null; } catch (Throwable t) { return null; }
+        try { return Gdx.app != null ? Gdx.app.getPreferences(ch.blockcity.Worlds.prefs(ch.blockcity.economy.SaveSystem.PREFS)) : null; } catch (Throwable t) { return null; }
     }
 
     public static void load() {
         if (loaded) return;
         loaded = true;
+        if (!ch.blockcity.Worlds.cheatsOn()) { god = carGod = ammo = noPolice = false; return; }
         Preferences p = prefs();
         if (p == null) return;
         god = p.getBoolean("cheatGod", false);

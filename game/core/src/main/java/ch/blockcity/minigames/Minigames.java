@@ -115,7 +115,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     public Minigames(GameWorld world) {
         this.w = world;
-        try { prefs = Gdx.app != null ? Gdx.app.getPreferences(PREFS) : null; } catch (Throwable ignored) { }
+        try { prefs = Gdx.app != null ? Gdx.app.getPreferences(ch.blockcity.Worlds.prefs(PREFS)) : null; } catch (Throwable ignored) { }
         if (prefs != null) {
             bestBasket = Math.max(bestBasket, prefs.getInteger("bb", 0)); bestBowl = Math.max(bestBowl, prefs.getInteger("bowl", 0)); bestWave = Math.max(bestWave, prefs.getInteger("wave", 0));
             bestKills = prefs.getInteger("kills", 0); carsSold = prefs.getInteger("sold", 0); strikesTotal = prefs.getInteger("strikes", 0);

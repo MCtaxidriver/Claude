@@ -13,8 +13,9 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 /** Titelbildschirm, Pausemenü, Einstellungen, Hilfe, Statistik. Touch-freundlich (grosse Knöpfe). */
 public class GameMenu implements Hud.Overlay {
-    public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6;
-    private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_ZOMBIE = 10, B_SET0 = 20;
+    public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6, WORLDS = 7, NEWWORLD = 8;
+    private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_ZOMBIE = 10, B_SET0 = 20,
+            B_WORLD0 = 40, B_DEL0 = 50, B_CHEATTOG = 60, B_CREATE = 61, B_MAINMENU = 62;
     private static final String[] QUALITY = {"NIEDRIG", "MITTEL", "HOCH"};
 
     public int screen = TITLE;
@@ -34,6 +35,9 @@ public class GameMenu implements Hud.Overlay {
     private String[] statLines = new String[0];
     private float anim;
     private int helpPage, achPage;
+    /** Welten-Menü: Platz der neuen Welt, Cheats-Wahl, Löschen-Bestätigung, schon im Spiel gewesen? */
+    private int newSlot, delArm = -1;
+    private boolean newCheats, started;
     private final TouchControls.MenuTouchHandler handler = this::onTouch;
 
     public GameMenu(GameScreen gs) {
@@ -69,11 +73,21 @@ public class GameMenu implements Hud.Overlay {
         else if (n.equals("help")) { screen = HELP; backTo = PAUSE; }
         else if (n.equals("stats")) { screen = STATS; backTo = PAUSE; buildStats(); }
         else if (n.equals("ach")) { screen = ACH; backTo = PAUSE; }
+        else if (n.equals("worlds")) { screen = WORLDS; }
+        else if (n.equals("newworld")) { screen = NEWWORLD; newSlot = 1; }
         try { int pg = Integer.parseInt(System.getenv("BLOCKCITY_MENU_PAGE")); helpPage = Math.max(0, Math.min(HELP_PAGES.length - 1, pg)); achPage = Math.max(0, Math.min(ACH_PAGES - 1, pg)); } catch (RuntimeException ignored) { }
         pause(true);
     }
 
+    /** Ins Spiel starten (nach Weltwahl): beim ersten Mal Haus wählen lassen. */
+    public void play() {
+        boolean first = !started;
+        close();
+        if (first) { ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(gs.world); if (hs != null) hs.openSpawnChooser(); }
+    }
+
     private void close() {
+        started = true;
         screen = NONE; pause(false);
         gs.hud.hideHud = false;
         gs.world.camera.orbit = false;
@@ -100,6 +114,8 @@ public class GameMenu implements Hud.Overlay {
             case PAUSE: click(); close(); break;
             case SETTINGS: Settings.save(); apply(); click(); screen = backTo; break;
             case HELP: case STATS: case ACH: click(); screen = backTo; break;
+            case WORLDS: click(); screen = TITLE; break;
+            case NEWWORLD: click(); screen = WORLDS; break;
             default: break;
         }
     }
@@ -129,7 +145,15 @@ public class GameMenu implements Hud.Overlay {
         click();
         switch (id) {
             case B_RESUME: close(); break;
-            case B_PLAY: close(); { ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(gs.world); if (hs != null) hs.openSpawnChooser(); } break;
+            case B_PLAY: screen = WORLDS; delArm = -1; break;
+            case B_CHEATTOG: newCheats = !newCheats; break;
+            case B_CREATE: ch.blockcity.Worlds.create(newSlot, newCheats); ch.blockcity.Worlds.load(newSlot); break;
+            case B_MAINMENU: {
+                ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(gs.world);
+                if (ss != null && !gs.world.player.dead) ss.save();
+                openTitle();
+                break;
+            }
             case B_SETTINGS: backTo = screen; screen = SETTINGS; setDirty = true; break;
             case B_HELP: backTo = screen; screen = HELP; helpPage = 0; break;
             case B_ACH: backTo = screen; screen = ACH; achPage = 0; break;
@@ -142,7 +166,17 @@ public class GameMenu implements Hud.Overlay {
             case B_BACK: back(); break;
             case B_ZOMBIE: close(); { ch.blockcity.minigames.Minigames mg = ch.blockcity.minigames.Minigames.get(gs.world); if (mg != null) mg.routeToLab(); } break;
             default:
-                if (id >= B_SET0) { changeSetting(id - B_SET0, dir); setDirty = true; apply(); }
+                if (id >= B_WORLD0 && id < B_WORLD0 + ch.blockcity.Worlds.N) {
+                    int i = id - B_WORLD0;
+                    delArm = -1;
+                    if (!ch.blockcity.Worlds.exists(i)) { newSlot = i; newCheats = false; screen = NEWWORLD; }
+                    else if (i == ch.blockcity.Worlds.current) play();
+                    else ch.blockcity.Worlds.load(i);
+                } else if (id >= B_DEL0 && id < B_DEL0 + ch.blockcity.Worlds.N) {
+                    int i = id - B_DEL0;
+                    if (delArm == i) { ch.blockcity.Worlds.delete(i); delArm = -1; if (i == ch.blockcity.Worlds.current) started = true; }
+                    else delArm = i;
+                } else if (id >= B_SET0) { changeSetting(id - B_SET0, dir); setDirty = true; apply(); }
         }
     }
 
@@ -265,8 +299,29 @@ public class GameMenu implements Hud.Overlay {
                 btn(B_HELP, "HILFE", cx - w / 2, y - 2 * (h + g), w, h, false);
                 break;
             }
+            case WORLDS: {
+                float h = H * 0.1f, g = H * 0.022f, w = W * 0.5f, dw = W * 0.16f, gap = W * 0.02f, y = H * 0.74f;
+                float x = cx - (w + gap + dw) / 2;
+                for (int i = 0; i < ch.blockcity.Worlds.N; i++) {
+                    float yy = y - i * (h + g);
+                    if (ch.blockcity.Worlds.exists(i)) {
+                        String l = "WELT " + (i + 1) + "   CHF " + ch.blockcity.Worlds.money(i) + (ch.blockcity.Worlds.cheats(i) ? "   CHEATS" : "");
+                        btn(B_WORLD0 + i, (i == ch.blockcity.Worlds.current ? "> " : "") + l, x, yy, w, h, false);
+                        btn(B_DEL0 + i, delArm == i ? "SICHER?" : "LÖSCHEN", x + w + gap, yy, dw, h, false);
+                    } else btn(B_WORLD0 + i, "WELT " + (i + 1) + ": NEUE WELT", x, yy, w, h, false);
+                }
+                btn(B_BACK, "ZURÜCK", cx - H * 0.3f, H * 0.06f, H * 0.6f, H * 0.1f, false);
+                break;
+            }
+            case NEWWORLD: {
+                float h = H * 0.11f, g = H * 0.03f, w = H * 0.9f, y = H * 0.55f;
+                btn(B_CHEATTOG, "CHEATS: " + (newCheats ? "AN" : "AUS"), cx - w / 2, y, w, h, false);
+                btn(B_CREATE, "WELT ERSTELLEN", cx - w / 2, y - h - g, w, h, false);
+                btn(B_BACK, "ZURÜCK", cx - w / 2, y - 2 * (h + g), w, h, false);
+                break;
+            }
             case PAUSE: {
-                float h = H * 0.09f, g = H * 0.018f, w = H * 0.8f, y = H * 0.72f;
+                float h = H * 0.08f, g = H * 0.014f, w = H * 0.8f, y = H * 0.77f;
                 btn(B_RESUME, "WEITER", cx - w / 2, y, w, h, false);
                 btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - (h + g), w, h, false);
                 btn(B_MAP, "KARTE", cx - w / 2, y - 2 * (h + g), w, h, false);
@@ -274,6 +329,7 @@ public class GameMenu implements Hud.Overlay {
                 btn(B_STATS, "STATISTIK", cx - w / 2, y - 4 * (h + g), w, h, false);
                 btn(B_ACH, "ERFOLGE", cx - w / 2, y - 5 * (h + g), w, h, false);
                 btn(B_ZOMBIE, "ZOMBIES", cx - w / 2, y - 6 * (h + g), w, h, false);
+                btn(B_MAINMENU, "HAUPTMENÜ (WELTEN)", cx - w / 2, y - 7 * (h + g), w, h, false);
                 break;
             }
             case SETTINGS: {
@@ -333,7 +389,7 @@ public class GameMenu implements Hud.Overlay {
             sh.rect(W * 0.1f, H * 0.2f, W * 0.8f, H * 0.62f);
         }
         for (int i = 0; i < nb; i++) {
-            boolean primary = bid[i] == B_PLAY || bid[i] == B_RESUME;
+            boolean primary = bid[i] == B_PLAY || bid[i] == B_RESUME || bid[i] == B_CREATE || (screen == WORLDS && bid[i] == B_WORLD0 + ch.blockcity.Worlds.current && ch.blockcity.Worlds.exists(ch.blockcity.Worlds.current));
             float x = bx[i], y = by[i], bw_ = bw[i], bh_ = bh[i], e = 3 * s;
             sh.setColor(0f, 0f, 0f, 0.55f); sh.rect(x - e, y - e, bw_ + 2 * e, bh_ + 2 * e);
             if (primary) sh.setColor(0.2f, 0.55f, 0.25f, 1f); else sh.setColor(0.17f, 0.22f, 0.32f, 1f);
@@ -364,6 +420,12 @@ public class GameMenu implements Hud.Overlay {
                 hud.drawText("OFFENE KLÖTZCHEN-STADT", W / 2, H * 0.63f, 0.8f, tc.set(0.85f, 0.85f, 0.85f, 1), 1);
                 break;
             }
+            case WORLDS: hud.drawText("WELTEN", W / 2, H * 0.95f, 2f, tc.set(1, 1, 1, 1), 1); break;
+            case NEWWORLD:
+                hud.drawText("NEUE WELT " + (newSlot + 1), W / 2, H * 0.92f, 2f, tc.set(1, 0.85f, 0.3f, 1), 1);
+                hud.drawText("DU STARTEST IN DEINEM ERSTEN HAUS MIT EINER GARAGE", W / 2, H * 0.78f, 0.9f, tc.set(0.9f, 0.9f, 0.9f, 1), 1);
+                hud.drawText("CHEATS SIND VOR ALLEM ZUM TESTEN GEDACHT", W / 2, H * 0.72f, 0.9f, tc.set(0.75f, 0.8f, 0.9f, 1), 1);
+                break;
             case PAUSE: hud.drawText("PAUSE", W / 2, H * 0.95f, 2.2f, tc.set(1, 1, 1, 1), 1); break;
             case SETTINGS: hud.drawText("EINSTELLUNGEN", W / 2, H * 0.95f, 1.8f, tc.set(1, 1, 1, 1), 1); break;
             case HELP: {

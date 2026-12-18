@@ -90,3 +90,11 @@ Garagen (home/HomeSystem): Startwohnung 1 Platz, Strandhaus 45k 2, Penthouse 160
 Handy-App AUTOS (activities/GarageApp): Liste, Hierher bringen (CHF 200), Zurück in die Garage, Verschieben, Verkaufen (50 % vom Neupreis x Zustand, min. 40 %), Auto kaufen (CarShopApp eingebettet). MEIN AUTO und AUTO KAUFEN sind darin aufgegangen.
 Polizei: Schiessen allein gibt keine Fahndung mehr, erst Treffer auf Menschen (Pedestrian.damage). Strassenereignisse und Auto-Taxi-Job aus.
 Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: Scheiben fest vor dem Stand, Abbruch ab 12 m, Ergebnis schliesst nach 5 s, X-Knopf oben rechts (zombieEnd).
+
+## Update Dezember (Session 2, Runde 3)
+
+- Häuser: Jedes Haus ist jetzt ein eigenes, begehbares Gebäude mit Bett, Garderobe, Möbeln und Garage (HouseBuilder). Auf der Karte haben eigene Häuser, Häuser zum Kaufen und Mietobjekte eigene Symbole.
+- Start: Ich spawne im zuletzt besuchten Haus. Mit mehreren Häusern frage ich beim Start, wo es losgehen soll.
+- Immobilien heissen jetzt Mietobjekte, damit man sie nicht mit den eigenen Häusern verwechselt.
+- Welten: Es gibt 5 Welten (Worlds.java). SPIELEN öffnet die Weltenliste, dort erstelle ich eine neue Welt mit Cheats an oder aus, lade oder lösche eine bestehende. Im Pausemenü führt HAUPTMENÜ zurück. Welt 1 übernimmt den alten Spielstand. Ein Weltwechsel startet die App neu (Android), damit nichts aus der alten Welt hängen bleibt.
+- Nicht auf dem Handy getestet: der Neustart beim Weltwechsel.
