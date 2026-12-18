@@ -67,7 +67,9 @@ final class Sites {
     // ---------------- Modelle ----------------
     private static final long ATTR = Usage.Position | Usage.Normal;
     private static ModelBuilder mb = new ModelBuilder();
-    static Model court, hoop, ball, lane, pin, chop, hall;
+    static Model court, hoop, ball, lane, pin, chop, hall, lab;
+    /** Zombie-Labor: 14 x 14 m, Ursprung = Mitte, Tür bei -Z, Steuerpult bei LAB_CONSOLE_Z. */
+    static final float LAB_S = 14f, LAB_H = 4.6f, LAB_CONSOLE_Z = 3.6f;
     /** Bowlinghalle: Spiel-Bahn liegt bei x = HALL_LANE_X, Foullinie bei z = HALL_FOUL (lokal, Ursprung = Mitte Vorderwand). */
     static final float HALL_LANE_X = -1.8f, HALL_FOUL = 5.5f, HALL_W = 15.2f, HALL_D = 22f, HALL_H = 5f;
 
@@ -224,6 +226,55 @@ final class Sites {
         b = mb.part("hlogor", GL20.GL_TRIANGLES, ATTR, matE(0.9f, 0.1f, 0.1f, 0.5f));
         box(b, 5f, WH + 2.1f, 1f, 0.95f, 0.25f, 0.95f);
         hall = mb.end();
+        // ---- Zombie-Labor ----
+        mb.begin();
+        float ls = LAB_S / 2f, LH = LAB_H;
+        b = mb.part("lfloor", GL20.GL_TRIANGLES, ATTR, mat(0.82f, 0.85f, 0.86f));
+        box(b, 0, 0.03f, 0, LAB_S, 0.06f, LAB_S);
+        b = mb.part("lwall", GL20.GL_TRIANGLES, ATTR, mat(0.9f, 0.92f, 0.93f));
+        box(b, -ls + 0.2f, LH / 2f, 0, 0.4f, LH, LAB_S); box(b, ls - 0.2f, LH / 2f, 0, 0.4f, LH, LAB_S);
+        box(b, 0, LH / 2f, ls - 0.2f, LAB_S, LH, 0.4f);
+        box(b, (-ls - 1.5f) / 2f, LH / 2f, -ls + 0.2f, ls - 1.5f, LH, 0.4f); box(b, (ls + 1.5f) / 2f, LH / 2f, -ls + 0.2f, ls - 1.5f, LH, 0.4f);
+        box(b, 0, LH - 0.6f, -ls + 0.2f, 3f, 1.2f, 0.4f);
+        b = mb.part("lroof", GL20.GL_TRIANGLES, ATTR, mat(0.35f, 0.38f, 0.4f));
+        box(b, 0, LH + 0.15f, ls / 2f, LAB_S + 0.4f, 0.3f, ls + 0.4f);
+        // Warnstreifen und Schild
+        b = mb.part("lwarn", GL20.GL_TRIANGLES, ATTR, matE(0.95f, 0.8f, 0.1f, 0.4f));
+        for (int i = -3; i <= 3; i++) box(b, i * 2f, LH + 0.45f, -ls, 1f, 0.3f, 0.12f);
+        box(b, 0, 0.08f, -ls - 0.8f, 3f, 0.04f, 1.2f);
+        box(b, 4f, LH - 1.2f, -ls - 0.05f, 1.2f, 1.2f, 0.1f);
+        b = mb.part("lwarnb", GL20.GL_TRIANGLES, ATTR, mat(0.08f, 0.08f, 0.08f));
+        box(b, 4f, LH - 1.2f, -ls - 0.12f, 0.35f, 0.35f, 0.05f);
+        for (int i = 0; i < 3; i++) { float a = i * MathUtils.PI2 / 3f + MathUtils.PI / 2f; box(b, 4f + MathUtils.cos(a) * 0.38f, LH - 1.2f + MathUtils.sin(a) * 0.38f, -ls - 0.12f, 0.25f, 0.25f, 0.05f); }
+        // Grüne Tanks mit Proben
+        b = mb.part("ltankg", GL20.GL_TRIANGLES, ATTR, matE(0.25f, 0.95f, 0.3f, 0.8f));
+        for (int i = 0; i < 4; i++) { float x = -4.8f + i * 3.2f; box(b, x, 1.3f, ls - 1.3f, 1.2f, 2.2f, 1.2f); }
+        box(b, -ls + 1.3f, 1.3f, -1f, 1.2f, 2.2f, 1.2f); box(b, ls - 1.3f, 1.3f, -1f, 1.2f, 2.2f, 1.2f);
+        b = mb.part("ltankm", GL20.GL_TRIANGLES, ATTR, mat(0.4f, 0.42f, 0.45f));
+        for (int i = 0; i < 4; i++) { float x = -4.8f + i * 3.2f; box(b, x, 0.12f, ls - 1.3f, 1.5f, 0.24f, 1.5f); box(b, x, 2.5f, ls - 1.3f, 1.5f, 0.24f, 1.5f); }
+        box(b, -ls + 1.3f, 0.12f, -1f, 1.5f, 0.24f, 1.5f); box(b, -ls + 1.3f, 2.5f, -1f, 1.5f, 0.24f, 1.5f);
+        box(b, ls - 1.3f, 0.12f, -1f, 1.5f, 0.24f, 1.5f); box(b, ls - 1.3f, 2.5f, -1f, 1.5f, 0.24f, 1.5f);
+        // Steuerpult mit rotem Knopf
+        b = mb.part("lcons", GL20.GL_TRIANGLES, ATTR, mat(0.22f, 0.24f, 0.28f));
+        box(b, 0, 0.55f, LAB_CONSOLE_Z, 2.4f, 1.1f, 0.9f);
+        b = mb.part("lscreen", GL20.GL_TRIANGLES, ATTR, matE(0.3f, 1f, 0.4f, 0.9f));
+        box(b, 0, 1.45f, LAB_CONSOLE_Z + 0.35f, 1.8f, 0.7f, 0.08f);
+        b = mb.part("lbtn", GL20.GL_TRIANGLES, ATTR, matE(1f, 0.1f, 0.1f, 0.9f));
+        box(b, 0, 1.15f, LAB_CONSOLE_Z - 0.1f, 0.35f, 0.15f, 0.35f);
+        // grünes Licht über der Tür
+        b = mb.part("llamp", GL20.GL_TRIANGLES, ATTR, matE(0.3f, 1f, 0.35f, 1f));
+        box(b, 0, LH + 0.1f, -ls - 0.15f, 2.4f, 0.2f, 0.2f);
+        lab = mb.end();
+    }
+
+    static void labColliders(CityMap m, float ox, float oy, float oz) {
+        float ls = LAB_S / 2f, top = oy + LAB_H;
+        m.addBox(ox - ls, oz - ls, ox - ls + 0.4f, oz + ls, top);
+        m.addBox(ox + ls - 0.4f, oz - ls, ox + ls, oz + ls, top);
+        m.addBox(ox - ls, oz + ls - 0.4f, ox + ls, oz + ls, top);
+        m.addBox(ox - ls, oz - ls, ox - 1.5f, oz - ls + 0.4f, top);
+        m.addBox(ox + 1.5f, oz - ls, ox + ls, oz - ls + 0.4f, top);
+        m.addBox(ox - 1.2f, oz + LAB_CONSOLE_Z - 0.45f, ox + 1.2f, oz + LAB_CONSOLE_Z + 0.45f, oy + 1.1f);
     }
 
     /** Kollisionsboxen der Bowlinghalle (Ursprung = Mitte der Vorderwand). */
@@ -238,9 +289,9 @@ final class Sites {
     }
 
     static void dispose() {
-        Model[] all = {court, hoop, ball, lane, pin, chop, hall};
+        Model[] all = {court, hoop, ball, lane, pin, chop, hall, lab};
         for (Model m : all) if (m != null) m.dispose();
-        court = hoop = ball = lane = pin = chop = hall = null;
+        court = hoop = ball = lane = pin = chop = hall = lab = null;
     }
 
     /** Ursprungshoehe der Modelle: leicht ueber dem Trottoir (0.12), damit nichts im Boden versinkt. */

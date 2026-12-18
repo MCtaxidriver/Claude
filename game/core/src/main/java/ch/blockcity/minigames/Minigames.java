@@ -80,6 +80,10 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     int nCourt, nLane;
     private final ModelInstance[] courtI = new ModelInstance[MAX_SITES], hoopI = new ModelInstance[MAX_SITES], hallI = new ModelInstance[MAX_SITES];
     private final float[] hallX = new float[MAX_SITES], hallZ = new float[MAX_SITES];
+    // Zombie-Labor: hier werden die Zombie-Wellen ausgeloest
+    boolean labOk;
+    float labX, labZ;
+    private ModelInstance labI;
 
     // GPS
     int gpsType = -1; // 0 Taxi(Fahrzeug) 1 Autoverwertung 2 Basketball 3 Bowling
@@ -145,6 +149,16 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             hallI[k] = new ModelInstance(Sites.hall);
             hallI[k].transform.setToTranslation(hx, gy, hz);
             Sites.hallColliders(city, hx, gy, hz);
+        }
+        for (int i = 0; i < an.length && !labOk; i++) {
+            int i3 = (i + 3) % an.length;
+            if (!(Sites.find(city, an[i3][0], an[i3][1], 2, 2, 6, 200, CityMap.D_INDUSTRIAL, o) || Sites.find(city, an[i3][0], an[i3][1], 2, 2, 6, 200, -1, o))) continue;
+            labOk = true; labX = o[0]; labZ = o[1];
+            city.pois.add(new CityMap.PointOfInterest("lab", "Zombie-Labor", labX, labZ - Sites.LAB_S / 2f));
+            float gy = Sites.ground(w, labX, labZ);
+            labI = new ModelInstance(Sites.lab);
+            labI.transform.setToTranslation(labX, gy, labZ);
+            Sites.labColliders(city, labX, gy, labZ);
         }
         courtOk = nCourt > 0; laneOk = nLane > 0;
         if (courtOk) { courtPos[0] = courtXs[0]; courtPos[1] = courtZs[0]; }
@@ -240,6 +254,13 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     public void startBasketball() { if (courtOk) startGame(basketball); }
     public void startBowling() { if (laneOk) startGame(bowling); }
     public void startZombies() { MenuUi.close(); zombies.start(); }
+    /** Setzt die GPS-Route zum Zombie-Labor (die Wellen startet man dort am Pult). */
+    public void routeToLab() {
+        if (!labOk) return;
+        ch.blockcity.nav.Navigator n = ch.blockcity.nav.Navigator.get(w);
+        if (n != null) { n.setWaypoint(labX, labZ - Sites.LAB_S / 2f - 2f, "Zombie-Labor"); n.refresh(w); }
+        w.toast("GPS: Zombie-Labor. Dort den roten Knopf drücken.", 3f, new Color(0.4f, 1f, 0.4f, 1f));
+    }
 
     // ---------------- Update (Welt laeuft) ----------------
     @Override
@@ -268,6 +289,13 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             if (Math.abs(dx) < 7.5f && Math.abs(dz) < 10.5f) {
                 w.player.claimAction("BASKETBALL");
                 if (w.controls.actionPressed) { w.controls.actionPressed = false; startBasketball(); return; }
+            }
+        }
+        if (labOk) {
+            float dx = px - labX, dz = pz - (labZ + Sites.LAB_CONSOLE_Z);
+            if (Math.abs(dx) < 2.2f && dz > -2.4f && dz < 0f) {
+                w.player.claimAction("ZOMBIES");
+                if (w.controls.actionPressed) { w.controls.actionPressed = false; startZombies(); return; }
             }
         }
         if (laneOk) {
@@ -387,8 +415,8 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
                 break;
             default:
                 p = new MenuPanel("Zombie-Modus");
-                p.text = "Überlebe immer stärkere Zombie-Wellen. Erst schleichen sie, später rennen sie. Du bekommst eine Pistole mit Munition, Geld pro Zombie und pro Welle. Passanten verschwinden.\nRekord: Welle " + bestWave + ", " + bestKills + " Zombies";
-                p.add("Zombie-Modus starten", "Los!", pp -> startZombies());
+                p.text = "Im Zombie-Labor drückst du den roten Knopf am Pult. Dann bricht eine Zombie-Welle aus, die du bekämpfen musst. Erst schleichen sie, später rennen sie. Du bekommst eine Pistole mit Munition, Geld pro Zombie und pro Welle.\nRekord: Welle " + bestWave + ", " + bestKills + " Zombies";
+                p.add("GPS-Route zum Zombie-Labor", labOk ? distStr(labX, labZ) : "–", pp -> { routeToLab(); MenuUi.close(); }).enabled = labOk;
                 break;
         }
         ch.blockcity.nav.Navigator nv = ch.blockcity.nav.Navigator.get(w);
@@ -509,6 +537,10 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             ctx.draw(courtI[i], tmp3(courtXs[i], courtZs[i]), 20f);
             ctx.draw(hoopI[i], tmp3(courtXs[i], courtZs[i] + 8f), 8f);
             marker(hud, courtXs[i], courtZs[i], 1f, 0.55f, 0.15f);
+        }
+        if (labOk) {
+            ctx.draw(labI, tmp3(labX, labZ), 12f);
+            if (!zombies.active) marker(hud, labX, labZ, 0.3f, 1f, 0.35f);
         }
         for (int i = 0; i < nLane; i++) {
             ctx.draw(hallI[i], tmp3(hallX[i], hallZ[i] + Sites.HALL_D / 2f), 18f);

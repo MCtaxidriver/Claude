@@ -139,7 +139,7 @@ public class GameMenu implements Hud.Overlay {
             case B_STATS: backTo = screen; screen = STATS; buildStats(); break;
             case B_MAP: close(); gs.hud.showBigMap = true; break;
             case B_BACK: back(); break;
-            case B_ZOMBIE: close(); { ch.blockcity.minigames.Minigames mg = ch.blockcity.minigames.Minigames.get(gs.world); if (mg != null) mg.startZombies(); } break;
+            case B_ZOMBIE: close(); { ch.blockcity.minigames.Minigames mg = ch.blockcity.minigames.Minigames.get(gs.world); if (mg != null) mg.routeToLab(); } break;
             default:
                 if (id >= B_SET0) { changeSetting(id - B_SET0, dir); setDirty = true; apply(); }
         }
