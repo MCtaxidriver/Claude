@@ -84,3 +84,9 @@ Autoverwertung: 5 % + 10 % x Zustand vom Neupreis, max. 6000, Polizei min. 1500 
 Nitro: jedes gekaufte Auto (EconomySystem.isMine), 2 s, 12 s Pause. Kein Nitro mehr in der Werkstatt.
 Optik (VehicleFactory): ab 25k Chromfelgen/Schweller/Doppelauspuff, ab 60k Unterboden-Neon/Chromleiste, ab 120k Doppelstreifen/Leuchtband.
 Orte (minigames/Sites, Minigames): je 3 Bowlinghallen, Basketballplätze, Autoverwertungen (Anker: Start, Autohäuser, Spitäler, min. 400 m Abstand). Zombie-Labor (POI "lab", Knopf am Pult), Casino Goldklee (POI "casino", öffnet die Casino-App).
+
+## Update Dezember (Session 2, Runde 2)
+Garagen (home/HomeSystem): Startwohnung 1 Platz, Strandhaus 45k 2, Penthouse 160k 3, Villa 90k 4, Anwesen am See 320k 6. Gekaufte Autos gehören immer zu einem Platz (Autohaus und App nur mit freiem Platz). Aussteigen auf dem blauen Garagenplatz parkiert das Auto ein. Zerstört = beschädigt zurück in die Garage. Nach Neustart stehen alle Autos in der Garage.
+Handy-App AUTOS (activities/GarageApp): Liste, Hierher bringen (CHF 200), Zurück in die Garage, Verschieben, Verkaufen (50 % vom Neupreis x Zustand, min. 40 %), Auto kaufen (CarShopApp eingebettet). MEIN AUTO und AUTO KAUFEN sind darin aufgegangen.
+Polizei: Schiessen allein gibt keine Fahndung mehr, erst Treffer auf Menschen (Pedestrian.damage). Strassenereignisse und Auto-Taxi-Job aus.
+Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: Scheiben fest vor dem Stand, Abbruch ab 12 m, Ergebnis schliesst nach 5 s, X-Knopf oben rechts (zombieEnd).

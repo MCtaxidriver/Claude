@@ -260,6 +260,7 @@ public class TrafficSystem implements GameSystem {
         if (ai.ghostT > 0) {
             ai.ghostT -= dt;
             vT = Math.min(vT, 3f);
+            if (gap < 1.4f) vT = 0f; // auch beim Aufloesen eines Staus nie in ein anderes Auto hineinfahren
         } else if (gap < 1e8f) {
             float allowed = gap < 2.2f ? 0f : (float) Math.sqrt(12f * (gap - 2f));
             if (allowed < vT) { vT = allowed; blocked = vT < 1f; }
@@ -272,7 +273,12 @@ public class TrafficSystem implements GameSystem {
                 float ddx = car.pos.x - w.player.pos.x, ddz = car.pos.z - w.player.pos.z;
                 car.honk(ddx * ddx + ddz * ddz < 900f);
             }
-            if (ai.blockedT > 7f) { ai.ghostT = 4f; ai.blockedT = 0; }
+            if (ai.blockedT > 4f + (System.identityHashCode(car) & 3)) { // Stau/Gegenverkehr auf der Kreuzung aufloesen
+                ai.blockedT = 0;
+                float ddx = car.pos.x - w.player.pos.x, ddz = car.pos.z - w.player.pos.z;
+                if (ddx * ddx + ddz * ddz > 50f * 50f) { remove(car); return; }
+                ai.revT = 1.4f; ai.revSteer = w.rnd.nextBoolean() ? 1f : -1f; ai.ghostT = 3f;
+            }
         } else {
             ai.blockedT = Math.max(0, ai.blockedT - dt);
             if (ai.honkCd > 0) ai.honkCd -= dt;

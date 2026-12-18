@@ -35,9 +35,13 @@ public abstract class PhoneApp {
         }
     }
 
+    /** Eingebettete App (z.B. Autokauf in der App AUTOS): bekommt Taps zuerst. */
+    protected PhoneApp child;
+
     public final boolean tap(float x, float y) {
         for (int i = 0; i < nb; i++)
             if (x >= bx[i] && x <= bx[i] + bw[i] && y >= by[i] && y <= by[i] + bh[i]) { press(bid[i]); return true; }
+        if (child != null && child.tap(x, y)) return true;
         return false;
     }
 

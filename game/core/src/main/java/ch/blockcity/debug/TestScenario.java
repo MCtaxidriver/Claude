@@ -172,6 +172,15 @@ public class TestScenario implements GameSystem {
                     String[] a = tpe.split(",");
                     float wx = (Float.parseFloat(a[0]) + 0.5f) * CityMap.CELL, wz = (Float.parseFloat(a[1]) + 0.5f) * CityMap.CELL;
                     tp(wx, wz);
+                    if (System.getenv("BLOCKCITY_CARROW") != null) { // Debug: alle Autotypen nebeneinander
+                        int n = 0;
+                        for (ch.blockcity.vehicles.VehicleType vt : ch.blockcity.vehicles.VehicleType.all()) {
+                            if (!vt.buyable || vt.style == ch.blockcity.vehicles.VehicleType.STYLE_BIKE) continue;
+                            ch.blockcity.entity.Car cc = ch.blockcity.vehicles.VehicleFactory.create(w, vt.id, wx - 13f + (n % 6) * 5.2f, wz + 9f + (n / 6) * 7f, 1.2f);
+                            cc.trafficOwned = false; n++;
+                        }
+                        w.player.yaw = 0f; w.camera.yaw = 0f; w.camera.pitch = 0.25f;
+                    }
                     if (a.length >= 4) {
                         w.camera.orbit = true;
                         w.camera.orbitCenter.set(wx, 1f, wz);

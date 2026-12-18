@@ -143,6 +143,8 @@ public class CarShopApp extends PhoneApp {
         VehicleType t = chosen;
         EconomySystem eco = EconomySystem.get(world);
         if (t == null || eco == null) return false;
+        ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
+        if (hs != null && hs.freeSlots() <= 0) { say("Kein Garagenplatz frei", 2.5f); return false; }
         if (!world.spendMoney(t.price + DELIVERY, t.displayName + " gekauft")) { say("Zu wenig Geld", 2f); return false; }
         Player p = world.player;
         Places.nearestRoad(world.city, p.pos.x, p.pos.z, tmp);
@@ -152,9 +154,10 @@ public class CarShopApp extends PhoneApp {
         Color c = EconomySystem.carColor(colorIdx);
         Car car = VehicleFactory.create(world, t.id, tmp.x, tmp.z, yaw, c);
         eco.registerCar(car, c);
+        if (hs != null) hs.addCar(t.id, Color.rgba8888(c), car);
         lastSpawn.set(car.pos);
         chosen = null;
-        world.toast("Dein neuer " + t.displayName + " wurde geliefert und steht auf der Strasse.", 4f, GREEN);
+        world.toast("Dein neuer " + t.displayName + " steht auf der Strasse. Er gehört jetzt zu deiner Garage.", 4f, GREEN);
         SaveSystem s = SaveSystem.get(world);
         if (s != null) s.save();
         if (closePhone != null) closePhone.run();

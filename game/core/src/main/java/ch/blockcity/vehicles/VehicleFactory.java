@@ -322,6 +322,13 @@ public final class VehicleFactory {
                 if (!t.police && t.siren == false) {
                     int tier = t.price >= 120000 ? 3 : t.price >= 60000 ? 2 : t.price >= 25000 ? 1 : 0;
                     if (tier >= 1) {
+                        float[] wzf = {wf, wr};
+                        for (float z : wzf) for (int sx = -1; sx <= 1; sx += 2) // breite Kotflügel
+                            s.box(paint, sx * (W / 2f + 0.05f), y0 + bh * 0.42f, z, 0.1f, bh * 0.8f, R * 2.5f);
+                        for (int sx = -1; sx <= 1; sx += 2) { // Chrom-Fensterrahmen
+                            s.box(chrome, sx * (cw / 2f + 0.01f), top + 0.03f, cz, 0.03f, 0.05f, cl * 0.98f);
+                            s.box(chrome, sx * (cw / 2f + 0.01f), top + ch - 0.02f, cz, 0.03f, 0.04f, cl * 0.9f);
+                        }
                         float[] wz2 = {wf, wr};
                         for (float z : wz2) for (int sx = -1; sx <= 1; sx += 2) // Chromfelgen
                             s.box(chrome, sx * (W / 2f + 0.03f), R, z, 0.03f, R * 1.15f, R * 1.15f);
@@ -332,6 +339,22 @@ public final class VehicleFactory {
                         Material neon = emissiveMat("neon" + tier, tier == 3 ? 1f : 0.2f, tier == 3 ? 0.25f : 0.85f, 1f);
                         for (int sx = -1; sx <= 1; sx += 2) s.box(neon, sx * (W / 2f - 0.1f), 0.1f, 0, 0.08f, 0.04f, L * 0.7f); // Unterbodenbeleuchtung
                         s.box(chrome, 0, top + 0.01f, frontZ - 0.25f, W * 0.7f, 0.03f, 0.05f); // Chromleiste
+                    }
+                    boolean luxT = t.id.equals("luxury"), sporty = t.id.equals("sports") || t.id.equals("supercar");
+                    if (luxT) { // Zweifarbig, Chromstossstangen, Kühlerfigur
+                        for (int sx = -1; sx <= 1; sx += 2) s.box(dark, sx * (W / 2f + 0.012f), y0 + bh * 0.2f, 0, 0.02f, bh * 0.4f, L * 0.9f);
+                        for (int sx = -1; sx <= 1; sx += 2) s.box(chrome, sx * (W / 2f + 0.015f), y0 + bh * 0.42f, 0, 0.02f, 0.05f, L * 0.9f);
+                        s.box(chrome, 0, y0 + bh * 0.12f, frontZ + 0.06f, W + 0.04f, 0.14f, 0.12f);
+                        s.box(chrome, 0, y0 + bh * 0.12f, -L / 2f - 0.06f, W + 0.04f, 0.14f, 0.12f);
+                        s.box(chrome, 0, top + 0.12f, frontZ - 0.15f, 0.08f, 0.22f, 0.12f);
+                        s.box(chrome, 0, top + 0.015f, L * 0.2f, 0.06f, 0.02f, L * 0.4f);
+                    }
+                    if (sporty) { // Hutze, Diffusor, Seitenstreifen, Vierrohr-Auspuff
+                        s.box(dark, 0, top + 0.06f, frontZ - L * 0.16f, W * 0.34f, 0.12f, L * 0.16f);
+                        s.box(dark, 0, y0 + 0.02f, -L / 2f - 0.08f, W * 0.8f, 0.12f, 0.18f);
+                        for (int i = -1; i <= 1; i++) s.box(dark, i * W * 0.22f, y0 + 0.1f, -L / 2f - 0.12f, 0.04f, 0.16f, 0.2f);
+                        for (int sx = -1; sx <= 1; sx += 2) s.box(accent, sx * (W / 2f + 0.012f), y0 + bh * 0.55f, 0, 0.02f, 0.08f, L * 0.85f);
+                        for (int sx = -1; sx <= 1; sx += 2) { s.box(chrome, sx * W * 0.12f, y0 + 0.1f, -L / 2f - 0.1f, 0.09f, 0.09f, 0.12f); s.box(chrome, sx * W * 0.22f, y0 + 0.1f, -L / 2f - 0.1f, 0.09f, 0.09f, 0.12f); }
                     }
                     if (tier >= 3) {
                         s.box(accent, -W * 0.13f, top + 0.014f, 0, W * 0.1f, 0.02f, L * 0.98f); // Doppelstreifen

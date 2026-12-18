@@ -86,6 +86,8 @@ public class EconomySystem implements GameSystem {
 
     /** "typ:farbe:x:z:yaw;..." der noch existierenden gekauften Autos (aktuelle Position). */
     public String carsCsv() {
+        if (true) return ""; // gekaufte Autos gehören jetzt zu den Garagen der Häuser (HomeSystem), nicht mehr frei auf der Strasse
+
         StringBuilder sb = new StringBuilder();
         for (int i = myCars.size - 1; i >= 0; i--) {
             Car c = myCars.get(i);
@@ -123,20 +125,21 @@ public class EconomySystem implements GameSystem {
 
     public void loadCars(String csv) { pendingCars = csv == null ? "" : csv; }
 
+    /** Alte Spielstände: frei parkierte gekaufte Autos in die Garagen übernehmen (volle Garage: halber Preis zurück). */
     private void spawnSavedCars() {
         String csv = pendingCars;
         pendingCars = "";
         if (csv.isEmpty()) return;
+        ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
         for (String e : csv.split(";")) {
             String[] kv = e.split(":");
             if ((kv.length != 5 && kv.length != 6) || VehicleType.get(kv[0]) == null) continue;
             try {
                 int rgba = Integer.parseInt(kv[1]);
-                Color col = new Color(); Color.rgba8888ToColor(col, rgba);
-                Car car = VehicleFactory.create(world, kv[0], Float.parseFloat(kv[2]), Float.parseFloat(kv[3]), Integer.parseInt(kv[4]) / 100f, col);
-                car.trafficOwned = false;
-                myCars.add(car); myPaint.add(rgba);
-                if (kv.length == 6) { TuningShop ts = TuningShop.get(world); if (ts != null) ts.applyCsv(car, kv[5]); }
+                if (hs == null || !hs.addCar(kv[0], rgba, null)) {
+                    VehicleType t = VehicleType.get(kv[0]);
+                    world.addMoney(t.price / 2, t.displayName + ": kein Garagenplatz, halber Preis zurück");
+                }
             } catch (RuntimeException ex) { /* kaputter Eintrag */ }
         }
     }
@@ -470,16 +473,23 @@ public class EconomySystem implements GameSystem {
 
     private void buyCar(CityMap.PointOfInterest shop, VehicleType t, Color c) {
         if (buyVehicle(t, c, shop.pos.x, shop.pos.z) != null)
-            world.toast("Dein neuer " + t.displayName + " steht gleich neben dem Händler auf der Strasse!", 4f, new Color(0.5f, 1f, 0.6f, 1));
+            world.toast("Dein neuer " + t.displayName + " steht neben dem Händler. Er gehört zu deiner Garage.", 4f, new Color(0.5f, 1f, 0.6f, 1));
     }
 
     /** Kauft ein Auto/Töff (ohne Shop-POI nutzbar): bezahlt, spawnt es an der nächsten Strasse zu (x,z), speichert. Null wenn zu wenig Geld. */
     public Car buyVehicle(VehicleType t, Color c, float x, float z) {
+        ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
+        boolean garaged = hs != null;
+        if (garaged && hs.freeSlots() <= 0) {
+            world.toast("Kein Garagenplatz frei. Verkauf ein Auto (App AUTOS) oder kauf ein grösseres Haus.", 4f, new Color(1f, 0.6f, 0.4f, 1));
+            return null;
+        }
         if (!world.spendMoney(t.price, t.displayName + " gekauft")) return null;
         Places.nearestRoad(world.city, x, z, tmp);
         Car car = VehicleFactory.create(world, t.id, tmp.x, tmp.z, Places.roadYaw(world.city, tmp.x, tmp.z), c);
         car.trafficOwned = false;
         myCars.add(car); myPaint.add(Color.rgba8888(c));
+        if (garaged) hs.addCar(t.id, Color.rgba8888(c), car);
         MenuUi.close();
         SaveSystem s = SaveSystem.get(world);
         if (s != null) s.save();

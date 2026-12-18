@@ -28,28 +28,33 @@ import com.badlogic.gdx.math.Vector3;
  */
 public class HomeSystem implements GameSystem {
     static final float ZONE = 4.5f, GARAGE_R = 5f, STORE_R = 8f;
-    static final int CAP = 4, WARD = 10;
+    /** Maximale Garagenplätze eines Hauses (Arraygrösse). Jedes Haus hat eigene Plätze (cap). */
+    public static final int MAXCAP = 6, WARD = 10;
 
-    static final class Home {
-        final String id, name, desc; final int price; final float fx, fz; final int side;
-        boolean owned;
+    public static final class Home {
+        public final String id, name, desc; public final int price, cap; final float fx, fz; final int side;
+        public boolean owned;
         CityMap.PointOfInterest poi;
         final Vector3 garage = new Vector3();
         float garageYaw;
-        final String[] gType = new String[CAP];
-        final int[] gPaint = new int[CAP];
-        final float[] gHp = new float[CAP];
-        int count;
-        Home(String id, String name, String desc, int price, float fx, float fz, int side) {
-            this.id = id; this.name = name; this.desc = desc; this.price = price; this.fx = fx; this.fz = fz; this.side = side;
+        // Autos dieses Hauses: in der Garage (gLive == null) oder unterwegs (gLive = Auto in der Welt)
+        public final String[] gType = new String[MAXCAP];
+        public final int[] gPaint = new int[MAXCAP];
+        public final float[] gHp = new float[MAXCAP];
+        final String[] gTune = new String[MAXCAP];
+        public final Car[] gLive = new Car[MAXCAP];
+        public int count;
+        Home(String id, String name, String desc, int price, int cap, float fx, float fz, int side) {
+            this.id = id; this.name = name; this.desc = desc; this.price = price; this.cap = cap; this.fx = fx; this.fz = fz; this.side = side;
         }
     }
 
-    final Home[] homes = {
-            new Home("start", "Startwohnung", "Kleine Einzimmerwohnung mit Aussicht auf die Strasse. Gratis.", 0, 0, 0, 0),
-            new Home("beach", "Strandhaus", "Holzhaus am Sand. Das Meeresrauschen ist inklusive.", 45000, 0.5f, 0.88f, Places.N),
-            new Home("penthouse", "Penthouse Zentrum", "Oberste Etage, Blick über die ganze Stadt.", 160000, 0.40f, 0.44f, Places.E),
-            new Home("villa", "Villa Sonnenhügel", "Grosser Garten, grosse Garage, grosse Rechnung.", 90000, 0.85f, 0.22f, Places.S),
+    public final Home[] homes = {
+            new Home("start", "Startwohnung", "Kleine Einzimmerwohnung, dein erstes Zuhause.", 0, 1, 0, 0, 0),
+            new Home("beach", "Strandhaus", "Holzhaus am Sand. Das Meeresrauschen ist inklusive.", 45000, 2, 0.5f, 0.88f, Places.N),
+            new Home("penthouse", "Penthouse Zentrum", "Oberste Etage, Blick über die ganze Stadt. Tiefgarage.", 160000, 3, 0.40f, 0.44f, Places.E),
+            new Home("villa", "Villa Sonnenhügel", "Grosser Garten, grosse Garage, grosse Rechnung.", 90000, 4, 0.85f, 0.22f, Places.S),
+            new Home("estate", "Anwesen am See", "Das grösste Haus der Stadt mit Garage für sechs Autos.", 320000, 6, 0.18f, 0.62f, Places.W),
     };
 
     private final GameWorld world;
@@ -98,7 +103,9 @@ public class HomeSystem implements GameSystem {
             sb.setLength(0);
             for (int k = 0; k < h.count; k++) {
                 if (k > 0) sb.append(';');
+                syncLive(h, k);
                 sb.append(h.gType[k]).append(':').append(h.gPaint[k]).append(':').append((int) h.gHp[k]);
+                if (h.gTune[k] != null) sb.append(':').append(h.gTune[k]);
             }
             p.putString("home_garage" + i, sb.toString());
         }
@@ -123,10 +130,12 @@ public class HomeSystem implements GameSystem {
             if (g.isEmpty()) continue;
             for (String e : g.split(";")) {
                 String[] kv = e.split(":");
-                if (kv.length != 3 || h.count >= CAP) continue;
+                if ((kv.length != 3 && kv.length != 4) || h.count >= MAXCAP || VehicleType.get(kv[0]) == null) continue;
                 h.gType[h.count] = kv[0];
                 h.gPaint[h.count] = Integer.parseInt(kv[1]);
                 h.gHp[h.count] = Integer.parseInt(kv[2]);
+                h.gTune[h.count] = kv.length == 4 ? kv[3] : null;
+                h.gLive[h.count] = null;
                 h.count++;
             }
         }
@@ -151,8 +160,9 @@ public class HomeSystem implements GameSystem {
             if (es.pants != 0 && !has(pants, nPants, es.pants) && nPants < WARD) { pants[nPants++] = es.pants; ch = true; }
             if (ch) persist();
         }
+        checkLive();
         Vehicle cur = w.player.vehicle;
-        if (prev != null && cur == null && !w.player.dead && w.controls.actionPressed) tryStore(prev);
+        if (prev != null && cur == null && !w.player.dead) tryStore(prev);
         prev = cur;
         hint = null;
         if (w.player.dead || cur != null || MenuUi.isOpen()) return;
@@ -169,7 +179,7 @@ public class HomeSystem implements GameSystem {
         }
         if (best == null) return;
         w.player.claimAction(garage ? "GARAGE" : "HAUS");
-        hint = garage ? "Tippe: Garage (" + best.count + "/" + CAP + ")" : "Tippe: " + best.name;
+        hint = garage ? "Tippe: Garage (" + best.count + "/" + best.cap + ")" : "Tippe: " + best.name;
         if (w.controls.actionPressed) {
             w.controls.actionPressed = false;
             if (garage) openGarage(best); else openHome(best);
@@ -181,27 +191,167 @@ public class HomeSystem implements GameSystem {
         return false;
     }
 
+    /** Beim Aussteigen auf dem Garagenplatz: eigenes Auto einparkieren (oder in diese Garage umziehen). */
     private void tryStore(Vehicle v) {
         if (!(v instanceof Car)) return;
         Car c = (Car) v;
-        if (c.type == null || c.police || c.dead || c.exploded || c.removed) return;
+        if (c.type == null || c.dead || c.exploded || c.removed) return;
         for (Home h : homes) {
             if (!h.owned) continue;
             float dx = h.garage.x - c.pos.x, dz = h.garage.z - c.pos.z;
             if (dx * dx + dz * dz > STORE_R * STORE_R) continue;
-            if (h.count >= CAP) { world.toast("Garage voll (" + CAP + "/" + CAP + ")", 2.5f, new Color(1f, 0.6f, 0.4f, 1)); return; }
-            int k = h.count++;
-            h.gType[k] = c.type.id;
-            h.gHp[k] = Math.max(1f, c.health);
-            Color col = new Color(0.8f, 0.8f, 0.8f, 1);
-            try { col.set(((ColorAttribute) c.instance.getMaterial("paint").get(ColorAttribute.Diffuse)).color); } catch (Throwable ignored) { }
-            h.gPaint[k] = Color.rgba8888(col);
+            Home oh = null; int ok = -1;
+            for (Home h2 : homes) for (int k = 0; k < h2.count; k++) if (h2.gLive[k] == c) { oh = h2; ok = k; }
+            if (oh == null) { world.toast("In deine Garage passen nur gekaufte Autos.", 2.5f, new Color(1f, 0.6f, 0.4f, 1)); return; }
+            if (oh != h) {
+                if (h.count >= h.cap) { world.toast("Garage voll (" + h.count + "/" + h.cap + ")", 2.5f, new Color(1f, 0.6f, 0.4f, 1)); return; }
+                int k = h.count++;
+                copySlot(oh, ok, h, k);
+                removeSlot(oh, ok);
+                ok = k; oh = h;
+            }
+            syncLive(h, ok);
+            h.gLive[ok] = null;
             c.removed = true;
-            world.controls.actionPressed = false;
-            world.toast(c.displayName + " in der Garage geparkt (" + h.count + "/" + CAP + ")", 3f, new Color(0.6f, 0.9f, 1f, 1));
+            world.toast(c.displayName + " in der Garage parkiert (" + h.count + "/" + h.cap + ")", 3f, new Color(0.6f, 0.9f, 1f, 1));
             persist();
             return;
         }
+    }
+
+    /** Zustand eines Autos, das gerade unterwegs ist, in den Platz übernehmen. */
+    private void syncLive(Home h, int k) {
+        Car c = h.gLive[k];
+        if (c == null || c.removed) return;
+        h.gHp[k] = Math.max(1f, c.health);
+        try { h.gPaint[k] = Color.rgba8888(((ColorAttribute) c.instance.getMaterial("paint").get(ColorAttribute.Diffuse)).color); } catch (Throwable ignored) { }
+        ch.blockcity.economy.TuningShop ts = ch.blockcity.economy.TuningShop.get(world);
+        if (ts != null) h.gTune[k] = ts.csv(c);
+    }
+
+    private static void copySlot(Home a, int i, Home b, int k) {
+        b.gType[k] = a.gType[i]; b.gPaint[k] = a.gPaint[i]; b.gHp[k] = a.gHp[i]; b.gTune[k] = a.gTune[i]; b.gLive[k] = a.gLive[i];
+    }
+
+    private static void removeSlot(Home h, int k) {
+        for (int i = k; i < h.count - 1; i++) copySlot(h, i + 1, h, i);
+        h.count--;
+        h.gLive[h.count] = null; h.gType[h.count] = null; h.gTune[h.count] = null;
+    }
+
+    /** Zerstörte eigene Autos kommen beschädigt in die Garage zurück (abgeschleppt). */
+    private void checkLive() {
+        for (Home h : homes) for (int k = 0; k < h.count; k++) {
+            Car c = h.gLive[k];
+            if (c == null) continue;
+            if (c.dead || c.exploded || c.removed) {
+                h.gLive[k] = null;
+                VehicleType t = VehicleType.get(h.gType[k]);
+                h.gHp[k] = Math.max(1f, (t != null ? t.health * VehicleFactory.HP_MULT : 100f) * 0.3f);
+                if (c.dead || c.exploded) world.toast("Dein " + (t != null ? t.displayName : "Auto") + " wurde abgeschleppt und steht beschädigt in der Garage.", 4f, new Color(1f, 0.7f, 0.4f, 1));
+                persist();
+            } else syncHp(h, k);
+        }
+    }
+    private void syncHp(Home h, int k) { Car c = h.gLive[k]; if (c != null) h.gHp[k] = Math.max(1f, c.health); }
+
+    // ---------- Fuhrpark-API (Autohaus, Handy-App AUTOS) ----------
+    /** Freie Garagenplätze in allen eigenen Häusern. */
+    public int freeSlots() { int n = 0; for (Home h : homes) if (h.owned) n += h.cap - h.count; return n; }
+    public int usedSlots() { int n = 0; for (Home h : homes) if (h.owned) n += h.count; return n; }
+    public int totalSlots() { int n = 0; for (Home h : homes) if (h.owned) n += h.cap; return n; }
+
+    /** Neu gekauftes Auto einem Haus mit freiem Platz zuordnen (das nächste zum Spieler). live = Auto in der Welt oder null (dann in der Garage). */
+    public boolean addCar(String type, int paint, Car live) {
+        Home best = null; float bd = Float.MAX_VALUE;
+        for (Home h : homes) {
+            if (!h.owned || h.count >= h.cap) continue;
+            float dx = h.garage.x - world.player.pos.x, dz = h.garage.z - world.player.pos.z, d = dx * dx + dz * dz;
+            if (d < bd) { bd = d; best = h; }
+        }
+        if (best == null) return false;
+        int k = best.count++;
+        best.gType[k] = type; best.gPaint[k] = paint; best.gTune[k] = null; best.gLive[k] = live;
+        VehicleType t = VehicleType.get(type);
+        best.gHp[k] = live != null ? live.health : (t != null ? t.health * VehicleFactory.HP_MULT : 100f);
+        persist();
+        return true;
+    }
+
+    /** Verkaufswert: 50 % vom Neupreis, je nach Zustand weniger. */
+    public int sellValue(Home h, int k) {
+        VehicleType t = VehicleType.get(h.gType[k]);
+        if (t == null) return 0;
+        syncHp(h, k);
+        float mx = t.health * VehicleFactory.HP_MULT;
+        float f = mx > 0 ? Math.max(0.4f, Math.min(1f, h.gHp[k] / mx)) : 1f;
+        return Math.round(t.price * 0.5f * f / 10f) * 10;
+    }
+
+    public void sell(Home h, int k) {
+        if (k >= h.count) return;
+        int v = sellValue(h, k);
+        VehicleType t = VehicleType.get(h.gType[k]);
+        Car c = h.gLive[k];
+        if (c != null && !c.removed) {
+            if (world.player.vehicle == c) world.player.exitVehicle(world);
+            c.removed = true;
+        }
+        removeSlot(h, k);
+        world.addMoney(v, (t != null ? t.displayName : "Auto") + " verkauft");
+        persist();
+        SaveSystem s = SaveSystem.get(world);
+        if (s != null) s.save();
+    }
+
+    /** Auto in ein anderes eigenes Haus verschieben (Platz wechselt sofort, ein Auto in der Garage steht danach dort). */
+    public boolean move(Home from, int k, Home to) {
+        if (from == to || !to.owned || to.count >= to.cap || k >= from.count) return false;
+        int n = to.count++;
+        copySlot(from, k, to, n);
+        removeSlot(from, k);
+        persist();
+        return true;
+    }
+
+    /** Auto aus der Garage oder von irgendwo an die nächste Strasse beim Spieler bringen. */
+    public Car deliver(Home h, int k) {
+        if (k >= h.count) return null;
+        Car c = h.gLive[k];
+        Vector3 pp = world.player.pos;
+        Places.nearestRoad(world.city, pp.x, pp.z, tmp);
+        float yaw = Places.roadYaw(world.city, tmp.x, tmp.z);
+        if (c != null && !c.removed) {
+            if (world.player.vehicle == c) return c;
+            c.pos.set(tmp.x, world.groundHeight(tmp.x, tmp.z, pp.y + 2f) + 0.5f, tmp.z);
+            c.yaw = yaw; c.speed = 0f;
+            return c;
+        }
+        return spawn(h, k, tmp.x, tmp.z, yaw);
+    }
+
+    /** Auto, das unterwegs ist, zurück in seine Garage holen. */
+    public void returnToGarage(Home h, int k) {
+        Car c = h.gLive[k];
+        if (c == null) return;
+        if (world.player.vehicle == c) world.player.exitVehicle(world);
+        syncLive(h, k);
+        c.removed = true;
+        h.gLive[k] = null;
+        persist();
+    }
+
+    private Car spawn(Home h, int k, float x, float z, float yaw) {
+        Color col = new Color(); Color.rgba8888ToColor(col, h.gPaint[k]);
+        Car car = VehicleFactory.create(world, h.gType[k], x, z, yaw, col);
+        car.trafficOwned = false;
+        car.health = Math.min(car.maxHealth, h.gHp[k]);
+        h.gLive[k] = car;
+        EconomySystem es = EconomySystem.get(world);
+        if (es != null) es.registerCar(car, col);
+        ch.blockcity.economy.TuningShop ts = ch.blockcity.economy.TuningShop.get(world);
+        if (ts != null && h.gTune[k] != null) ts.applyCsv(car, h.gTune[k]);
+        return car;
     }
 
     // ---------- Debug (Testszenario "home") ----------
@@ -234,7 +384,7 @@ public class HomeSystem implements GameSystem {
     private void openHome(Home h) {
         MenuPanel m = new MenuPanel(h.name);
         if (!h.owned) {
-            m.text = h.desc + "\nPreis: " + MenuUi.chf(h.price) + ". Mit Bett, Garderobe und Garage für " + CAP + " Autos.";
+            m.text = h.desc + "\nPreis: " + MenuUi.chf(h.price) + ". Mit Bett, Garderobe und Garage für " + h.cap + (h.cap == 1 ? " Auto." : " Autos.");
             MenuPanel.Item it = m.add("Kaufen", MenuUi.chf(h.price), pp -> {
                 if (!world.spendMoney(h.price, h.name + " gekauft")) return;
                 h.owned = true;
@@ -248,16 +398,10 @@ public class HomeSystem implements GameSystem {
             MenuUi.open(m);
             return;
         }
-        m.text = h.desc + "\nStatus: in deinem Besitz. Garage: " + h.count + "/" + CAP + " Autos.";
-        m.add("Speichern", null, pp -> {
-            SaveSystem s = SaveSystem.get(world);
-            if (s != null) s.save();
-            persist();
-            world.toast("Spielstand gespeichert.", 2.5f, new Color(0.5f, 1f, 0.6f, 1));
-        });
+        m.text = h.desc + "\nDein Zuhause. Garage: " + h.count + "/" + h.cap + " Autos. Das Spiel speichert automatisch.";
         m.add("Schlafen", "6 Stunden", pp -> sleep());
         m.add("Garderobe", null, pp -> openWardrobe(h));
-        m.add("Garage", h.count + "/" + CAP, pp -> openGarage(h));
+        m.add("Garage", h.count + "/" + h.cap, pp -> openGarage(h));
         MenuUi.open(m);
     }
 
@@ -298,13 +442,13 @@ public class HomeSystem implements GameSystem {
 
     private void openGarage(Home h) {
         MenuPanel m = new MenuPanel("Garage " + h.name);
-        m.text = h.count == 0 ? "Die Garage ist leer. Fahr ein Auto auf den Garagenplatz und drücke E."
-                : "Wähle ein Auto. Es steht dann vor der Garage.";
+        m.text = h.count == 0 ? "Die Garage ist leer. Kauf ein Auto (Autohaus oder Handy-App AUTOS) oder fahr dein Auto auf den blauen Garagenplatz und steig aus."
+                : "Wähle ein Auto. Es steht dann vor der Garage. Plätze: " + h.count + "/" + h.cap;
         for (int i = 0; i < h.count; i++) {
             final int k = i;
             VehicleType t = VehicleType.get(h.gType[i]);
             String name = t != null ? t.displayName : h.gType[i];
-            MenuPanel.Item it = m.add(name, (int) h.gHp[i] + " HP", pp -> retrieve(h, k));
+            MenuPanel.Item it = m.add(name, h.gLive[i] != null ? "unterwegs" : (int) h.gHp[i] + " HP", pp -> retrieve(h, k));
             Color c = new Color(); Color.rgba8888ToColor(c, h.gPaint[i]);
             it.swatch = c;
         }
@@ -314,14 +458,10 @@ public class HomeSystem implements GameSystem {
 
     private void retrieve(Home h, int k) {
         if (k >= h.count) return;
+        if (h.gLive[k] != null) { world.toast("Dieses Auto ist schon unterwegs. In der App AUTOS kannst du es holen.", 3f); return; }
         float yaw = h.garageYaw;
         float x = h.garage.x + MathUtils.sin(yaw) * 5f, z = h.garage.z + MathUtils.cos(yaw) * 5f;
-        Color c = new Color(); Color.rgba8888ToColor(c, h.gPaint[k]);
-        Car car = VehicleFactory.create(world, h.gType[k], x, z, yaw, c);
-        car.trafficOwned = false;
-        car.health = Math.min(car.maxHealth, h.gHp[k]);
-        for (int i = k; i < h.count - 1; i++) { h.gType[i] = h.gType[i + 1]; h.gPaint[i] = h.gPaint[i + 1]; h.gHp[i] = h.gHp[i + 1]; }
-        h.count--;
+        Car car = spawn(h, k, x, z, yaw);
         persist();
         MenuUi.close();
         world.toast(car.displayName + " steht vor der Garage.", 3f, new Color(0.6f, 0.9f, 1f, 1));

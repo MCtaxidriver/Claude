@@ -42,7 +42,8 @@ public class PhoneHud implements Hud.Overlay {
     private final CameraApp camera = new CameraApp();
     private final Casino casino = new Casino();
     private final CarShopApp carShop = new CarShopApp();
-    private final PhoneApp[] apps = {carShop, new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), new MissionenApp()};
+    private final GarageApp garageApp = new GarageApp();
+    private final PhoneApp[] apps = {garageApp, new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), new MissionenApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -381,8 +382,8 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     private void drawHome(Hud hud, float x, float y, float w, float h, float m) {
-        String[] names = {"AUFGABEN", "MEIN AUTO", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK", "CHEATS"};
-        int[] ids = {B_TASKS, B_CARS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS, B_CHEATS};
+        String[] names = {"AUFGABEN", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK", "CHEATS"};
+        int[] ids = {B_TASKS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS, B_CHEATS};
         int total = names.length + apps.length, cols = 6, rows = 3, perPage = cols * rows, pages = (total + perPage - 1) / perPage;
         if (homePage >= pages) homePage = pages - 1;
         float navH = pages > 1 ? hud.textHeight(1f) * 2.4f : 0f;
@@ -424,7 +425,7 @@ public class PhoneHud implements Hud.Overlay {
         switch (nm) {
             case "AUFGABEN": cr = 0.2f; cg = 0.6f; cb = 0.35f; break;
             case "MEIN AUTO": cr = 0.75f; cg = 0.3f; cb = 0.25f; break;
-            case "AUTO KAUFEN": cr = 0.85f; cg = 0.45f; cb = 0.15f; break;
+            case "AUTOS": case "AUTO KAUFEN": cr = 0.85f; cg = 0.45f; cb = 0.15f; break;
             case "TAXI RUFEN": cr = 0.9f; cg = 0.75f; cb = 0.1f; break;
             case "ANWALT": cr = 0.4f; cg = 0.3f; cb = 0.6f; break;
             case "AKTIVITÄTEN": cr = 0.85f; cg = 0.6f; cb = 0.1f; break;

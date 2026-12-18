@@ -63,7 +63,7 @@ public class TuningShop implements GameSystem {
 
     // ---------- Speichern ----------
     /** "motor,panzer,nitro" oder null, wenn nichts getunt ist. */
-    String csv(Car c) {
+    public String csv(Car c) {
         Tune t = tunes.get(c);
         if (t == null || (t.motor == 0 && t.armor == 0 && !t.nitro)) return null;
         return t.motor + "," + t.armor + "," + (t.nitro ? 1 : 0);
@@ -71,7 +71,7 @@ public class TuningShop implements GameSystem {
 
     public void debugTune(Car c) { applyCsv(c, "2,1,1"); }
 
-    void applyCsv(Car c, String s) {
+    public void applyCsv(Car c, String s) {
         if (s == null) return;
         String[] p = s.split(",");
         if (p.length != 3) return;
