@@ -51,6 +51,10 @@ public class WeaponSystem implements GameSystem, GameListener {
     /** Weltpunkt, auf den das Fadenkreuz zeigt (gültig wenn crosshair). */
     public final Vector3 aimPoint = new Vector3();
     public boolean crosshair;
+    /** Zielmodus (AIM-Knopf): Schulterkamera + Zoom + Fadenkreuz, Spieler schaut in Kamerarichtung. */
+    public boolean aimMode;
+    /** Debug (Desktop): BLOCKCITY_AIM=1 schaltet den Zielmodus automatisch ein. */
+    private static final boolean DBG_AIM = System.getenv("BLOCKCITY_AIM") != null;
 
     // ---------- HUD-Rückmeldung ----------
     public float hitMarker, hitMarkerKill, damageFlash;
@@ -192,6 +196,17 @@ public class WeaponSystem implements GameSystem, GameListener {
         }
     }
 
+    /** Vorherige besessene Waffe (Gegenstueck zu nextWeapon). */
+    public void prevWeapon() {
+        for (int k = 1; k <= N; k++) {
+            int id = ((current - k) % N + N) % N;
+            if (!owned[id]) continue;
+            if (Weapon.ALL[id].usesAmmo() && totalAmmo(id) <= 0) continue;
+            select(id);
+            return;
+        }
+    }
+
     private void startReload() {
         Weapon w = weapon();
         if (!w.usesAmmo() || reserve[current] <= 0 || clip[current] >= w.clip) return;
@@ -239,11 +254,15 @@ public class WeaponSystem implements GameSystem, GameListener {
         if (p.dead) {
             p.aiming = false;
             target = null;
+            aimMode = false;
         } else if (p.vehicle != null) {
             p.aiming = false;
+            aimMode = false;
             updateDriveBy(w, p, c);
         } else {
             if (c.weaponNextPressed) nextWeapon();
+            if (c.weaponPrevPressed) prevWeapon();
+            updateAimMode(c);
             updateOnFoot(w, p, c, dt);
         }
         updateShopZone(w, p, c);
@@ -251,6 +270,17 @@ public class WeaponSystem implements GameSystem, GameListener {
         processExplosions(w);
         effects.update(w, dt);
     }
+
+    /** AIM-Knopf schaltet den Zielmodus um; Nahkampf/Faeuste kennen keinen Zielmodus. */
+    private void updateAimMode(Controls c) {
+        Weapon wpn = weapon();
+        if (wpn.isMelee() || shopOpen != null) { aimMode = false; return; }
+        if (c.aimPressed) aimMode = !aimMode;
+        if (DBG_AIM) aimMode = true;
+    }
+
+    /** Zoomfaktor fuers Sichtfeld im Zielmodus (Scharfschuetzengewehr zoomt staerker). */
+    private float aimZoom(Weapon wpn) { return wpn.id == Weapon.SNIPER ? 0.3f : 0.68f; }
 
     private boolean handlersInstalled;
 
@@ -351,15 +381,15 @@ public class WeaponSystem implements GameSystem, GameListener {
         lastTarget = target;
         if (wantFire) aimTimer = wpn.isMelee() ? 0.25f : 0.9f;
         else aimTimer -= dt;
-        p.aiming = gun || aimTimer > 0;
-        if (gun) w.camera.shoulderWanted = true;
+        p.aiming = (gun && aimMode) || aimTimer > 0;
+        if (gun && aimMode) w.camera.requestAim(aimZoom(wpn));
         p.twoHanded = wpn.id == Weapon.SMG || wpn.id == Weapon.SHOTGUN || wpn.id == Weapon.RIFLE || wpn.id == Weapon.SNIPER || wpn.id == Weapon.ROCKET_LAUNCHER || wpn.id == Weapon.MINIGUN;
         firing = wantFire;
         if (!gun && target != null && p.aiming) p.yaw = MathUtils.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z);
 
         // Zielrichtung bestimmen
         computeAim(w, p, wpn);
-        crosshair = gun;
+        crosshair = gun && aimMode;
 
         if (wantFire && cooldown <= 0) {
             if (wpn.isMelee()) melee(w, p, wpn);
@@ -521,6 +551,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     private void updateDriveBy(GameWorld w, Player p, Controls c) {
         Vehicle veh = p.vehicle;
         target = null;
+        if (true) return; // Schiessen aus dem Fahrzeug ist abgeschaltet
         if (veh.isAircraft()) return;
         if (c.reloadPressed) manualReload(w);
         int wid = -1;

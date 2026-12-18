@@ -9,12 +9,12 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Casino-App im Handy: Blackjack, Spielautomat, Roulette. Eigener Zustand, Zeichnen und Touch. */
 public class Casino extends PhoneApp {
-    private static final int LOBBY = 0, BJ = 1, SLOT = 2, ROU = 3;
+    private static final int LOBBY = 0, BJ = 1, SLOT = 2, ROU = 3, COIN = 4;
     // Blackjack-Zustände
     private static final int S_BET = 0, S_PLAY = 1, S_DEALER = 2, S_DONE = 3;
     private static final int B_BJ = 1, B_SLOT = 2, B_ROU = 3, B_CHIP0 = 10, B_DEAL = 20, B_HIT = 21, B_STAND = 22, B_DOUBLE = 23, B_AGAIN = 24,
-            B_SPIN = 30, B_BT0 = 40, B_LOBBY = 60, B_NMINUS = 50, B_NPLUS = 51;
-    private static final int[] CHIPS = {10, 50, 100, 500, -1};
+            B_SPIN = 30, B_BT0 = 40, B_LOBBY = 60, B_NMINUS = 50, B_NPLUS = 51, B_COIN = 4, B_HEADS = 70, B_TAILS = 71, B_FLIP = 72, B_CLEAR = 73;
+    private static final int[] CHIPS = {10, 50, 100, 500};
     private static final String[] RANKS = {"A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "B", "D", "K"};
     private static final Color DARK = new Color(0.1f, 0.1f, 0.12f, 1),
             CRED = new Color(0.85f, 0.1f, 0.1f, 1);
@@ -23,7 +23,13 @@ public class Casino extends PhoneApp {
 
     private int game = LOBBY;
     private String popup = ""; private float popupT; private boolean popupWin;
-    private int chipSel = 1;
+    private int curBet; // aktueller Einsatz (Chips werden addiert), bleibt nach der Runde erhalten
+    // Münzwurf
+    private boolean coinSpinning;
+    private float coinT, coinFreeze = -1f;
+    private int coinPick, coinResult = -1, coinBetAmt;
+    private static final float COIN_TIME = 1.5f;
+    private static final Color COIN_DARK = new Color(0.65f, 0.45f, 0.05f, 1f);
 
     // Blackjack
     private final int[] deck = new int[52];
@@ -51,9 +57,15 @@ public class Casino extends PhoneApp {
     @Override public String title() { return "CASINO"; }
     @Override public void onOpen() { game = LOBBY; popupT = 0; msgTime = 0; }
 
-    private boolean busy() { return bjState == S_PLAY && game == BJ || bjState == S_DEALER && game == BJ || slotSpinning && game == SLOT || rouSpinning && game == ROU; }
+    private boolean busy() { return bjState == S_PLAY && game == BJ || bjState == S_DEALER && game == BJ || slotSpinning && game == SLOT || rouSpinning && game == ROU || coinSpinning && game == COIN; }
 
-    private int chipAmt() { int c = CHIPS[chipSel]; return c < 0 ? world.money : Math.min(c, world.money); }
+    private int chipAmt() { if (curBet > world.money) curBet = world.money; return curBet; }
+
+    private void addChip(int v) {
+        if (curBet + v > world.money) { say("ZU WENIG GELD", 1.2f); return; }
+        int old = curBet; curBet += v;
+        System.out.println("[CASINO] BET " + old + "+" + v + "=" + curBet);
+    }
 
     @Override
     protected void press(int id) {
@@ -61,7 +73,12 @@ public class Casino extends PhoneApp {
         if (id == B_BJ) { game = BJ; bjState = S_BET; popupT = 0; }
         else if (id == B_SLOT) { game = SLOT; popupT = 0; }
         else if (id == B_ROU) { game = ROU; popupT = 0; }
-        else if (id >= B_CHIP0 && id < B_CHIP0 + 5) chipSel = id - B_CHIP0;
+        else if (id == B_COIN) { game = COIN; popupT = 0; }
+        else if (id >= B_CHIP0 && id < B_CHIP0 + 4) addChip(CHIPS[id - B_CHIP0]);
+        else if (id == B_CLEAR) curBet = 0;
+        else if (id == B_HEADS) coinPick = 0;
+        else if (id == B_TAILS) coinPick = 1;
+        else if (id == B_FLIP) flipCoin();
         else if (id == B_DEAL) dealBj();
         else if (id == B_HIT) hit();
         else if (id == B_STAND) stand();
@@ -196,21 +213,46 @@ public class Casino extends PhoneApp {
         showResult(pay - rouBetAmt, pay == rouBetAmt ? "UNENTSCHIEDEN" : null);
     }
 
+    // ---------------- Münzwurf ----------------
+    private void flipCoin() {
+        if (coinSpinning) return;
+        int amt = chipAmt();
+        if (amt <= 0 || !world.spendMoney(amt, null)) { showResult(0, "KEIN GELD"); popupWin = false; return; }
+        coinBetAmt = amt; coinResult = MathUtils.random(1); coinT = 0f; coinSpinning = true; popupT = 0;
+    }
+
+    private void finishCoin() {
+        coinSpinning = false;
+        int pay = coinResult == coinPick ? coinBetAmt * 2 : 0;
+        if (pay > 0) world.addMoney(pay, null);
+        System.out.println("[CASINO] COIN pick=" + coinPick + " result=" + coinResult + " bet=" + coinBetAmt + " pay=" + pay);
+        showResult(pay - coinBetAmt, null);
+    }
+
     // ---------------- Debug ----------------
     public void debugSetup(GameWorld w, int a) {
         world = w;
         w.money = Math.max(w.money, 5000);
+        curBet = 0; coinSpinning = false; coinFreeze = -1f;
+        if (a >= 5 && a <= 7) {
+            game = COIN; coinPick = 0;
+            press(B_CHIP0); press(B_CHIP0); press(B_CHIP0 + 2); // 10+10+100
+            System.out.println("[CASINO] DEBUG bet sum 10+10+100=" + curBet);
+            if (a == 6) { flipCoin(); coinT = 0.45f; coinFreeze = 0.45f; }
+            if (a == 7) { coinPick = 1; flipCoin(); coinT = 1.4f; }
+            return;
+        }
         if (a == 1) {
             game = BJ; shuffle(); pn = 0; dn = 0; bet = 100; totalBet = 100; reveal = false; bjState = S_PLAY;
             ph[pn++] = 12; dh[dn++] = 26 + 5; ph[pn++] = 13 + 9; dh[dn++] = 39 + 3; ph[pn++] = 39 + 4;
-        } else if (a == 2) { game = SLOT; chipSel = 2; spinSlots(); slotT = 1.2f; }
+        } else if (a == 2) { game = SLOT; curBet = 100; spinSlots(); slotT = 1.2f; }
         else if (a == 4) { game = LOBBY; }
-        else { game = ROU; chipSel = 2; rouType = 4; rouNum = 17; spinRoulette(); rouT = 1.5f; }
+        else { game = ROU; curBet = 100; rouType = 4; rouNum = 17; spinRoulette(); rouT = 1.5f; }
     }
 
     /** Test der Blackjack-Logik: spielt n Haende mit Dealer-Regel und Basisstrategie 17+. */
     public void debugHands(GameWorld w, int n) {
-        world = w; game = BJ; chipSel = 0;
+        world = w; game = BJ; curBet = 10;
         for (int i = 0; i < n; i++) {
             dealBj();
             int guard = 0;
@@ -281,9 +323,17 @@ public class Casino extends PhoneApp {
     }
 
     private void chipRow(Hud hud, float x, float y, float w, float h, boolean on) {
-        String[] lb = {"10", "50", "100", "500", "ALLES"};
-        float cell = w / 5f, r = Math.min(h / 2f, cell / 2f * 0.95f);
-        for (int i = 0; i < 5; i++) chip(hud, x + cell * (i + 0.5f), y + h / 2f, r, lb[i], i, i == chipSel, on, B_CHIP0 + i);
+        String[] lb = {"10", "50", "100", "500"};
+        float cell = w / 4f, r = Math.min(h / 2f, cell / 2f * 0.95f);
+        for (int i = 0; i < 4; i++) chip(hud, x + cell * (i + 0.5f), y + h / 2f, r, lb[i], i, false, on, B_CHIP0 + i);
+    }
+
+    /** Grosse Einsatz-Anzeige mit LÖSCHEN-Knopf. */
+    private void betBar(Hud hud, float x, float y, float w, float h, float m, int amt, boolean on) {
+        hud.box(x, y, w, h, 0.2f, 0.17f, 0.05f, 1f);
+        float cw2 = w * 0.34f;
+        fit(hud, fm(4, "EINSATZ CHF ", amt, null, 0), x + m * 0.6f, y + h / 2 + hud.textHeight(1f) / 2, w - cw2 - m * 1.2f, 1f, GOLD, 0);
+        button(hud, x + w - cw2 - m * 0.3f, y + m * 0.3f, cw2, h - m * 0.6f, "LÖSCHEN", 0.6f, 0.2f, 0.2f, B_CLEAR, on && curBet > 0, 0.6f);
     }
 
     private float counterH(Hud hud, float m) { return hud.textHeight(0.6f) + hud.textHeight(1.1f) + m * 1.8f; }
@@ -314,7 +364,7 @@ public class Casino extends PhoneApp {
         else {
             float bw = hud.textWidth("LOBBY", 0.7f) + m * 2f;
             if (!busy()) button(hud, x + m, ty, bw, hh, "LOBBY", 0.3f, 0.3f, 0.45f, B_LOBBY, true, 0.7f);
-            String t = game == BJ ? "BLACKJACK" : game == SLOT ? "SPIELAUTOMAT" : "ROULETTE";
+            String t = game == BJ ? "BLACKJACK" : game == SLOT ? "SPIELAUTOMAT" : game == COIN ? "MÜNZWURF" : "ROULETTE";
             hud.drawText(t, x + m * 2 + bw, ty + hh / 2 + hud.textHeight(0.9f) / 2, 0.9f, GOLD, 0);
         }
         float top = ty - m * 0.5f;
@@ -323,18 +373,19 @@ public class Casino extends PhoneApp {
             case BJ: drawBj(hud, x, y + m * 0.5f, cw, top - y - m * 0.5f, m, dt); break;
             case SLOT: drawSlots(hud, x, y + m * 0.5f, cw, top - y - m * 0.5f, m, dt); break;
             case ROU: drawRou(hud, x, y + m * 0.5f, cw, top - y - m * 0.5f, m, dt); break;
+            case COIN: drawCoin(hud, x, y + m * 0.5f, cw, top - y - m * 0.5f, m, dt); break;
             default: drawLobby(hud, x, y, cw, top - y, m); break;
         }
         if (game != LOBBY) popupBox(hud, m);
     }
 
     private void drawLobby(Hud hud, float x, float y, float w, float h, float m) {
-        String[] names = {"BLACKJACK", "SPIELAUTOMAT", "ROULETTE"};
-        String[] sub = {"21 SCHLAGEN, 3:2", "3 WALZEN, BIS x50", "ROT/SCHWARZ, 35:1"};
-        int[] ids = {B_BJ, B_SLOT, B_ROU};
+        String[] names = {"BLACKJACK", "SPIELAUTOMAT", "ROULETTE", "MÜNZWURF"};
+        String[] sub = {"21 SCHLAGEN, 3:2", "3 WALZEN, BIS x50", "ROT/SCHWARZ, 35:1", "KOPF ODER ZAHL, 1:1"};
+        int[] ids = {B_BJ, B_SLOT, B_ROU, B_COIN};
         float bottomH = counterH(hud, m);
-        float gap = m, cwd = (w - 2 * m - 2 * gap) / 3f, chh = h - bottomH - m * 2f;
-        for (int i = 0; i < 3; i++) {
+        float gap = m, cwd = (w - 2 * m - 3 * gap) / 4f, chh = h - bottomH - m * 2f;
+        for (int i = 0; i < 4; i++) {
             float cx = x + m + i * (cwd + gap), cy = y + bottomH + m * 1.5f;
             hud.box(cx - 3, cy - 3, cwd + 6, chh + 6, 0.9f, 0.75f, 0.25f, 1f);
             hud.box(cx, cy, cwd, chh, 0.5f - i * 0.12f, 0.12f + i * 0.2f, 0.25f + i * 0.15f, 1f);
@@ -351,8 +402,10 @@ public class Casino extends PhoneApp {
                     hud.box(sx, pcy - cell * 0.6f, cell, cell * 1.2f, 0.95f, 0.95f, 0.9f, 1f);
                     symbol(hud, k == 1 ? 2 : (k == 0 ? 0 : 4), sx + cell / 2, pcy, cell * 0.8f);
                 }
-            } else {
+            } else if (i == 2) {
                 wheel(hud, pcx, pcy, Math.min(picH, cwd) * 0.46f, 0f, false, 0f, 0f);
+            } else {
+                coinShape(hud, pcx, pcy, Math.min(picH, cwd) * 0.42f, 1f, 0);
             }
             float nb = cy + chh * 0.22f;
             fit(hud, names[i], cx + cwd / 2, nb + hud.textHeight(1.1f), cwd - 2 * m, 1.1f, WHITE, 1);
@@ -397,12 +450,11 @@ public class Casino extends PhoneApp {
         float gap = m * 0.6f, cy = y + h;
         float hc = counterH(hud, m);
         cy -= hc; counter(hud, rx, cy, rw, hc, m);
-        float hb = hud.textHeight(0.9f) + m * 1.2f;
+        float hb = hud.textHeight(1f) + m * 1.6f;
         cy -= gap + hb;
-        hud.box(rx, cy, rw, hb, 0.2f, 0.17f, 0.05f, 1f);
         boolean betting = bjState == S_BET || bjState == S_DONE;
-        fit(hud, fm(4, "EINSATZ  CHF ", betting ? chipAmt() : totalBet, null, 0), rx + rw / 2, cy + hb / 2 + hud.textHeight(0.9f) / 2, rw - 2 * m, 0.9f, GOLD, 1);
-        float chipH = Math.min(rw / 5f, h * 0.14f);
+        betBar(hud, rx, cy, rw, hb, m, betting ? chipAmt() : totalBet, betting);
+        float chipH = Math.min(rw / 4f, h * 0.14f);
         cy -= gap + chipH; chipRow(hud, rx, cy, rw, chipH, betting);
         float bh = (cy - gap * 4 - y) / 4f;
         boolean play = bjState == S_PLAY;
@@ -477,8 +529,8 @@ public class Casino extends PhoneApp {
         float gap = m * 0.6f, cy = y + h;
         float hc = counterH(hud, m);
         cy -= hc; counter(hud, rx, cy, rw, hc, m);
-        float chipH = Math.min(rw / 5f, h * 0.14f), spinH = h * 0.2f;
-        float betH = hud.textHeight(0.9f) + m * 1.2f;
+        float chipH = Math.min(rw / 4f, h * 0.14f), spinH = h * 0.2f;
+        float betH = hud.textHeight(1f) + m * 1.6f;
         float ptTop = cy - gap, ptBot = y + spinH + gap * 3 + chipH + betH;
         hud.box(rx, ptBot, rw, ptTop - ptBot, 0.12f, 0.12f, 0.2f, 1f);
         String[] pn2 = {"3x 7", "3x BAR", "3x STERN", "3x GLOCKE", "3x KIRSCHE", "2x KIRSCHE"};
@@ -491,10 +543,66 @@ public class Casino extends PhoneApp {
             hud.drawText(pm[i], rx + rw - m, ry, ps, GREEN, 2);
         }
         cy = ptBot - gap - betH;
-        hud.box(rx, cy, rw, betH, 0.2f, 0.17f, 0.05f, 1f);
-        fit(hud, fm(4, "EINSATZ  CHF ", chipAmt(), null, 0), rx + rw / 2, cy + betH / 2 + hud.textHeight(0.9f) / 2, rw - 2 * m, 0.9f, GOLD, 1);
+        betBar(hud, rx, cy, rw, betH, m, chipAmt(), !slotSpinning);
         cy -= gap + chipH; chipRow(hud, rx, cy, rw, chipH, !slotSpinning);
         button(hud, rx, y, rw, cy - gap - y, slotSpinning ? "..." : "DREHEN", 0.7f, 0.15f, 0.2f, B_SPIN, !slotSpinning && world.money > 0, 1.3f);
+    }
+
+    /** Münze: sx = Breitenfaktor (-1..1), face 0 Kopf / 1 Zahl. */
+    private void coinShape(Hud hud, float cx, float cy, float R, float sx, int face) {
+        float a = Math.abs(sx), wd = Math.max(2f, R * 2f * a);
+        ShapeRenderer sr = hud.shapes;
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(0.65f, 0.45f, 0.05f, 1f); sr.ellipse(cx - wd / 2 - 3, cy - R - 3, wd + 6, R * 2 + 6, 28);
+        sr.setColor(0.98f, 0.8f, 0.2f, 1f); sr.ellipse(cx - wd / 2, cy - R, wd, R * 2, 28);
+        sr.setColor(0.85f, 0.62f, 0.1f, 1f); sr.ellipse(cx - wd * 0.4f, cy - R * 0.8f, wd * 0.8f, R * 1.6f, 28);
+        if (a > 0.35f && face == 0) {
+            sr.setColor(0.98f, 0.8f, 0.2f, 1f); sr.ellipse(cx - wd * 0.22f, cy - R * 0.4f, wd * 0.44f, R * 0.8f, 20);
+            sr.setColor(0.65f, 0.45f, 0.05f, 1f);
+            sr.ellipse(cx - wd * 0.12f, cy + R * 0.02f, wd * 0.07f, R * 0.12f, 8); sr.ellipse(cx + wd * 0.05f, cy + R * 0.02f, wd * 0.07f, R * 0.12f, 8);
+            sr.rect(cx - wd * 0.1f, cy - R * 0.22f, wd * 0.2f, Math.max(2f, R * 0.05f));
+        }
+        sr.end();
+        if (a > 0.35f && face == 1) { float t = sz(hud, R * 0.9f); hud.drawText("1", cx, cy + hud.textHeight(t) / 2, t, COIN_DARK, 1); }
+    }
+
+    private void drawCoin(Hud hud, float x, float y, float w, float h, float m, float dt) {
+        if (coinSpinning) {
+            if (coinFreeze < 0f) coinT += dt; else coinT = coinFreeze;
+            if (coinT >= COIN_TIME) finishCoin();
+        }
+        float popH = hud.textHeight(1.4f) * 2.6f;
+        float fy = y + popH + m, fh = h - popH - m;
+        hud.box(lx, fy, lw, fh, 0.05f, 0.35f, 0.15f, 1f);
+        float R = Math.min(lw * 0.3f, fh * 0.32f), cx = lx + lw / 2f, cy = fy + fh / 2f - R * 0.1f;
+        float sx = 1f, hop = 0f; int face = coinResult >= 0 && !coinSpinning ? coinResult : 0;
+        if (coinSpinning) {
+            float u = Math.min(coinT / COIN_TIME, 1f);
+            float phi = u * MathUtils.PI * (6 + coinResult);
+            sx = MathUtils.cos(phi); face = sx >= 0 ? 0 : 1;
+            hop = MathUtils.sin(u * MathUtils.PI) * R * 0.6f;
+        } else if (coinResult >= 0) sx = 1f;
+        // Schatten
+        disc(hud, cx, cy - R * 1.05f, R * 0.5f, 0.03f, 0.2f, 0.09f);
+        coinShape(hud, cx, cy + hop, R, sx, face);
+        String lbl = coinSpinning || coinResult < 0 ? "?" : (coinResult == 0 ? "KOPF" : "ZAHL");
+        fit(hud, lbl, cx, fy + m + hud.textHeight(1f), lw - 2 * m, 1f, WHITE, 1);
+        popCx = lx + lw / 2f; popCy = y + popH / 2f;
+        // rechte Spalte
+        float gap = m * 0.6f, ry = y + h;
+        float hc = counterH(hud, m);
+        ry -= hc; counter(hud, rx, ry, rw, hc, m);
+        float hb = hud.textHeight(1f) + m * 1.6f;
+        ry -= gap + hb; betBar(hud, rx, ry, rw, hb, m, chipAmt(), !coinSpinning);
+        float chipH = Math.min(rw / 4f, h * 0.14f);
+        ry -= gap + chipH; chipRow(hud, rx, ry, rw, chipH, !coinSpinning);
+        float rowH = Math.min(h * 0.12f, hud.textHeight(0.9f) * 2.2f), bw0 = (rw - gap) / 2f;
+        ry -= gap + rowH;
+        outline(hud, rx, ry, bw0, rowH, coinPick == 0);
+        button(hud, rx, ry, bw0, rowH, "KOPF", 0.75f, 0.55f, 0.1f, B_HEADS, !coinSpinning, 0.8f);
+        outline(hud, rx + bw0 + gap, ry, bw0, rowH, coinPick == 1);
+        button(hud, rx + bw0 + gap, ry, bw0, rowH, "ZAHL", 0.3f, 0.4f, 0.65f, B_TAILS, !coinSpinning, 0.8f);
+        button(hud, rx, y, rw, ry - gap - y, coinSpinning ? "..." : "WERFEN", 0.7f, 0.15f, 0.2f, B_FLIP, !coinSpinning && world.money > 0, 1.3f);
     }
 
     /** 0 Kirsche, 1 Glocke, 2 Sieben, 3 BAR, 4 Stern. */
@@ -566,7 +674,7 @@ public class Casino extends PhoneApp {
         float gap = m * 0.6f, cy = y + h;
         float hc = counterH(hud, m);
         cy -= hc; counter(hud, rx, cy, rw, hc, m);
-        float rowH = Math.min(h * 0.12f, hud.textHeight(0.9f) * 2.2f), chipH = Math.min(rw / 5f, h * 0.13f);
+        float rowH = Math.min(h * 0.12f, hud.textHeight(0.9f) * 2.2f), chipH = Math.min(rw / 4f, h * 0.12f), betH = hud.textHeight(1f) + m * 1.6f;
         String[] bl = {"ROT", "SCHWARZ", "GERADE", "UNGERADE"};
         float bw0 = (rw - gap) / 2f;
         for (int i = 0; i < 4; i++) {
@@ -583,6 +691,7 @@ public class Casino extends PhoneApp {
         button(hud, rx + rw - sw, cy, sw, rowH, "+", 0.3f, 0.3f, 0.4f, B_NPLUS, !rouSpinning, 1.2f);
         hud.box(rx + sw, cy, rw - 2 * sw, rowH, 0.1f, 0.35f, 0.2f, 1f);
         fit(hud, fm(7, "ZAHL ", rouNum, null, 0), rx + rw / 2, cy + rowH / 2 + hud.textHeight(0.8f) / 2, rw - 2 * sw - m, 0.8f, WHITE, 1);
+        cy -= gap + betH; betBar(hud, rx, cy, rw, betH, m, chipAmt(), !rouSpinning);
         cy -= gap + chipH; chipRow(hud, rx, cy, rw, chipH, !rouSpinning);
         button(hud, rx, y, rw, cy - gap - y, rouSpinning ? "..." : "DREHEN", 0.7f, 0.15f, 0.2f, B_SPIN, !rouSpinning && world.money > 0, 1.3f);
     }

@@ -67,7 +67,8 @@ public class PhoneHud implements Hud.Overlay {
         Activities a = Activities.get(s.world);
         if (a == null) return;
         a.hud = s.hud;
-        TouchControls.TouchButton b = s.touch.addButton("phone", "HANDY", -0.33f, 0.905f, 0.06f, TouchControls.ALWAYS);
+        TouchControls.TouchButton b = s.touch.addButton("phone", "", 0.045f, 0.43f, 0.06f, TouchControls.ALWAYS);
+        b.hw = 0.042f; b.hh = 0.075f; b.icon = TouchControls.ICON_PHONE;
         PhoneHud h = new PhoneHud(s.touch, a);
         h.world = s.world;
         Cheats.load(); Cheats.world = s.world;

@@ -23,6 +23,8 @@ public class Controls {
     public boolean hornPressed;
     public boolean nitroPressed;
     public boolean reloadPressed;      // nachladen
+    public boolean aimPressed;         // Zielmodus ein/aus
+    public boolean weaponPrevPressed;  // vorherige Waffe
     public boolean mapPressed;         // grosse Karte
 
     /** Zu Beginn jedes Frames: gehaltene Werte zurücksetzen (Eingabequellen addieren danach neu). */
@@ -33,6 +35,6 @@ public class Controls {
 
     public void endFrame() {
         lookDX = lookDY = 0;
-        actionPressed = weaponNextPressed = menuPressed = missionPressed = hornPressed = nitroPressed = mapPressed = reloadPressed = false;
+        actionPressed = weaponNextPressed = menuPressed = missionPressed = hornPressed = nitroPressed = mapPressed = reloadPressed = aimPressed = weaponPrevPressed = false;
     }
 }

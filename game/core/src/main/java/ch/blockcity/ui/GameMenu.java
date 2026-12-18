@@ -29,7 +29,7 @@ public class GameMenu implements Hud.Overlay {
     private final int[] bid = new int[16];
     private final boolean[] barrow = new boolean[16];
     private int nb;
-    private final String[] setLabels = new String[10];
+    private final String[] setLabels = new String[12];
     private boolean setDirty = true;
     private String[] statLines = new String[0];
     private float anim;
@@ -157,6 +157,8 @@ public class GameMenu implements Hud.Overlay {
             case 7: Settings.weather = !Settings.weather; break;
             case 8: Settings.rotateMinimap = !Settings.rotateMinimap; break;
             case 9: Settings.gpsArrow = !Settings.gpsArrow; break;
+            case 10: Settings.gyro = !Settings.gyro; break;
+            case 11: Settings.gyroSens = Math.max(0.5f, Math.min(3f, Math.round((Settings.gyroSens + d * 0.25f) * 4f) / 4f)); break;
         }
     }
 
@@ -171,6 +173,8 @@ public class GameMenu implements Hud.Overlay {
         setLabels[7] = "WETTER: " + (Settings.weather ? "AN" : "AUS");
         setLabels[8] = "MINIMAP DREHEN: " + (Settings.rotateMinimap ? "JA" : "NEIN");
         setLabels[9] = "GPS-PFEIL: " + (Settings.gpsArrow ? "AN" : "AUS");
+        setLabels[10] = "GYROSKOP: " + (Settings.gyro ? "AN" : "AUS");
+        setLabels[11] = "GYRO-EMPFINDLICHKEIT: " + (Math.round(Settings.gyroSens * 100) / 100f) + "x";
         setDirty = false;
     }
 
@@ -191,26 +195,25 @@ public class GameMenu implements Hud.Overlay {
     private static final int ACH_PER = 6, ACH_PAGES = (Achievements.N + ACH_PER - 1) / ACH_PER;
     private static final String[][] HELP_PAGES = {
             {"STEUERUNG",
-                    "LINKS: JOYSTICK. RECHTS WISCHEN: KAMERA",
-                    "AUTO: PFEILE, GAS, BREMSE, NITRO-FLAMME,",
-                    "P = HANDBREMSE, AUSSTEIGEN NEBEN DEM TACHO",
-                    "FADENKREUZ ZIELT UND SCHIESST (AUCH AUTO)",
-                    "TÜR-KNOPF: EIN-/AUSSTEIGEN, SHOP: LADEN",
-                    "MINIKARTE TIPPEN: KARTE. SYMBOL TIPPEN,",
-                    "DANN ROUTE. ZIEL LÖSCHEN: X UNTER DER KARTE",
-                    "JOB: AKTIVITÄTEN  HANDY: APPS  II: PAUSE"},
+                    "LINKS: JOYSTICK (RAND = RENNEN). WISCHEN: KAMERA",
+                    "FEUER SCHIESST, AIM: ZIELMODUS MIT ZOOM",
+                    "PFEILE OBEN RECHTS: WAFFE WECHSELN, FELD TIPPEN: LADEN",
+                    "AUTO: PFEILE, GAS, BREMSE, HANDBREMSE-SCHEIBE",
+                    "TÜR-KNOPF RECHTS: EIN-/AUSSTEIGEN, SHOP: LADEN",
+                    "MINIKARTE TIPPEN: KARTE. ZIEL LÖSCHEN: X",
+                    "HANDY LINKS: APPS UND AKTIVITÄTEN. II: PAUSE"},
             {"LÄDEN UND GELD",
                     "LÄDEN FINDEN: KARTE, FILTER SHOPS, ROUTE",
                     "AUTOHAUS, LUXUS, TÖFF, BOOTE, FLUGZEUGE,",
                     "WAFFEN, KLEIDER, TUNING: IN DEN EINGANG LAUFEN",
                     "BANK: GELD SICHER EINZAHLEN (ZINS)",
-                                        "GELD: AKTIVITÄTEN (JOB), AUTOS VERKAUFEN",
+                                        "GELD: AKTIVITÄTEN (HANDY), AUTOS VERKAUFEN",
                     "ERSTE HILFE, SCHUTZWESTE, GRANATEN IM WAFFENLADEN",
                     "NEU: KATANA, MINIGUN, REVOLVER IM WAFFENLADEN",
                     "AUSRAUBEN: WAFFE IN DER HAND, IN BANK ODER",
                     "KLEIDERLADEN HALTEN (5 S / 12 S). GIBT STERNE"},
             {"AKTIVITÄTEN",
-                    "JOB-KNOPF: LISTE MIT GPS-ROUTE",
+                    "HANDY, APP AKTIVITÄTEN: LISTE MIT GPS-ROUTE",
                     "TAXI: EINSTEIGEN, FAHRGÄSTE FAHREN",
                     "AUTOS KLAUEN UND IN DER AUTOVERWERTUNG",
                     "VERKAUFEN (WUNSCHLISTE GIBT BONUS)",
@@ -274,14 +277,14 @@ public class GameMenu implements Hud.Overlay {
             }
             case SETTINGS: {
                 if (setDirty) buildSettingLabels();
-                float h = H * 0.10f, g = H * 0.02f, colW = W * 0.44f, gap = W * 0.03f;
+                float h = H * 0.085f, g = H * 0.015f, colW = W * 0.44f, gap = W * 0.03f;
                 float y0 = H * 0.80f - h;
-                for (int i = 0; i < 10; i++) {
-                    int col = i < 5 ? 0 : 1, row = i < 5 ? i : i - 5;
+                for (int i = 0; i < 12; i++) {
+                    int col = i < 6 ? 0 : 1, row = i < 6 ? i : i - 6;
                     float x = col == 0 ? cx - gap / 2 - colW : cx + gap / 2;
-                    btn(B_SET0 + i, setLabels[i], x, y0 - row * (h + g), colW, h, i == 0 || i == 2 || i == 4);
+                    btn(B_SET0 + i, setLabels[i], x, y0 - row * (h + g), colW, h, i == 0 || i == 2 || i == 4 || i == 11);
                 }
-                btn(B_BACK, "ZURÜCK", cx - colW / 2, y0 - 5 * (h + g), colW, h, false);
+                btn(B_BACK, "ZURÜCK", cx - colW / 2, y0 - 6 * (h + g), colW, h, false);
                 break;
             }
             default: {

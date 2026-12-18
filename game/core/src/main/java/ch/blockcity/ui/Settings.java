@@ -33,6 +33,11 @@ public final class Settings {
     /** GPS-Leitpfeil ueber dem Spieler. */
     public static boolean gpsArrow = true;
 
+    /** Gyroskop-Blicksteuerung (Handy-Bewegung dreht die Kamera). */
+    public static boolean gyro;
+    /** Gyro-Empfindlichkeit (0.5..3.0). */
+    public static float gyroSens = 1f;
+
     public static final String[] QUALITY_NAMES = {"Niedrig", "Mittel", "Hoch"};
     private static final float[] VIEW_DIST = {220f, 320f, 420f};
     private static final float[] VEH_DIST = {130f, 190f, 260f}, NPC_DIST = {70f, 100f, 130f}, LOD_DIST = {120f, 160f, 190f};
@@ -81,6 +86,8 @@ public final class Settings {
             rotateMinimap = p.getBoolean("rotateMinimap", rotateMinimap);
             buttonScale = clamp(p.getFloat("buttonScale", buttonScale), 0.8f, 1.3f);
             gpsArrow = p.getBoolean("gpsArrow", gpsArrow);
+            gyro = p.getBoolean("gyro", gyro);
+            gyroSens = clamp(p.getFloat("gyroSens", gyroSens), 0.5f, 3f);
             String qe = System.getenv("BLOCKCITY_QUALITY"); // Debug (Desktop): Grafikstufe 0..2 erzwingen
             if (qe != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop) try { quality = Math.max(0, Math.min(2, Integer.parseInt(qe))); } catch (NumberFormatException ignored) {}
         } catch (Throwable t) {
@@ -103,6 +110,8 @@ public final class Settings {
             p.putBoolean("rotateMinimap", rotateMinimap);
             p.putFloat("buttonScale", buttonScale);
             p.putBoolean("gpsArrow", gpsArrow);
+            p.putBoolean("gyro", gyro);
+            p.putFloat("gyroSens", gyroSens);
             p.flush();
         } catch (Throwable t) {
             Gdx.app.error("Settings", "save failed", t);

@@ -23,6 +23,16 @@ public class CameraController {
     /** Vom Waffensystem pro Frame gesetzt: Über-die-Schulter-Kamera (zielen). */
     public boolean shoulderWanted;
     private float shoulder;
+    /** Zielmodus: Sichtfeld-Faktor (1 = normal), vom Waffensystem pro Frame via requestAim gesetzt, geglaettet in aimZoom. */
+    private float aimZoomWanted = 1f, aimZoom = 1f;
+
+    /** Zielmodus fuer diesen Frame: Ueber-die-Schulter-Kamera und Zoom (fovMul < 1 = naeher). */
+    public void requestAim(float fovMul) { shoulderWanted = true; aimZoomWanted = fovMul; }
+
+    private void updateAimZoom(float dt, boolean onFoot) {
+        aimZoom += ((onFoot ? aimZoomWanted : 1f) - aimZoom) * Math.min(1f, 9f * Math.min(dt, 0.1f));
+        aimZoomWanted = 1f;
+    }
 
     /** Orbit-Modus (Titelbildschirm): Kamera kreist langsam um orbitCenter. */
     public boolean orbit;
@@ -71,6 +81,30 @@ public class CameraController {
         update(w, 10f);
     }
 
+    private static float fakeGx, fakeGy; private static boolean fakeInit;
+
+    /** Gyroskop-Blick (Landscape): addiert Drehraten (rad/s) * dt * Empfindlichkeit zu yaw/pitch, wie das Touch-Ziehen. Debug: Env BLOCKCITY_FAKEGYRO="x,y". */
+    private void applyGyro(float dt) {
+        if (!fakeInit) {
+            fakeInit = true;
+            String e = System.getenv("BLOCKCITY_FAKEGYRO");
+            if (e != null) try { String[] p = e.split(","); fakeGx = Float.parseFloat(p[0].trim()); fakeGy = Float.parseFloat(p[1].trim()); Settings.gyro = true; } catch (RuntimeException ignored) { }
+        }
+        if (!Settings.gyro) return;
+        float gx, gy;
+        if (fakeGx != 0f || fakeGy != 0f) { gx = fakeGx; gy = fakeGy; }
+        else if (com.badlogic.gdx.Gdx.input.isPeripheralAvailable(com.badlogic.gdx.Input.Peripheral.Gyroscope)) {
+            gx = com.badlogic.gdx.Gdx.input.getGyroscopeX(); gy = com.badlogic.gdx.Gdx.input.getGyroscopeY();
+        } else return;
+        if (com.badlogic.gdx.Gdx.input.getRotation() == 270) { gx = -gx; gy = -gy; } // Handy andersherum gedreht
+        if (Math.abs(gx) < 0.02f) gx = 0f;
+        if (Math.abs(gy) < 0.02f) gy = 0f;
+        float k = dt * Settings.gyroSens;
+        yaw += gx * k;                       // Handy nach rechts drehen: gyroX < 0 -> yaw sinkt (wie Ziehen nach rechts)
+        pitch = MathUtils.clamp(pitch - gy * k * (Settings.invertLook ? -1f : 1f), -0.2f, 1.2f); // Handy nach oben kippen: gyroY > 0 -> hochschauen
+        if (gx != 0f || gy != 0f) sinceLook = 0f;
+    }
+
     public void update(GameWorld w, float dt) {
         if (orbit) { updateOrbit(dt); return; }
         if (override) { // [MINIGAMES]
@@ -82,11 +116,12 @@ public class CameraController {
             cam.update();
             return;
         }
-        float sens = 0.005f * Settings.sensitivity;
+        float sens = 0.005f * Settings.sensitivity * (0.4f + 0.6f * aimZoom);
         if (w.controls.lookDX != 0 || w.controls.lookDY != 0) sinceLook = 0; else sinceLook += dt;
         yaw -= w.controls.lookDX * sens;
         float dy = w.controls.lookDY * sens * (Settings.invertLook ? -1f : 1f);
         pitch = MathUtils.clamp(pitch + dy, -0.2f, 1.2f);
+        applyGyro(dt);
 
         Vehicle v = w.player.vehicle;
         float dist = distance, h = height;
@@ -132,7 +167,8 @@ public class CameraController {
 
         // FOV-Kick (geglättet)
         fovKick += (speedKick - fovKick) * Math.min(1f, 3f * Math.min(dt, 0.1f));
-        cam.fieldOfView = baseFov + fovKick + fovOffset;
+        updateAimZoom(dt, v == null);
+        cam.fieldOfView = (baseFov + fovKick + fovOffset) * aimZoom;
         fovOffset = 0f;
 
         applyShake(Math.min(dt, 0.1f));

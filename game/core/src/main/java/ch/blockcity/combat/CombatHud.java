@@ -77,8 +77,15 @@ public class CombatHud implements Hud.Overlay {
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         ShapeRenderer sh = hud.shapes;
         Weapon wpn = ws.weapon();
-        ch.blockcity.input.TouchControls.TouchButton rb = touch.get("reload");
-        if (rb != null) { rb.visible = wpn.usesAmmo() && w.player.vehicle == null && ws.shopOpen == null; rb.label = ws.reloading ? "LÄDT" : "LADEN"; }
+        // Zielmodus endet bei Pause/Handy/Karte/Shop
+        if (w.paused || hud.showBigMap || ws.shopOpen != null || hud.hideHud) ws.aimMode = false;
+        ch.blockcity.input.TouchControls.TouchButton ab = touch.get("aim");
+        if (ab != null) ab.visible = !wpn.isMelee() && !hud.hideHud && ws.shopOpen == null && !w.player.dead;
+        ch.blockcity.input.TouchControls.TouchButton fb = touch.get("fire");
+        if (fb != null) fb.visible = !hud.hideHud && ws.shopOpen == null;
+        boolean panel = !hud.hideHud && ws.shopOpen == null && !w.player.dead && !w.paused && w.player.vehicle == null;
+        String[] pn = {"wprev", "wnext", "wammo"};
+        for (String id : pn) { ch.blockcity.input.TouchControls.TouchButton pb = touch.get(id); if (pb != null) pb.visible = panel; }
 
         // Schadens-Blitz (Ränder rot)
         if (ws.damageFlash > 0.01f) {
@@ -89,6 +96,15 @@ public class CombatHud implements Hud.Overlay {
             sh.end();
         }
 
+        if (panel) { // Waffenfeld: Kasten mit Waffen-Piktogramm (Lauf in Waffenfarbe)
+            ch.blockcity.input.TouchControls.TouchButton pb = touch.get("wammo");
+            sh.begin(ShapeRenderer.ShapeType.Filled);
+            sh.setColor(0, 0, 0, pb.held ? 0.7f : 0.5f); sh.rect(pb.x - pb.rw, pb.y - pb.rh, pb.rw * 2f, pb.rh * 2f);
+            sh.setColor(Math.min(1f, wpn.r + 0.35f), Math.min(1f, wpn.g + 0.35f), Math.min(1f, wpn.b + 0.35f), 1f);
+            float gl = Math.min(pb.rw * 1.6f, (6f + wpn.length * 26f) * s), gy = pb.y + pb.rh * 0.35f;
+            sh.rect(pb.x - gl / 2, gy, gl, 4 * s); sh.rect(pb.x - gl * 0.25f, gy - 6 * s, 3.5f * s, 7 * s);
+            sh.end();
+        }
         boolean live = !w.player.dead && w.player.vehicle == null || w.player.vehicle != null && ws.crosshair;
         if (live && ws.shopOpen == null) {
             sh.begin(ShapeRenderer.ShapeType.Filled);
@@ -114,21 +130,10 @@ public class CombatHud implements Hud.Overlay {
                     sh.rectLine(cx + d, cy + d, cx + d * 0.45f, cy + d * 0.45f, th * 1.5f);
                 }
             }
-            // Waffen-Symbol + Magazin-Balken unter der Munitionsanzeige
-            if (wpn.id != Weapon.FISTS && !w.paused && !hud.isDriveMode()) {
-                float rx = W - hud.safeX(), iy = H * 0.83f - 52 * s;
-                float bw = (12f + wpn.length * 34f) * s;
-                sh.setColor(0, 0, 0, 0.5f); sh.rect(rx - bw - 3 * s, iy - 10 * s, bw + 6 * s, 20 * s);
-                sh.setColor(Math.min(1f, wpn.r + 0.35f), Math.min(1f, wpn.g + 0.35f), Math.min(1f, wpn.b + 0.35f), 1f);
-                sh.rect(rx - bw, iy, bw, 5 * s); sh.rect(rx - bw * 0.35f, iy - 7 * s, 4 * s, 8 * s);
-                if (wpn.usesAmmo() && wpn.clip > 1) {
-                    float f = Math.min(1f, ws.clip[ws.current] / (float) wpn.clip);
-                    sh.setColor(1f, 0.85f, 0.3f, 0.95f); sh.rect(rx - bw, iy - 9 * s, bw * f, 2.5f * s);
-                }
-            }
             // Nachlade-Balken
-            if (ws.reloading) {
-                float bw = 90f * s, bx = W - hud.safeX() - bw, by = H * 0.83f - 44 * s;
+            if (ws.reloading && touch.get("wammo").visible) {
+                ch.blockcity.input.TouchControls.TouchButton pnl = touch.get("wammo");
+                float bw = pnl.rw * 2f, bx = pnl.x - pnl.rw, by = pnl.y - pnl.rh - 8 * s;
                 sh.setColor(0, 0, 0, 0.55f); sh.rect(bx - 2, by - 2, bw + 4, 8 * s);
                 sh.setColor(1f, 0.8f, 0.2f, 0.95f); sh.rect(bx, by, bw * ws.reloadProgress(), 4 * s);
             }
@@ -140,19 +145,18 @@ public class CombatHud implements Hud.Overlay {
             if (ws.current != lastWeapon || ws.clip[ws.current] != lastClip || ws.reserve[ws.current] != lastReserve) {
                 lastWeapon = ws.current; lastClip = ws.clip[ws.current]; lastReserve = ws.reserve[ws.current];
                 sb.setLength(0);
-                if (wpn.usesAmmo()) sb.append(lastClip).append(" / ").append(lastReserve);
+                if (wpn.usesAmmo()) sb.append(lastClip).append("/").append(lastReserve);
                 ammoText = sb.toString();
-                upName = wpn.name.toUpperCase(java.util.Locale.ROOT);
+                upName = wpn.shortName;
             }
             hud.batch.begin();
-            hud.font.setColor(1f, 1f, 1f, 0.95f);
-            // Nicht im Titel/Menue und nicht in Flugzeugen/Booten (dort kann man nicht schiessen)
-            ch.blockcity.entity.Vehicle pv = w.player.vehicle;
-            boolean showLabel = !w.paused && !(pv != null && pv.isAircraft()) && !hud.isDriveMode();
-            if (showLabel) hud.drawText(upName, W - hud.safeX(), H * 0.83f, 0.8f, hud.tmpColor.set(1f, 1f, 1f, 0.95f), 2);
-            if (showLabel && wpn.usesAmmo()) {
-                if (lastClip + lastReserve == 0) hud.tmpColor.set(1f, 0.4f, 0.3f, 1f); else hud.tmpColor.set(1f, 0.9f, 0.4f, 1f);
-                hud.drawText(ammoText, W - hud.safeX(), H * 0.83f - 22 * s, 0.8f, hud.tmpColor, 2);
+            if (panel) {
+                ch.blockcity.input.TouchControls.TouchButton pb = touch.get("wammo");
+                hud.drawText(upName, pb.x, pb.y + pb.rh - 5 * s, 0.6f, hud.tmpColor.set(1f, 1f, 1f, 0.95f), 1);
+                if (wpn.usesAmmo()) {
+                    if (lastClip + lastReserve == 0) hud.tmpColor.set(1f, 0.4f, 0.3f, 1f); else if (ws.reloading) hud.tmpColor.set(0.6f, 0.8f, 1f, 1f); else hud.tmpColor.set(1f, 0.9f, 0.4f, 1f);
+                    hud.drawText(ws.reloading ? "LÄDT" : ammoText, pb.x, pb.y - pb.rh * 0.1f + 0f, 0.8f, hud.tmpColor, 1);
+                }
             }
             if (ws.shopNearby != null && w.player.vehicle == null) {
                 hud.drawHint("Tippe SHOP: Waffenladen", 1f, 1f, 0.5f);

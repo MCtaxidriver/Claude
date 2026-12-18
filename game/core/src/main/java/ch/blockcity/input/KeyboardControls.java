@@ -31,6 +31,8 @@ public class KeyboardControls extends InputAdapter {
         switch (k) {
             case Keys.E: c.actionPressed = true; return true;
             case Keys.T: c.reloadPressed = true; return true;
+            case Keys.Z: c.aimPressed = true; return true;
+            case Keys.X: c.weaponPrevPressed = true; return true;
             case Keys.Q: c.weaponNextPressed = true; return true;
             case Keys.M: c.mapPressed = true; return true;
             case Keys.ESCAPE: case Keys.P: c.menuPressed = true; return true;

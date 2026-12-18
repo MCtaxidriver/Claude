@@ -7,7 +7,8 @@ public final class Icons {
     private Icons() {}
 
     public static final int AUFGABEN = 0, AUTO = 1, SCHATZ = 2, CASINO = 3, BANK = 4, WETTER = 5, KAMERA = 6, TAXI = 7, ANWALT = 8,
-            AKT = 9, CHEATS = 10, TASTATUR = 11, NOTIZEN = 12, STATISTIK = 13, IMMO = 14;
+            AKT = 9, CHEATS = 10, TASTATUR = 11, NOTIZEN = 12, STATISTIK = 13, IMMO = 14,
+            PHONE = 15, BULLET = 16, AIM = 17, JUMP = 18, CARDOOR = 19, BRAKEDISC = 20;
     /** Kartentyp t (MapScreen-Index) -> Icon-Id MAP + t */
     public static final int MAP = 32;
 
@@ -75,6 +76,53 @@ public final class Icons {
                 r(0.32f, 0.5f, 0.36f, 0.16f, 0.9f, 0.95f, 1f);
                 r(0.26f, 0.24f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
                 r(0.6f, 0.24f, 0.14f, 0.14f, 0.1f, 0.1f, 0.1f);
+                break;
+            case BULLET: // Patrone schraeg
+                sr.setColor(1f, 1f, 1f, 1f);
+                sr.rectLine(ox + 0.3f * sz, oy + 0.28f * sz, ox + 0.56f * sz, oy + 0.54f * sz, 0.24f * sz);
+                tri(0.46f, 0.62f, 0.7f, 0.52f, 0.8f, 0.8f, 1f, 0.55f, 0.3f);
+                sr.setColor(1f, 0.85f, 0.4f, 1f);
+                sr.rectLine(ox + 0.24f * sz, oy + 0.22f * sz, ox + 0.34f * sz, oy + 0.32f * sz, 0.26f * sz);
+                break;
+            case AIM: // Fadenkreuz
+                sr.setColor(1f, 1f, 1f, 1f);
+                sr.circle(ox + 0.5f * sz, oy + 0.5f * sz, 0.32f * sz, 20);
+                sr.setColor(0.1f, 0.12f, 0.16f, 1f);
+                sr.circle(ox + 0.5f * sz, oy + 0.5f * sz, 0.25f * sz, 20);
+                r(0.46f, 0.08f, 0.08f, 0.84f, 1f, 1f, 1f);
+                r(0.08f, 0.46f, 0.84f, 0.08f, 1f, 1f, 1f);
+                break;
+            case JUMP: // springende Figur
+                circ(0.5f, 0.82f, 0.11f, 1f, 1f, 1f);
+                sr.setColor(1f, 1f, 1f, 1f);
+                sr.rectLine(ox + 0.5f * sz, oy + 0.7f * sz, ox + 0.5f * sz, oy + 0.4f * sz, 0.11f * sz);
+                sr.rectLine(ox + 0.5f * sz, oy + 0.64f * sz, ox + 0.18f * sz, oy + 0.84f * sz, 0.09f * sz);
+                sr.rectLine(ox + 0.5f * sz, oy + 0.64f * sz, ox + 0.82f * sz, oy + 0.84f * sz, 0.09f * sz);
+                sr.rectLine(ox + 0.5f * sz, oy + 0.4f * sz, ox + 0.3f * sz, oy + 0.18f * sz, 0.1f * sz);
+                sr.rectLine(ox + 0.5f * sz, oy + 0.4f * sz, ox + 0.7f * sz, oy + 0.2f * sz, 0.1f * sz);
+                r(0.25f, 0.06f, 0.5f, 0.04f, 0.5f, 0.8f, 1f);
+                break;
+            case CARDOOR: // Autotuer mit Fenster und Griff
+                r(0.2f, 0.12f, 0.6f, 0.76f, 0.93f, 0.95f, 1f);
+                r(0.28f, 0.52f, 0.44f, 0.28f, 0.2f, 0.32f, 0.55f);
+                r(0.5f, 0.38f, 0.2f, 0.06f, 0.2f, 0.25f, 0.35f);
+                break;
+            case BRAKEDISC: // Bremsscheibe mit Bohrungen und Sattel
+                circ(0.5f, 0.5f, 0.42f, 1f, 1f, 1f);
+                circ(0.5f, 0.5f, 0.12f, 0.2f, 0.22f, 0.26f);
+                for (int i = 0; i < 6; i++) {
+                    double a = i * Math.PI / 3;
+                    circ(0.5f + (float) Math.cos(a) * 0.26f, 0.5f + (float) Math.sin(a) * 0.26f, 0.05f, 0.2f, 0.22f, 0.26f);
+                }
+                r(0.66f, 0.38f, 0.22f, 0.24f, 1f, 0.45f, 0.2f);
+                break;
+            case PHONE: // Smartphone mit 4 App-Quadraten
+                r(0.12f, 0.02f, 0.76f, 0.96f, 0.7f, 0.72f, 0.78f);
+                r(0.16f, 0.06f, 0.68f, 0.88f, 0.1f, 0.12f, 0.17f);
+                r(0.24f, 0.52f, 0.24f, 0.24f, 0.3f, 0.7f, 1f);
+                r(0.52f, 0.52f, 0.24f, 0.24f, 0.4f, 0.9f, 0.45f);
+                r(0.24f, 0.24f, 0.24f, 0.24f, 1f, 0.75f, 0.2f);
+                r(0.52f, 0.24f, 0.24f, 0.24f, 1f, 0.4f, 0.4f);
                 break;
             case IMMO:
                 tri(0.14f, 0.5f, 0.5f, 0.84f, 0.86f, 0.5f, 0.85f, 0.3f, 0.25f);

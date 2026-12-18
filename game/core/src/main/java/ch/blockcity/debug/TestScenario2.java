@@ -98,6 +98,23 @@ final class TestScenario2 {
         else if (name.equals("rob")) rob(w, c);
         else if (name.equals("immo")) immo(w);
         else if (name.equals("qa")) qa(w);
+        else if (name.equals("hudtest")) {
+            // arg 0 = zu Fuss (Sturmgewehr, Weste, Schaden), 1 = zu Fuss (Sniper, mit BLOCKCITY_AIM=1 zielend), 2 = im Auto
+            if (step == 0 && t > 1.5f) {
+                step = 1;
+                ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
+                ws.giveWeapon(ch.blockcity.combat.Weapon.RIFLE, 90);
+                ws.giveWeapon(ch.blockcity.combat.Weapon.SNIPER, 15);
+                ws.select(arg() == 1 ? ch.blockcity.combat.Weapon.SNIPER : ch.blockcity.combat.Weapon.RIFLE);
+                w.player.armor = 60f; w.player.health = w.player.maxHealth * 0.7f; w.money = 12345;
+                if (arg() == 2) {
+                    ch.blockcity.entity.Car car = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", w.player.pos.x + 3, w.player.pos.z, 0f);
+                    if (!w.vehicles.contains(car, true)) w.vehicles.add(car);
+                    w.player.enterVehicle(w, car);
+                    car.health = car.maxHealth * 0.6f;
+                }
+            }
+        }
         else if (name.equals("tasks")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.Challenges.get(w).debugComplete(0); ch.blockcity.activities.PhoneHud.debugOpen(); ch.blockcity.activities.PhoneHud.debugScreen(7); } }
         else if (name.equals("saveload")) { if (step == 0 && t > 2f) { step = 1; saveload(w); } }
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);

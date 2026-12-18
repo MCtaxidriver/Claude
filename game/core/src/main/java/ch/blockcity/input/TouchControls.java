@@ -10,7 +10,8 @@ import com.badlogic.gdx.utils.Array;
  */
 public class TouchControls extends InputAdapter {
     public static final int FOOT = 1, VEHICLE = 2, ALWAYS = 3, MENU_ONLY = 4;
-    public static final int ICON_NONE = 0, ICON_LEFT = 1, ICON_RIGHT = 2, ICON_DOOR = 3, ICON_PEDAL = 4, ICON_FLAME = 5, ICON_HAND = 6, ICON_CROSS = 7;
+    public static final int ICON_NONE = 0, ICON_LEFT = 1, ICON_RIGHT = 2, ICON_DOOR = 3, ICON_PEDAL = 4, ICON_FLAME = 5, ICON_HAND = 6, ICON_CROSS = 7,
+            ICON_BULLET = 8, ICON_AIM = 9, ICON_JUMP = 10, ICON_PHONE = 11, ICON_PANEL = 12, ICON_ARROW_L = 13, ICON_ARROW_R = 14;
 
     public static class TouchButton {
         public final String id;
@@ -71,26 +72,28 @@ public class TouchControls extends InputAdapter {
 
     public TouchControls(Controls controls) {
         this.controls = controls;
-        addButton("fire", "FEUER", -0.2f, 0.3f, 0.12f, ALWAYS).hideInDrive = true;
-        addButton("jump", "SPRUNG", -0.45f, 0.14f, 0.08f, FOOT);
-        addButton("brake", "BREMSE", -0.45f, 0.14f, 0.08f, VEHICLE).hideInDrive = true;
-        addButton("action", "", -0.14f, 0.58f, 0.075f, ALWAYS).icon = ICON_DOOR;
-        addButton("reload", "LADEN", -0.62f, 0.36f, 0.065f, FOOT);
-        // Fahrzeugsteuerung (Auto/Boot): Pfeile links, Pedale rechts
         TouchButton b;
+        // Zu Fuss: rechts FEUER gross, ZIELEN darueber/links, SPRUNG unten rechts
+        b = addButton("fire", "", -0.2f, 0.34f, 0.12f, FOOT); b.icon = ICON_BULLET;
+        b = addButton("aim", "", -0.39f, 0.48f, 0.062f, FOOT); b.icon = ICON_AIM;
+        b = addButton("jump", "", -0.1f, 0.12f, 0.08f, FOOT); b.icon = ICON_JUMP;
+        // Tuer-Knopf (Auto ein-/aussteigen, Kontext): rechts Mitte
+        b = addButton("action", "", -0.14f, 0.55f, 0.07f, ALWAYS); b.icon = ICON_DOOR;
+        // Waffenfeld oben rechts neben Pause: Pfeile und Munitionsfeld (Antippen = nachladen)
+        b = addButton("wprev", "", -0.47f, 0.905f, 0.045f, FOOT); b.icon = ICON_LEFT;
+        b = addButton("wnext", "", -0.19f, 0.905f, 0.045f, FOOT); b.icon = ICON_RIGHT;
+        b = addButton("wammo", "", -0.33f, 0.905f, 0.06f, FOOT); b.hw = 0.095f; b.hh = 0.052f; b.icon = ICON_PANEL;
+        // Fahrzeugsteuerung (Auto/Boot): Pfeile links, Pedale rechts
         b = addButton("steerL", "", 0.17f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_LEFT;
         b = addButton("steerR", "", 0.45f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_RIGHT;
         b = addButton("gas", "GAS", -0.13f, 0.24f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.075f; b.hh = 0.2f; b.icon = ICON_PEDAL;
         b = addButton("pedalBrake", "BREMSE", -0.33f, 0.15f, 0.08f, VEHICLE); b.driveOnly = true; b.hw = 0.09f; b.hh = 0.12f; b.icon = ICON_PEDAL;
         b = addButton("handbrake", "", -0.33f, 0.37f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_HAND;
-        b = addButton("nitro", "", -0.13f, 0.52f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_FLAME; b.progress = 1f;
-        b = addButton("fireDrive", "", -0.33f, 0.52f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_CROSS;
-        addButton("weapon", "WAFFE", -0.42f, 0.38f, 0.07f, FOOT);
-        addButton("sprint", "RENNEN", -0.66f, 0.12f, 0.065f, FOOT);
+        // Nitro: vorerst versteckt (Code bleibt, kommt spaeter anders)
+        b = addButton("nitro", "", -0.13f, 0.52f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_FLAME; b.progress = 1f; b.visible = false;
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
         addButton("down", "RUNTER", -0.66f, 0.12f, 0.065f, VEHICLE);
         addButton("menu", "II", -0.07f, 0.905f, 0.06f, ALWAYS);
-        addButton("mission", "JOB", -0.2f, 0.905f, 0.06f, ALWAYS);
         // Hoch/Runter nur für Flugzeuge sichtbar: Aircraft-Modul setzt visible
         get("up").visible = false;
         get("down").visible = false;
@@ -132,8 +135,10 @@ public class TouchControls extends InputAdapter {
     /** Pro Frame: Button-Zustände in Controls übertragen. */
     public void update() {
         if (w != Gdx.graphics.getWidth() || h != Gdx.graphics.getHeight()) layout();
-        controls.fire |= held("fire") | held("fireDrive");
-        controls.reloadPressed |= pressed("reload");
+        controls.fire |= held("fire");
+        controls.reloadPressed |= pressed("wammo");
+        controls.aimPressed |= pressed("aim");
+        controls.weaponPrevPressed |= pressed("wprev");
         controls.nitroPressed |= pressed("nitro");
         if (held("steerL")) controls.moveX -= 1f;
         if (held("steerR")) controls.moveX += 1f;
@@ -141,16 +146,13 @@ public class TouchControls extends InputAdapter {
         if (held("pedalBrake")) controls.moveY -= 1f;
         controls.brake |= held("handbrake");
         controls.jump |= held("jump");
-        controls.brake |= held("brake");
-        controls.sprint |= held("sprint");
         controls.up |= held("up");
         controls.down |= held("down");
         controls.actionPressed |= pressed("action");
         controls.actionHeld |= held("action");
-        controls.weaponNextPressed |= pressed("weapon");
+        controls.weaponNextPressed |= pressed("wnext");
         controls.menuPressed |= pressed("menu");
         if (mapTap) { controls.mapPressed = true; mapTap = false; }
-        controls.missionPressed |= pressed("mission");
         if (joyPointer >= 0 && !driveMode) {
             float dx = (joyX - joyOriginX) / joyRadius, dy = (joyY - joyOriginY) / joyRadius;
             float l = (float) Math.sqrt(dx * dx + dy * dy);
@@ -170,7 +172,7 @@ public class TouchControls extends InputAdapter {
         TouchButton a = get("action");
         if (a == null) return;
         if (p.dead) { a.visible = false; return; }
-        float wantFx = driveMode ? -0.36f : -0.14f, wantFy = driveMode ? 0.74f : 0.58f;
+        float wantFx = -0.14f, wantFy = 0.55f;
         if (a.fx != wantFx || a.fy != wantFy) { a.fx = wantFx; a.fy = wantFy; layout(); }
         if (inVehicle) { a.visible = true; a.icon = ICON_DOOR; a.label = p.vehicle.isAircraft() ? "" : (p.vehicle.showsRider() ? "ABSTEIGEN" : "AUSSTEIGEN"); }
         else if (p.actionContext) { a.visible = true; a.icon = ICON_NONE; a.label = p.actionContextLabel != null ? p.actionContextLabel : "OK"; }

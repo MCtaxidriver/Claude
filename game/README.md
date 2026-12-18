@@ -24,13 +24,14 @@ Ich habe das Spiel in einer Nacht mit mehreren Claude-Agents gebaut, nur für de
 - Polizei, Banden, Bank, Immobilien, Erfolge
 
 ## Steuerung (Touch)
-- Links: Joystick zum Laufen, im Auto Pfeile zum Lenken
+- Links: Joystick zum Laufen. Am Rand des Joysticks rennt die Figur
 - Rechts wischen: Kamera drehen
-- Türknopf: ein- und aussteigen, Shops betreten
-- Im Auto: Tacho oben rechts, GAS und BREMSE, NITRO-Flamme, P als Handbremse, AUSSTEIGEN neben dem Tacho
-- Fadenkreuz zielt, FEUER schiesst (auch aus dem Auto), WAFFE, LADEN, SPRUNG
+- FEUER schiesst zur Bildschirmmitte, AIM schaltet den Zielmodus ein (Schulterkamera, Zoom, Fadenkreuz). Mit Fäusten gibt es kein AIM
+- Oben rechts: Waffenfeld mit ◀ ▶ zum Wechseln. Antippen lädt nach, bei leerem Magazin lädt das Spiel selbst
+- SPRUNG unten rechts. Der Türknopf rechts in der Mitte steigt ein und aus, betritt Shops und raubt aus
+- Im Auto: Pfeile links, GAS und BREMSE rechts, die Bremsscheibe ist die Handbremse. Tacho oben rechts, Auto-Leben (orange) unter der Minikarte. Schiessen aus dem Auto geht nicht
 - Minikarte antippen: grosse Karte. Symbol antippen und ROUTE wählen. ZIEL LÖSCHEN (X) unter der Minikarte
-- JOB: Aktivitäten, HANDY: Apps, II: Pause
+- Handy-Knopf links: Apps und Aktivitäten. II: Pause
 
 ## Bauen
 ```
