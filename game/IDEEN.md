@@ -1,21 +1,9 @@
 # Block City: Pläne für später
 
-Diese Punkte sind notiert, aber noch nicht umgesetzt.
+Alle notierten Punkte (1 bis 5) sind umgesetzt. Neue Ideen hier eintragen.
 
-## 1. Mehr und schönere Orte
-- Bowlingbahn, Autohaus, Autoverkauf und ähnliche Orte gibt es mehrmals in der Stadt.
-- Sie sind richtig gebaut: Die Bowlingbahn ist ein Gebäude mit Bahnen drinnen, nicht einfach draussen.
-
-## 3. Autos und Preise
-- Preise für Autos und Waffen neu abstimmen.
-- Ein geklautes Auto bringt beim Verkauf nicht zu viel Geld, es soll sich aber trotzdem lohnen.
-- Autos auf der Strasse sind meistens schwach, nur ab und zu ist ein gutes dabei.
-- Nur gekaufte Autos haben Nitro, mit Abklingzeit.
-- Je besser das Auto, desto besser sieht es aus.
-
-## 4. Zombies neu
-- Es gibt ein LAB, in dem ich Zombies auslösen kann.
-- Danach spawnt eine Welle, die ich bekämpfen muss.
-
-## 5. Casino als Ort
-- Ein richtiges Casino-Gebäude in der Stadt, nicht nur die Handy-App.
+## Erledigt (Dezember)
+- Orte: Bowlinghalle als Gebäude mit 4 Bahnen, Bowling, Basketball und Autoverwertung je 3-mal in der Stadt
+- Autos und Preise: neue Preise, Verkehr meist schwache Autos, Autoverwertung 5 bis 15 % (max. CHF 6000), Nitro nur in gekauften Autos (2 s, 12 s Pause), teure Autos mit Chromfelgen, Neon und Streifen
+- Zombies: Zombie-Labor, die Welle startet am roten Knopf
+- Casino Goldklee als Gebäude im Zentrum (Roulette, Blackjack, Automaten)

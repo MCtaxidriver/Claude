@@ -75,3 +75,12 @@ HUD-Layout: Alle Knoepfe in Bildschirmhoehen-Einheiten + 3 % sicherer Rand (Touc
 Neu: VehicleFactory.findSafeSpot (Auto wird automatisch aus Gebaeuden geschoben); Waffen-HUD-Label im Titel/Menue und in Flugzeugen/Booten versteckt.
 Überfälle (economy/Robbery): Waffe in der Hand + Knopf AUSRAUBEN halten an Bank (12 s, CHF 3000-6000, +4 Sterne) bzw. Kleiderladen/Immobilie (5 s, CHF 300-800, +2 Sterne; 1 Stern beim Start, Rest bei Abschluss); 10 Min Sperre pro Ort; loslassen/weggehen bricht ab. Mit Waffe öffnet der Laden nicht (Waffe wegstecken).
 Handy-App IMMOBILIEN (economy/Immobilien, activities/ImmobilienApp): Wohnung Altstadt 25k/400, Loft 60k/1000, Villa 120k/2100, Penthouse 200k/3600, Einkaufszentrum 300k/5300, Hotel am Strand 400k/7000 pro Spieltag (Auszahlung bei Mitternacht, Toast "Mieteinnahmen"); gespeichert in SaveSystem ("immo"). Debug: Szenarien rob (0 Laden, 1 Bank), immo (0, 1 = gekauft + Zahltag).
+
+## Update Dezember (Session 2)
+Autos (CHF): Vespina 1200, Pico 2500, Limousine 8000, Taxi 8000, Kombi 9000, Kastenwagen 14000, Blitzrad 15000, Pickup 16000, Gämse 28000, Blitz GT 45000, Lastwagen 55000, Präsident 85000, Bus 120000, Orkan R 220000.
+Waffen (CHF): Schläger 100, Pistole 500, Katana 1200, Granate 1500, MP 2500, Revolver 3000, Schrot 3500, Sturmgewehr 7000, Sniper 9000, Rakete 25000, Minigun 50000.
+Verkehr: Gewicht x1.6 bis CHF 9000, x0.3 ab 25000, x0.12 ab 60000 (ausser Lastwagen/Bus).
+Autoverwertung: 5 % + 10 % x Zustand vom Neupreis, max. 6000, Polizei min. 1500 x1.2, Wunschliste +50 %.
+Nitro: jedes gekaufte Auto (EconomySystem.isMine), 2 s, 12 s Pause. Kein Nitro mehr in der Werkstatt.
+Optik (VehicleFactory): ab 25k Chromfelgen/Schweller/Doppelauspuff, ab 60k Unterboden-Neon/Chromleiste, ab 120k Doppelstreifen/Leuchtband.
+Orte (minigames/Sites, Minigames): je 3 Bowlinghallen, Basketballplätze, Autoverwertungen (Anker: Start, Autohäuser, Spitäler, min. 400 m Abstand). Zombie-Labor (POI "lab", Knopf am Pult), Casino Goldklee (POI "casino", öffnet die Casino-App).
