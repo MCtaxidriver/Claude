@@ -88,51 +88,51 @@ public final class VehicleType {
 
     static {
         VehicleType t;
-        t = add(new VehicleType("compact", "Brünig Pico", 3000, 140, 3.9f, 3.6f, 1.7f, 0.72f, 0.68f));
+        t = add(new VehicleType("compact", "Brünig Pico", 2500, 140, 3.9f, 3.6f, 1.7f, 0.72f, 0.68f));
         t.wheelR = 0.3f; t.cabinLen = 0.56f; t.cabinShift = -0.04f; t.mass = 950; t.health = 85; t.grip = 23;
         t.turnRate = 2.4f; t.paints = CIVIL; t.trafficWeight = 3;
 
-        t = add(new VehicleType("sedan", "Kessler K4 Limousine", 9000, 150, 4.3f, 4.4f, 1.8f, 0.68f, 0.62f));
+        t = add(new VehicleType("sedan", "Kessler K4 Limousine", 8000, 150, 4.3f, 4.4f, 1.8f, 0.68f, 0.62f));
         t.mass = 1350; t.paints = CIVIL; t.trafficWeight = 4;
 
-        t = add(new VehicleType("wagon", "Kessler K4 Kombi", 10000, 150, 4.0f, 4.6f, 1.82f, 0.7f, 0.64f));
+        t = add(new VehicleType("wagon", "Kessler K4 Kombi", 9000, 150, 4.0f, 4.6f, 1.82f, 0.7f, 0.64f));
         t.cabinLen = 0.62f; t.cabinShift = -0.12f; t.mass = 1450; t.paints = CIVIL; t.trafficWeight = 2;
 
-        t = add(new VehicleType("sports", "Föhn Blitz GT", 34000, 200, 6.5f, 4.3f, 1.92f, 0.52f, 0.48f));
+        t = add(new VehicleType("sports", "Föhn Blitz GT", 45000, 200, 6.5f, 4.3f, 1.92f, 0.52f, 0.48f));
         t.wheelR = 0.33f; t.cabinLen = 0.42f; t.cabinShift = -0.1f; t.mass = 1250; t.grip = 30; t.turnRate = 2.3f;
         t.health = 90; t.paints = BRIGHT; t.trafficWeight = 0.5f; t.stripe = true; t.accent = c(0.95f, 0.95f, 0.95f);
 
-        t = add(new VehicleType("supercar", "Föhn Orkan R", 150000, 250, 8.3f, 4.5f, 2.02f, 0.48f, 0.42f));
+        t = add(new VehicleType("supercar", "Föhn Orkan R", 220000, 250, 8.3f, 4.5f, 2.02f, 0.48f, 0.42f));
         t.wheelR = 0.34f; t.cabinLen = 0.38f; t.cabinShift = -0.04f; t.mass = 1300; t.grip = 33; t.turnRate = 2.4f;
         t.health = 90; t.paints = BRIGHT; t.trafficWeight = 0.15f; t.spoiler = true;
 
-        t = add(new VehicleType("luxury", "Kessler Präsident", 70000, 190, 4.7f, 5.1f, 1.96f, 0.74f, 0.62f));
+        t = add(new VehicleType("luxury", "Kessler Präsident", 85000, 190, 4.7f, 5.1f, 1.96f, 0.74f, 0.62f));
         t.wheelR = 0.36f; t.cabinLen = 0.5f; t.mass = 1900; t.health = 120;
         t.paints = new Color[]{c(0.05f, 0.05f, 0.07f), c(0.85f, 0.85f, 0.86f), c(0.18f, 0.2f, 0.28f), c(0.35f, 0.08f, 0.1f)};
         t.trafficWeight = 0.6f;
 
-        t = add(new VehicleType("suv", "Säntis Gämse 4x4", 26000, 160, 3.6f, 4.7f, 2.0f, 0.9f, 0.72f));
+        t = add(new VehicleType("suv", "Säntis Gämse 4x4", 28000, 160, 3.6f, 4.7f, 2.0f, 0.9f, 0.72f));
         t.wheelR = 0.43f; t.cabinLen = 0.62f; t.cabinShift = -0.1f; t.mass = 2100; t.health = 130; t.grip = 21;
         t.turnRate = 1.9f; t.paints = CIVIL; t.trafficWeight = 2;
 
-        t = add(new VehicleType("pickup", "Säntis Bauer Pickup", 18000, 150, 3.4f, 5.2f, 2.0f, 0.88f, 0.72f));
+        t = add(new VehicleType("pickup", "Säntis Bauer Pickup", 16000, 150, 3.4f, 5.2f, 2.0f, 0.88f, 0.72f));
         t.style = STYLE_PICKUP; t.wheelR = 0.44f; t.cabinLen = 0.3f; t.cabinShift = 0.12f; t.mass = 2200; t.health = 130;
         t.grip = 20; t.turnRate = 1.8f; t.paints = WORK; t.trafficWeight = 1.2f;
 
-        t = add(new VehicleType("van", "Aarberg Kastenwagen", 16000, 130, 3.0f, 5.0f, 2.0f, 1.0f, 1.25f));
+        t = add(new VehicleType("van", "Aarberg Kastenwagen", 14000, 130, 3.0f, 5.0f, 2.0f, 1.0f, 1.25f));
         t.style = STYLE_VAN; t.wheelR = 0.38f; t.mass = 2400; t.health = 140; t.grip = 18; t.turnRate = 1.75f;
         t.paints = WORK; t.trafficWeight = 1.5f;
 
-        t = add(new VehicleType("truck", "Gotthard Lastwagen", 60000, 100, 1.8f, 8.2f, 2.45f, 1.1f, 1.3f));
+        t = add(new VehicleType("truck", "Gotthard Lastwagen", 55000, 100, 1.8f, 8.2f, 2.45f, 1.1f, 1.3f));
         t.style = STYLE_TRUCK; t.wheelR = 0.52f; t.mass = 9000; t.health = 220; t.grip = 15; t.turnRate = 1.3f;
         t.paints = WORK; t.accent = c(0.85f, 0.85f, 0.85f); t.trafficWeight = 0.6f;
 
-        t = add(new VehicleType("bus", "Gotthard Stadtbus", 150000, 85, 1.5f, 11.0f, 2.55f, 2.3f, 0f));
+        t = add(new VehicleType("bus", "Gotthard Stadtbus", 120000, 85, 1.5f, 11.0f, 2.55f, 2.3f, 0f));
         t.style = STYLE_BUS; t.wheelR = 0.5f; t.mass = 12000; t.health = 260; t.grip = 14; t.turnRate = 1.15f;
         t.paints = new Color[]{c(0.1f, 0.35f, 0.75f), c(0.85f, 0.15f, 0.15f)}; t.accent = c(0.95f, 0.95f, 0.95f);
         t.trafficWeight = 0.5f; t.buyable = false;
 
-        t = add(new VehicleType("taxi", "Kessler K4 Taxi", 9000, 150, 4.3f, 4.4f, 1.8f, 0.68f, 0.62f));
+        t = add(new VehicleType("taxi", "Kessler K4 Taxi", 8000, 150, 4.3f, 4.4f, 1.8f, 0.68f, 0.62f));
         t.mass = 1350; t.taxiSign = true; t.paints = new Color[]{c(0.98f, 0.8f, 0.08f)}; t.trafficWeight = 1.2f;
         t.buyable = false;
 
@@ -155,11 +155,11 @@ public final class VehicleType {
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 220; t.health = 60; t.grip = 26; t.turnRate = 2.6f;
         t.paints = BRIGHT; t.trafficWeight = 0.6f;
 
-        t = add(new VehicleType("scooter", "Vespina", 1500, 70, 3.0f, 1.8f, 0.6f, 0.5f, 0f));
+        t = add(new VehicleType("scooter", "Vespina", 1200, 70, 3.0f, 1.8f, 0.6f, 0.5f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.26f; t.mass = 120; t.health = 45; t.grip = 20; t.turnRate = 2.7f;
         t.paints = BRIGHT; t.trafficWeight = 0.5f;
 
-        t = add(new VehicleType("sportbike", "Blitzrad", 12000, 230, 9.0f, 2.1f, 0.7f, 0.55f, 0f));
+        t = add(new VehicleType("sportbike", "Blitzrad", 15000, 230, 9.0f, 2.1f, 0.7f, 0.55f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 200; t.health = 55; t.grip = 30; t.turnRate = 2.7f;
         t.paints = BRIGHT; t.trafficWeight = 0.3f;
     }
@@ -179,6 +179,10 @@ public final class VehicleType {
     private static float weight(VehicleType t, byte district) {
         float w = t.trafficWeight;
         if (w <= 0) return 0;
+        // Strassenverkehr: meist schwache Autos, gute nur ab und zu
+        if (t.price >= 60000 && !t.id.equals("truck") && !t.id.equals("bus")) w *= 0.12f;
+        else if (t.price >= 25000 && !t.police) w *= 0.3f;
+        else if (t.price <= 9000) w *= 1.6f;
         switch (district) {
             case ch.blockcity.city.CityMap.D_INDUSTRIAL:
                 if (t.style == STYLE_TRUCK || t.style == STYLE_VAN || t.style == STYLE_PICKUP) w *= 3f;

@@ -318,6 +318,27 @@ public final class VehicleFactory {
                 boolean lux = t.id.equals("luxury");
                 s.box(lux ? chrome : dark, 0, y0 + bh * 0.42f, frontZ + 0.01f, W * (lux ? 0.42f : 0.5f), bh * 0.28f, 0.05f); // Kuehlergrill
                 s.box(dark, W * 0.3f, y0 + 0.08f, -L / 2f - 0.06f, 0.1f, 0.08f, 0.14f); // Auspuff
+                // Ausstattung nach Preisklasse: je teurer, desto mehr Details
+                if (!t.police && t.siren == false) {
+                    int tier = t.price >= 120000 ? 3 : t.price >= 60000 ? 2 : t.price >= 25000 ? 1 : 0;
+                    if (tier >= 1) {
+                        float[] wz2 = {wf, wr};
+                        for (float z : wz2) for (int sx = -1; sx <= 1; sx += 2) // Chromfelgen
+                            s.box(chrome, sx * (W / 2f + 0.03f), R, z, 0.03f, R * 1.15f, R * 1.15f);
+                        for (int sx = -1; sx <= 1; sx += 2) s.box(dark, sx * (W / 2f + 0.01f), y0 + 0.06f, 0, 0.05f, 0.12f, L * 0.42f); // Seitenschweller
+                        s.box(chrome, -W * 0.3f, y0 + 0.08f, -L / 2f - 0.06f, 0.1f, 0.08f, 0.14f); // Doppelauspuff
+                    }
+                    if (tier >= 2) {
+                        Material neon = emissiveMat("neon" + tier, tier == 3 ? 1f : 0.2f, tier == 3 ? 0.25f : 0.85f, 1f);
+                        for (int sx = -1; sx <= 1; sx += 2) s.box(neon, sx * (W / 2f - 0.1f), 0.1f, 0, 0.08f, 0.04f, L * 0.7f); // Unterbodenbeleuchtung
+                        s.box(chrome, 0, top + 0.01f, frontZ - 0.25f, W * 0.7f, 0.03f, 0.05f); // Chromleiste
+                    }
+                    if (tier >= 3) {
+                        s.box(accent, -W * 0.13f, top + 0.014f, 0, W * 0.1f, 0.02f, L * 0.98f); // Doppelstreifen
+                        s.box(accent, W * 0.13f, top + 0.014f, 0, W * 0.1f, 0.02f, L * 0.98f);
+                        s.box(tail, 0, lightY, -L / 2f - 0.012f, W * 0.4f, 0.05f, 0.04f); // Leuchtband hinten
+                    }
+                }
                 if (t.taxiSign || t.id.equals("taxi")) { // Schachbrett-Streifen
                     s.box(dark, 0, y0 + bh * 0.55f, 0, W + 0.01f, 0.07f, L * 0.55f);
                 }

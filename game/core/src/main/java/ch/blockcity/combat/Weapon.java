@@ -53,17 +53,17 @@ public final class Weapon {
 
     public static final Weapon[] ALL = {
             new Weapon(FISTS, "fists", "Fäuste", "FAUST", MELEE, 12, 0.45f, 1.7f, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0.93f, 0.76f, 0.6f, 0),
-            new Weapon(BAT, "bat", "Schläger Knüppel", "KNÜPPEL", MELEE, 34, 0.6f, 2.3f, 0, 1, 0, 0, 150, 0, 0, 0, 1, 0.6f, 0.42f, 0.22f, 0.85f),
-            new Weapon(PISTOL, "pistol", "Pistole Falke P9", "FALKE", HITSCAN, 24, 0.3f, 60, 0.025f, 1, 12, 1.2f, 400, 60, 36, 0, 2, 0.25f, 0.25f, 0.28f, 0.22f),
-            new Weapon(SMG, "smg", "MP Wespe", "WESPE", HITSCAN, 14, 0.085f, 45, 0.07f, 1, 30, 1.6f, 1500, 120, 90, 0, 2, 0.2f, 0.2f, 0.22f, 0.36f),
-            new Weapon(SHOTGUN, "shotgun", "Schrotflinte Bär", "BÄR", HITSCAN, 13, 0.9f, 26, 0.13f, 8, 6, 2.2f, 2200, 100, 18, 0, 2, 0.45f, 0.3f, 0.18f, 0.7f),
-            new Weapon(RIFLE, "rifle", "Sturmgewehr Föhn", "FÖHN", HITSCAN, 26, 0.11f, 90, 0.03f, 1, 30, 1.9f, 4000, 200, 90, 0, 3, 0.3f, 0.34f, 0.22f, 0.8f),
-            new Weapon(SNIPER, "sniper", "Präzisionsgewehr Adler", "ADLER", HITSCAN, 130, 1.3f, 260, 0.0f, 1, 5, 2.5f, 6000, 250, 15, 0, 3, 0.18f, 0.22f, 0.3f, 1.05f),
-            new Weapon(ROCKET_LAUNCHER, "rocket", "Raketenwerfer Donner", "DONNER", ROCKET, 220, 1.4f, 220, 0.01f, 1, 1, 2.2f, 12000, 600, 4, 6.5f, 4, 0.3f, 0.4f, 0.25f, 1.1f),
-            new Weapon(GRENADE, "grenade", "Granaten Knall", "GRANATE", THROWN, 180, 0.9f, 30, 0, 1, 1, 0.45f, 1000, 300, 3, 5.5f, 4, 0.25f, 0.35f, 0.2f, 0.12f),
-            new Weapon(KATANA, "katana", "Katana Klinge", "KLINGE", MELEE, 62, 0.5f, 3.0f, 0, 1, 0, 0, 800, 0, 0, 0, 1, 0.75f, 0.78f, 0.82f, 1.0f),
-            new Weapon(MINIGUN, "minigun", "Minigun Hagel", "HAGEL", HITSCAN, 9, 0.04f, 70, 0.09f, 1, 200, 4.5f, 25000, 900, 200, 0, 3, 0.35f, 0.36f, 0.4f, 0.8f),
-            new Weapon(REVOLVER, "revolver", "Revolver Kobold", "KOBOLD", HITSCAN, 70, 0.55f, 70, 0.012f, 1, 6, 2.0f, 2800, 90, 24, 0, 2, 0.55f, 0.55f, 0.6f, 0.3f),
+            new Weapon(BAT, "bat", "Schläger Knüppel", "KNÜPPEL", MELEE, 34, 0.6f, 2.3f, 0, 1, 0, 0, 100, 0, 0, 0, 1, 0.6f, 0.42f, 0.22f, 0.85f),
+            new Weapon(PISTOL, "pistol", "Pistole Falke P9", "FALKE", HITSCAN, 24, 0.3f, 60, 0.025f, 1, 12, 1.2f, 500, 60, 36, 0, 2, 0.25f, 0.25f, 0.28f, 0.22f),
+            new Weapon(SMG, "smg", "MP Wespe", "WESPE", HITSCAN, 14, 0.085f, 45, 0.07f, 1, 30, 1.6f, 2500, 120, 90, 0, 2, 0.2f, 0.2f, 0.22f, 0.36f),
+            new Weapon(SHOTGUN, "shotgun", "Schrotflinte Bär", "BÄR", HITSCAN, 13, 0.9f, 26, 0.13f, 8, 6, 2.2f, 3500, 100, 18, 0, 2, 0.45f, 0.3f, 0.18f, 0.7f),
+            new Weapon(RIFLE, "rifle", "Sturmgewehr Föhn", "FÖHN", HITSCAN, 26, 0.11f, 90, 0.03f, 1, 30, 1.9f, 7000, 200, 90, 0, 3, 0.3f, 0.34f, 0.22f, 0.8f),
+            new Weapon(SNIPER, "sniper", "Präzisionsgewehr Adler", "ADLER", HITSCAN, 130, 1.3f, 260, 0.0f, 1, 5, 2.5f, 9000, 250, 15, 0, 3, 0.18f, 0.22f, 0.3f, 1.05f),
+            new Weapon(ROCKET_LAUNCHER, "rocket", "Raketenwerfer Donner", "DONNER", ROCKET, 220, 1.4f, 220, 0.01f, 1, 1, 2.2f, 25000, 600, 4, 6.5f, 4, 0.3f, 0.4f, 0.25f, 1.1f),
+            new Weapon(GRENADE, "grenade", "Granaten Knall", "GRANATE", THROWN, 180, 0.9f, 30, 0, 1, 1, 0.45f, 1500, 300, 3, 5.5f, 4, 0.25f, 0.35f, 0.2f, 0.12f),
+            new Weapon(KATANA, "katana", "Katana Klinge", "KLINGE", MELEE, 62, 0.5f, 3.0f, 0, 1, 0, 0, 1200, 0, 0, 0, 1, 0.75f, 0.78f, 0.82f, 1.0f),
+            new Weapon(MINIGUN, "minigun", "Minigun Hagel", "HAGEL", HITSCAN, 9, 0.04f, 70, 0.09f, 1, 200, 4.5f, 50000, 900, 200, 0, 3, 0.35f, 0.36f, 0.4f, 0.8f),
+            new Weapon(REVOLVER, "revolver", "Revolver Kobold", "KOBOLD", HITSCAN, 70, 0.55f, 70, 0.012f, 1, 6, 2.0f, 3000, 90, 24, 0, 2, 0.55f, 0.55f, 0.6f, 0.3f),
     };
 
     public boolean isMelee() { return kind == MELEE; }

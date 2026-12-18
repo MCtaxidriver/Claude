@@ -120,9 +120,11 @@ public class TuningShop implements GameSystem {
         if (car != null && DEBUG_NITRO) tuneOf(car).nitro = true;
         TouchControls.TouchButton b = null;
         if (GameScreenHook.touch() != null) b = GameScreenHook.touch().get("nitro");
+        EconomySystem es = EconomySystem.get(w);
+        boolean mine = car != null && es != null && es.isMine(car);
         if (car != null && w.controls.nitroPressed) {
-            Tune t = tunes.get(car);
-            if (t == null || !t.nitro) w.toast("Kein Nitro eingebaut - gibt's in der Tuning-Werkstatt.", 2.5f);
+            Tune t = mine ? tuneOf(car) : null;
+            if (t == null) w.toast("Nitro gibt es nur in gekauften Autos.", 2.5f);
             else if (cooldown > 0f) w.toast("Nitro lädt noch...", 1f);
             else {
                 boostCar = car; boostT = 2f; cooldown = 12f;
@@ -132,8 +134,7 @@ public class TuningShop implements GameSystem {
             }
         }
         if (b != null) {
-            Tune tt = car != null ? tunes.get(car) : null;
-            b.visible = tt != null && tt.nitro;
+            b.visible = mine;
             b.progress = cooldown > 0f ? Math.max(0f, Math.min(1f, 1f - cooldown / 12f)) : 1f;
         }
     }
@@ -169,12 +170,8 @@ public class TuningShop implements GameSystem {
             MenuUi.priceTag(it, world.money, pr);
             if (!it.enabled) it.sub = it.sub + " (fehlen " + MenuUi.chf(pr - world.money) + ")";
         } else { it = m.add("Panzerung Stufe 3", null, null); it.owned = true; it.sub = "Maximal ausgebaut"; }
-        // Nitro
-        if (!t.nitro) {
-            it = m.add("Nitro", MenuUi.chf(NITRO_PRICE), pp -> buy(car, NITRO_PRICE, "Nitro", () -> t.nitro = true));
-            it.sub = "2 s Turbo, lädt in 10 s nach (Knopf NITRO)";
-            MenuUi.priceTag(it, world.money, NITRO_PRICE);
-        } else { it = m.add("Nitro", null, null); it.owned = true; it.sub = "Knopf NITRO beim Fahren"; }
+        // Nitro: in jedem gekauften Auto eingebaut
+        it = m.add("Nitro", null, null); it.owned = true; it.sub = "In jedem gekauften Auto, Knopf NITRO (2 s Schub, 12 s Pause)";
         m.add("Neu lackieren", MenuUi.chf(PAINT_PRICE), pp -> openPaint(car)).sub = "Zehn Farben zur Auswahl";
         MenuUi.open(m);
     }
