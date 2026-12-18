@@ -152,14 +152,15 @@ public class MarkerRenderer implements Disposable {
         return 0.75f + 0.25f * MathUtils.sin((Gdx.graphics != null ? Gdx.graphics.getFrameId() : 0) * 0.08f);
     }
 
-    /** Hohe, durchscheinende Lichtsäule (von weitem sichtbar) mit Bodenring. */
+    /** Ziel-/Startpunkt: nur ein klarer Bodenpunkt (Ring + flacher Kreis), keine Lichtsäule mehr. */
     public void pillar(RenderContext ctx, float x, float y, float z, float radius, float height, Color c) {
+        float r = Math.max(1.6f, Math.min(radius * 1.6f, 10f));
+        groundRing(ctx, x, y, z, r, c);
         Slot s = slot(PILLAR);
-        tint(s, c, 0.8f * pulse());
-        s.inst.transform.setToTranslationAndScaling(x, y + height / 2f, z, radius, height, radius);
-        tmp.set(x, y + height / 2f, z);
-        ctx.draw(s.inst, tmp, Math.max(radius, height / 2f));
-        groundRing(ctx, x, y, z, radius * 1.6f, c);
+        tint(s, c, 0.6f * pulse());
+        s.inst.transform.setToTranslationAndScaling(x, y + 0.12f, z, r * 0.85f, 0.06f, r * 0.85f);
+        tmp.set(x, y, z);
+        ctx.draw(s.inst, tmp, r);
     }
 
     /** Flacher leuchtender Ring am Boden. */

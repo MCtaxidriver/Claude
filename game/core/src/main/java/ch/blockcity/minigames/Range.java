@@ -19,7 +19,7 @@ final class Range {
     final Minigames mg;
     final GameWorld w;
     boolean active, done, ok;
-    float x, z, left, doneT, spawnT, popT, popTot;
+    float x, z, left, doneT, spawnT, popT, popTot, baseYaw;
     int score, hits, shots, earned;
     boolean record;
     final float[] tx = new float[MAXT], tz = new float[MAXT], ty = new float[MAXT], tvx = new float[MAXT], tt = new float[MAXT];
@@ -55,6 +55,7 @@ final class Range {
         ws.owned[P] = true; ws.current = P; ws.reloading = false;
         ws.clip[P] = Weapon.ALL[P].clip; ws.reserve[P] = 99;
         lastClip = ws.clip[P];
+        baseYaw = w.camera.yaw;
         active = true; done = false; left = TIME; score = hits = shots = 0; spawnT = 0.3f; popT = 0;
         for (int i = 0; i < MAXT; i++) tt[i] = 0;
         Navigator nv = Navigator.get(w);
@@ -72,8 +73,9 @@ final class Range {
     private void spawn() {
         for (int i = 0; i < MAXT; i++) {
             if (tt[i] > 0) continue;
-            float a = w.camera.yaw + MathUtils.random(-0.6f, 0.6f), dist = MathUtils.random(10f, 25f);
-            float px = w.player.pos.x + MathUtils.sin(a) * dist, pz = w.player.pos.z + MathUtils.cos(a) * dist;
+            // Scheiben fest vor dem Stand (nicht am Spieler), damit sie beim Weggehen nicht mitwandern
+            float a = baseYaw + MathUtils.random(-0.6f, 0.6f), dist = MathUtils.random(10f, 25f);
+            float px = x + MathUtils.sin(a) * dist, pz = z + MathUtils.cos(a) * dist;
             tx[i] = px; tz[i] = pz;
             tbox[i] = w.rnd.nextInt(4) == 0;
             ty[i] = w.groundHeight(px, pz, 0f) + (tbox[i] ? 0.5f : MathUtils.random(1.2f, 2.2f));
@@ -94,8 +96,10 @@ final class Range {
             return;
         }
         if (popT > 0) popT -= dt;
-        if (done) { doneT -= dt; return; }
+        if (done) { doneT -= dt; if (doneT <= 0f) end(); return; }
         if (w.player.dead) { end(); return; }
+        { float ex = w.player.pos.x - x, ez = w.player.pos.z - z; // weggegangen oder eingestiegen: abbrechen
+          if (ex * ex + ez * ez > 12f * 12f || w.player.vehicle != null) { end(); w.toast("Schiessstand abgebrochen.", 2f); return; } }
         left -= dt;
         WeaponSystem ws = WeaponSystem.get(w);
         int P = Weapon.PISTOL;
@@ -111,7 +115,7 @@ final class Range {
         }
         for (int i = 0; i < MAXT; i++) {
             if (tt[i] <= 0) continue;
-            tt[i] -= dt; tx[i] += tvx[i] * dt * MathUtils.cos(w.camera.yaw); tz[i] -= tvx[i] * dt * MathUtils.sin(w.camera.yaw);
+            tt[i] -= dt; tx[i] += tvx[i] * dt * MathUtils.cos(baseYaw); tz[i] -= tvx[i] * dt * MathUtils.sin(baseYaw);
         }
         spawnT -= dt;
         if (spawnT <= 0) { spawn(); spawnT = 0.6f; }
@@ -165,7 +169,7 @@ final class Range {
     }
 
     private void finish() {
-        done = true; doneT = 8f;
+        done = true; doneT = 5f;
         restore();
         earned = score * PAY;
         w.addMoney(earned, null);
@@ -223,7 +227,7 @@ final class Range {
             hud.drawText(sRes1, W / 2, py + ph - H * 0.05f, 1.4f, Ui.WHITE, 1);
             hud.drawText(sRes2, W / 2, py + ph - H * 0.16f, 1.3f, Ui.GREEN, 1);
             hud.drawText(sRes3, W / 2, py + ph - H * 0.26f, 0.8f, record ? Ui.GOLD : Ui.GREY, 1);
-            hud.drawText("ENDE-KNOPF = FERTIG", W / 2, py + H * 0.04f, 0.55f, Ui.GREY, 1);
+            hud.drawText("SCHLIESST VON SELBST, ODER X OBEN RECHTS", W / 2, py + H * 0.04f, 0.55f, Ui.GREY, 1);
         }
     }
 }

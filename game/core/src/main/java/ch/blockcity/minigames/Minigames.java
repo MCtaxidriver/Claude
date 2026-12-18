@@ -217,7 +217,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         s.hud.overlays.add(mg);
         MgScenario sc = MgScenario.create(mg);
         if (sc != null) s.hud.overlays.add(sc);
-        TouchControls.TouchButton b = s.touch.addButton("zombieEnd", "ENDE", 0.1f, 0.35f, 0.06f, TouchControls.ALWAYS);
+        TouchControls.TouchButton b = s.touch.addButton("zombieEnd", "X", -0.07f, 0.76f, 0.055f, TouchControls.ALWAYS);
         b.visible = false;
     }
 
@@ -341,13 +341,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     @Override
     public void onPlayerEnteredVehicle(GameWorld world, Vehicle v) {
         if (zombies.active || active != null) return;
-        if (VehicleSpawner.isTaxi(v)) {
-            MissionSystem ms = MissionSystem.get(world);
-            if (ms != null && ms.active == null) {
-                ms.begin(Jobs.taxi());
-                world.toast("Taxi-Job: Fahrgäste abholen", 3.5f, new Color(1f, 0.9f, 0.3f, 1));
-            }
-        }
+        // Taxi-Job startet nicht mehr automatisch beim Einsteigen, nur noch über das Handy (Aktivitäten)
     }
 
     @Override
@@ -355,7 +349,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     // ---------------- Menue ----------------
     public void openMenu() {
-        if (zombies.active || race.active || pizza.active || range.active) { w.toast("Aktivität läuft: ENDE-Knopf zum Beenden", 2.5f); return; }
+        if (zombies.active || race.active || pizza.active || range.active) { w.toast("Aktivität läuft: X oben rechts beendet sie", 2.5f); return; }
         MenuPanel p = new MenuPanel("Aktivitäten");
         p.text = "Verdiene Geld und kaufe damit Autos im Autohaus und Waffen im Waffenladen. Wähle eine Aktivität:";
         p.add("Taxi fahren", "Fahrgäste", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);

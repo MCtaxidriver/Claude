@@ -193,6 +193,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             pd = d; pmx = mx; pmy = my;
             return;
         }
+        if (gestured) return; // nach dem Zoomen mit zwei Fingern: verbleibender Finger verschiebt nicht ruckartig
         if (!moved) {
             float dx = x - startX, dy = y - startY;
             if (dx * dx + dy * dy > (10f * hud.scale) * (10f * hud.scale)) moved = true; else return;

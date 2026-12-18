@@ -604,6 +604,7 @@ public class Pedestrian extends Character {
         if (dead) return;
         super.damage(amount, source);
         if (source != null && source != this) attacker = source;
+        if (!dead && source == world.player && !ch.blockcity.minigames.Minigames.zombieActive) world.reportCrime("assault", pos, 1);
         if (dead) return;
         onHurt(source);
     }

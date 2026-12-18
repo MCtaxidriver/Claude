@@ -82,6 +82,7 @@ public class CameraController {
     }
 
     private static float fakeGx, fakeGy; private static boolean fakeInit;
+    private boolean gyroOff;
 
     /** Gyroskop-Blick (Landscape): addiert Drehraten (rad/s) * dt * Empfindlichkeit zu yaw/pitch, wie das Touch-Ziehen. Debug: Env BLOCKCITY_FAKEGYRO="x,y". */
     private void applyGyro(float dt) {
@@ -90,7 +91,7 @@ public class CameraController {
             String e = System.getenv("BLOCKCITY_FAKEGYRO");
             if (e != null) try { String[] p = e.split(","); fakeGx = Float.parseFloat(p[0].trim()); fakeGy = Float.parseFloat(p[1].trim()); Settings.gyro = true; } catch (RuntimeException ignored) { }
         }
-        if (!Settings.gyro) return;
+        if (!Settings.gyro || gyroOff) return; // im Fahrzeug folgt die Kamera dem Auto, Gyro aus
         float gx, gy;
         if (fakeGx != 0f || fakeGy != 0f) { gx = fakeGx; gy = fakeGy; }
         else if (com.badlogic.gdx.Gdx.input.isPeripheralAvailable(com.badlogic.gdx.Input.Peripheral.Gyroscope)) {
@@ -102,7 +103,7 @@ public class CameraController {
         float k = dt * Settings.gyroSens;
         yaw += gx * k;                       // Handy nach rechts drehen: gyroX < 0 -> yaw sinkt (wie Ziehen nach rechts)
         pitch = MathUtils.clamp(pitch - gy * k * (Settings.invertLook ? -1f : 1f), -0.2f, 1.2f); // Handy nach oben kippen: gyroY > 0 -> hochschauen
-        if (gx != 0f || gy != 0f) sinceLook = 0f;
+        if (Math.abs(gx) > 0.4f || Math.abs(gy) > 0.4f) sinceLook = 0f;
     }
 
     public void update(GameWorld w, float dt) {
@@ -121,9 +122,10 @@ public class CameraController {
         yaw -= w.controls.lookDX * sens;
         float dy = w.controls.lookDY * sens * (Settings.invertLook ? -1f : 1f);
         pitch = MathUtils.clamp(pitch + dy, -0.2f, 1.2f);
+        Vehicle v = w.player.vehicle;
+        gyroOff = v != null;
         applyGyro(dt);
 
-        Vehicle v = w.player.vehicle;
         float dist = distance, h = height;
         float speedKick = 0f;
         if (v != null) {

@@ -71,7 +71,8 @@ public class Activities implements GameSystem, GameListener {
         gangs.update(w, dt);
         collectibles.update(w, dt);
         stunts.update(w, dt);
-        events.update(w, dt);
+        // Strassenereignisse (Unfall, Bankräuber, Sonderangebot ...) aus: Aufträge gibt es nur noch im Handy
+        // events.update(w, dt);
         if (moon && w.player.vehicle == null && !w.player.onGround && !w.player.dead) w.player.vel.y += 16f * dt;
         if (dirty) {
             saveTimer += dt;

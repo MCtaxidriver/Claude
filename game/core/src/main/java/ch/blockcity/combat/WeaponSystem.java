@@ -543,7 +543,8 @@ public class WeaponSystem implements GameSystem, GameListener {
     private void reportShot(GameWorld w, Vector3 where, int severity) {
         if (sinceCrime < 1.0f) return;
         sinceCrime = 0;
-        w.reportCrime("shooting", where, severity);
+        // Schiessen allein ruft keine Polizei (nur Passanten erschrecken). Fahndung gibt es erst bei Treffern auf Menschen.
+        w.reportCrime("shooting", where, 0);
     }
 
     // ---------- Drive-by ----------
