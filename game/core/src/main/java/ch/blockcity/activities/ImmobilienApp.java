@@ -8,7 +8,7 @@ import ch.blockcity.ui.Hud;
 
 /** Handy-App IMMOBILIEN: Objekte kaufen, Mieteinnahmen einmal pro Spieltag. */
 public class ImmobilienApp extends PhoneApp {
-    @Override public String title() { return "IMMOBILIEN"; }
+    @Override public String title() { return "MIETOBJEKTE"; }
 
     /** Debug: Starttab (1 = Häuser in der Stadt). */
     public static int startTab;

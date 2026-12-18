@@ -44,6 +44,12 @@ public class HomeSystem implements GameSystem {
         final String[] gTune = new String[MAXCAP];
         public final Car[] gLive = new Car[MAXCAP];
         public int count;
+        // Gebäude (null = kein Platz gefunden, dann nur Eingang am Strassenrand)
+        HouseBuilder.Spec spec;
+        float ox, oy, oz;
+        com.badlogic.gdx.graphics.g3d.Model model;
+        com.badlogic.gdx.graphics.g3d.ModelInstance inst;
+        final Vector3 center = new Vector3();
         Home(String id, String name, String desc, int price, int cap, float fx, float fz, int side) {
             this.id = id; this.name = name; this.desc = desc; this.price = price; this.cap = cap; this.fx = fx; this.fz = fz; this.side = side;
         }
@@ -52,7 +58,7 @@ public class HomeSystem implements GameSystem {
     public final Home[] homes = {
             new Home("start", "Startwohnung", "Kleine Einzimmerwohnung, dein erstes Zuhause.", 0, 1, 0, 0, 0),
             new Home("beach", "Strandhaus", "Holzhaus am Sand. Das Meeresrauschen ist inklusive.", 45000, 2, 0.5f, 0.88f, Places.N),
-            new Home("penthouse", "Penthouse Zentrum", "Oberste Etage, Blick über die ganze Stadt. Tiefgarage.", 160000, 3, 0.40f, 0.44f, Places.E),
+            new Home("penthouse", "Stadthaus Zentrum", "Modernes Haus mit zwei Etagen mitten in der Stadt.", 160000, 3, 0.40f, 0.44f, Places.E),
             new Home("villa", "Villa Sonnenhügel", "Grosser Garten, grosse Garage, grosse Rechnung.", 90000, 4, 0.85f, 0.22f, Places.S),
             new Home("estate", "Anwesen am See", "Das grösste Haus der Stadt mit Garage für sechs Autos.", 320000, 6, 0.18f, 0.62f, Places.W),
     };
@@ -74,30 +80,84 @@ public class HomeSystem implements GameSystem {
     public HomeSystem(GameWorld w) {
         this.world = w;
         CityMap city = w.city;
+        ch.blockcity.minigames.Sites.reset();
+        float[] o = new float[2];
         for (Home h : homes) {
             if (h.id.equals("start")) {
                 Places.nearestWalkable(city, city.playerSpawn.x - 14f, city.playerSpawn.z, tmp);
             } else {
                 Places.blockSide(city, h.fx, h.fz, h.side, tmp);
             }
+            HouseBuilder.Spec sp = HouseBuilder.spec(h.id);
+            if (ch.blockcity.minigames.Sites.find(city, tmp.x, tmp.z, sp.cells, sp.cells, 1, 140, -1, o)) {
+                h.spec = sp; h.ox = o[0]; h.oz = o[1];
+                h.oy = ch.blockcity.minigames.Sites.ground(w, h.ox, h.oz);
+                h.model = HouseBuilder.build(sp);
+                h.inst = new com.badlogic.gdx.graphics.g3d.ModelInstance(h.model);
+                h.inst.transform.setToTranslation(h.ox, h.oy, h.oz);
+                HouseBuilder.colliders(city, sp, h.ox, h.oy, h.oz);
+                h.center.set(h.ox, h.oy, h.oz);
+                tmp.set(h.ox + sp.doorX(), 0, h.oz + sp.zf() - 1.4f);
+                h.garage.set(h.ox + sp.garX(), 0, h.oz + sp.zf() + 3.2f);
+                h.garageYaw = MathUtils.PI; // Garagentor zeigt nach -Z
+            }
             h.poi = new CityMap.PointOfInterest("home", h.name, tmp.x, tmp.z);
             city.pois.add(h.poi);
-            Places.nearestRoad(city, tmp.x, tmp.z, h.garage);
-            h.garageYaw = Places.roadYaw(city, h.garage.x, h.garage.z);
+            if (h.spec == null) {
+                Places.nearestRoad(city, tmp.x, tmp.z, h.garage);
+                h.garageYaw = Places.roadYaw(city, h.garage.x, h.garage.z);
+            }
         }
         homes[0].owned = true;
         try { load(); } catch (Throwable t) { /* kaputte Daten ignorieren */ }
+        for (Home h : homes) refreshPoi(h);
+        Home sh = lastHome >= 0 && lastHome < homes.length && homes[lastHome].owned ? homes[lastHome] : homes[0];
+        spawnAt(sh);
+    }
+
+    /** Zuletzt bewohntes Haus (Spawn beim Laden). */
+    int lastHome;
+
+    /** Kartensymbol: eigenes Haus (grün, mit Garagenplätzen) oder Haus zu kaufen. */
+    void refreshPoi(Home h) {
+        if (h.poi == null) return;
+        h.poi.type = h.owned ? "home" : "home_sale";
+        h.poi.name = h.owned ? h.name + " (Garage " + h.count + "/" + h.cap + ")" : h.name + " zu kaufen (" + h.cap + (h.cap == 1 ? " Auto)" : " Autos)");
+    }
+
+    public int ownedCount() { int n = 0; for (Home h : homes) if (h.owned) n++; return n; }
+
+    /** Spieler ins Haus setzen (vor das Bett). */
+    public void spawnAt(Home h) {
+        Vector3 p = world.player.pos;
+        if (h.spec != null) p.set(h.ox + h.spec.doorX(), h.oy, h.oz + h.spec.zf() + h.spec.d * 0.45f);
+        else p.set(h.poi.pos.x, 0, h.poi.pos.z);
+        p.y = world.groundHeight(p.x, p.z, p.y + 1f);
+        world.player.yaw = 0f;
+        world.camera.yaw = MathUtils.PI;
+        world.camera.snapTo(world);
+    }
+
+    /** Hauswahl beim Spielstart (nur wenn mehr als ein Haus). */
+    public void openSpawnChooser() {
+        if (ownedCount() <= 1) return;
+        MenuPanel m = new MenuPanel("Wo willst du starten?");
+        m.text = "Wähle eines deiner Häuser.";
+        for (Home h : homes) if (h.owned) m.add(h.name, "Garage " + h.count + "/" + h.cap, pp -> { spawnAt(h); MenuUi.close(); });
+        MenuUi.open(m);
     }
 
     // ---------- Speicher ----------
     private Preferences prefs() { return Gdx.app != null ? Gdx.app.getPreferences(SaveSystem.PREFS) : null; }
 
     private void persist() {
+        for (Home h : homes) refreshPoi(h);
         Preferences p = prefs();
         if (p == null) return;
         StringBuilder sb = new StringBuilder();
         for (Home h : homes) if (h.owned) { if (sb.length() > 0) sb.append(','); sb.append(h.id); }
         p.putString("home_owned", sb.toString());
+        p.putInteger("home_last", lastHome);
         for (int i = 0; i < homes.length; i++) {
             Home h = homes[i];
             sb.setLength(0);
@@ -121,6 +181,7 @@ public class HomeSystem implements GameSystem {
     private void load() {
         Preferences p = prefs();
         if (p == null) return;
+        lastHome = p.getInteger("home_last", 0);
         String own = p.getString("home_owned", "");
         if (!own.isEmpty()) for (String s : own.split(",")) for (Home h : homes) if (h.id.equals(s)) h.owned = true;
         for (int i = 0; i < homes.length; i++) {
@@ -167,6 +228,27 @@ public class HomeSystem implements GameSystem {
         hint = null;
         if (w.player.dead || cur != null || MenuUi.isOpen()) return;
         Vector3 pp = w.player.pos;
+        for (int i = 0; i < homes.length; i++) { // im Haus: zuletzt bewohntes Haus merken, Bett und Schrank
+            Home h = homes[i];
+            if (h.spec == null) continue;
+            float lx = pp.x - h.ox, lz = pp.z - h.oz;
+            HouseBuilder.Spec sp = h.spec;
+            if (lx < sp.x0() || lx > sp.x0() + sp.w || lz < sp.zf() || lz > sp.zf() + sp.d) continue;
+            if (h.owned && lastHome != i) { lastHome = i; persist(); }
+            float bdx = lx - (sp.bedX() + 0.6f), bdz = lz - sp.bedZ(), wdx = lx - sp.wardX(), wdz = lz - (sp.wardZ() - 0.9f);
+            if (bdx * bdx + bdz * bdz < 2.6f * 2.6f) {
+                w.player.claimAction("SCHLAFEN");
+                hint = h.owned ? "Tippe: Schlafen (6 Stunden)" : "Das Haus gehört dir noch nicht";
+                if (w.controls.actionPressed) { w.controls.actionPressed = false; if (h.owned) sleep(); else openHome(h); }
+                return;
+            }
+            if (wdx * wdx + wdz * wdz < 1.6f * 1.6f) {
+                w.player.claimAction("GARDEROBE");
+                hint = "Tippe: Garderobe";
+                if (w.controls.actionPressed) { w.controls.actionPressed = false; if (h.owned) openWardrobe(h); else openHome(h); }
+                return;
+            }
+        }
         Home best = null; boolean garage = false;
         float bd = Float.MAX_VALUE;
         for (Home h : homes) {
@@ -473,6 +555,7 @@ public class HomeSystem implements GameSystem {
         MarkerRenderer mr = MarkerRenderer.get();
         Vector3 pp = w.player.pos;
         for (Home h : homes) {
+            if (h.inst != null) ctx.draw(h.inst, h.center, 16f);
             float dx = h.poi.pos.x - pp.x, dz = h.poi.pos.z - pp.z;
             if (dx * dx + dz * dz > 220f * 220f) continue;
             if (h.owned) tint.set(0.3f, 0.8f, 1f, 1); else tint.set(1f, 0.9f, 0.3f, 1);

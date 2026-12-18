@@ -15,7 +15,7 @@ import com.badlogic.gdx.graphics.g3d.utils.shapebuilders.SphereShapeBuilder;
 import com.badlogic.gdx.math.MathUtils;
 
 /** Standortsuche (freie Bloecke auf Land) und Klötzchen-Modelle fuer Basketballplatz, Bowlingbahn, Autoverwertung. */
-final class Sites {
+public final class Sites {
     private Sites() {}
 
     /** Belegte Rechtecke (Zellen) */
@@ -42,7 +42,7 @@ final class Sites {
      * Sucht einen freien cw x ch Zellen grossen Block in Ringen um (ax, az), Mindestradius rMin Zellen.
      * districtOnly >= 0: Mittelzelle muss in diesem Bezirk liegen. Ergebnis (Mittelpunkt in Weltmetern) in out[0..1].
      */
-    static boolean find(CityMap m, float ax, float az, int cw, int ch, int rMin, int rMax, int districtOnly, float[] out) {
+    public static boolean find(CityMap m, float ax, float az, int cw, int ch, int rMin, int rMax, int districtOnly, float[] out) {
         int acx = CityMap.cellOf(ax), acz = CityMap.cellOf(az);
         for (int r = rMin; r <= rMax; r++) {
             for (int dz = -r; dz <= r; dz++) {
@@ -62,7 +62,7 @@ final class Sites {
         return false;
     }
 
-    static void reset() { nTaken = 0; }
+    public static void reset() { nTaken = 0; }
 
     // ---------------- Modelle ----------------
     private static final long ATTR = Usage.Position | Usage.Normal;
@@ -373,5 +373,5 @@ final class Sites {
     }
 
     /** Ursprungshoehe der Modelle: leicht ueber dem Trottoir (0.12), damit nichts im Boden versinkt. */
-    static float ground(GameWorld w, float x, float z) { return w.groundHeight(x, z, 0f) + 0.1f; }
+    public static float ground(GameWorld w, float x, float z) { return w.groundHeight(x, z, 0f) + 0.1f; }
 }

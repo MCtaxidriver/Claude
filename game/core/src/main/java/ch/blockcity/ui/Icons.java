@@ -245,7 +245,7 @@ public final class Icons {
                 r(0.74f, 0.4f, 0.16f, 0.12f, 1f, 1f, 1f);
                 if (!sm) r(0.42f, 0.66f, 0.16f, 0.06f, 0.9f, 0.3f, 0.7f);
                 break;
-            case MAP + 5: // Bank: Muenze
+            case MAP + 5: case MAP + 21: // Bank / Geschäft: Muenze
                 circ(0.5f, 0.5f, 0.38f, 1f, 0.9f, 0.3f);
                 if (!sm) { circ(0.5f, 0.5f, 0.27f, 0.8f, 0.62f, 0.1f); r(0.44f, 0.3f, 0.12f, 0.4f, 1f, 0.9f, 0.3f); } else r(0.44f, 0.3f, 0.12f, 0.4f, 0.8f, 0.62f, 0.1f);
                 break;
@@ -262,7 +262,7 @@ public final class Icons {
                 tri(0.1f, 0.56f, 0.28f, 0.56f, 0.1f, 0.72f, 1f, 1f, 1f);
                 tri(0.1f, 0.44f, 0.28f, 0.44f, 0.1f, 0.28f, 1f, 1f, 1f);
                 break;
-            case MAP + 8: // Zuhause: Haus
+            case MAP + 8: case MAP + 20: // Haus (eigenes / zu kaufen)
                 r(0.24f, 0.16f, 0.52f, 0.38f, 1f, 1f, 1f);
                 tri(0.1f, 0.52f, 0.9f, 0.52f, 0.5f, 0.88f, 1f, 1f, 1f);
                 r(0.44f, 0.16f, 0.12f, 0.22f, 0.25f, 0.45f, 0.25f);

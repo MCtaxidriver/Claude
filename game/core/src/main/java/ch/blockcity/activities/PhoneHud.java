@@ -438,7 +438,7 @@ public class PhoneHud implements Hud.Overlay {
             case "KAMERA": cr = 0.35f; cg = 0.35f; cb = 0.4f; break;
             case "SCHATZSUCHE": cr = 0.55f; cg = 0.4f; cb = 0.2f; break;
             case "MISSIONEN": cr = 0.6f; cg = 0.4f; cb = 0.15f; break;
-            case "IMMOBILIEN": cr = 0.2f; cg = 0.45f; cb = 0.6f; break;
+            case "IMMOBILIEN": case "MIETOBJEKTE": cr = 0.2f; cg = 0.45f; cb = 0.6f; break;
             case "CASINO": cr = 0.1f; cg = 0.4f; cb = 0.2f; break;
             default: cr = 0.3f; cg = 0.4f; cb = 0.55f; break;
         }

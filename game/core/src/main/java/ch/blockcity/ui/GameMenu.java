@@ -128,7 +128,8 @@ public class GameMenu implements Hud.Overlay {
     private void action(int id, int dir) {
         click();
         switch (id) {
-            case B_PLAY: case B_RESUME: close(); break;
+            case B_RESUME: close(); break;
+            case B_PLAY: close(); { ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(gs.world); if (hs != null) hs.openSpawnChooser(); } break;
             case B_SETTINGS: backTo = screen; screen = SETTINGS; setDirty = true; break;
             case B_HELP: backTo = screen; screen = HELP; helpPage = 0; break;
             case B_ACH: backTo = screen; screen = ACH; achPage = 0; break;

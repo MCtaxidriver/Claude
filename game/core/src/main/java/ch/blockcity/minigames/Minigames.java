@@ -126,7 +126,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         }
         zombieActive = false;
         Sites.build();
-        Sites.reset();
+        // Sites.reset() macht jetzt HomeSystem (wird vorher erstellt)
         CityMap city = world.city;
         Vector3 anchor = new Vector3(city.playerSpawn);
         CityMap.PointOfInterest sp = city.nearestPoi("spawn", anchor);
