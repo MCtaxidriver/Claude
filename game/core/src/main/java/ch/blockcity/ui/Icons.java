@@ -8,7 +8,7 @@ public final class Icons {
 
     public static final int AUFGABEN = 0, AUTO = 1, SCHATZ = 2, CASINO = 3, BANK = 4, WETTER = 5, KAMERA = 6, TAXI = 7, ANWALT = 8,
             AKT = 9, CHEATS = 10, TASTATUR = 11, NOTIZEN = 12, STATISTIK = 13, IMMO = 14,
-            PHONE = 15, BULLET = 16, AIM = 17, JUMP = 18, CARDOOR = 19, BRAKEDISC = 20;
+            PHONE = 15, BULLET = 16, AIM = 17, JUMP = 18, CARDOOR = 19, BRAKEDISC = 20, MISSION = 21;
     /** Kartentyp t (MapScreen-Index) -> Icon-Id MAP + t */
     public static final int MAP = 32;
 
@@ -39,6 +39,7 @@ public final class Icons {
             case "NOTIZEN": return NOTIZEN;
             case "STATISTIK": return STATISTIK;
             case "IMMOBILIEN": return IMMO;
+            case "MISSIONEN": return MISSION;
             default: return -1;
         }
     }
@@ -130,6 +131,15 @@ public final class Icons {
                 r(0.44f, 0.2f, 0.12f, 0.2f, 0.45f, 0.3f, 0.15f);
                 r(0.3f, 0.36f, 0.1f, 0.08f, 0.5f, 0.75f, 1f);
                 r(0.6f, 0.36f, 0.1f, 0.08f, 0.5f, 0.75f, 1f);
+                break;
+            case MISSION:
+                r(0.24f, 0.14f, 0.52f, 0.68f, 0.55f, 0.35f, 0.12f);
+                r(0.3f, 0.2f, 0.4f, 0.56f, 1f, 1f, 1f);
+                r(0.38f, 0.76f, 0.24f, 0.1f, 0.6f, 0.6f, 0.65f);
+                r(0.36f, 0.6f, 0.28f, 0.05f, 0.5f, 0.5f, 0.55f);
+                r(0.36f, 0.48f, 0.28f, 0.05f, 0.5f, 0.5f, 0.55f);
+                r(0.36f, 0.3f, 0.07f, 0.1f, 0.2f, 0.75f, 0.3f);
+                r(0.4f, 0.26f, 0.2f, 0.07f, 0.2f, 0.75f, 0.3f);
                 break;
             case SCHATZ:
                 r(0.2f, 0.25f, 0.6f, 0.3f, 0.5f, 0.28f, 0.08f);

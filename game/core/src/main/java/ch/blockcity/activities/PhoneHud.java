@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final CameraApp camera = new CameraApp();
     private final Casino casino = new Casino();
     private final CarShopApp carShop = new CarShopApp();
-    private final PhoneApp[] apps = {carShop, new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp()};
+    private final PhoneApp[] apps = {carShop, new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), new MissionenApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -96,6 +96,7 @@ public class PhoneHud implements Hud.Overlay {
     public static int debugAppCount() { return last == null ? 0 : last.apps.length; }
     public static void debugClose() { if (last != null) last.setOpen(false); }
     public static void debugHomePage(int p) { if (last != null) { last.setOpen(true); last.homePage = p; } }
+    public static MissionenApp debugMissions() { if (last == null) return null; for (PhoneApp a : last.apps) if (a instanceof MissionenApp) return (MissionenApp) a; return null; }
     public static CarShopApp debugCarShop() { return last == null ? null : last.carShop; }
 
     public static void debugCasino(int a) { if (last != null) { last.setOpen(true); for (int i = 0; i < last.apps.length; i++) if (last.apps[i] == last.casino) last.press(B_APP0 + i); last.casino.debugSetup(last.world, a); } }
@@ -433,6 +434,7 @@ public class PhoneHud implements Hud.Overlay {
             case "WETTER": cr = 0.3f; cg = 0.6f; cb = 0.9f; break;
             case "KAMERA": cr = 0.35f; cg = 0.35f; cb = 0.4f; break;
             case "SCHATZSUCHE": cr = 0.55f; cg = 0.4f; cb = 0.2f; break;
+            case "MISSIONEN": cr = 0.6f; cg = 0.4f; cb = 0.15f; break;
             case "IMMOBILIEN": cr = 0.2f; cg = 0.45f; cb = 0.6f; break;
             case "CASINO": cr = 0.1f; cg = 0.4f; cb = 0.2f; break;
             default: cr = 0.3f; cg = 0.4f; cb = 0.55f; break;

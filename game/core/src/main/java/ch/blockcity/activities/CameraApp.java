@@ -21,10 +21,12 @@ public class CameraApp extends PhoneApp {
 
     /** Fotomodus aktiv: BACK schliesst nur die Kamera, nicht das Pausemenü. */
     public static boolean photoMode;
+    /** Zaehlt gemachte Fotos (Fotoauftraege der MISSIONEN-App). */
+    public static int shots;
 
     @Override
     protected void press(int id) {
-        active = true; age = 0f; photoMode = true;
+        active = true; age = 0f; photoMode = true; shots++;
         ch.blockcity.GameScreen gs = ch.blockcity.GameScreen.current;
         if (gs != null) gs.hud.hideHud = true;
         if (closePhone != null) closePhone.run();

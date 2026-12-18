@@ -242,8 +242,8 @@ public class GameMenu implements Hud.Overlay {
                     "AUS DEM SUCHKREIS FLIEHEN (KARTE), BIS DIE",
                     "SUCHE ENDET, ODER IN EIN SPRITZWERK (CHF 500)",
                     "HANDY: AUTO KAUFEN (SPAWNT SOFORT), BANK,",
-                    "TAXI, ANWALT, AUFGABEN, CASINO (BLACKJACK,",
-                    "AUTOMAT, ROULETTE), CHEATS (UNSTERBLICH USW.)",
+                    "TAXI, ANWALT, AUFGABEN, CASINO, CHEATS",
+                    "MISSIONEN: 3 AUFTRÄGE, IMMER NEUE (ANNEHMEN = GPS)",
                     "SCHATZSUCHE: 44 GELDKOFFER BEI 14 SEHENSWÜRDIGKEITEN",
                     "IMMOBILIEN: HÄUSER KAUFEN, MIETE 1X PRO TAG"},
     };

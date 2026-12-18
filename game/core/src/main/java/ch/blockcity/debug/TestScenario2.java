@@ -94,6 +94,7 @@ final class TestScenario2 {
         else if (name.equals("showroom")) { if (step == 0 && t > 1.5f) { ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("car_shop", w.player.pos); if (p != null) { w.player.pos.set(p.pos.x + 3f, 0, p.pos.z + 5f); w.player.yaw = 3.14f; w.camera.yaw = 3.14f; w.camera.snapTo(w); } step = 1; } }
         else if (name.equals("phone")) phone(w);
         else if (name.equals("casino")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.PhoneHud.debugCasino(arg()); if (arg() == 1) ch.blockcity.activities.PhoneHud.debugHands(8); ch.blockcity.activities.PhoneHud.debugCasino(arg()); } }
+        else if (name.equals("missions")) missions(w);
         else if (name.equals("apps")) apps(w);
         else if (name.equals("rob")) rob(w, c);
         else if (name.equals("immo")) immo(w);
@@ -370,6 +371,55 @@ final class TestScenario2 {
         } else if (step == 1 && t > 3f && arg() >= 1) {
             step = 2; int before = w.money; im.debugPayDay();
             System.out.println("[IMMO] payday " + before + " -> " + w.money + " daily=" + im.dailyIncome());
+        }
+    }
+
+    private static int mMoney;
+    private static ch.blockcity.missions.MissionGen.Offer mOffer;
+    private static void missions(GameWorld w) {
+        int a = arg();
+        ch.blockcity.missions.MissionSystem ms = ch.blockcity.missions.MissionSystem.get(w);
+        ch.blockcity.activities.MissionenApp app = ch.blockcity.activities.PhoneHud.debugMissions();
+        if (step == 0 && t > 1f && app != null) {
+            step = 1; w.money = Math.max(w.money, 500);
+            if (a == 0) {
+                app.debugRegen(w, 42L);
+                ch.blockcity.activities.PhoneHud.debugApp(7);
+                for (int i = 0; i < 10; i++) {
+                    ch.blockcity.missions.MissionGen.Offer o = ch.blockcity.missions.MissionGen.make(w, 1000L + i * 77, i * 2, i % 6);
+                    if (o == null) { System.out.println("[MIS] offer " + i + " null"); continue; }
+                    System.out.println("[MIS] offer " + i + " " + ch.blockcity.missions.MissionGen.KIND[o.template] + " | " + o.title + " | " + o.desc + " | " + ch.blockcity.missions.MissionGen.fmtDist(o.dist) + " CHF " + o.reward + " stars=" + o.stars + " limit=" + (int) o.limit + " " + o.meta);
+                }
+            } else {
+                mOffer = ch.blockcity.missions.MissionGen.make(w, 7000L + a, a * 4, a - 1);
+                System.out.println("[MIS] start " + (mOffer == null ? "null" : mOffer.title + " reward=" + mOffer.reward + " dist=" + mOffer.dist));
+                if (mOffer == null) return;
+                if (a == 2) { ch.blockcity.entity.Car car = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", w.player.pos.x + 3, w.player.pos.z, 0f); if (!w.vehicles.contains(car, true)) w.vehicles.add(car); w.player.enterVehicle(w, car); }
+                mMoney = w.money;
+                app.accept(ms, mOffer);
+            }
+        }
+        if (a == 0 || mOffer == null || step == 0 || t < 9f) return;
+        if (ms.active == null) {
+            if (step == 1) { step = 2; System.out.println("[MIS] finished: money " + mMoney + " -> " + w.money + " (+" + (w.money - mMoney) + ") offerReward=" + mOffer.reward + " done=" + ch.blockcity.activities.MissionenApp.done); }
+            return;
+        }
+        if (t - lastLog < 0.7f) return;
+        lastLog = t;
+        ch.blockcity.missions.Mission m = ms.active;
+        System.out.println("[MIS] t=" + (int) t + " obj=" + m.objective + " timer=" + (int) m.timer);
+        ch.blockcity.entity.Player p = w.player;
+        for (ch.blockcity.entity.Actor n : w.npcs) if (n instanceof ch.blockcity.activities.Gangster && !n.dead) n.damage(500f, p);
+        if (a == 3 && p.vehicle == null) {
+            ch.blockcity.entity.Vehicle best = null; float bd = 400f;
+            for (ch.blockcity.entity.Vehicle v : w.vehicles) { float d = v.pos.dst2(m.target); if (d < bd && v instanceof ch.blockcity.entity.Car) { bd = d; best = v; } }
+            if (best != null && !best.removed && m.hasTarget && p.pos.dst2(best.pos) > 400f) p.pos.set(best.pos.x + 2f, best.pos.y, best.pos.z);
+            if (best != null && p.pos.dst2(best.pos) < 400f) { p.enterVehicle(w, best); return; }
+        }
+        if (a == 6) ch.blockcity.activities.CameraApp.shots++;
+        if (m.hasTarget) {
+            if (p.vehicle != null) { p.vehicle.pos.set(m.target.x, m.target.y + 0.5f, m.target.z); p.vehicle.speed = 0f; }
+            p.pos.set(m.target.x, m.target.y + 0.3f, m.target.z);
         }
     }
 

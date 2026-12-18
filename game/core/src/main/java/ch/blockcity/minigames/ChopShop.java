@@ -110,7 +110,6 @@ final class ChopShop {
         if (!ok) return;
         Player p = w.player;
         Vehicle v = p.vehicle;
-        stolenHint(p, v, dt);
         if (v == null || !(v instanceof Car) || ((Car) v).type == null || p.dead || Minigames.zombieActive) { dwell = 0; return; }
         float dx = v.pos.x - x, dz = v.pos.z - z;
         if (dx * dx + dz * dz > R * R) { dwell = 0; return; }
