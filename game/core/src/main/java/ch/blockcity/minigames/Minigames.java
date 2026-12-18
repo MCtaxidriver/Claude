@@ -74,12 +74,17 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     // Standorte (Mitte in Weltmetern); site*Ok = gefunden
     final float[] courtPos = new float[2], lanePos = new float[2];
     boolean courtOk, laneOk;
-    private ModelInstance courtInst, hoopInst, laneInst;
+    // Mehrere Standorte pro Ort: courtPos/lanePos zeigen jeweils auf den naechsten
+    static final int MAX_SITES = 3;
+    final float[] courtXs = new float[MAX_SITES], courtZs = new float[MAX_SITES], laneXs = new float[MAX_SITES], laneZs = new float[MAX_SITES];
+    int nCourt, nLane;
+    private final ModelInstance[] courtI = new ModelInstance[MAX_SITES], hoopI = new ModelInstance[MAX_SITES], hallI = new ModelInstance[MAX_SITES];
+    private final float[] hallX = new float[MAX_SITES], hallZ = new float[MAX_SITES];
 
     // GPS
     int gpsType = -1; // 0 Taxi(Fahrzeug) 1 Autoverwertung 2 Basketball 3 Bowling
     Vehicle gpsVehicle;
-    private final float[][] markerPool = new float[8][5];
+    private final float[][] markerPool = new float[16][5];
     private int markerUsed;
     private final Color gpsColor = new Color(1f, 0.85f, 0.1f, 1);
     private boolean wasZEnd;
@@ -119,19 +124,31 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         CityMap.PointOfInterest sp = city.nearestPoi("spawn", anchor);
         if (sp != null) anchor.set(sp.pos);
         float[] o = new float[2];
-        if (Sites.find(city, anchor.x, anchor.z, 3, 3, 3, 140, -1, o)) {
-            courtOk = true; courtPos[0] = o[0]; courtPos[1] = o[1];
+        float[][] an = anchors(city, anchor);
+        for (int i = 0; i < an.length && nCourt < MAX_SITES; i++) {
+            if (!Sites.find(city, an[i][0], an[i][1], 3, 3, i == 0 ? 3 : 2, 140, -1, o) || tooClose(courtXs, courtZs, nCourt, o)) continue;
+            int k = nCourt++;
+            courtXs[k] = o[0]; courtZs[k] = o[1];
             city.pois.add(new CityMap.PointOfInterest("basketball", "Basketballplatz", o[0], o[1]));
-            courtInst = new ModelInstance(Sites.court); hoopInst = new ModelInstance(Sites.hoop);
-            courtInst.transform.setToTranslation(o[0], Sites.ground(w, o[0], o[1]), o[1]);
-            hoopInst.transform.set(courtInst.transform);
+            courtI[k] = new ModelInstance(Sites.court); hoopI[k] = new ModelInstance(Sites.hoop);
+            courtI[k].transform.setToTranslation(o[0], Sites.ground(w, o[0], o[1]), o[1]);
+            hoopI[k].transform.set(courtI[k].transform);
         }
-        if (Sites.find(city, anchor.x, anchor.z, 2, 3, 4, 160, -1, o)) {
-            laneOk = true; lanePos[0] = o[0]; lanePos[1] = o[1] - 8f; // Foullinie: Bahn laeuft in +Z (Block 24 m lang)
-            city.pois.add(new CityMap.PointOfInterest("bowling", "Bowlingbahn", lanePos[0], lanePos[1]));
-            laneInst = new ModelInstance(Sites.lane);
-            laneInst.transform.setToTranslation(lanePos[0], Sites.ground(w, lanePos[0], lanePos[1]), lanePos[1]);
+        for (int i = 0; i < an.length && nLane < MAX_SITES; i++) {
+            if (!Sites.find(city, an[(i + 1) % an.length][0], an[(i + 1) % an.length][1], 2, 3, 4, 160, -1, o) || tooClose(laneXs, laneZs, nLane, o)) continue;
+            int k = nLane++;
+            float hx = o[0], hz = o[1] - Sites.HALL_D / 2f; // Halle fuellt den Block (24 m), Eingang bei -Z
+            hallX[k] = hx; hallZ[k] = hz;
+            laneXs[k] = hx + Sites.HALL_LANE_X; laneZs[k] = hz + Sites.HALL_FOUL;
+            city.pois.add(new CityMap.PointOfInterest("bowling", "Bowlinghalle", laneXs[k], laneZs[k]));
+            float gy = Sites.ground(w, hx, o[1]);
+            hallI[k] = new ModelInstance(Sites.hall);
+            hallI[k].transform.setToTranslation(hx, gy, hz);
+            Sites.hallColliders(city, hx, gy, hz);
         }
+        courtOk = nCourt > 0; laneOk = nLane > 0;
+        if (courtOk) { courtPos[0] = courtXs[0]; courtPos[1] = courtZs[0]; }
+        if (laneOk) { lanePos[0] = laneXs[0]; lanePos[1] = laneZs[0]; }
         chop = new ChopShop(this);
         zombies = new ZombieMode(this);
         race = new Race(this);
@@ -141,6 +158,28 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (ws0 != null) range.init(ws0.pos.x, ws0.pos.z); else range.init(anchor.x, anchor.z);
         basketball = new Basketball(this);
         bowling = new Bowling(this);
+    }
+
+    /** Ankerpunkte fuer mehrere Standorte: Start, dann Autohaeuser und Spitaeler (verteilt ueber Stadt und Inseln). */
+    static float[][] anchors(CityMap city, Vector3 spawn) {
+        com.badlogic.gdx.utils.Array<float[]> a = new com.badlogic.gdx.utils.Array<>();
+        a.add(new float[]{spawn.x, spawn.z});
+        for (CityMap.PointOfInterest p : city.pois) if ("car_shop".equals(p.type) || "hospital".equals(p.type)) a.add(new float[]{p.pos.x, p.pos.z});
+        return a.toArray(float[].class);
+    }
+
+    /** true, wenn o naeher als 400 m an einem schon gesetzten Standort liegt. */
+    static boolean tooClose(float[] xs, float[] zs, int n, float[] o) {
+        for (int i = 0; i < n; i++) { float dx = xs[i] - o[0], dz = zs[i] - o[1]; if (dx * dx + dz * dz < 400f * 400f) return true; }
+        return false;
+    }
+
+    /** Waehlt fuer Basketball/Bowling jeweils den naechsten Standort. */
+    private void pickNearest() {
+        float px = w.player.pos.x, pz = w.player.pos.z, best = Float.MAX_VALUE;
+        for (int i = 0; i < nCourt; i++) { float dx = courtXs[i] - px, dz = courtZs[i] - pz, d = dx * dx + dz * dz; if (d < best) { best = d; courtPos[0] = courtXs[i]; courtPos[1] = courtZs[i]; } }
+        best = Float.MAX_VALUE;
+        for (int i = 0; i < nLane; i++) { float dx = laneXs[i] - px, dz = laneZs[i] - pz, d = dx * dx + dz * dz; if (d < best) { best = d; lanePos[0] = laneXs[i]; lanePos[1] = laneZs[i]; } }
     }
 
     // ---------------- Installation ----------------
@@ -221,6 +260,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         pizza.update(dt);
         range.update(dt);
         chop.update(dt);
+        if (active == null) pickNearest();
         if (w.player.dead || w.player.vehicle != null || zombies.active || active != null) { checkTaxi(); return; }
         float px = w.player.pos.x, pz = w.player.pos.z;
         if (courtOk) {
@@ -465,14 +505,14 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     public void render3d(GameWorld world, RenderContext ctx) {
         markerUsed = 0;
         Hud hud = screen != null ? screen.hud : null;
-        if (courtOk) {
-            ctx.draw(courtInst, tmp3(courtPos[0], courtPos[1]), 20f);
-            ctx.draw(hoopInst, tmp3(courtPos[0], courtPos[1] + 8f), 8f);
-            marker(hud, courtPos[0], courtPos[1], 1f, 0.55f, 0.15f);
+        for (int i = 0; i < nCourt; i++) {
+            ctx.draw(courtI[i], tmp3(courtXs[i], courtZs[i]), 20f);
+            ctx.draw(hoopI[i], tmp3(courtXs[i], courtZs[i] + 8f), 8f);
+            marker(hud, courtXs[i], courtZs[i], 1f, 0.55f, 0.15f);
         }
-        if (laneOk) {
-            ctx.draw(laneInst, tmp3(lanePos[0], lanePos[1] + 9f), 16f);
-            marker(hud, lanePos[0], lanePos[1], 0.9f, 0.3f, 0.5f);
+        for (int i = 0; i < nLane; i++) {
+            ctx.draw(hallI[i], tmp3(hallX[i], hallZ[i] + Sites.HALL_D / 2f), 18f);
+            marker(hud, laneXs[i], laneZs[i], 0.9f, 0.3f, 0.5f);
         }
         chop.render3d(ctx, hud);
         if (active != null) active.render3d(ctx);

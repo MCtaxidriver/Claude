@@ -14,6 +14,6 @@ git add game
 git commit -q -m "$MSG
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01DdSMnwB6V5b5Z9r9sK4wZt" || { echo "[integrate] nichts zu committen"; exit 0; }
-for i in 1 2 3 4; do git push -q origin claude/focused-heisenberg-pys5tz && break; sleep $((i*4)); done
+Claude-Session: https://claude.ai/code/session_01DdSMnvz7w6pVdW6kskFa4z" || { echo "[integrate] nichts zu committen"; exit 0; }
+for i in 1 2 3 4; do git push -q -u origin claude/zealous-fermi-ctysrx && break; sleep $((i*4)); done
 git log --oneline -1

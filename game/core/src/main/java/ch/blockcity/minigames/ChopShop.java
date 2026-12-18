@@ -21,7 +21,10 @@ final class ChopShop {
     boolean ok;
     float x, z, dwell, nextRefresh;
     final String[] wish = new String[3];
-    private ModelInstance inst;
+    private final ModelInstance[] insts = new ModelInstance[3];
+    final float[] xs = new float[3], zs = new float[3];
+    int n;
+    private final float[][] marks = new float[3][5];
     private final Color ringCol = new Color(1f, 0.55f, 0.1f, 1f), ringGo = new Color(0.3f, 1f, 0.4f, 1f);
     private final Vector3 tmp = new Vector3();
     private float[] mark = new float[5];
@@ -50,13 +53,20 @@ final class ChopShop {
         Vector3 anchor = new Vector3(city.playerSpawn);
         CityMap.PointOfInterest sp = city.nearestPoi("spawn", anchor);
         if (sp != null) anchor.set(sp.pos);
-        // zuerst Industriegebiet, sonst irgendwo nahe Start (grosse Flaeche, damit Autos hineinpassen)
-        if (Sites.find(city, anchor.x, anchor.z, 3, 3, 8, 230, CityMap.D_INDUSTRIAL, o) || Sites.find(city, anchor.x, anchor.z, 3, 3, 8, 230, -1, o)) {
-            ok = true; x = o[0]; z = o[1];
-            city.pois.add(new CityMap.PointOfInterest("chop_shop", "Autoverwertung", x, z));
-            inst = new ModelInstance(Sites.chop);
-            inst.transform.setToTranslation(x, Sites.ground(w, x, z), z);
+        // zuerst Industriegebiet, sonst irgendwo nahe Start (grosse Flaeche, damit Autos hineinpassen); weitere bei anderen Ankern
+        float[][] an = Minigames.anchors(city, anchor);
+        for (int i = 0; i < an.length && n < xs.length; i++) {
+            int i2 = (i + 2) % an.length;
+            boolean f = (i == 0 && Sites.find(city, an[i2][0], an[i2][1], 3, 3, 8, 230, CityMap.D_INDUSTRIAL, o)) || Sites.find(city, an[i2][0], an[i2][1], 3, 3, 8, 230, -1, o);
+            if (!f || Minigames.tooClose(xs, zs, n, o)) continue;
+            xs[n] = o[0]; zs[n] = o[1];
+            city.pois.add(new CityMap.PointOfInterest("chop_shop", "Autoverwertung", o[0], o[1]));
+            insts[n] = new ModelInstance(Sites.chop);
+            insts[n].transform.setToTranslation(o[0], Sites.ground(w, o[0], o[1]), o[1]);
+            n++;
         }
+        ok = n > 0;
+        if (ok) { x = xs[0]; z = zs[0]; }
         refresh();
     }
 
@@ -93,7 +103,7 @@ final class ChopShop {
     }
 
     String menuText() {
-        StringBuilder sb = new StringBuilder("Klaue Autos und fahre sie in die Autoverwertung (Industriegebiet, GPS im Menü). Kurz stehen bleiben, dann wird das Auto abgekauft: Preis nach Modell und Zustand, Polizeiautos mehr (aber Fahndung).\nWUNSCHLISTE (+50 %):");
+        StringBuilder sb = new StringBuilder("Klaue Autos und fahre sie in die Autoverwertung (3 Standorte, GPS im Menü führt zur nächsten). Kurz stehen bleiben, dann wird das Auto abgekauft: Preis nach Modell und Zustand, Polizeiautos mehr (aber Fahndung).\nWUNSCHLISTE (+50 %):");
         for (String id : wish) {
             VehicleType t = VehicleType.get(id);
             sb.append("\n- ").append(t != null ? t.displayName : id);
@@ -109,6 +119,10 @@ final class ChopShop {
         if (saleT > 0) saleT -= dt;
         if (!ok) return;
         Player p = w.player;
+        if (dwell <= 0f) { // naechste Autoverwertung waehlen
+            float best = Float.MAX_VALUE;
+            for (int i = 0; i < n; i++) { float ex = xs[i] - p.pos.x, ez = zs[i] - p.pos.z, d = ex * ex + ez * ez; if (d < best) { best = d; x = xs[i]; z = zs[i]; } }
+        }
         Vehicle v = p.vehicle;
         if (v == null || !(v instanceof Car) || ((Car) v).type == null || p.dead || Minigames.zombieActive) { dwell = 0; return; }
         float dx = v.pos.x - x, dz = v.pos.z - z;
@@ -162,12 +176,15 @@ final class ChopShop {
 
     void render3d(RenderContext ctx, Hud hud) {
         if (!ok) return;
-        tmp.set(x, 0, z);
-        ctx.draw(inst, tmp, 16f);
         MarkerRenderer mr = MarkerRenderer.get();
-        float gy = Sites.ground(w, x, z);
-        mr.groundRing(ctx, x, gy + 0.1f, z, R, dwell > 0 ? ringGo : ringCol);
-        if (hud != null) { mark[0] = x; mark[1] = z; mark[2] = 1f; mark[3] = 0.55f; mark[4] = 0.1f; hud.markers.add(mark); }
+        for (int i = 0; i < n; i++) {
+            tmp.set(xs[i], 0, zs[i]);
+            ctx.draw(insts[i], tmp, 16f);
+            float gy = Sites.ground(w, xs[i], zs[i]);
+            boolean cur = xs[i] == x && zs[i] == z;
+            if (cur) mr.groundRing(ctx, xs[i], gy + 0.1f, zs[i], R, dwell > 0 ? ringGo : ringCol);
+            if (hud != null) { float[] m = marks[i]; m[0] = xs[i]; m[1] = zs[i]; m[2] = 1f; m[3] = 0.55f; m[4] = 0.1f; hud.markers.add(m); }
+        }
     }
 
     void drawHud(Hud hud) {

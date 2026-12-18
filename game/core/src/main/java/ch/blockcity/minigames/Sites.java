@@ -19,7 +19,7 @@ final class Sites {
     private Sites() {}
 
     /** Belegte Rechtecke (Zellen) */
-    private static final int[][] taken = new int[8][4];
+    private static final int[][] taken = new int[40][4];
     private static int nTaken;
 
     static boolean open(CityMap m, int cx, int cz) {
@@ -67,7 +67,9 @@ final class Sites {
     // ---------------- Modelle ----------------
     private static final long ATTR = Usage.Position | Usage.Normal;
     private static ModelBuilder mb = new ModelBuilder();
-    static Model court, hoop, ball, lane, pin, chop;
+    static Model court, hoop, ball, lane, pin, chop, hall;
+    /** Bowlinghalle: Spiel-Bahn liegt bei x = HALL_LANE_X, Foullinie bei z = HALL_FOUL (lokal, Ursprung = Mitte Vorderwand). */
+    static final float HALL_LANE_X = -1.8f, HALL_FOUL = 5.5f, HALL_W = 15.2f, HALL_D = 22f, HALL_H = 5f;
 
     private static Material mat(float r, float g, float b) { return new Material(ColorAttribute.createDiffuse(new Color(r, g, b, 1f))); }
     private static Material matE(float r, float g, float b, float e) {
@@ -170,12 +172,75 @@ final class Sites {
         b = mb.part("crane", GL20.GL_TRIANGLES, ATTR, mat(0.9f, 0.7f, 0.1f));
         box(b, 0, 3f, -6f, 0.4f, 6f, 0.4f); box(b, 1.8f, 5.8f, -6f, 4f, 0.35f, 0.35f); box(b, 3.6f, 4.6f, -6f, 0.15f, 2.2f, 0.15f);
         chop = mb.end();
+        // ---- Bowlinghalle: 4 Bahnen in einem Gebäude, Ursprung = Mitte der Vorderwand, Halle in +Z ----
+        mb.begin();
+        float F = HALL_FOUL, hw = HALL_W / 2f, D = HALL_D, WH = HALL_H;
+        b = mb.part("hfloor", GL20.GL_TRIANGLES, ATTR, mat(0.2f, 0.12f, 0.3f));
+        box(b, 0, 0.03f, D / 2f, HALL_W, 0.06f, D);
+        b = mb.part("happroach", GL20.GL_TRIANGLES, ATTR, mat(0.55f, 0.38f, 0.22f));
+        box(b, 0, 0.05f, F - 1.6f, 14.4f, 0.1f, 3.2f);
+        for (int li = 0; li < 4; li++) {
+            float dx = -5.4f + li * 3.6f;
+            b = mb.part("hlane" + li, GL20.GL_TRIANGLES, ATTR, mat(0.86f, 0.68f, 0.42f));
+            box(b, dx, 0.06f, F + 6.8f, 1.7f, 0.12f, 14.8f);
+            b = mb.part("hdots" + li, GL20.GL_TRIANGLES, ATTR, mat(0.35f, 0.22f, 0.12f));
+            for (int i = 0; i < 7; i++) box(b, dx + (i - 3) * 0.2f, 0.13f, F + 4.5f, 0.07f, 0.02f, 0.07f);
+            box(b, dx, 0.13f, F + 0.2f, 1.7f, 0.02f, 0.06f);
+            b = mb.part("hgut" + li, GL20.GL_TRIANGLES, ATTR, mat(0.12f, 0.12f, 0.14f));
+            box(b, dx - 1.1f, 0.02f, F + 6.8f, 0.5f, 0.04f, 14.8f); box(b, dx + 1.1f, 0.02f, F + 6.8f, 0.5f, 0.04f, 14.8f);
+            b = mb.part("hpit" + li, GL20.GL_TRIANGLES, ATTR, mat(0.05f, 0.05f, 0.07f));
+            box(b, dx, 0.0f, F + 14.7f, 3.2f, 0.06f, 1.2f);
+            // Anzeigetafel über der Bahn
+            b = mb.part("hscr" + li, GL20.GL_TRIANGLES, ATTR, matE(0.15f, 0.5f, 0.95f, 0.8f));
+            box(b, dx, 3.6f, F + 1.2f, 1.6f, 0.8f, 0.1f);
+            if (dx == HALL_LANE_X) continue;
+            // Kegel auf den Nachbarbahnen (Deko)
+            b = mb.part("hpins" + li, GL20.GL_TRIANGLES, ATTR, mat(0.97f, 0.97f, 0.95f));
+            for (int r = 0; r < 4; r++) for (int c = 0; c <= r; c++) box(b, dx + (c - r / 2f) * 0.43f, 0.45f, F + 13.3f + r * 0.38f, 0.22f, 0.8f, 0.22f);
+            // Sitzbank hinter der Bahn
+            b = mb.part("hbench" + li, GL20.GL_TRIANGLES, ATTR, mat(0.75f, 0.15f, 0.2f));
+            box(b, dx, 0.3f, 1.6f, 2.4f, 0.5f, 0.7f); box(b, dx, 0.75f, 1.2f, 2.4f, 0.8f, 0.2f);
+        }
+        b = mb.part("hdiv", GL20.GL_TRIANGLES, ATTR, mat(0.5f, 0.12f, 0.15f));
+        for (int i = 0; i < 5; i++) box(b, -7.2f + i * 3.6f, 0.25f, F + 6.8f, 0.3f, 0.5f, 14.8f);
+        // Wände (Tür vorne bei der Spielbahn)
+        b = mb.part("hwall", GL20.GL_TRIANGLES, ATTR, mat(0.22f, 0.2f, 0.36f));
+        float dl = HALL_LANE_X - 1.4f, dr = HALL_LANE_X + 1.4f;
+        box(b, (-hw + dl) / 2f, WH / 2f, 0.2f, dl + hw, WH, 0.4f);
+        box(b, (dr + hw) / 2f, WH / 2f, 0.2f, hw - dr, WH, 0.4f);
+        box(b, HALL_LANE_X, WH - 0.9f, 0.2f, 2.8f, 1.8f, 0.4f);
+        box(b, -hw + 0.2f, WH / 2f, D / 2f, 0.4f, WH, D); box(b, hw - 0.2f, WH / 2f, D / 2f, 0.4f, WH, D);
+        box(b, 0, WH / 2f, D - 0.2f, HALL_W, WH, 0.4f);
+        b = mb.part("hroof", GL20.GL_TRIANGLES, ATTR, mat(0.14f, 0.13f, 0.2f));
+        box(b, 0, WH + 0.15f, D - 6f, HALL_W + 0.4f, 0.3f, 12.4f);
+        b = mb.part("hneon", GL20.GL_TRIANGLES, ATTR, matE(1f, 0.3f, 0.7f, 0.9f));
+        box(b, 0, WH + 0.9f, 0.1f, 9f, 1.2f, 0.25f);
+        box(b, -hw + 0.2f, WH + 0.05f, D / 2f, 0.5f, 0.15f, D); box(b, hw - 0.2f, WH + 0.05f, D / 2f, 0.5f, 0.15f, D);
+        b = mb.part("hneon2", GL20.GL_TRIANGLES, ATTR, matE(0.2f, 0.95f, 1f, 0.9f));
+        box(b, 0, WH + 0.9f, -0.05f, 7.5f, 0.5f, 0.1f);
+        // grosser Kegel als Logo auf dem Dach
+        b = mb.part("hlogo", GL20.GL_TRIANGLES, ATTR, mat(0.97f, 0.97f, 0.95f));
+        box(b, 5f, WH + 1.2f, 1f, 0.9f, 1.4f, 0.9f); box(b, 5f, WH + 2.5f, 1f, 0.6f, 1.2f, 0.6f); box(b, 5f, WH + 3.4f, 1f, 0.8f, 0.6f, 0.8f);
+        b = mb.part("hlogor", GL20.GL_TRIANGLES, ATTR, matE(0.9f, 0.1f, 0.1f, 0.5f));
+        box(b, 5f, WH + 2.1f, 1f, 0.95f, 0.25f, 0.95f);
+        hall = mb.end();
+    }
+
+    /** Kollisionsboxen der Bowlinghalle (Ursprung = Mitte der Vorderwand). */
+    static void hallColliders(CityMap m, float ox, float oy, float oz) {
+        float hw = HALL_W / 2f, D = HALL_D, top = oy + HALL_H;
+        float dl = HALL_LANE_X - 1.4f, dr = HALL_LANE_X + 1.4f;
+        m.addBox(ox - hw, oz, ox + dl, oz + 0.4f, top);
+        m.addBox(ox + dr, oz, ox + hw, oz + 0.4f, top);
+        m.addBox(ox - hw, oz, ox - hw + 0.4f, oz + D, top);
+        m.addBox(ox + hw - 0.4f, oz, ox + hw, oz + D, top);
+        m.addBox(ox - hw, oz + D - 0.4f, ox + hw, oz + D, top);
     }
 
     static void dispose() {
-        Model[] all = {court, hoop, ball, lane, pin, chop};
+        Model[] all = {court, hoop, ball, lane, pin, chop, hall};
         for (Model m : all) if (m != null) m.dispose();
-        court = hoop = ball = lane = pin = chop = null;
+        court = hoop = ball = lane = pin = chop = hall = null;
     }
 
     /** Ursprungshoehe der Modelle: leicht ueber dem Trottoir (0.12), damit nichts im Boden versinkt. */
