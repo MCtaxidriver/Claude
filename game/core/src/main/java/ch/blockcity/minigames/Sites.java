@@ -67,7 +67,9 @@ final class Sites {
     // ---------------- Modelle ----------------
     private static final long ATTR = Usage.Position | Usage.Normal;
     private static ModelBuilder mb = new ModelBuilder();
-    static Model court, hoop, ball, lane, pin, chop, hall, lab;
+    static Model court, hoop, ball, lane, pin, chop, hall, lab, casino;
+    /** Casino: 20 x 18 m, Ursprung = Mitte, Eingang bei -Z. */
+    static final float CAS_W = 20f, CAS_D = 18f, CAS_H = 6f;
     /** Zombie-Labor: 14 x 14 m, Ursprung = Mitte, Tür bei -Z, Steuerpult bei LAB_CONSOLE_Z. */
     static final float LAB_S = 14f, LAB_H = 4.6f, LAB_CONSOLE_Z = 3.6f;
     /** Bowlinghalle: Spiel-Bahn liegt bei x = HALL_LANE_X, Foullinie bei z = HALL_FOUL (lokal, Ursprung = Mitte Vorderwand). */
@@ -265,6 +267,82 @@ final class Sites {
         b = mb.part("llamp", GL20.GL_TRIANGLES, ATTR, matE(0.3f, 1f, 0.35f, 1f));
         box(b, 0, LH + 0.1f, -ls - 0.15f, 2.4f, 0.2f, 0.2f);
         lab = mb.end();
+        // ---- Casino ----
+        mb.begin();
+        float cw = CAS_W / 2f, cd = CAS_D / 2f, CH = CAS_H;
+        b = mb.part("cfloor", GL20.GL_TRIANGLES, ATTR, mat(0.45f, 0.08f, 0.12f));
+        box(b, 0, 0.03f, 0, CAS_W, 0.06f, CAS_D);
+        b = mb.part("ccarpet", GL20.GL_TRIANGLES, ATTR, mat(0.85f, 0.65f, 0.15f));
+        box(b, 0, 0.07f, -cd - 1.5f, 3.2f, 0.06f, 3f); box(b, 0, 0.07f, -2f, 2.4f, 0.04f, 13f);
+        b = mb.part("cwall", GL20.GL_TRIANGLES, ATTR, mat(0.16f, 0.06f, 0.1f));
+        box(b, -cw + 0.2f, CH / 2f, 0, 0.4f, CH, CAS_D); box(b, cw - 0.2f, CH / 2f, 0, 0.4f, CH, CAS_D);
+        box(b, 0, CH / 2f, cd - 0.2f, CAS_W, CH, 0.4f);
+        box(b, (-cw - 1.6f) / 2f, CH / 2f, -cd + 0.2f, cw - 1.6f, CH, 0.4f); box(b, (cw + 1.6f) / 2f, CH / 2f, -cd + 0.2f, cw - 1.6f, CH, 0.4f);
+        box(b, 0, CH - 1f, -cd + 0.2f, 3.2f, 2f, 0.4f);
+        b = mb.part("croof", GL20.GL_TRIANGLES, ATTR, mat(0.12f, 0.05f, 0.08f));
+        box(b, 0, CH + 0.15f, cd / 2f + 0.5f, CAS_W + 0.4f, 0.3f, cd + 1.4f);
+        // Goldene Säulen und Vordach am Eingang
+        b = mb.part("cgold", GL20.GL_TRIANGLES, ATTR, matE(0.95f, 0.75f, 0.2f, 0.35f));
+        box(b, -2.2f, CH / 2f, -cd - 2.6f, 0.5f, CH, 0.5f); box(b, 2.2f, CH / 2f, -cd - 2.6f, 0.5f, CH, 0.5f);
+        box(b, 0, CH + 0.1f, -cd - 1.4f, 5.4f, 0.3f, 3f);
+        box(b, -cw + 0.2f, CH + 0.05f, 0, 0.5f, 0.2f, CAS_D); box(b, cw - 0.2f, CH + 0.05f, 0, 0.5f, 0.2f, CAS_D);
+        box(b, 0, CH + 0.05f, -cd + 0.2f, CAS_W, 0.2f, 0.5f);
+        // grosses Leuchtschild
+        b = mb.part("csign", GL20.GL_TRIANGLES, ATTR, matE(1f, 0.2f, 0.25f, 1f));
+        box(b, 0, CH + 1.4f, -cd + 0.2f, 11f, 1.8f, 0.3f);
+        b = mb.part("csign2", GL20.GL_TRIANGLES, ATTR, matE(1f, 0.9f, 0.3f, 1f));
+        for (int i = 0; i < 7; i++) box(b, -4.5f + i * 1.5f, CH + 1.4f, -cd + 0.02f, 0.8f, 0.9f, 0.1f);
+        box(b, 0, CH + 2.45f, -cd + 0.2f, 11.4f, 0.15f, 0.35f); box(b, 0, CH + 0.35f, -cd + 0.2f, 11.4f, 0.15f, 0.35f);
+        // Roulette-Tische
+        for (int i = 0; i < 2; i++) {
+            float x = i == 0 ? -5.5f : 5.5f, z = -2.5f;
+            b = mb.part("crt" + i, GL20.GL_TRIANGLES, ATTR, mat(0.1f, 0.45f, 0.2f));
+            box(b, x, 0.9f, z, 3.4f, 0.12f, 1.8f);
+            b = mb.part("crtl" + i, GL20.GL_TRIANGLES, ATTR, mat(0.35f, 0.2f, 0.1f));
+            box(b, x, 0.45f, z, 3f, 0.9f, 1.4f);
+            b = mb.part("crw" + i, GL20.GL_TRIANGLES, ATTR, mat(0.15f, 0.08f, 0.05f));
+            box(b, x - 1.1f, 1.02f, z, 0.9f, 0.12f, 0.9f);
+            b = mb.part("crwr" + i, GL20.GL_TRIANGLES, ATTR, mat(0.8f, 0.1f, 0.1f));
+            for (int k = 0; k < 8; k++) { float a = k * MathUtils.PI2 / 8f; box(b, x - 1.1f + MathUtils.cos(a) * 0.32f, 1.09f, z + MathUtils.sin(a) * 0.32f, 0.12f, 0.03f, 0.12f); }
+        }
+        // Blackjack-Tische (halbrund angedeutet)
+        for (int i = 0; i < 2; i++) {
+            float x = i == 0 ? -5.5f : 5.5f, z = 3f;
+            b = mb.part("cbj" + i, GL20.GL_TRIANGLES, ATTR, mat(0.08f, 0.35f, 0.5f));
+            box(b, x, 0.9f, z, 2.8f, 0.12f, 1.6f);
+            b = mb.part("cbjl" + i, GL20.GL_TRIANGLES, ATTR, mat(0.35f, 0.2f, 0.1f));
+            box(b, x, 0.45f, z, 2.4f, 0.9f, 1.2f);
+            b = mb.part("cbjc" + i, GL20.GL_TRIANGLES, ATTR, mat(0.97f, 0.97f, 0.95f));
+            for (int k = 0; k < 4; k++) box(b, x - 0.9f + k * 0.6f, 0.98f, z - 0.4f, 0.2f, 0.02f, 0.28f);
+            b = mb.part("cst" + i, GL20.GL_TRIANGLES, ATTR, mat(0.6f, 0.1f, 0.15f));
+            for (int k = 0; k < 3; k++) box(b, x - 0.9f + k * 0.9f, 0.4f, z - 1.3f, 0.5f, 0.8f, 0.5f);
+        }
+        // Spielautomaten an der Rückwand
+        b = mb.part("cslot", GL20.GL_TRIANGLES, ATTR, mat(0.55f, 0.55f, 0.6f));
+        for (int i = 0; i < 9; i++) box(b, -8f + i * 2f, 1f, cd - 1f, 1.1f, 2f, 0.9f);
+        b = mb.part("cslots", GL20.GL_TRIANGLES, ATTR, matE(0.3f, 0.8f, 1f, 0.9f));
+        for (int i = 0; i < 9; i++) box(b, -8f + i * 2f, 1.4f, cd - 1.47f, 0.8f, 0.6f, 0.05f);
+        b = mb.part("cslott", GL20.GL_TRIANGLES, ATTR, matE(1f, 0.4f, 0.1f, 0.9f));
+        for (int i = 0; i < 9; i++) box(b, -8f + i * 2f, 2.15f, cd - 1f, 1.1f, 0.3f, 0.9f);
+        // Kasse (Chips)
+        b = mb.part("ccash", GL20.GL_TRIANGLES, ATTR, mat(0.85f, 0.65f, 0.15f));
+        box(b, 0, 0.6f, 6f, 4f, 1.2f, 0.8f);
+        casino = mb.end();
+    }
+
+    static void casinoColliders(CityMap m, float ox, float oy, float oz) {
+        float cw = CAS_W / 2f, cd = CAS_D / 2f, top = oy + CAS_H;
+        m.addBox(ox - cw, oz - cd, ox - cw + 0.4f, oz + cd, top);
+        m.addBox(ox + cw - 0.4f, oz - cd, ox + cw, oz + cd, top);
+        m.addBox(ox - cw, oz + cd - 0.4f, ox + cw, oz + cd, top);
+        m.addBox(ox - cw, oz - cd, ox - 1.6f, oz - cd + 0.4f, top);
+        m.addBox(ox + 1.6f, oz - cd, ox + cw, oz - cd + 0.4f, top);
+        for (int sx = -1; sx <= 1; sx += 2) {
+            m.addBox(ox + sx * 5.5f - 1.7f, oz - 3.4f, ox + sx * 5.5f + 1.7f, oz - 1.6f, oy + 1f);
+            m.addBox(ox + sx * 5.5f - 1.4f, oz + 2.2f, ox + sx * 5.5f + 1.4f, oz + 3.8f, oy + 1f);
+        }
+        m.addBox(ox - 9f, oz + cd - 1.5f, ox + 9f, oz + cd - 0.4f, oy + 2.3f);
+        m.addBox(ox - 2f, oz + 5.6f, ox + 2f, oz + 6.4f, oy + 1.2f);
     }
 
     static void labColliders(CityMap m, float ox, float oy, float oz) {
@@ -289,9 +367,9 @@ final class Sites {
     }
 
     static void dispose() {
-        Model[] all = {court, hoop, ball, lane, pin, chop, hall, lab};
+        Model[] all = {court, hoop, ball, lane, pin, chop, hall, lab, casino};
         for (Model m : all) if (m != null) m.dispose();
-        court = hoop = ball = lane = pin = chop = hall = lab = null;
+        court = hoop = ball = lane = pin = chop = hall = lab = casino = null;
     }
 
     /** Ursprungshoehe der Modelle: leicht ueber dem Trottoir (0.12), damit nichts im Boden versinkt. */

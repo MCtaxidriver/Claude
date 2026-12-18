@@ -84,6 +84,10 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     boolean labOk;
     float labX, labZ;
     private ModelInstance labI;
+    // Casino-Gebaeude (Spiele wie in der Handy-App)
+    boolean casOk;
+    float casX, casZ;
+    private ModelInstance casI;
 
     // GPS
     int gpsType = -1; // 0 Taxi(Fahrzeug) 1 Autoverwertung 2 Basketball 3 Bowling
@@ -159,6 +163,15 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             labI = new ModelInstance(Sites.lab);
             labI.transform.setToTranslation(labX, gy, labZ);
             Sites.labColliders(city, labX, gy, labZ);
+        }
+        // Casino: im Zentrum (Downtown), sonst nahe Start
+        if (Sites.find(city, anchor.x, anchor.z, 3, 3, 3, 200, CityMap.D_DOWNTOWN, o) || Sites.find(city, anchor.x, anchor.z, 3, 3, 3, 200, -1, o)) {
+            casOk = true; casX = o[0]; casZ = o[1] + 1f;
+            city.pois.add(new CityMap.PointOfInterest("casino", "Casino Goldklee", casX, casZ - Sites.CAS_D / 2f));
+            float gy = Sites.ground(w, casX, casZ);
+            casI = new ModelInstance(Sites.casino);
+            casI.transform.setToTranslation(casX, gy, casZ);
+            Sites.casinoColliders(city, casX, gy, casZ);
         }
         courtOk = nCourt > 0; laneOk = nLane > 0;
         if (courtOk) { courtPos[0] = courtXs[0]; courtPos[1] = courtZs[0]; }
@@ -289,6 +302,13 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             if (Math.abs(dx) < 7.5f && Math.abs(dz) < 10.5f) {
                 w.player.claimAction("BASKETBALL");
                 if (w.controls.actionPressed) { w.controls.actionPressed = false; startBasketball(); return; }
+            }
+        }
+        if (casOk) {
+            float dx = px - casX, dz = pz - casZ;
+            if (Math.abs(dx) < Sites.CAS_W / 2f - 0.5f && Math.abs(dz) < Sites.CAS_D / 2f - 0.5f) {
+                w.player.claimAction("CASINO");
+                if (w.controls.actionPressed) { w.controls.actionPressed = false; ch.blockcity.activities.PhoneHud.openCasino(); return; }
             }
         }
         if (labOk) {
@@ -537,6 +557,10 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             ctx.draw(courtI[i], tmp3(courtXs[i], courtZs[i]), 20f);
             ctx.draw(hoopI[i], tmp3(courtXs[i], courtZs[i] + 8f), 8f);
             marker(hud, courtXs[i], courtZs[i], 1f, 0.55f, 0.15f);
+        }
+        if (casOk) {
+            ctx.draw(casI, tmp3(casX, casZ), 16f);
+            marker(hud, casX, casZ - Sites.CAS_D / 2f, 1f, 0.8f, 0.2f);
         }
         if (labOk) {
             ctx.draw(labI, tmp3(labX, labZ), 12f);

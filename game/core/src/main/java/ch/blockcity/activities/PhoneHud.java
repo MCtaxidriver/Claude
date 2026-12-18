@@ -99,6 +99,8 @@ public class PhoneHud implements Hud.Overlay {
     public static MissionenApp debugMissions() { if (last == null) return null; for (PhoneApp a : last.apps) if (a instanceof MissionenApp) return (MissionenApp) a; return null; }
     public static CarShopApp debugCarShop() { return last == null ? null : last.carShop; }
 
+    /** Öffnet direkt die Casino-App (Casino-Gebäude in der Stadt). */
+    public static void openCasino() { if (last != null) { last.setOpen(true); for (int i = 0; i < last.apps.length; i++) if (last.apps[i] == last.casino) last.press(B_APP0 + i); } }
     public static void debugCasino(int a) { if (last != null) { last.setOpen(true); for (int i = 0; i < last.apps.length; i++) if (last.apps[i] == last.casino) last.press(B_APP0 + i); last.casino.debugSetup(last.world, a); } }
     public static void debugHands(int n) { if (last != null) last.casino.debugHands(last.world, n); }
 
