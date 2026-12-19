@@ -35,6 +35,8 @@ public final class Settings {
 
     /** Gyroskop-Blicksteuerung (Handy-Bewegung dreht die Kamera). */
     public static boolean gyro;
+    /** Ego-Perspektive (First Person) statt Kamera hinter der Figur. */
+    public static boolean firstPerson;
     /** Gyro-Empfindlichkeit (0.5..3.0). */
     public static float gyroSens = 1f;
 
@@ -87,6 +89,8 @@ public final class Settings {
             buttonScale = clamp(p.getFloat("buttonScale", buttonScale), 0.8f, 1.3f);
             gpsArrow = p.getBoolean("gpsArrow", gpsArrow);
             gyro = p.getBoolean("gyro", gyro);
+            firstPerson = p.getBoolean("firstPerson", firstPerson);
+            if (System.getenv("BLOCKCITY_FP") != null) firstPerson = true; // [DEBUG]
             gyroSens = clamp(p.getFloat("gyroSens", gyroSens), 0.5f, 3f);
             String qe = System.getenv("BLOCKCITY_QUALITY"); // Debug (Desktop): Grafikstufe 0..2 erzwingen
             if (qe != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop) try { quality = Math.max(0, Math.min(2, Integer.parseInt(qe))); } catch (NumberFormatException ignored) {}
@@ -111,6 +115,7 @@ public final class Settings {
             p.putFloat("buttonScale", buttonScale);
             p.putBoolean("gpsArrow", gpsArrow);
             p.putBoolean("gyro", gyro);
+            p.putBoolean("firstPerson", firstPerson);
             p.putFloat("gyroSens", gyroSens);
             p.flush();
         } catch (Throwable t) {

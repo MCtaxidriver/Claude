@@ -26,6 +26,7 @@ public class Controls {
     public boolean aimPressed;         // Zielmodus ein/aus
     public boolean weaponPrevPressed;  // vorherige Waffe
     public boolean mapPressed;         // grosse Karte
+    public boolean camPressed;         // Ego-Perspektive ein/aus
 
     /** Zu Beginn jedes Frames: gehaltene Werte zurücksetzen (Eingabequellen addieren danach neu). */
     public void beginFrame() {
@@ -35,6 +36,6 @@ public class Controls {
 
     public void endFrame() {
         lookDX = lookDY = 0;
-        actionPressed = weaponNextPressed = menuPressed = missionPressed = hornPressed = nitroPressed = mapPressed = reloadPressed = aimPressed = weaponPrevPressed = false;
+        actionPressed = weaponNextPressed = menuPressed = missionPressed = hornPressed = nitroPressed = mapPressed = reloadPressed = aimPressed = weaponPrevPressed = camPressed = false;
     }
 }

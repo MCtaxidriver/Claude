@@ -141,3 +141,6 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 
 ## Absturz beim Bandenkampf
 Ursache: libGDX-Arrays erlauben nur zwei verschachtelte for-each-Schleifen. Ein getöteter Gangster löst onActorKilled aus, das zahlt Geld (onMoneyChanged), darin sucht ein System per system(...) ein anderes. Das ist die dritte Ebene und wirft "#iterator() cannot be used nested". Ich habe die Listener-Schleifen, system() und nearestVehicle in GameWorld auf Index-Schleifen umgestellt und beim Start Collections.allocateIterators eingeschaltet, damit keine Liste mehr diesen Fehler werfen kann.
+
+## Ego-Perspektive (First Person)
+Ich habe eine Ego-Perspektive eingebaut. Der runde Knopf oben neben der Minimap schaltet um (Aufschrift 1P oder 3P, am PC Taste V), die Wahl bleibt gespeichert. Zu Fuss sitzt die Kamera auf Augenhöhe, die eigene Figur ist ausgeblendet, die Waffe hängt rechts unten im Bild und das Fadenkreuz ist immer sichtbar. Im Auto sitzt die Kamera auf Fahrerhöhe mit der Motorhaube im Bild, auf Motorrad und Boot am Kopf des Fahrers. Nach dem Umschauen schwenkt die Sicht im Fahrzeug von selbst nach vorn. Beim Tod und bei Minigames mit fester Kamera bleibt die normale Kamera.

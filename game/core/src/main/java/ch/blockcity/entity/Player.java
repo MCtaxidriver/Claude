@@ -142,7 +142,7 @@ public class Player extends Character {
         if (jumpBuffer > 0f) jumpBuffer -= dt;
         if (jumpBuffer > 0f && coyote > 0f && !swimming && vel.y <= 0.5f) { vel.y = 7.5f; onGround = false; jumpBuffer = 0f; coyote = 0f; }
         moveWithVelocity(world, wx, wz, dt);
-        if (aiming) yaw = cy; // beim Zielen in Blickrichtung drehen
+        if (aiming || world.camera.firstPerson(world)) yaw = cy; // beim Zielen und in der Ego-Perspektive in Blickrichtung drehen
         // Im Wasser: schwimmen (langsam), erst nach ~30 s Erschöpfung gibt es Schaden
         if (swimming) {
             swimTime += dt;

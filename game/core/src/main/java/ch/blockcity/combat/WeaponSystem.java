@@ -389,7 +389,7 @@ public class WeaponSystem implements GameSystem, GameListener {
 
         // Zielrichtung bestimmen
         computeAim(w, p, wpn);
-        crosshair = gun && aimMode;
+        crosshair = gun && (aimMode || w.camera.firstPerson(w)); // Ego-Perspektive: Fadenkreuz immer
 
         if (wantFire && cooldown <= 0) {
             if (wpn.isMelee()) melee(w, p, wpn);
@@ -863,8 +863,22 @@ public class WeaponSystem implements GameSystem, GameListener {
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
         Player p = w.player;
+        boolean fp = w.camera.firstPerson(w) && p.vehicle == null;
+        // Ego-Perspektive: Waffe rechts unten vor der Kamera
+        if (fp && current != Weapon.FISTS) {
+            ModelInstance wi = weaponInstances[current];
+            if (wi != null) {
+                com.badlogic.gdx.graphics.PerspectiveCamera cam = w.camera.cam;
+                float yawDeg = w.camera.yaw * MathUtils.radiansToDegrees, pitchDeg = w.camera.pitch * MathUtils.radiansToDegrees;
+                float kick = cooldown > 0f && firing ? 0.03f : 0f; // kleiner Rückstoss beim Schiessen
+                float rx = -MathUtils.cos(w.camera.yaw), rz = MathUtils.sin(w.camera.yaw); // rechts von der Blickrichtung
+                v3.set(cam.position).mulAdd(cam.direction, 0.42f - kick).add(rx * 0.24f, 0f, rz * 0.24f).mulAdd(cam.up, -0.22f);
+                wi.transform.setToTranslation(v3).rotate(Vector3.Y, yawDeg).rotate(Vector3.X, pitchDeg).rotate(Vector3.Y, 180f).scale(GUN_SCALE * 0.45f, GUN_SCALE * 0.45f, GUN_SCALE * 0.45f);
+                ctx.batch.render(wi, ctx.env);
+            }
+        }
         // Waffe in der Hand
-        if (p.vehicle == null && !p.dead && current != Weapon.FISTS && p.instance != null) {
+        if (!fp && p.vehicle == null && !p.dead && current != Weapon.FISTS && p.instance != null) {
             ModelInstance wi = weaponInstances[current];
             Node arm = p.instance.getNode("armR");
             if (wi != null && arm != null) {
@@ -874,7 +888,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             }
         }
         // Besitzende Langwaffen (nicht in der Hand) hängen schräg auf dem Rücken
-        if (!p.dead && p.instance != null && p.vehicle == null) {
+        if (!fp && !p.dead && p.instance != null && p.vehicle == null) {
             Node torso = p.instance.getNode("torso");
             if (torso != null) {
                 int slot = 0;

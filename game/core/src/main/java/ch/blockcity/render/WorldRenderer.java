@@ -152,8 +152,8 @@ public class WorldRenderer implements Disposable {
             ctx.draw(c.instance, c.pos, 2f);
         }
         if (w.player.vehicle == null) {
-            w.player.syncInstance();
-            batch.render(w.player.instance, env);
+            w.player.syncInstance(); // auch in der Ego-Perspektive: Waffenmodul braucht die Armstellung
+            if (!w.camera.firstPerson(w)) batch.render(w.player.instance, env);
         } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
             renderRider(w.player, w.player.vehicle);
         }

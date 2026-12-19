@@ -117,14 +117,24 @@ public class CameraController {
             cam.update();
             return;
         }
+        if (w.controls.camPressed) {
+            Settings.firstPerson = !Settings.firstPerson;
+            Settings.save();
+            pitch = Settings.firstPerson ? 0.05f : 0.32f;
+            hasSmooth = false;
+            w.toast(Settings.firstPerson ? "Ego-Perspektive" : "Kamera hinter der Figur", 1.2f);
+        }
+        boolean fp = firstPerson(w);
         float sens = 0.005f * Settings.sensitivity * (0.4f + 0.6f * aimZoom);
         if (w.controls.lookDX != 0 || w.controls.lookDY != 0) sinceLook = 0; else sinceLook += dt;
         yaw -= w.controls.lookDX * sens;
         float dy = w.controls.lookDY * sens * (Settings.invertLook ? -1f : 1f);
-        pitch = MathUtils.clamp(pitch + dy, -0.2f, 1.2f);
+        pitch = MathUtils.clamp(pitch + dy, fp ? -1.3f : -0.2f, fp ? 1.3f : 1.2f);
         Vehicle v = w.player.vehicle;
         gyroOff = v != null;
         applyGyro(dt);
+        if (fp) { updateFirstPerson(w, v, dt); return; }
+        cam.near = 0.3f;
 
         float dist = distance, h = height;
         float speedKick = 0f;
@@ -173,6 +183,56 @@ public class CameraController {
         cam.fieldOfView = (baseFov + fovKick + fovOffset) * aimZoom;
         fovOffset = 0f;
 
+        applyShake(Math.min(dt, 0.1f));
+        cam.update();
+    }
+
+    /** Ego-Perspektive aktiv (nicht im Orbit, nicht bei fester Minigame-Kamera, nicht tot). */
+    public boolean firstPerson(GameWorld w) {
+        return Settings.firstPerson && !orbit && !override && !w.player.dead;
+    }
+
+    private final Vector3 eye = new Vector3();
+
+    /**
+     * Ego-Perspektive: Kamera in den Augen der Figur. Zu Fuss dreht sich die Figur mit dem Blick (Player),
+     * im Fahrzeug sitzt die Kamera vorne über dem Dach und schwenkt nach dem Umschauen zurück nach vorn.
+     */
+    private void updateFirstPerson(GameWorld w, Vehicle v, float dt) {
+        ch.blockcity.entity.Player p = w.player;
+        if (v != null) {
+            if (sinceLook > 0.8f) {
+                yaw = ch.blockcity.entity.Character.lerpAngle(yaw, v.yaw, Math.min(1f, 4f * dt));
+                pitch += (0.06f - pitch) * Math.min(1f, 3f * dt);
+            }
+            float s = MathUtils.sin(v.yaw), c = MathUtils.cos(v.yaw);
+            if (v.showsRider()) { // Motorrad/Boot: Kopf des Fahrers
+                eye.set(v.pos.x + s * (v.riderZ + 0.2f), v.pos.y + v.riderY + 1.62f, v.pos.z + c * (v.riderZ + 0.2f));
+            } else { // Auto/Flugzeug: vorne knapp über dem Dach, Motorhaube bleibt im Bild
+                float fwd = v.length * 0.05f, up = v.isAircraft() ? 2.9f : 1.45f;
+                eye.set(v.pos.x + s * fwd, v.pos.y + up, v.pos.z + c * fwd);
+            }
+        } else {
+            float eh = p.swimPose ? 0.55f : p.knockdownTimer > 0 ? 0.5f : 1.62f;
+            eye.set(p.pos.x, p.pos.y + eh, p.pos.z);
+        }
+        if (!hasSmooth || dt >= 1f || smoothTarget.dst2(eye) > 25f) { smoothTarget.set(eye); hasSmooth = true; }
+        else { // nur die Höhe glätten (Treppen, Bordsteine), seitlich direkt folgen
+            smoothTarget.x = eye.x; smoothTarget.z = eye.z;
+            smoothTarget.y += (eye.y - smoothTarget.y) * Math.min(1f, 16f * dt);
+        }
+        cam.position.set(smoothTarget);
+        float cp = MathUtils.cos(pitch), sp = MathUtils.sin(pitch);
+        cam.direction.set(MathUtils.sin(yaw) * cp, -sp, MathUtils.cos(yaw) * cp);
+        cam.up.set(Vector3.Y);
+        cam.near = 0.08f;
+        shoulderWanted = false; shoulder = 0f;
+        float speedKick = 0f;
+        if (v != null) { float spd = Math.abs(v.speed); if (spd > 14f) speedKick = Math.min(14f, (spd - 14f) * 0.45f); }
+        fovKick += (speedKick - fovKick) * Math.min(1f, 3f * Math.min(dt, 0.1f));
+        updateAimZoom(dt, v == null);
+        cam.fieldOfView = (baseFov + 5f + fovKick + fovOffset) * aimZoom;
+        fovOffset = 0f;
         applyShake(Math.min(dt, 0.1f));
         cam.update();
     }

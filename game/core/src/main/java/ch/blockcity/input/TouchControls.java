@@ -96,6 +96,8 @@ public class TouchControls extends InputAdapter {
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
         addButton("down", "RUNTER", -0.66f, 0.12f, 0.065f, VEHICLE);
         addButton("menu", "II", -0.07f, 0.905f, 0.06f, ALWAYS);
+        // Kamera umschalten (Ego/Third Person): oben rechts neben der Minimap
+        addButton("cam", "1P", 0.37f, 0.905f, 0.048f, ALWAYS);
         // Hoch/Runter nur für Flugzeuge sichtbar: Aircraft-Modul setzt visible
         get("up").visible = false;
         get("down").visible = false;
@@ -157,6 +159,7 @@ public class TouchControls extends InputAdapter {
         controls.actionHeld |= held("action");
         controls.weaponNextPressed |= pressed("wnext");
         controls.menuPressed |= pressed("menu");
+        controls.camPressed |= pressed("cam");
         if (mapTap) { controls.mapPressed = true; mapTap = false; }
         if (joyPointer >= 0 && !driveMode) {
             float dx = (joyX - joyOriginX) / joyRadius, dy = (joyY - joyOriginY) / joyRadius;
@@ -211,6 +214,8 @@ public class TouchControls extends InputAdapter {
         boolean was = driveMode;
         driveMode = inVehicle && !p.vehicle.isAircraft();
         if (was != driveMode) releaseAll();
+        TouchButton cb = get("cam");
+        if (cb != null) cb.label = ch.blockcity.ui.Settings.firstPerson ? "3P" : "1P"; // zeigt, wohin der Knopf umschaltet
         TouchButton a = get("action");
         if (a == null) return;
         if (p.dead) { a.visible = false; return; }
