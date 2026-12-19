@@ -30,6 +30,14 @@ public class Gangs {
     }
 
     private final Activities act;
+    /** Für die Karte: Reviere der Banden (gleiche Reihenfolge wie defs), Name und Kartenfarbe (RGB). */
+    public static final String[] MAP_NAMES = {"Rostraben", "Nebelwölfe", "Strandhaie", "Moosbande", "Dünenreiter", "Palmenclan"};
+    public static final byte[] MAP_DISTRICTS = {CityMap.D_INDUSTRIAL, CityMap.D_SUBURB, CityMap.D_BEACH, CityMap.D_FOREST, CityMap.D_DESERT, CityMap.D_RESORT};
+    public static final int[] MAP_COLORS = {0xd02020, 0x1aa0a0, 0xf08020, 0xd8e030, 0xa01818, 0xf04d99};
+
+    /** Bandenindex des Bezirks oder -1. */
+    public static int gangOfDistrict(byte d) { for (int i = 0; i < MAP_DISTRICTS.length; i++) if (MAP_DISTRICTS[i] == d) return i; return -1; }
+
     private final Def[] defs = {
             new Def("Rostraben", CityMap.D_INDUSTRIAL, new Color(0.5f, 0.08f, 0.08f, 1), new Color(0.08f, 0.08f, 0.1f, 1), new Color(0.9f, 0.15f, 0.1f, 1)),
             new Def("Nebelwölfe", CityMap.D_SUBURB, new Color(0.1f, 0.5f, 0.52f, 1), new Color(0.35f, 0.36f, 0.4f, 1), new Color(0.95f, 0.85f, 0.2f, 1)),
@@ -231,8 +239,8 @@ public class Gangs {
         for (int i = 0; i < gr.members.size; i++) if (!gr.members.get(i).dead) { allDead = false; break; }
         if (allDead && !gr.countedKills) {
             gr.countedKills = true;
-            w.toast("BANDENKRIEG: " + gr.def.name + " ausgeschaltet! +300 CHF, Respekt +20", 4f, new Color(1f, 0.85f, 0.2f, 1));
-            w.addMoney(300, null);
+            w.toast("BANDENKRIEG: " + gr.def.name + " ausgeschaltet! +1000 CHF, Respekt +20", 4f, new Color(1f, 0.85f, 0.2f, 1));
+            w.addMoney(1000, null);
             act.addRespect(20);
             gr.hostile = false;
         }

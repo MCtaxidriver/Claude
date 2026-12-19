@@ -87,6 +87,13 @@ public class Hud implements Disposable {
         }
     }
 
+    /** RGBA8888 c Richtung rgb mischen (Anteil f). */
+    private static int tint(int c, int rgb, float f) {
+        int r = (c >>> 24) & 255, g = (c >>> 16) & 255, b = (c >>> 8) & 255;
+        r += (int) ((((rgb >> 16) & 255) - r) * f); g += (int) ((((rgb >> 8) & 255) - g) * f); b += (int) (((rgb & 255) - b) * f);
+        return (r << 24) | (g << 16) | (b << 8) | (c & 255);
+    }
+
     public void buildMapTexture(GameWorld w) {
         if (mapTexture != null) mapTexture.dispose();
         int n = CityMap.SIZE * MAPRES;
@@ -94,6 +101,11 @@ public class Hud implements Disposable {
         for (int z = 0; z < CityMap.SIZE; z++)
             for (int x = 0; x < CityMap.SIZE; x++) {
                 int c = mapColor(w, x, z);
+                byte tt = w.city.tile(x, z);
+                if (tt != CityMap.WATER && tt != CityMap.BRIDGE) { // Bandenrevier: Karte leicht in Bandenfarbe tönen
+                    int g = ch.blockcity.activities.Gangs.gangOfDistrict(w.city.district[CityMap.idx(x, z)]);
+                    if (g >= 0) c = tint(c, ch.blockcity.activities.Gangs.MAP_COLORS[g], 0.28f);
+                }
                 for (int dz = 0; dz < MAPRES; dz++) for (int dx = 0; dx < MAPRES; dx++) pm.drawPixel(x * MAPRES + dx, z * MAPRES + dz, c);
             }
         // managed=true: Pixmap bleibt erhalten, damit die Textur nach GL-Kontextverlust (Android Pause/Resume) neu geladen wird
@@ -548,6 +560,21 @@ public class Hud implements Disposable {
             Icons.draw(shapes, Icons.MAP + ti, miniXf.x, miniXf.y, 4.4f * s * 1.45f);
             if (miniLn < miniLx.length) { miniLx[miniLn] = miniXf.x; miniLy[miniLn] = miniXf.y; miniLt[miniLn] = ti; miniLn++; }
         }
+        // Leute: Polizei rot (auch Streifenwagen), Banden gelb, Zombies grün
+        for (int i = 0; i < w.npcs.size; i++) {
+            ch.blockcity.entity.Character c = w.npcs.get(i);
+            if (c.dead || c.removed) continue;
+            if (c instanceof ch.blockcity.police.Officer) dotColor.set(1f, 0.15f, 0.15f, 1f);
+            else if (c instanceof ch.blockcity.activities.Gangster) dotColor.set(1f, 0.85f, 0.1f, 1f);
+            else if (c instanceof ch.blockcity.minigames.Zombie) dotColor.set(0.3f, 0.95f, 0.3f, 1f);
+            else continue;
+            npcDot(w, c.pos.x, c.pos.z, px, pz, cells, 2.3f * s);
+        }
+        dotColor.set(1f, 0.15f, 0.15f, 1f);
+        for (int i = 0; i < w.vehicles.size; i++) {
+            Vehicle v = w.vehicles.get(i);
+            if (v.police && !v.removed && !v.exploded) npcDot(w, v.pos.x, v.pos.z, px, pz, cells, 3.2f * s);
+        }
         float half = size / 2 - 5 * s;
         for (float[] m : markers) {
             miniXf.apply(m[0], m[1]);
@@ -587,6 +614,17 @@ public class Hud implements Disposable {
         // Norden: bei Drehung wandert das N
         float nxp = cx - (float) Math.sin(rot) * (size / 2 - 5 * s), nyp = cy + (float) Math.cos(rot) * (size / 2 - 5 * s);
         drawText("N", nxp, nyp + pf.height(PixelFont.px(s, 0.7f)) / 2, 0.7f, tmpC.set(1f, 0.9f, 0.3f, 1f), 1);
+    }
+
+    private final Color dotColor = new Color();
+
+    /** Punkt auf der Minimap mit dunklem Rand (nur im sichtbaren Bereich). */
+    private void npcDot(GameWorld w, float x, float z, float px, float pz, int cells, float r) {
+        float dx = x / CityMap.CELL - px, dz = z / CityMap.CELL - pz;
+        if (Math.abs(dx) > cells || Math.abs(dz) > cells) return;
+        miniXf.apply(x, z);
+        shapes.setColor(0f, 0f, 0f, 0.85f); shapes.circle(miniXf.x, miniXf.y, r + 1f * scale, 10);
+        shapes.setColor(dotColor); shapes.circle(miniXf.x, miniXf.y, r, 10);
     }
 
     public void poiColor(String type) {

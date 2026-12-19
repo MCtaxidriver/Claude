@@ -34,7 +34,7 @@ public class HomeSystem implements GameSystem {
     public static final class Home {
         public final String id, name, desc; public final int price, cap; final float fx, fz; final int side;
         public boolean owned;
-        CityMap.PointOfInterest poi;
+        public CityMap.PointOfInterest poi;
         final Vector3 garage = new Vector3();
         float garageYaw;
         // Autos dieses Hauses: in der Garage (gLive == null) oder unterwegs (gLive = Auto in der Welt)

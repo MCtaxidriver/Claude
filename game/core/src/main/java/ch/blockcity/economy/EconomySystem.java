@@ -315,7 +315,17 @@ public class EconomySystem implements GameSystem {
     }
 
     /** Gehört der Typ in diesen Händler? Autohaus: normale Autos, Luxus: teure Autos, Töff-Laden: Zweiräder. */
-    private static boolean sells(String shopType, VehicleType t) {
+    /** Preis im Autohaus: 20 % günstiger als in der App AUTOS (auf 10 gerundet). */
+    public static int shopPrice(int appPrice) { return ch.blockcity.combat.WeaponShops.shopPrice(appPrice); }
+
+    /** Welcher Händlertyp führt dieses Fahrzeug (für die App). */
+    public static String shopLabel(VehicleType t) {
+        if (sells("bike_shop", t)) return "TÖFF-LADEN";
+        if (sells("luxury_shop", t)) return "LUXUS-AUTOHAUS";
+        return "AUTOHAUS";
+    }
+
+    public static boolean sells(String shopType, VehicleType t) {
         if (!t.buyable || t.police) return false;
         boolean bike = t.style == VehicleType.STYLE_BIKE;
         switch (shopType) {
@@ -330,11 +340,13 @@ public class EconomySystem implements GameSystem {
         m.text = shop.type.equals("bike_shop") ? "Roller und Töffs. Nach dem Kauf steht dein Töff draussen auf der Strasse."
                 : shop.type.equals("luxury_shop") ? "Nur das Beste vom Besten. Nach dem Kauf steht dein Wagen draussen auf der Strasse."
                 : "Wähle dein Traumauto. Nach dem Kauf steht es draussen auf der Strasse.";
+        m.text += " Hier 20% günstiger als in der App.";
         for (VehicleType t : VehicleType.all()) {
             if (!sells(shop.type, t)) continue;
-            MenuPanel.Item it = m.add(t.displayName, MenuUi.chf(t.price), pp -> openColorMenu(shop, t));
-            MenuUi.priceTag(it, world.money, t.price);
-            it.sub = it.enabled ? "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h" : "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h, es fehlen " + MenuUi.chf(t.price - world.money);
+            int sp = shopPrice(t.price);
+            MenuPanel.Item it = m.add(t.displayName, MenuUi.chf(sp), pp -> openColorMenu(shop, t));
+            MenuUi.priceTag(it, world.money, sp);
+            it.sub = it.enabled ? "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h, in der App " + MenuUi.chf(t.price) : "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h, es fehlen " + MenuUi.chf(sp - world.money);
             it.bar = Math.min(1f, t.maxSpeed / 60f);
             it.swatch = swatchOf(t);
         }
@@ -479,12 +491,13 @@ public class EconomySystem implements GameSystem {
 
     private void openColorMenu(CityMap.PointOfInterest shop, VehicleType t) {
         MenuPanel m = new MenuPanel(t.displayName);
-        m.text = "Welche Farbe? Preis: " + MenuUi.chf(t.price);
+        int sp = shopPrice(t.price);
+        m.text = "Welche Farbe? Preis: " + MenuUi.chf(sp);
         for (int i = 0; i < CAR_COLORS.length; i++) {
             Color c = CAR_COLORS[i];
-            MenuPanel.Item it = m.add(PAL_NAMES[i], MenuUi.chf(t.price), pp -> buyCar(shop, t, c));
+            MenuPanel.Item it = m.add(PAL_NAMES[i], MenuUi.chf(sp), pp -> buyCar(shop, t, c));
             it.swatch = c;
-            MenuUi.priceTag(it, world.money, t.price);
+            MenuUi.priceTag(it, world.money, sp);
         }
         m.add("Zurück", null, pp -> openCarShop(shop));
         MenuUi.open(m);
@@ -510,19 +523,21 @@ public class EconomySystem implements GameSystem {
     }
 
     private void buyCar(CityMap.PointOfInterest shop, VehicleType t, Color c) {
-        if (buyVehicle(t, c, shop.pos.x, shop.pos.z) != null)
+        if (buyVehicle(t, c, shop.pos.x, shop.pos.z, shopPrice(t.price)) != null)
             world.toast("Dein neuer " + t.displayName + " steht neben dem Händler. Er gehört zu deiner Garage.", 4f, new Color(0.5f, 1f, 0.6f, 1));
     }
 
     /** Kauft ein Auto/Töff (ohne Shop-POI nutzbar): bezahlt, spawnt es an der nächsten Strasse zu (x,z), speichert. Null wenn zu wenig Geld. */
-    public Car buyVehicle(VehicleType t, Color c, float x, float z) {
+    public Car buyVehicle(VehicleType t, Color c, float x, float z) { return buyVehicle(t, c, x, z, t.price); }
+
+    public Car buyVehicle(VehicleType t, Color c, float x, float z, int price) {
         ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
         boolean garaged = hs != null;
         if (garaged && hs.freeSlots() <= 0) {
             world.toast("Kein Garagenplatz frei. Verkauf ein Auto (App AUTOS) oder kauf ein grösseres Haus.", 4f, new Color(1f, 0.6f, 0.4f, 1));
             return null;
         }
-        if (!world.spendMoney(t.price, t.displayName + " gekauft")) return null;
+        if (!world.spendMoney(price, t.displayName + " gekauft")) return null;
         Places.nearestRoad(world.city, x, z, tmp);
         Car car = VehicleFactory.create(world, t.id, tmp.x, tmp.z, Places.roadYaw(world.city, tmp.x, tmp.z), c);
         car.trafficOwned = false;

@@ -17,6 +17,7 @@ public class MissionenApp extends PhoneApp {
     public static boolean dirty = true;
 
     private final MissionGen.Offer[] offers = new MissionGen.Offer[3];
+    private final String[] payStr = {"", "", ""};
     private final String[] line2 = new String[3], d1 = new String[3], d2 = new String[3];
     private boolean wrapped;
     private final Random master = new Random();
@@ -41,7 +42,8 @@ public class MissionenApp extends PhoneApp {
             if (o == null) { line2[i] = ""; continue; }
             used |= 1 << o.template;
             StringBuilder b = new StringBuilder(48);
-            b.append(MissionGen.KIND[o.template]).append("   ").append(MissionGen.fmtDist(o.dist)).append("   CHF ").append(o.reward);
+            b.append(MissionGen.KIND[o.template]).append("   ").append(MissionGen.fmtDist(o.dist));
+            payStr[i] = "+ CHF " + o.reward;
             if (o.limit > 0) b.append("   ZEIT ").append(Mission.fmtTime(o.limit));
             if (o.meta != null) b.append("   ").append(o.meta.toUpperCase());
             line2[i] = b.toString();
@@ -102,6 +104,7 @@ public class MissionenApp extends PhoneApp {
             fit(hud, line2[i], tx, ry + ch * 0.27f, mw, 0.6f, GRAY, 0);
             float sz = hud.textHeight(0.8f), sx = x + w - m * 1.5f - bw - m * 0.8f - 5 * (sz + 3);
             for (int k = 0; k < 5; k++) hud.box(sx + k * (sz + 3), ry + ch * 0.5f, sz, sz, k < o.stars ? 1f : 0.3f, k < o.stars ? 0.8f : 0.3f, k < o.stars ? 0.2f : 0.35f, 1f);
+            hud.drawText(payStr[i], sx + 5 * (sz + 3), ry + ch * 0.38f, 0.9f, GREEN, 2); // Belohnung gut sichtbar
             float bh = ch * 0.62f;
             btn(hud, x + w - m * 1.5f - bw, ry + (ch - bh) / 2, bw, bh, "ANNEHMEN", 0.7f, 0.2f, 0.55f, 0.3f, 10 + i);
         }

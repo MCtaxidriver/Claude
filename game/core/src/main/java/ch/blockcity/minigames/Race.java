@@ -15,7 +15,7 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Strassenrennen: Checkpoints entlang echter Strassen, Rennen gegen die Uhr mit Gold/Silber/Bronze. Laeuft in der normalen Welt. */
 final class Race {
-    static final int N = 7, GOLD_PAY = 600, SILVER_PAY = 350, BRONZE_PAY = 200;
+    static final int N = 7, GOLD_PAY = 3000, SILVER_PAY = 1800, BRONZE_PAY = 1000;
     static final float RADIUS = 20f;
     static final int COUNT = 0, RUN = 1, DONE = 2;
 

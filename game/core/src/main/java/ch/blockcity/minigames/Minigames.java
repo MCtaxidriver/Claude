@@ -352,12 +352,12 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (zombies.active || race.active || pizza.active || range.active) { w.toast("Aktivität läuft: X oben rechts beendet sie", 2.5f); return; }
         MenuPanel p = new MenuPanel("Aktivitäten");
         p.text = "Verdiene Geld und kaufe damit Autos im Autohaus und Waffen im Waffenladen. Wähle eine Aktivität:";
-        p.add("Taxi fahren", "Fahrgäste", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);
-        p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) : "–", pp -> detail(1)).enabled = chop.ok;
-        p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  Rekord " + bestBasket : "–", pp -> detail(2)).enabled = courtOk;
-        p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  Rekord " + bestBowl : "–", pp -> detail(3)).enabled = laneOk;
-        p.add("Strassenrennen", bestRaceMs > 0 ? "Bestzeit " + Race.fmt(bestRaceMs / 1000f) : "Auto nötig", pp -> detail(5));
-        p.add("Pizza-Kurier", bestPizza > 0 ? "Rekord CHF " + bestPizza : "Gratis Vespina", pp -> detail(6));
+        p.add("Taxi fahren", "ca. CHF 300 bis 1500 pro Fahrt", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);
+        p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) + "  bis CHF 6000" : "–", pp -> detail(1)).enabled = chop.ok;
+        p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  bis CHF 3000" : "–", pp -> detail(2)).enabled = courtOk;
+        p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  bis CHF 4500" : "–", pp -> detail(3)).enabled = laneOk;
+        p.add("Strassenrennen", "Gold CHF 3000, Auto nötig", pp -> detail(5));
+        p.add("Pizza-Kurier", "ca. CHF 2000 pro Runde", pp -> detail(6));
         p.add("Schiessstand", range.ok ? distStr(range.x, range.z) + "  Rekord " + bestRange : "Gratis Pistole", pp -> detail(7));
         p.add("Zombie-Modus", "Rekord Welle " + bestWave, pp -> detail(4));
         MenuUi.open(p);

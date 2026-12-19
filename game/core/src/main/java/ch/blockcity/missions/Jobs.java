@@ -93,7 +93,7 @@ public final class Jobs {
 
         private int fareNow() {
             float d = Places.dist2d(spot, dest.x, dest.z);
-            int base = (ambulance ? 150 : 70) + (int) (d * 0.3f);
+            int base = (ambulance ? 450 : 250) + (int) (d * 1.0f);
             int bonus = (int) (Math.max(0, timer) * 2f);
             int pen = 0;
             if (w.player.vehicle instanceof Car) { Car c = (Car) w.player.vehicle; pen = (int) Math.max(0f, (startHp - c.health) / Math.max(1f, c.maxHealth) * base * 1.5f); }

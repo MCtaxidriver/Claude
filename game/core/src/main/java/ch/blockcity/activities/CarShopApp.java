@@ -46,7 +46,7 @@ public class CarShopApp extends PhoneApp {
 
     /** Debug: ersten leistbaren Typ in Weiss kaufen. */
     public boolean debugBuy() {
-        for (int i = 0; i < count; i++) if (world.money >= list[i].price + DELIVERY) { chosen = list[i]; return buy(0); }
+        for (int i = 0; i < count; i++) if (world.money >= list[i].price) { chosen = list[i]; return buy(0); }
         return false;
     }
 
@@ -57,7 +57,7 @@ public class CarShopApp extends PhoneApp {
 
     private void drawList(Hud hud, float x, float y, float w, float h, float m) {
         hud.drawText("AUTO KAUFEN", x + m, y + h - m * 0.5f, 0.9f, GOLD, 0);
-        sb.setLength(0); sb.append("CHF ").append(world.money).append("  + LIEFERUNG ").append(DELIVERY);
+        sb.setLength(0); sb.append("CHF ").append(world.money).append("  LIEFERUNG GRATIS, IM LADEN 20% GÜNSTIGER");
         hud.drawText(sb.toString(), x + m, y + h - m * 0.5f - hud.textHeight(0.9f) * 1.5f, 0.55f, GRAY, 0);
         float pagerH = hud.textHeight(1f) * 2.2f;
         float listTop = y + h - m * 0.5f - hud.textHeight(0.9f) * 2.6f;
@@ -68,7 +68,7 @@ public class CarShopApp extends PhoneApp {
             int i = page * ROWS + r;
             if (i >= count) break;
             VehicleType t = list[i];
-            boolean ok = world.money >= t.price + DELIVERY;
+            boolean ok = world.money >= t.price;
             float ry = listTop - (r + 1) * (rowH + m * 0.4f) + m * 0.4f;
             hud.box(x + m, ry, w - 2 * m, rowH, ok ? 0.2f : 0.15f, ok ? 0.38f : 0.17f, ok ? 0.3f : 0.2f, 1f);
             Color sw = swatch(t);
@@ -77,6 +77,8 @@ public class CarShopApp extends PhoneApp {
             fit(hud, t.displayName.toUpperCase(), tx, ry + rowH - m * 0.5f, w - 2 * m - (tx - x) - m * 8f, 0.72f, ok ? WHITE : GRAY, 0);
             sb.setLength(0); sb.append(price(t.price));
             hud.drawText(sb.toString(), x + w - m * 1.6f, ry + rowH - m * 0.5f, 0.6f, ok ? GOLD : RED, 2);
+            sb.setLength(0); sb.append(EconomySystem.shopLabel(t)).append(": ").append(price(EconomySystem.shopPrice(t.price)));
+            fit(hud, sb.toString(), tx, ry + rowH * 0.55f, w - 2 * m - (tx - x) - m, 0.5f, GRAY, 0);
             float bw0 = w - 2 * m - (tx - x) - m * 9f, bh0 = rowH * 0.14f, by0 = ry + m * 0.5f;
             hud.box(tx, by0, bw0, bh0, 0.05f, 0.06f, 0.08f, 1f);
             float f = Math.min(1f, t.maxSpeed / TOP_KMH);
@@ -96,7 +98,7 @@ public class CarShopApp extends PhoneApp {
 
     private void drawColors(Hud hud, float x, float y, float w, float h, float m) {
         hud.drawText(chosen.displayName.toUpperCase(), x + m, y + h - m * 0.5f, 0.9f, GOLD, 0);
-        sb.setLength(0); sb.append("FARBE WÄHLEN: CHF ").append(chosen.price + DELIVERY).append(" INKL. LIEFERUNG");
+        sb.setLength(0); sb.append("FARBE WÄHLEN: ").append(price(chosen.price)).append(" INKL. LIEFERUNG");
         fit(hud, sb.toString(), x + m, y + h - m * 0.5f - hud.textHeight(0.9f) * 1.5f, w - 2 * m, 0.6f, GRAY, 0);
         float top = y + h - m * 0.5f - hud.textHeight(0.9f) * 2.6f;
         int n = EconomySystem.colorCount();
@@ -145,7 +147,7 @@ public class CarShopApp extends PhoneApp {
         if (t == null || eco == null) return false;
         ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
         if (hs != null && hs.freeSlots() <= 0) { say("Kein Garagenplatz frei", 2.5f); return false; }
-        if (!world.spendMoney(t.price + DELIVERY, t.displayName + " gekauft")) { say("Zu wenig Geld", 2f); return false; }
+        if (!world.spendMoney(t.price, t.displayName + " gekauft")) { say("Zu wenig Geld", 2f); return false; }
         Player p = world.player;
         Places.nearestRoad(world.city, p.pos.x, p.pos.z, tmp);
         float yaw = Places.roadYaw(world.city, tmp.x, tmp.z);

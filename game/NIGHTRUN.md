@@ -109,3 +109,11 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 - Karte: Spritzwerke haben ein eigenes violettes Symbol statt dem Haus-Symbol.
 - Brücken: Bei schrägen und kurvigen Brücken fehlten Brückenkacheln, Autos prallten dort wie an einer Wand ab (auch die NPC-Autos). Über Wasser rastere ich jetzt breiter. Die Debug-Ausgabe "[CITY] Brückenlücken" zählt Wasser auf der Fahrbahn: vorher 581, jetzt 0.
 - Flughafen: Am Flughafen tauchen keine Fussgänger mehr auf. Flugzeuge und Helis kauft man nur einmal und holt sie beim Händler gratis aufs Vorfeld.
+
+## Update Dezember (Session 2, Runde 5)
+
+- Waffen: einfache, einheitliche Namen (Knüppel, Pistole, Revolver, Maschinenpistole, Schrotflinte, Sturmgewehr, Scharfschützengewehr, Panzerfaust, Granaten, Katana, Minigun), gleich in Laden, App und Anzeige. Jeder Waffenladen führt nur 4 Waffen (WeaponShops.java). Im Laden 20 % günstiger als in der neuen App WAFFEN, die alles liefert und anzeigt, welcher Laden die Waffe führt. Hat man die Waffe schon, kauft man Munition.
+- Autos: im Autohaus 20 % günstiger als in der App AUTOS, die App zeigt Händlertyp und Ladenpreis. Lieferung per App ist im Preis drin.
+- Minikarte: Polizei (auch Streifenwagen) rot, Banden gelb, Zombies grün. Bandenreviere sind auf der Karte in Bandenfarbe getönt und beschriftet.
+- Immobilien-App: drei Reiter, GELD: MIETOBJEKTE, GELD: GESCHÄFTE, WOHNEN: HÄUSER (bringen kein Geld). Einnahmen einheitlich pro Spieltag (1 Tag = 20 Minuten).
+- Geld: Ich habe die Einnahmen an die Preise angepasst. Ziel ca. CHF 20'000 bis 40'000 pro Spielstunde mit Missionen, Mietobjekte und Geschäfte amortisieren sich in ca. 2.5 Stunden. Missionen CHF 1'000 bis 9'000 (gut sichtbar in der App), Rennen bis 3'000, Pizza ca. 2'000 pro Runde, Taxi 300 bis 1'500, Tagesziele 500 bis 2'500.

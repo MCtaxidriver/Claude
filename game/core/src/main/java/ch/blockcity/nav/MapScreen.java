@@ -65,6 +65,29 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     private final Hud hud;
     private final TouchControls touch;
     private final MapXf xf = new MapXf();
+    private float[] gangX, gangZ;
+    private final Color gangC = new Color();
+    private static final String[] GANG_UP = new String[ch.blockcity.activities.Gangs.MAP_NAMES.length];
+    static { for (int i = 0; i < GANG_UP.length; i++) GANG_UP[i] = ch.blockcity.activities.Gangs.MAP_NAMES[i].toUpperCase(java.util.Locale.ROOT); }
+
+    /** Schwerpunkt jedes Bandenreviers (einmal berechnet). */
+    private void gangCenters(GameWorld w) {
+        int n = GANG_UP.length;
+        gangX = new float[n]; gangZ = new float[n];
+        float[] sx = new float[n], sz = new float[n]; int[] cnt = new int[n];
+        for (int z = 0; z < CityMap.SIZE; z += 2)
+            for (int x = 0; x < CityMap.SIZE; x += 2) {
+                byte t = w.city.tile(x, z);
+                if (t == CityMap.WATER) continue;
+                int g = ch.blockcity.activities.Gangs.gangOfDistrict(w.city.district[CityMap.idx(x, z)]);
+                if (g < 0) continue;
+                sx[g] += x; sz[g] += z; cnt[g]++;
+            }
+        for (int g = 0; g < n; g++) {
+            if (cnt[g] == 0) { gangX[g] = -1; continue; }
+            gangX[g] = CityMap.cellCenter(Math.round(sx[g] / cnt[g])); gangZ[g] = CityMap.cellCenter(Math.round(sz[g] / cnt[g]));
+        }
+    }
     private final Color tc = new Color();
 
     public boolean open;
@@ -395,6 +418,14 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         batch.begin();
         batch.setColor(1, 1, 1, 1);
         batch.draw(hud.mapTexture, left, bottom, size, size, 0, 0, hud.mapTexture.getWidth(), hud.mapTexture.getHeight(), false, false);
+        // Bandenreviere beschriften (Mitte des Bezirks)
+        if (gangX == null) gangCenters(w);
+        for (int g = 0; g < gangX.length; g++) {
+            if (gangX[g] < 0) continue;
+            xf.apply(gangX[g], gangZ[g]);
+            int rgb = ch.blockcity.activities.Gangs.MAP_COLORS[g];
+            hud.drawText("REVIER " + GANG_UP[g], xf.x, xf.y, 0.7f, gangC.set(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 0.95f), 1);
+        }
         batch.end();
 
         // Karten-Ebene: Route, Orte, Marker, Wegpunkt, Spieler (SpriteBatch.end schaltet Blending ab)

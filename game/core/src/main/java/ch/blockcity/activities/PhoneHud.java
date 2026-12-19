@@ -43,7 +43,7 @@ public class PhoneHud implements Hud.Overlay {
     private final Casino casino = new Casino();
     private final CarShopApp carShop = new CarShopApp();
     private final GarageApp garageApp = new GarageApp();
-    private final PhoneApp[] apps = {garageApp, new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), new MissionenApp()};
+    private final PhoneApp[] apps = {garageApp, new WaffenApp(), new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), new MissionenApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -77,6 +77,8 @@ public class PhoneHud implements Hud.Overlay {
         last = h;
         String dbg = System.getenv("BLOCKCITY_PHONE"); // nur Desktop-Debug: Handy-Seite oeffnen (0-3)
         if (dbg != null) { try { h.setOpen(true); h.screen = Integer.parseInt(dbg); } catch (RuntimeException ignored) { } }
+        String dapp = System.getenv("BLOCKCITY_APP"); // nur Desktop-Debug: App nach Titel öffnen
+        if (dapp != null) for (int i = 0; i < h.apps.length; i++) if (h.apps[i].title().equals(dapp)) { h.setOpen(true); h.press(B_APP0 + i); }
     }
 
     static PhoneHud last;
@@ -433,6 +435,7 @@ public class PhoneHud implements Hud.Overlay {
             case "TAXI RUFEN": cr = 0.9f; cg = 0.75f; cb = 0.1f; break;
             case "ANWALT": cr = 0.4f; cg = 0.3f; cb = 0.6f; break;
             case "AKTIVITÄTEN": cr = 0.85f; cg = 0.6f; cb = 0.1f; break;
+            case "WAFFEN": cr = 0.7f; cg = 0.18f; cb = 0.15f; break;
             case "ERFOLGE": cr = 0.75f; cg = 0.55f; cb = 0.1f; break;
             case "TASTATUR": cr = 0.3f; cg = 0.35f; cb = 0.45f; break;
             case "NOTIZEN": cr = 0.8f; cg = 0.7f; cb = 0.25f; break;

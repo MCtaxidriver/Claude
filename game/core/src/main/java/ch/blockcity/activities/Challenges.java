@@ -29,7 +29,7 @@ public class Challenges implements GameSystem, GameListener, Hud.Overlay {
             "Schalte 5 Gangster aus", "Verdiene CHF 3000", "Laufe 1 km zu Fuss", "Finde 2 Gartenzwerge"};
     private static final int[] METRIC = {PIZZA, RACEWIN, V_BASKET, V_STRIKE, WAVE, V_SOLD, TAXI, RANGEHIT, SHAKE, TUNING, KM, V_STUNT, KILLS, EARN, FOOT, V_GNOME};
     private static final int[] TARGET = {3, 1, 8, 1, 3, 1, 2, 15, 1, 1, 5000, 1, 5, 3000, 1000, 2};
-    private static final int[] REWARD = {400, 800, 350, 300, 600, 350, 300, 450, 500, 250, 400, 150, 450, 300, 250, 300};
+    private static final int[] REWARD = {1200, 2500, 1000, 1000, 1800, 1000, 900, 1300, 1500, 800, 1200, 500, 1400, 900, 800, 1000};
     public static final int N = TXT.length;
 
     private static Challenges inst;

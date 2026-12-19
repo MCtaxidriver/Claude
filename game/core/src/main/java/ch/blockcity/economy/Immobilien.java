@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.Color;
 public class Immobilien implements GameSystem {
     public static final String[] NAMES = {"MIETWOHNUNG ALTSTADT", "MIET-LOFT BAHNHOF", "FERIENVILLA SEE", "MIET-PENTHOUSE", "EINKAUFSZENTRUM", "HOTEL AM STRAND"};
     public static final int[] PRICE = {25000, 60000, 120000, 200000, 300000, 400000};
-    public static final int[] INCOME = {400, 1000, 2100, 3600, 5300, 7000};
+    public static final int[] INCOME = {3200, 8000, 16500, 28000, 43000, 58000}; // pro Spieltag (20 min), amortisiert in ca. 2.5 h wie die Geschäfte
     public static final int N = NAMES.length;
 
     private final GameWorld world;

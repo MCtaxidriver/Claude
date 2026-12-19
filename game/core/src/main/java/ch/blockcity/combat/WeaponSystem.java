@@ -792,17 +792,21 @@ public class WeaponSystem implements GameSystem, GameListener {
     }
 
     /** Kauf einer Waffe (oder Munition, falls schon vorhanden). Gibt true bei Erfolg. */
-    public boolean buy(int id) {
+    public boolean buy(int id) { return buy(id, false); }
+
+    /** Kauf im Laden (inShop: 20 % Rabatt) oder per App (voller Preis). Besitzt man die Waffe schon, gibt es Munition. */
+    public boolean buy(int id, boolean inShop) {
         Weapon wpn = Weapon.get(id);
         if (wpn.price <= 0) return false;
+        int price = inShop ? WeaponShops.shopPrice(wpn.price) : wpn.price, ammo = inShop ? WeaponShops.shopPrice(wpn.ammoPrice) : wpn.ammoPrice;
         if (!owned[id]) {
-            if (!world.spendMoney(wpn.price, wpn.name)) return false;
+            if (!world.spendMoney(price, wpn.name)) return false;
             giveWeapon(id, wpn.ammoPack);
             select(id);
             return true;
         }
         if (!wpn.usesAmmo()) return false;
-        if (!world.spendMoney(wpn.ammoPrice, "Munition " + wpn.name)) return false;
+        if (!world.spendMoney(ammo, "Munition " + wpn.name)) return false;
         addAmmo(id, wpn.ammoPack);
         return true;
     }

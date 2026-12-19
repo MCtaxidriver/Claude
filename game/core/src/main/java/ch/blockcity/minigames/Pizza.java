@@ -13,7 +13,7 @@ import com.badlogic.gdx.graphics.Color;
 
 /** Pizza-Kurier: 5 Lieferungen hintereinander gegen die Zeit. Langsam (unter 8 m/s) in den Marker fahren = geliefert. */
 final class Pizza {
-    static final int N = 5, PAY = 60, MAX_TIP = 40;
+    static final int N = 5, PAY = 300, MAX_TIP = 150;
     static final float RADIUS = 9f, MAX_SPEED = 8f;
 
     final Minigames mg;

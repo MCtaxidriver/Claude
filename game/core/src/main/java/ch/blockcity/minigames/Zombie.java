@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 
 /** Zombie: gruenhaeutiger Mensch, schlurft (frueh) oder rennt (spaet), greift im Nahkampf an. */
-final class Zombie extends Character {
+public final class Zombie extends Character {
     float speed, dmg, attackCd, deadT, stuckT, avoidT, avoidSign = 1f, lastX, lastZ, moanT, wob;
     boolean counted;
 
