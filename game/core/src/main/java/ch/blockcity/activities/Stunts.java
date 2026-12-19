@@ -65,7 +65,7 @@ public class Stunts {
             if (!far) continue;
             rx[count] = px; rz[count] = pz;
             ryaw[count] = MathUtils.atan2(h.tx, h.tz) + (r.nextBoolean() ? 0f : MathUtils.PI);
-            c.pois.add(new CityMap.PointOfInterest("ramp", "Stunt-Rampe", px, pz)); // Symbol auf der Karte statt namenloser Punkt
+            c.pois.add(new CityMap.PointOfInterest("stunt", "Stunt-Rampe", px, pz)); // Symbol auf der Karte statt namenloser Punkt
             count++;
         }
     }

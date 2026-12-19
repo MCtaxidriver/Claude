@@ -153,3 +153,6 @@ Ich habe die 50 Gartenzwerge entfernt. Die Tagesaufgabe "Finde 2 Gartenzwerge" h
 
 ## Revier-Namen auf der Karte
 Die roten Revier-Namen lagen über Symbolen und Ortsnamen. Ich zeichne sie jetzt zuletzt und nur an einer freien Stelle nahe der Bezirksmitte (auch nicht unter der Filterleiste). Ist nirgends Platz, lasse ich den Namen bei diesem Zoom weg.
+
+## Eindeutige Kartensymbole
+Mehrere Orte teilten sich ein Symbol: Casino und Zombie-Labor liefen als Wahrzeichen (Stern), Bank und Geschäft hatten dieselbe Münze, Flughafen und Flugzeughändler dasselbe Flugzeug, Mein Haus und Haus zu kaufen dasselbe Haus, Tuning und Spritzwerk denselben Schlüssel, Sprungschanze und Stunt-Rampe denselben Keil. Jetzt hat jeder Ort ein eigenes Symbol und einen eigenen Eintrag in der Legende: Casino (Karte und Würfel, grün), Zombie-Labor (Totenkopf), Stunt-Rampe (oranger Keil mit Stern), Geschäft (Ladenfront mit Vordach), Flughafen (Kontrollturm), Haus zu kaufen (Haus mit Verkaufsschild), Spritzwerk (Spraydose).

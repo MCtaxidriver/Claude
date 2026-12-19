@@ -45,7 +45,7 @@ public final class MissionGen {
             int n = w.city.pois.size, start = n > 0 ? r.nextInt(n) : 0;
             for (int i = 0; i < n; i++) {
                 CityMap.PointOfInterest p = w.city.pois.get((start + i) % n);
-                if (p.type.equals("boat_slot") || p.type.equals("spawn") || p.type.equals("ramp") || p.type.equals("airport")) continue;
+                if (p.type.equals("boat_slot") || p.type.equals("spawn") || p.type.equals("ramp") || p.type.equals("stunt") || p.type.equals("airport")) continue;
                 float d = (float) Math.hypot(p.pos.x - cx, p.pos.z - cz);
                 if (d < minD || d > maxD) continue;
                 out.set(p.pos.x, 0, p.pos.z); nameOut[0] = p.name; return true;
