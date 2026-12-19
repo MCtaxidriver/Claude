@@ -131,3 +131,4 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 - Keine Gratis-Flugzeuge und Helis mehr am Flughafen und auf den Dächern. Fliegen geht nur noch mit gekauften Fliegern (Flugzeughändler oder App). Die Helipads bleiben stehen.
 - Jede Tuning-Werkstatt hat eine sichtbare Einfahrt: oranger Ring am Strassenrand und Säule. Dort anhalten, dann zeigt der Knopf TUNING.
 - Neue Welt: zwei klare Knöpfe ERSTELLEN: OHNE CHEATS und ERSTELLEN: MIT CHEATS statt eines Umschalters, der beim Tippen auf AN sprang. In Welten ohne Cheats funktionieren auch die Tastatur-Codes nicht mehr. Getestet: neue Welt nach Neustart mit cheatsOn=false.
+- Fix Weltwechsel auf Android: libGDX speichert mit apply() im Hintergrund, der harte Neustart (Runtime.exit) hat das abgebrochen. Darum ging eine neu erstellte Welt verloren. Jetzt schreibe ich vor dem Neustart alle Preferences mit commit() fest.
