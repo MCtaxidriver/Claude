@@ -120,7 +120,7 @@ public class GameWorld {
     /** Liefert ein registriertes System nach Klasse (oder null). */
     @SuppressWarnings("unchecked")
     public <T extends GameSystem> T system(Class<T> type) {
-        for (GameSystem s : systems) if (type.isInstance(s)) return (T) s;
+        for (int i = 0; i < systems.size; i++) { GameSystem s = systems.get(i); if (type.isInstance(s)) return (T) s; }
         return null;
     }
 
@@ -161,7 +161,8 @@ public class GameWorld {
 
     public Vehicle nearestVehicle(Vector3 p, float maxDist) {
         Vehicle best = null; float bd = maxDist * maxDist;
-        for (Vehicle v : vehicles) {
+        for (int i = 0; i < vehicles.size; i++) {
+            Vehicle v = vehicles.get(i);
             float d = v.pos.dst2(p);
             if (d < bd) { bd = d; best = v; }
         }
@@ -178,7 +179,7 @@ public class GameWorld {
     public void addMoney(int amount, String reason) {
         money += amount;
         if (reason != null) toast("+" + amount + " CHF  " + reason, 2.5f, new Color(0.4f, 1f, 0.4f, 1));
-        for (GameListener l : listeners) l.onMoneyChanged(this, amount);
+        for (int li = 0; li < listeners.size; li++) listeners.get(li).onMoneyChanged(this, amount);
     }
 
     /** Gibt false zurück, wenn zu wenig Geld da ist. */
@@ -186,26 +187,26 @@ public class GameWorld {
         if (money < amount) { toast("Zu wenig Geld (" + amount + " CHF nötig)", 2.5f, new Color(1f, 0.4f, 0.4f, 1)); return false; }
         money -= amount;
         if (reason != null) toast("-" + amount + " CHF  " + reason, 2.5f, new Color(1f, 0.8f, 0.3f, 1));
-        for (GameListener l : listeners) l.onMoneyChanged(this, -amount);
+        for (int li = 0; li < listeners.size; li++) listeners.get(li).onMoneyChanged(this, -amount);
         return true;
     }
 
     /** Ein Verbrechen wurde begangen (für Polizei/Fussgänger-Reaktion). severity 1..5. */
     public void reportCrime(String type, Vector3 where, int severity) {
-        for (GameListener l : listeners) l.onCrime(this, type, where, severity);
+        for (int li = 0; li < listeners.size; li++) listeners.get(li).onCrime(this, type, where, severity);
     }
 
     public void onActorKilled(Actor victim, Actor killer) {
-        for (GameListener l : listeners) l.onActorKilled(this, victim, killer);
+        for (int li = 0; li < listeners.size; li++) listeners.get(li).onActorKilled(this, victim, killer);
     }
 
     public void onPlayerEnteredVehicle(Vehicle v) {
-        for (GameListener l : listeners) l.onPlayerEnteredVehicle(this, v);
+        for (int li = 0; li < listeners.size; li++) listeners.get(li).onPlayerEnteredVehicle(this, v);
     }
 
     public void onCarjack(Vehicle v, Character previousDriver) {
         reportCrime("carjack", v.pos, v.police ? 3 : 1);
-        for (GameListener l : listeners) l.onCarjack(this, v, previousDriver);
+        for (int li = 0; li < listeners.size; li++) listeners.get(li).onCarjack(this, v, previousDriver);
     }
 
     public void respawnPlayer() {
@@ -219,7 +220,7 @@ public class GameWorld {
         wantedLevel = 0;
         toast(fee > 0 ? "Spital: -" + fee + " CHF Behandlungskosten" : "Spital: kostenlos behandelt", 4f, new Color(1f, 0.6f, 0.6f, 1));
         camera.snapTo(this);
-        for (GameListener l : listeners) l.onPlayerRespawn(this);
+        for (int li = 0; li < listeners.size; li++) listeners.get(li).onPlayerRespawn(this);
     }
 
     public void dispose() {
