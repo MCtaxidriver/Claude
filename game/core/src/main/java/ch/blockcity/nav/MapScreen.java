@@ -106,6 +106,8 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     private float listScroll;
     private boolean listActive;
     private final float[] drawnX = new float[256], drawnY = new float[256];
+    private final CityMap.PointOfInterest[] drawnP = new CityMap.PointOfInterest[256];
+    private int lastNd;
 
     // Buttons (Layout pro Frame)
     private final float[] bx = new float[32], by = new float[32], bw = new float[32], bh = new float[32];
@@ -300,6 +302,12 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
     }
 
+    /** Platz für ein Symbol frei (kein schon gezeichnetes Symbol zu nah)? */
+    private boolean free(float x, float y, int nd, float ir) {
+        for (int q = 0; q < nd; q++) { float dx = drawnX[q] - x, dy = drawnY[q] - y; if (dx * dx + dy * dy < ir * ir * 2.6f) return false; }
+        return true;
+    }
+
     private boolean shown(int t) { return t >= 0 && (filter == 0 || GRP[t] == filter - 1); }
 
     private void buildGoals(GameWorld w) {
@@ -342,7 +350,11 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             if (Math.abs(sx - xf.x) < 15 * s && sy > xf.y - 8 * s && sy < xf.y + 30 * s) { nav.clearWaypoint(); nav.refresh(w); return; }
         }
         CityMap.PointOfInterest best = null; float bd = (20 * s) * (20 * s);
-        for (int k = 0; k < w.city.pois.size; k++) {
+        for (int k = 0; k < lastNd; k++) { // gezeichnete Symbole (auch daneben verschobene)
+            float dx = drawnX[k] - sx, dy = drawnY[k] - sy, d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; best = drawnP[k]; }
+        }
+        if (best == null) for (int k = 0; k < w.city.pois.size; k++) {
             CityMap.PointOfInterest p = w.city.pois.get(k);
             if (!shown(typeIdx(p.type))) continue;
             xf.apply(p.pos.x, p.pos.z);
@@ -443,14 +455,25 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
                 if ((p == sel) != (pass == 0)) continue;
                 xf.apply(p.pos.x, p.pos.z);
                 if (xf.x < -ir || xf.x > W + ir || xf.y < -ir || xf.y > H + ir) continue;
-                boolean clash = false;
-                for (int q = 0; q < nd && !clash; q++) { float dx = drawnX[q] - xf.x, dy = drawnY[q] - xf.y; if (dx * dx + dy * dy < ir * ir * 2.6f) clash = true; }
-                if (clash || nd >= drawnX.length) continue;
-                drawnX[nd] = xf.x; drawnY[nd] = xf.y; nd++;
-                if (p == sel) { sh.setColor(1f, 1f, 1f, 0.95f); sh.circle(xf.x, xf.y, ir * 1.7f, 20); sh.setColor(0f, 0f, 0f, 0.6f); sh.circle(xf.x, xf.y, ir * 1.45f, 20); }
-                icon(sh, xf.x, xf.y, p == sel ? ir * 1.2f : ir, t);
+                if (nd >= drawnX.length) continue;
+                // Überlappt das Symbol ein anderes, schiebe ich es daneben (mit Linie zum echten Ort), statt es wegzulassen
+                float ox = xf.x, oy = xf.y, ix = ox, iy = oy;
+                boolean placed = free(ix, iy, nd, ir);
+                for (int ring = 1; ring <= 3 && !placed; ring++) {
+                    for (int a = 0; a < 8 && !placed; a++) {
+                        float ang = a * 0.7853982f + ring * 0.39f, dd = ir * 2.1f * ring;
+                        ix = ox + (float) Math.cos(ang) * dd; iy = oy + (float) Math.sin(ang) * dd;
+                        placed = free(ix, iy, nd, ir);
+                    }
+                }
+                if (!placed) continue;
+                drawnX[nd] = ix; drawnY[nd] = iy; drawnP[nd] = p; nd++;
+                if (ix != ox || iy != oy) { sh.setColor(0f, 0f, 0f, 0.85f); sh.rectLine(ox, oy, ix, iy, Math.max(2f, 2.2f * s)); sh.circle(ox, oy, Math.max(2.5f, 3f * s), 10); }
+                if (p == sel) { sh.setColor(1f, 1f, 1f, 0.95f); sh.circle(ix, iy, ir * 1.7f, 20); sh.setColor(0f, 0f, 0f, 0.6f); sh.circle(ix, iy, ir * 1.45f, 20); }
+                icon(sh, ix, iy, p == sel ? ir * 1.2f : ir, t);
             }
         }
+        lastNd = nd;
         for (int i = 0; i < hud.markers.size; i++) {
             float[] m = hud.markers.get(i);
             xf.apply(m[0], m[1]);
