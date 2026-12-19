@@ -150,7 +150,7 @@ final class ZombieMode {
         z.counted = true;
         if (!active) return;
         kills++;
-        int pay = 10 + wave * 2;
+        int pay = 2 + wave;
         earned += pay; pendingPay += pay; // nicht hier addMoney: Listener-Iteration ist nicht verschachtelbar
     }
 
@@ -186,7 +186,7 @@ final class ZombieMode {
             }
             if (toSpawn <= 0 && alive == 0) {
                 waveRunning = false; breakT = 6f;
-                int bonus = 60 * wave;
+                int bonus = 20 * wave;
                 earned += bonus;
                 w.addMoney(bonus, "Welle " + wave + " geschafft");
                 clearT = 3f; sClear = "WELLE GESCHAFFT! +" + bonus + " CHF";

@@ -259,7 +259,7 @@ final class Bowling implements Minigames.Game {
     private void endGame() {
         phase = RESULT; ballActive = false; w.player.aiming = false;
         updateScore();
-        reward = score * 15;
+        reward = score;
         if (reward > 0) w.addMoney(reward, "Bowling");
         newRecord = score > Minigames.bestBowl;
         if (newRecord) Minigames.bestBowl = score;
@@ -270,7 +270,7 @@ final class Bowling implements Minigames.Game {
     @Override public void onBack() {
         if (phase != RESULT) {
             updateScore();
-            reward = score * 15;
+            reward = score;
             if (reward > 0) w.addMoney(reward, "Bowling");
             if (score > Minigames.bestBowl) Minigames.bestBowl = score;
         }

@@ -352,12 +352,12 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (zombies.active || race.active || pizza.active || range.active) { w.toast("Aktivität läuft: X oben rechts beendet sie", 2.5f); return; }
         MenuPanel p = new MenuPanel("Aktivitäten");
         p.text = "Verdiene Geld und kaufe damit Autos im Autohaus und Waffen im Waffenladen. Wähle eine Aktivität:";
-        p.add("Taxi fahren", "ca. CHF 300 bis 1500 pro Fahrt", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);
-        p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) + "  bis CHF 6000" : "–", pp -> detail(1)).enabled = chop.ok;
-        p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  bis CHF 3000" : "–", pp -> detail(2)).enabled = courtOk;
-        p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  bis CHF 4500" : "–", pp -> detail(3)).enabled = laneOk;
-        p.add("Strassenrennen", "Gold CHF 3000, Auto nötig", pp -> detail(5));
-        p.add("Pizza-Kurier", "ca. CHF 2000 pro Runde", pp -> detail(6));
+        p.add("Taxi fahren", "ca. CHF 100 bis 400 pro Fahrt", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);
+        p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) + "  bis CHF 2500" : "–", pp -> detail(1)).enabled = chop.ok;
+        p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  bis CHF 300" : "–", pp -> detail(2)).enabled = courtOk;
+        p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  bis CHF 300" : "–", pp -> detail(3)).enabled = laneOk;
+        p.add("Strassenrennen", "Gold CHF 800, Auto nötig", pp -> detail(5));
+        p.add("Pizza-Kurier", "ca. CHF 400 pro Runde", pp -> detail(6));
         p.add("Schiessstand", range.ok ? distStr(range.x, range.z) + "  Rekord " + bestRange : "Gratis Pistole", pp -> detail(7));
         p.add("Zombie-Modus", "Rekord Welle " + bestWave, pp -> detail(4));
         MenuUi.open(p);
@@ -399,17 +399,17 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
                 break;
             case 2:
                 p = new MenuPanel("Basketball");
-                p.text = "60 Sekunden Körbe werfen. Halte den Wurf-Knopf, lass im grünen Bereich los. Nahe Würfe geben 2 Punkte, von weit weg 3. Belohnung: Punkte mal 18 CHF.\nRekord: " + bestBasket + " Punkte";
+                p.text = "60 Sekunden Körbe werfen. Halte den Wurf-Knopf, lass im grünen Bereich los. Nahe Würfe geben 2 Punkte, von weit weg 3. Belohnung: Punkte mal 5 CHF.\nRekord: " + bestBasket + " Punkte";
                 p.add("GPS-Route zum Basketballplatz", courtOk ? distStr(courtPos[0], courtPos[1]) : "–", pp -> { setGps(2, null); MenuUi.close(); }).enabled = courtOk;
                 break;
             case 3:
                 p = new MenuPanel("Bowling");
-                p.text = "5 Runden. Ziele mit den Pfeilen, wähle Drall und Kraft mit je einem Tipp. Strike und Spare geben Bonus. Belohnung nach Punkten.\nRekord: " + bestBowl + " Punkte";
+                p.text = "5 Runden. Ziele mit den Pfeilen, wähle Drall und Kraft mit je einem Tipp. Strike und Spare geben Bonus. Belohnung: 1 CHF pro Punkt.\nRekord: " + bestBowl + " Punkte";
                 p.add("GPS-Route zur Bowlingbahn", laneOk ? distStr(lanePos[0], lanePos[1]) : "–", pp -> { setGps(3, null); MenuUi.close(); }).enabled = laneOk;
                 break;
             case 5:
                 p = new MenuPanel("Strassenrennen");
-                p.text = "Rennen gegen die Uhr in deinem Auto: 7 Checkpoints auf echten Strassen. Gold CHF 600, Silber 350, Bronze 200. Der nächste Checkpoint ist dein GPS-Ziel.\nBestzeit: " + (bestRaceMs > 0 ? Race.fmt(bestRaceMs / 1000f) : "–");
+                p.text = "Rennen gegen die Uhr in deinem Auto: 7 Checkpoints auf echten Strassen. Gold CHF 800, Silber 450, Bronze 250. Der nächste Checkpoint ist dein GPS-Ziel.\nBestzeit: " + (bestRaceMs > 0 ? Race.fmt(bestRaceMs / 1000f) : "–");
                 p.add("Rennen starten", "Los!", pp -> race.start());
                 break;
             case 6:

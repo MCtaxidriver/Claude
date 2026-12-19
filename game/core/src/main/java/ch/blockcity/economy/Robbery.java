@@ -72,7 +72,7 @@ public class Robbery implements GameSystem {
 
     private void finish(GameWorld w, CityMap.PointOfInterest q) {
         boolean bank = q.type.equals("bank");
-        int reward = bank ? MathUtils.random(5000, 9000) : MathUtils.random(800, 1500);
+        int reward = bank ? MathUtils.random(2500, 4500) : MathUtils.random(300, 600);
         lastRob.put(q, w.time);
         WantedSystem.addHeat(w, bank ? 3f : 1f);
         w.addMoney(reward, "Überfall " + q.name);

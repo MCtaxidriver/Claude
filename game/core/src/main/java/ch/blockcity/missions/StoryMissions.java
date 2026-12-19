@@ -61,7 +61,7 @@ public final class StoryMissions {
                 }
             } else if (playerAtTarget()) {
                 done++;
-                if (perDrop > 0) w.addMoney(perDrop + Math.max(0, (int) (timer * 2f)), "Lieferung");
+                if (perDrop > 0) w.addMoney(perDrop + Math.max(0, (int) (timer * 1f)), "Lieferung");
                 if (done >= stops) { clearTarget(); timer = -1; succeed(); }
                 else nextPickup();
             }
@@ -330,7 +330,7 @@ public final class StoryMissions {
                 progress = idx / (float) pts.size;
                 if (idx >= pts.size) {
                     clearTarget();
-                    payout = reward + (int) (Math.max(0, timer) * (job ? 6 : 5));
+                    payout = reward + (int) (Math.max(0, timer) * 2);
                     succeed();
                 } else setTarget(pts.get(idx), 7f);
             }
@@ -425,61 +425,61 @@ public final class StoryMissions {
         m1.giver = "Tante Frieda";
         m1.intro = "Grüezi! Mein Pakettli muss dringend zu meiner Freundin. Es enthält angeblich nur Käse. Es riecht nach mehr. Frag nicht.";
         m1.successText = "Ausgeliefert! Frieda ist begeistert. Der Käse weniger.";
-        m1.reward = 400;
+        m1.reward = 150;
 
         Collect m2 = new Collect("m_zwerge", "Zwergenaufstand", 6, "Gartenzwerge", true, 330f);
         m2.giver = "Herr Zumbach";
         m2.intro = "Meine Gartenzwerge wurden von Zwergen-Dieben in der ganzen Stadt verteilt. Sammle sie ein, bevor die Nachbarn sie ins Herz schliessen.";
         m2.successText = "Alle sechs Zwerge zuhause. Herr Zumbach weint vor Glück.";
-        m2.reward = 700;
+        m2.reward = 250;
 
         StealCar m3 = new StealCar("m_klau", "Leihgabe ohne Leih", "supercar", new Color(1f, 0.45f, 0.75f, 1), "pinken Supersportwagen");
         m3.giver = "Gino 'Der Zahnstocher'";
         m3.intro = "Ein Banker parkt seinen pinken Flitzer vor der Bar. Ich nenne es 'Umverteilung'. Bring ihn heil in meine Garage. Kratzer kosten extra.";
         m3.successText = "Wunderbar! Pink steht dem Wagen. Gino zückt die Scheine.";
-        m3.reward = 1200;
+        m3.reward = 400;
 
         Race m4 = new Race("m_rennen", "Der grosse Gemüse-Grand-Prix", 8, 15f, false);
         m4.giver = "Rennleiterin Rosi";
         m4.intro = "Der Gemüsemarkt veranstaltet ein Rennen. Preis: ein Zentner Rüebli und Bargeld. Acht Kontrollpunkte, keine Regeln, ausser: Rüebli nicht überfahren.";
         m4.successText = "Rosi überreicht Rüebli und Cash. Du riechst nach Gummi.";
-        m4.reward = 1500;
+        m4.reward = 500;
 
         Chase m5 = new Chase("m_jagd", "Der flüchtige Käsehändler", "car", false, "Käsehändler", new Color(0.95f, 0.85f, 0.2f, 1));
         m5.giver = "Kommissar Bärtschi (inoffiziell)";
         m5.intro = "Ein Käsehändler hat mir einen schimmligen Emmentaler als Gouda verkauft. Er flüchtet im gelben Auto. Schalte sein Fahrzeug aus!";
         m5.successText = "Der Käsehändler hat verstanden. Bärtschi zahlt aus der Kaffeekasse.";
-        m5.reward = 1800;
+        m5.reward = 600;
 
         Delivery m6 = new Delivery("m_pizza", "Pizza Hawaii Express", 3, "die Pizza", 0, new Color(0.9f, 0.3f, 0.2f, 1));
         m6.giver = "Pizzeria Mamma Mia";
         m6.intro = "Drei Kunden, drei Ananas-Pizzas, null Verständnis für Verspätung. Und ja: Ananas auf Pizza. Diskutier nicht mit mir.";
         m6.successText = "Drei hungrige Kunden glücklich. Zwei Italiener beleidigt.";
-        m6.reward = 2200;
+        m6.reward = 750;
 
         Chase m7 = new Chase("m_tresor", "Der Blechbüchsen-Coup", "armored", true, "Geldtransporter", new Color(0.55f, 0.58f, 0.62f, 1));
         m7.giver = "Muskel-Marcel";
         m7.intro = "Jeden Dienstag fährt ein Geldtransporter durch die Stadt. Knack die Büchse, nimm die Säcke. Die Polizei wird kurz interessiert sein.";
         m7.successText = "Die Säcke sind weg, wir auch. Marcel küsst dich auf die Stirn.";
-        m7.reward = 3500;
+        m7.reward = 1200;
 
         Escape m8 = new Escape("m_flucht", "Polizei? Nein danke!");
         m8.giver = "Anwalt Dr. Schlauberger";
         m8.intro = "Für meine Statistik brauche ich einen Beweis, dass man der Polizei entkommen kann. Du wirst gleich gesucht. Tipp: Garage, Gassen, Gebet.";
         m8.successText = "Frei wie ein Vogel! Schlauberger schickt dir eine Rechnung. Für sich selbst.";
-        m8.reward = 4500;
+        m8.reward = 1500;
 
         Race m9 = new Race("m_gp2", "Das Rennen der Wahrheit", 12, 17f, false);
         m9.giver = "Rennleiterin Rosi";
         m9.intro = "Zwölf Kontrollpunkte. Der Gemüse-Grand-Prix war nur Aufwärmen. Jetzt gilt's. Wer verliert, putzt die Rüebli-Gruben.";
         m9.successText = "Legende! Rosi widmet dir einen Kürbis.";
-        m9.reward = 6000;
+        m9.reward = 2000;
 
         Heist m10 = new Heist("m_bank", "Der Jahrhundert-Bankraub");
         m10.giver = "Muskel-Marcel & Gino";
         m10.intro = "Letzter Job, grosse Kasse: die Kantonalbank. Rein, Säcke schnappen, ins Versteck am Stadtrand. Denk dran: sei höflich zum Kassierer.";
         m10.successText = "DAS war der Coup des Jahrhunderts. Du bist jetzt offiziell eine Legende von Block City.";
-        m10.reward = 15000;
+        m10.reward = 5000;
 
         return new Mission[] { m1, m2, m3, m4, m5, m6, m7, m8, m9, m10 };
     }

@@ -95,7 +95,7 @@ public class StreetEvents {
                 rivalDrv.cruise = 30f;
             }
             state = RACE;
-            w.toast("STRASSENRENNEN! Erreiche das Ziel in " + (int) limit + " s: +1500 CHF", 5f, CYANC);
+            w.toast("STRASSENRENNEN! Erreiche das Ziel in " + (int) limit + " s: +400 CHF", 5f, CYANC);
         } else {
             float best = 1e9f; shop = null;
             for (int k = 0; k < w.city.pois.size; k++) {
@@ -118,8 +118,8 @@ public class StreetEvents {
         Player p = w.player;
         if (van == null || van.removed) { end(timer); return; }
         if (p.vehicle == van) {
-            w.addMoney(3000, null);
-            w.toast("Geldtransporter geknackt! +3000 CHF", 4f, GOLD);
+            w.addMoney(800, null);
+            w.toast("Geldtransporter geknackt! +800 CHF", 4f, GOLD);
             end(timer);
             return;
         }
@@ -150,9 +150,9 @@ public class StreetEvents {
         float d = Places.dist2d(p.pos, tx, tz);
         act.marker(tx, tz, 0.3f, 0.95f, 1f);
         if (d < 14f) {
-            w.addMoney(1500, null);
+            w.addMoney(400, null);
             act.addRespect(5);
-            w.toast("RENNEN GEWONNEN! +1500 CHF", 4f, CYANC);
+            w.toast("RENNEN GEWONNEN! +400 CHF", 4f, CYANC);
             finishRace(w);
         } else if (eventTime > limit || p.dead) {
             w.toast("Zu langsam, das Rennen ist verloren.", 3f, new Color(1f, 0.5f, 0.4f, 1));
@@ -177,10 +177,10 @@ public class StreetEvents {
                 w.toast("Sonderangebot: Gratis-Munition für alle deine Waffen!", 4f, GOLD);
             } else if (t.equals("gas_station")) {
                 p.health = p.maxHealth;
-                w.addMoney(300, null);
-                w.toast("Sonderangebot: Gratis-Kaffee, volle Gesundheit + 300 CHF!", 4f, GOLD);
+                w.addMoney(100, null);
+                w.toast("Sonderangebot: Gratis-Kaffee, volle Gesundheit + 100 CHF!", 4f, GOLD);
             } else {
-                int v = t.equals("car_shop") ? 800 : 500;
+                int v = t.equals("car_shop") ? 250 : 150;
                 w.addMoney(v, null);
                 w.toast("Sonderangebot: Gutschein " + v + " CHF eingelöst!", 4f, GOLD);
             }

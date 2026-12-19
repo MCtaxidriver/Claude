@@ -15,7 +15,7 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Strassenrennen: Checkpoints entlang echter Strassen, Rennen gegen die Uhr mit Gold/Silber/Bronze. Laeuft in der normalen Welt. */
 final class Race {
-    static final int N = 7, GOLD_PAY = 3000, SILVER_PAY = 1800, BRONZE_PAY = 1000;
+    static final int N = 7, GOLD_PAY = 800, SILVER_PAY = 450, BRONZE_PAY = 250;
     static final float RADIUS = 20f;
     static final int COUNT = 0, RUN = 1, DONE = 2;
 
@@ -36,7 +36,7 @@ final class Race {
     // ---- Rivalen ----
     static final boolean RIVALS_ON = true;
     static final boolean DBG = System.getenv("BLOCKCITY_PROFILE") != null || System.getenv("BLOCKCITY_DEBUG") != null;
-    static final int NR = 2, WIN_BONUS = 200;
+    static final int NR = 2, WIN_BONUS = 100;
     static final class Rival {
         Car car; ch.blockcity.entity.Character drv; final RoadFollower fol = new RoadFollower();
         int cp; float finishT = -1, stuckT, noProgT, cruise; final float[] mk = new float[5];
@@ -263,7 +263,7 @@ final class Race {
         phase = DONE;
         for (int i = 0; i < NR; i++) if (rv[i] != null && rv[i].finishT >= 0 && rv[i].finishT < t) { }
         medal = t <= gold ? 3 : t <= silver ? 2 : t <= bronze ? 1 : 0;
-        reward = medal == 3 ? GOLD_PAY : medal == 2 ? SILVER_PAY : medal == 1 ? BRONZE_PAY : 50;
+        reward = medal == 3 ? GOLD_PAY : medal == 2 ? SILVER_PAY : medal == 1 ? BRONZE_PAY : 0;
         int ahead = 0;
         for (int i = 0; i < NR; i++) if (rv[i] != null && rv[i].finishT >= 0) ahead++;
         place = 1 + ahead;

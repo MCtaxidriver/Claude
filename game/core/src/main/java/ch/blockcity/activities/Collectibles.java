@@ -110,8 +110,8 @@ public class Collectibles {
     private void collect(GameWorld w, int i) {
         got[i] = true; collected++;
         act.markDirty();
-        w.addMoney(250, null);
-        w.toast("Gartenzwerg " + collected + "/" + COUNT + "  +250 CHF", 3f, new Color(1f, 0.85f, 0.2f, 1));
+        w.addMoney(100, null);
+        w.toast("Gartenzwerg " + collected + "/" + COUNT + "  +100 CHF", 3f, new Color(1f, 0.85f, 0.2f, 1));
         for (int m = 0; m < MILESTONES.length; m++) {
             if (collected >= MILESTONES[m] && (rewardsClaimed & (1 << m)) == 0) {
                 rewardsClaimed |= 1 << m;
@@ -125,17 +125,17 @@ public class Collectibles {
         Color gold = new Color(1f, 0.9f, 0.3f, 1);
         if (m == 0) {
             if (ws != null) ws.giveWeapon(Weapon.SHOTGUN, 40);
-            w.addMoney(2000, null);
-            w.toast("10 Zwerge! Belohnung: Schrotflinte + 2000 CHF", 4f, gold);
+            w.addMoney(800, null);
+            w.toast("10 Zwerge! Belohnung: Schrotflinte + 800 CHF", 4f, gold);
         } else if (m == 1) {
             if (ws != null) { ws.giveWeapon(Weapon.SMG, 200); ws.giveWeapon(Weapon.RIFLE, 120); }
             w.player.armor = 100f;
-            w.addMoney(8000, null);
-            w.toast("25 Zwerge! Belohnung: Sturmwaffen, Weste + 8000 CHF", 4f, gold);
+            w.addMoney(2500, null);
+            w.toast("25 Zwerge! Belohnung: Sturmwaffen, Weste + 2500 CHF", 4f, gold);
         } else {
             if (ws != null) ws.giveWeapon(Weapon.ROCKET_LAUNCHER, 20);
-            w.addMoney(50000, null);
-            w.toast("ALLE 50 ZWERGE! Raketenwerfer + 50000 CHF. Du bist eine Legende!", 6f, gold);
+            w.addMoney(15000, null);
+            w.toast("ALLE 50 ZWERGE! Raketenwerfer + 15000 CHF. Du bist eine Legende!", 6f, gold);
         }
     }
 

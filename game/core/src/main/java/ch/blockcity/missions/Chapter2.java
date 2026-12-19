@@ -552,19 +552,19 @@ public final class Chapter2 {
         c1.giver = "Fluglehrerin Frau Wolkenmann";
         c1.intro = "Willkommen in Kapitel 2! Dein Pilotenschein ist leider Fantasie, aber die Ringe sind echt. Starte das Propellerflugzeug auf der Piste und flieg durch alle sechs Ringe. Gas mit GAS+, Nase hoch zum Steigen.";
         c1.successText = "Gelandet ist keiner, aber alle Ringe sind durchflogen. Frau Wolkenmann klatscht nervös.";
-        c1.reward = 5000;
+        c1.reward = 1800;
 
         HeliPickup c2 = new HeliPickup("c2_heli", "Dach-Taxi");
         c2.giver = "Herr Knorr, Hochhaus-Besitzer";
         c2.intro = "Mein Aufzug ist kaputt und die Treppe hat 62 Stockwerke. Holen Sie mich mit dem Heli vom Dach ab und bringen Sie mich zum Flughafen. Trinkgeld gibt es bei sanfter Landung.";
         c2.successText = "Herr Knorr steigt aus, zittert und zahlt. Er nimmt ab jetzt wieder den Aufzug.";
-        c2.reward = 5500;
+        c2.reward = 2000;
 
         BoatChase c3 = new BoatChase("c2_boot", "Die wilde Hafenrundfahrt");
         c3.giver = "Hafenmeister Brunner";
         c3.intro = "Ein Schmuggler flitzt mit Käsefondue-Pulver durchs Hafenbecken. Im Süden liegt ein Rennboot für dich. Hol ihn ein, ramm ihn oder versenk ihn. Versicherung? Nie gehört.";
         c3.successText = "Der Schmuggler schwimmt, das Pulver auch. Brunner ist zufrieden.";
-        c3.reward = 6000;
+        c3.reward = 2200;
 
         GangWar c4 = new GangWar("c2_krieg", "Revierkampf der Rostraben", 0);
         c4.giver = "Muskel-Marcel";

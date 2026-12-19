@@ -21,13 +21,14 @@ import java.util.Random;
 /** Sprungschanzen: Keil-Rampen mit gelb/schwarzen Streifen, Flugphase fuer Autos, Stunt-Bonus fuer den Spieler. */
 public class Sprungschanzen implements GameSystem {
     public static final int MAX = 15;
-    static final float LEN = 12f, HALF_W = 3.2f, H = 3f, G = 14f, PAY_PER_M = 10f;
+    static final float LEN = 12f, HALF_W = 3.2f, H = 3f, G = 14f, PAY_PER_M = 3f;
     private static final long ATTR = Usage.Position | Usage.Normal | Usage.ColorPacked;
     private static final int[] DX = {0, 1, 0, -1}, DZ = {1, 0, -1, 0};
 
     public int n;
     public final float[] rx = new float[MAX], rz = new float[MAX], rs = new float[MAX], rc = new float[MAX];
     public final float[] best = new float[MAX]; // Bestweite in m (nur Speicher)
+    private final float[] cool = new float[MAX]; // Abkühlzeit pro Schanze: Geld nur alle 2 Minuten
     private final Model[] models = new Model[MAX];
     private final ModelInstance[] inst = new ModelInstance[MAX];
     private boolean built;
@@ -96,7 +97,13 @@ public class Sprungschanzen implements GameSystem {
         int pay = Math.round(dist * PAY_PER_M * (clean ? 2f : 1f));
         lastDist = dist; lastAir = airT; lastPay = pay;
         if (dist < 3f) return;
-        w.money += pay;
+        if (cool[fromRamp] > 0f) {
+            w.toast(String.format("Sprung %d m. Geld gibt es an dieser Schanze erst in %d s wieder.", Math.round(dist), (int) Math.ceil(cool[fromRamp])), 3f);
+            if (dist > best[fromRamp] + 0.5f) best[fromRamp] = dist;
+            return;
+        }
+        cool[fromRamp] = 120f;
+        w.addMoney(pay, null);
         boolean rec = dist > best[fromRamp] + 0.5f;
         if (rec) best[fromRamp] = dist;
         System.out.println("[RAMP] ramp=" + fromRamp + " dist=" + dist + " air=" + airT + " pay=" + pay + " clean=" + clean + " record=" + rec);
@@ -109,6 +116,7 @@ public class Sprungschanzen implements GameSystem {
     @Override
     public void update(GameWorld w, float dt) {
         if (!built) buildModels();
+        for (int i = 0; i < n; i++) if (cool[i] > 0f) cool[i] -= dt;
         if (w.player.vehicle == null || !(w.player.vehicle instanceof Car)) flying = false;
         debug(w, dt);
     }

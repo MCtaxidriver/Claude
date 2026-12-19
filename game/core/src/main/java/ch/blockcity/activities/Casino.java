@@ -223,7 +223,7 @@ public class Casino extends PhoneApp {
 
     private void finishCoin() {
         coinSpinning = false;
-        int pay = coinResult == coinPick ? coinBetAmt * 2 : 0;
+        int pay = coinResult == coinPick ? coinBetAmt * 19 / 10 : 0; // Hausvorteil 5 %
         if (pay > 0) world.addMoney(pay, null);
         System.out.println("[CASINO] COIN pick=" + coinPick + " result=" + coinResult + " bet=" + coinBetAmt + " pay=" + pay);
         showResult(pay - coinBetAmt, null);

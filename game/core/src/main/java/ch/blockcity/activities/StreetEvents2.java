@@ -87,7 +87,7 @@ final class StreetEvents2 {
                 c2Drv = new RoadDriver(cop2); c2Drv.cruise = 20f;  c2Drv.chase = getaway.pos;
                 stillT = 0;
                 state = CHASE;
-                w.toast("VERFOLGUNGSJAGD! Stoppe den Fluchtwagen: +500 CHF", 5f, GOLD);
+                w.toast("VERFOLGUNGSJAGD! Stoppe den Fluchtwagen: +150 CHF", 5f, GOLD);
                 return true;
             }
             case ROBBERS: {
@@ -139,7 +139,7 @@ final class StreetEvents2 {
                 npc = ps.spawnAt(w, ex, ez);
                 npc.setScripted(true);
                 state = CRASH;
-                w.toast("UNFALL! Jemand ist verletzt. Hilf ihm (+300 CHF).", 5f, RED);
+                w.toast("UNFALL! Jemand ist verletzt. Hilf ihm (+100 CHF).", 5f, RED);
                 return true;
             }
         }
@@ -165,8 +165,8 @@ final class StreetEvents2 {
         float d = Places.dist2d(getaway.pos, p.pos.x, p.pos.z);
         if (!won && Math.abs(getaway.speed) < 2f && time > 5f) { stillT += dt; if (stillT > 1.5f && d < 25f) won = true; } else stillT = 0;
         if (won) {
-            w.addMoney(500, null);
-            w.toast("Fluchtwagen gestoppt! +500 CHF", 4f, GOLD);
+            w.addMoney(150, null);
+            w.toast("Fluchtwagen gestoppt! +150 CHF", 4f, GOLD);
             if (w.wantedLevel == 0) WantedSystem.clear(w);
             end(); return;
         }
@@ -249,8 +249,8 @@ final class StreetEvents2 {
     }
 
     private void reward(GameWorld w) {
-        w.addMoney(300, null);
-        w.toast("Verletzten versorgt! +300 CHF", 4f, GOLD);
+        w.addMoney(100, null);
+        w.toast("Verletzten versorgt! +100 CHF", 4f, GOLD);
         end();
     }
 

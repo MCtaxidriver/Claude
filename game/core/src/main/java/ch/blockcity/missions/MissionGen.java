@@ -202,9 +202,9 @@ public final class MissionGen {
             float legs = template == SAMMELN ? 0 : o.dist;
             o.limit = template == SAMMELN ? 70f + diff * -5f : Math.max(40f, legs / mps * (1.15f - 0.03f * diff) + 25f);
         }
-        base = 700f + o.dist * 2.6f; // Balancing: ca. CHF 20'000 bis 40'000 pro Stunde mit Missionen
+        base = 250f + o.dist * 0.9f; // Balancing: ca. CHF 6'000 bis 10'000 pro Stunde mit Missionen
         o.reward = (int) (base * mult * (1f + 0.08f * diff));
-        o.reward = Math.max(1000, Math.min(9000, Math.round(o.reward / 50f) * 50));
+        o.reward = Math.max(300, Math.min(3000, Math.round(o.reward / 50f) * 50));
         o.stars = Math.max(1, Math.min(5, star));
         sb.setLength(0); fmtM(sb, o.dist);
         return o;

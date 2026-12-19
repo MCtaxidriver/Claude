@@ -236,7 +236,7 @@ public class Gangs {
     }
 
     void onKilled(GameWorld w, Gangster m) {
-        int cash = 30 + w.rnd.nextInt(60);
+        int cash = 10 + w.rnd.nextInt(20);
         w.addMoney(cash, "Bandenmitglied");
         act.addRespect(5);
         Group gr = m.group;
@@ -246,8 +246,8 @@ public class Gangs {
         for (int i = 0; i < gr.members.size; i++) if (!gr.members.get(i).dead) { allDead = false; break; }
         if (allDead && !gr.countedKills) {
             gr.countedKills = true;
-            w.toast("BANDENKRIEG: " + gr.def.name + " ausgeschaltet! +1000 CHF, Respekt +20", 4f, new Color(1f, 0.85f, 0.2f, 1));
-            w.addMoney(1000, null);
+            w.toast("BANDENKRIEG: " + gr.def.name + " ausgeschaltet! +300 CHF, Respekt +20", 4f, new Color(1f, 0.85f, 0.2f, 1));
+            w.addMoney(300, null);
             act.addRespect(20);
             gr.hostile = false;
         }

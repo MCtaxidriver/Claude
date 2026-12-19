@@ -31,10 +31,10 @@ public class EconomySystem implements GameSystem {
     }
 
     final Prop[] props = {
-            new Prop("kiosk", "Kiosk Znüni", "Kleiner Kiosk: Gipfeli, Lottoscheine, schlechte Laune.", 15000, 100, 0.38f, 0.42f, Places.S),
-            new Prop("carwash", "Waschstrasse Blitzblank", "Autos rein, Seifenschaum raus.", 40000, 270, 0.62f, 0.55f, Places.W),
-            new Prop("club", "Nachtclub Zebra", "Laute Musik, teure Getränke, treue Gäste.", 110000, 730, 0.52f, 0.62f, Places.E),
-            new Prop("hotel", "Hotel Edelweiss", "Fünf Sterne, drei Kakerlaken, null Beschwerden.", 280000, 1800, 0.35f, 0.68f, Places.N),
+            new Prop("kiosk", "Kiosk Znüni", "Kleiner Kiosk: Gipfeli, Lottoscheine, schlechte Laune.", 15000, 30, 0.38f, 0.42f, Places.S),
+            new Prop("carwash", "Waschstrasse Blitzblank", "Autos rein, Seifenschaum raus.", 40000, 85, 0.62f, 0.55f, Places.W),
+            new Prop("club", "Nachtclub Zebra", "Laute Musik, teure Getränke, treue Gäste.", 110000, 230, 0.52f, 0.62f, Places.E),
+            new Prop("hotel", "Hotel Edelweiss", "Fünf Sterne, drei Kakerlaken, null Beschwerden.", 280000, 580, 0.35f, 0.68f, Places.N),
     };
 
     public int propCount() { return props.length; }
@@ -262,7 +262,7 @@ public class EconomySystem implements GameSystem {
             int inc = income();
             if (inc > 0) w.addMoney(inc, "Einnahmen deiner Immobilien");
             if (bank > 0) {
-                int zins = Math.max(1, bank / 100);
+                int zins = Math.min(250, Math.max(1, bank / 2000)); // 0.05 % pro Minute, höchstens CHF 250
                 bank += zins;
                 w.toast("Bankzins: +" + zins + " CHF auf dem Konto", 2.5f, new Color(0.5f, 0.8f, 1f, 1));
             }

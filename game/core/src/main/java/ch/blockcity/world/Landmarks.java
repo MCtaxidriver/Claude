@@ -513,7 +513,7 @@ public class Landmarks implements GameSystem {
             for (float[] s : spots) {
                 if (n >= KOFFER) break;
                 toWorld(l, s[0], s[1], tmpV);
-                kx[n] = tmpV.x; ky[n] = l.y; kz[n] = tmpV.z; if (l.type >= CLUB) kval[n] = -(300 + 100 * (l.type - CLUB)); n++;
+                kx[n] = tmpV.x; ky[n] = l.y; kz[n] = tmpV.z; if (l.type >= CLUB) kval[n] = -(150 + 50 * (l.type - CLUB)); n++;
             }
         }
         int guard = 0;
@@ -540,10 +540,10 @@ public class Landmarks implements GameSystem {
             float[] s = l.type == CLUB ? new float[]{-5f, 2f} : l.type == MARKET ? new float[]{0f, 1.6f} : l.type == FIRE ? new float[]{4.5f, 1.5f} : l.type == BURGER ? new float[]{3.5f, 0.5f} : null;
             if (s == null) continue;
             toWorld(l, s[0], s[1], tmpV);
-            kx[n] = tmpV.x; ky[n] = l.y; kz[n] = tmpV.z; kval[n] = -(300 + 100 * (l.type - CLUB)); n++;
+            kx[n] = tmpV.x; ky[n] = l.y; kz[n] = tmpV.z; kval[n] = -(150 + 50 * (l.type - CLUB)); n++;
         }
         for (; n < KOFFER; n++) { kx[n] = 0; ky[n] = -999f; kz[n] = 0; kgot[n] = Long.MAX_VALUE; }
-        for (int i = 0; i < KOFFER; i++) if (kval[i] >= 0) kval[i] = 250 + (int) (Math.pow((i * 7919 + 13) % 100 / 100.0, 2) * 1250 / 50) * 50; else kval[i] = -kval[i];
+        for (int i = 0; i < KOFFER; i++) if (kval[i] >= 0) kval[i] = 100 + (int) (Math.pow((i * 7919 + 13) % 100 / 100.0, 2) * 500 / 50) * 50; else kval[i] = -kval[i];
     }
 
     private void placeBundles(GameWorld w) {

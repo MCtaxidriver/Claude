@@ -11,9 +11,9 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 
-/** Schiessstand: 60 s lang auftauchende Scheiben treffen. Mitte 3 Punkte, sonst 1. CHF 8 pro Punkt. */
+/** Schiessstand: 60 s lang auftauchende Scheiben treffen. Mitte 3 Punkte, sonst 1. CHF 3 pro Punkt. */
 final class Range {
-    static final int MAXT = 5, PAY = 8;
+    static final int MAXT = 5, PAY = 3;
     static final float TIME = 60f, R = 0.95f, CENTER = 0.38f;
 
     final Minigames mg;

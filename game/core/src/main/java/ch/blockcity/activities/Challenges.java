@@ -26,10 +26,10 @@ public class Challenges implements GameSystem, GameListener, Hud.Overlay {
             "Liefere 3 Pizzas", "Gewinne ein Strassenrennen", "Wirf 8 Körbe beim Basketball", "Wirf einen Strike",
             "Überlebe 3 Zombie-Wellen", "Verkaufe ein Auto in der Autoverwertung", "Fahre 2 Taxi-Kunden", "Triff 15 Scheiben im Schiessstand",
             "Schüttle die Polizei ab (2 Sterne)", "Kaufe etwas im Tuning", "Fahre 5 km", "Mach einen Stunt-Sprung",
-            "Schalte 5 Gangster aus", "Verdiene CHF 3000", "Laufe 1 km zu Fuss", "Finde 2 Gartenzwerge"};
+            "Schalte 5 Gangster aus", "Verdiene CHF 1500", "Laufe 1 km zu Fuss", "Finde 2 Gartenzwerge"};
     private static final int[] METRIC = {PIZZA, RACEWIN, V_BASKET, V_STRIKE, WAVE, V_SOLD, TAXI, RANGEHIT, SHAKE, TUNING, KM, V_STUNT, KILLS, EARN, FOOT, V_GNOME};
-    private static final int[] TARGET = {3, 1, 8, 1, 3, 1, 2, 15, 1, 1, 5000, 1, 5, 3000, 1000, 2};
-    private static final int[] REWARD = {1200, 2500, 1000, 1000, 1800, 1000, 900, 1300, 1500, 800, 1200, 500, 1400, 900, 800, 1000};
+    private static final int[] TARGET = {3, 1, 8, 1, 3, 1, 2, 15, 1, 1, 5000, 1, 5, 1500, 1000, 2};
+    private static final int[] REWARD = {400, 800, 350, 350, 600, 350, 300, 450, 500, 300, 400, 200, 450, 300, 300, 350};
     public static final int N = TXT.length;
 
     private static Challenges inst;

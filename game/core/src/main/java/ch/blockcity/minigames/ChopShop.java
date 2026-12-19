@@ -96,9 +96,9 @@ final class ChopShop {
 
     int value(Car c) {
         float hf = Math.max(0.1f, Math.min(1f, c.health / Math.max(1f, c.maxHealth)));
-        // 5-15 % des Neupreises je nach Zustand, gedeckelt: lohnt sich, macht aber nicht reich
-        float v = Math.min(6000f, c.type.price * (0.05f + 0.10f * hf));
-        if (c.type.police) v = Math.max(v, 1500f) * 1.2f;
+        // 3-8 % des Neupreises je nach Zustand, höchstens CHF 2'500: Hehler zahlen schlecht
+        float v = Math.min(2500f, c.type.price * (0.03f + 0.05f * hf));
+        if (c.type.police) v = Math.max(v, 600f) * 1.2f;
         if (wished(c)) v *= 1.5f;
         return Math.max(50, Math.round(v / 10f) * 10);
     }

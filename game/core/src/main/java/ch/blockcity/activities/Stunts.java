@@ -130,9 +130,9 @@ public class Stunts {
         if (airTime < 0.7f) return;
         if (cooldown[rampIdx] > 0) { w.toast("Schöner Sprung (Rampe noch abgekühlt)", 2f); return; }
         cooldown[rampIdx] = 60f;
-        int reward = 500;
+        int reward = 150;
         String extra = "";
-        if (dist > 40f) { reward += 500; extra = "  WEITSPRUNG " + (int) dist + " m!"; }
+        if (dist > 40f) { reward += 150; extra = "  WEITSPRUNG " + (int) dist + " m!"; }
         stuntsDone++;
         act.markDirty();
         w.addMoney(reward, null);
