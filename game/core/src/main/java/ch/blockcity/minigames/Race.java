@@ -184,6 +184,7 @@ final class Race {
             if (best < 0) break;
             rn.sample(best, 1, rn.eLen[best] * 0.5f, hit);
             sx[nStart] = hit.x; sz[nStart] = hit.z; nStart++;
+            w.city.pois.add(new ch.blockcity.city.CityMap.PointOfInterest("race", "Strassenrennen", hit.x, hit.z)); // Kartensymbol Zielflagge
         }
     }
 

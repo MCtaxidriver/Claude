@@ -103,7 +103,7 @@ public class Collectibles {
             float dx = x[i] - p.pos.x, dz = z[i] - p.pos.z, dy = y[i] - p.pos.y;
             float d2 = dx * dx + dz * dz;
             if (d2 < r * r && dy < 3f && dy > -3f) { collect(w, i); continue; }
-            if (d2 < 45f * 45f) act.marker(x[i], z[i], 1f, 0.85f, 0.1f);
+            if (d2 < 45f * 45f) act.markerMini(x[i], z[i], 1f, 0.85f, 0.1f);
         }
     }
 

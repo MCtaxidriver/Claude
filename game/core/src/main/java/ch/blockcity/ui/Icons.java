@@ -320,6 +320,13 @@ public final class Icons {
                 tri(0.08f, 0.2f, 0.92f, 0.2f, 0.92f, 0.78f, 1f, 1f, 1f);
                 if (!sm) { tri(0.5f, 0.2f, 0.68f, 0.2f, 0.68f, 0.5f, 0.15f, 0.15f, 0.15f); tri(0.78f, 0.2f, 0.92f, 0.2f, 0.92f, 0.62f, 0.15f, 0.15f, 0.15f); }
                 break;
+            case MAP + 23: // Strassenrennen: Zielflagge (Schachbrett) an Stange
+                r(0.2f, 0.1f, 0.08f, 0.8f, 1f, 1f, 1f);
+                for (int yy = 0; yy < 3; yy++) for (int xx = 0; xx < 4; xx++) {
+                    boolean wh = (xx + yy) % 2 == 0;
+                    r(0.28f + xx * 0.15f, 0.48f + yy * 0.14f, 0.15f, 0.14f, wh ? 1f : 0.1f, wh ? 1f : 0.1f, wh ? 1f : 0.1f);
+                }
+                break;
             default:
                 r(0.3f, 0.3f, 0.4f, 0.4f, 1f, 1f, 1f);
         }

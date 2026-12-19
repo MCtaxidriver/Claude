@@ -29,7 +29,7 @@ public class Activities implements GameSystem, GameListener {
     /** Mondgravitation (Cheat). */
     public boolean moon;
 
-    private final float[][] markerPool = new float[48][5];
+    private final float[][] markerPool = new float[48][6];
     private int markerUsed;
     private int prevWanted;
     private boolean clearHeat;
@@ -60,8 +60,15 @@ public class Activities implements GameSystem, GameListener {
     void marker(float x, float z, float r, float g, float b) {
         if (hud == null || markerUsed >= markerPool.length) return;
         float[] m = markerPool[markerUsed++];
-        m[0] = x; m[1] = z; m[2] = r; m[3] = g; m[4] = b;
+        m[0] = x; m[1] = z; m[2] = r; m[3] = g; m[4] = b; m[5] = 0f;
         hud.markers.add(m);
+    }
+
+    /** Marker nur für die Minikarte (z.B. Gartenzwerg in der Nähe), nicht auf der grossen Karte. */
+    void markerMini(float x, float z, float r, float g, float b) {
+        if (hud == null || markerUsed >= markerPool.length) return;
+        marker(x, z, r, g, b);
+        markerPool[markerUsed - 1][5] = 1f;
     }
 
     @Override

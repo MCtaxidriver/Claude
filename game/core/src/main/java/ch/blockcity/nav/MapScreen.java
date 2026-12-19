@@ -18,12 +18,12 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     public static MapScreen instance;
 
     // Legende: Typ-Index -> Name, Symbol, Farbe, Gruppe (0 Shop, 1 Aktivitaet, 2 Wichtig)
-    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Mein Haus", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler", "Wahrzeichen", "Sprungschanze", "Haus zu kaufen", "Geschäft (Einnahmen)", "Spritzwerk"};
-    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH", "WZ", "SC", "HK", "G", "SW"};
+    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Mein Haus", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler", "Wahrzeichen", "Sprungschanze", "Haus zu kaufen", "Geschäft (Einnahmen)", "Spritzwerk", "Strassenrennen"};
+    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH", "WZ", "SC", "HK", "G", "SW", "RE"};
     public static final float[][] COL = {{1f, .3f, .2f}, {.2f, .6f, 1f}, {.9f, .15f, .3f}, {.15f, .25f, .9f}, {.9f, .3f, .7f}, {.8f, .62f, .1f},
             {.95f, .8f, .1f}, {.1f, .75f, .8f}, {.3f, .72f, .35f}, {.62f, .42f, .22f}, {1f, .5f, .12f}, {.65f, .3f, .9f}, {.95f, .45f, .05f}, {.45f, .5f, .55f},
-            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}, {.6f, .62f, .66f}, {.95f, .8f, .1f}, {.62f, .64f, .6f}, {.85f, .7f, .15f}, {.55f, .3f, .8f}};
-    static final int[] GRP = {0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 2, 0, 2};
+            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}, {.6f, .62f, .66f}, {.95f, .8f, .1f}, {.62f, .64f, .6f}, {.85f, .7f, .15f}, {.55f, .3f, .8f}, {.85f, .2f, .2f}};
+    static final int[] GRP = {0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 2, 0, 2, 1};
     static final String[] FILTERS = {"ALLE", "SHOPS", "AKTIVITÄTEN", "WICHTIG"};
     static final String[] GROUP_NAMES = {"SHOPS", "AKTIVITÄTEN", "WICHTIG"};
     static final int NT = NAMES.length;
@@ -55,6 +55,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case "plane_shop": return 17;
             case "landmark": case "lab": case "casino": return 18;
             case "ramp": return 19;
+            case "race": return 23;
             default: return -1;
         }
     }
@@ -302,6 +303,16 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
     }
 
+    private static boolean nearPoi(GameWorld w, float x, float z) {
+        for (int k = 0; k < w.city.pois.size; k++) {
+            CityMap.PointOfInterest p = w.city.pois.get(k);
+            if (typeIdx(p.type) < 0) continue;
+            float dx = p.pos.x - x, dz = p.pos.z - z;
+            if (dx * dx + dz * dz < 30f * 30f) return true;
+        }
+        return false;
+    }
+
     /** Platz für ein Symbol frei (kein schon gezeichnetes Symbol zu nah)? */
     private boolean free(float x, float y, int nd, float ir) {
         for (int q = 0; q < nd; q++) { float dx = drawnX[q] - x, dy = drawnY[q] - y; if (dx * dx + dy * dy < ir * ir * 2.6f) return false; }
@@ -476,6 +487,8 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         lastNd = nd;
         for (int i = 0; i < hud.markers.size; i++) {
             float[] m = hud.markers.get(i);
+            if (m.length > 5 && m[5] > 0f) continue; // nur Minikarte
+            if (nearPoi(w, m[0], m[1])) continue; // Ort hat schon ein Symbol: kein zusätzlicher namenloser Punkt
             xf.apply(m[0], m[1]);
             sh.setColor(1f, 1f, 1f, 1f); sh.circle(xf.x, xf.y, 6.5f * s, 12);
             sh.setColor(m[2], m[3], m[4], 1f); sh.circle(xf.x, xf.y, 4.5f * s, 12);
