@@ -41,8 +41,12 @@ public class BoatSystem implements GameSystem {
             addSlot(w, n % 3, poi.pos.x, poi.pos.z, MathUtils.PI * 0.5f * (n % 4));
             n++;
         }
+        // Gratis-Boote am Hafen nur noch in Debug-Szenarien: sonst gibt es nur gekaufte Boote
+        if (!debugBoats()) return;
         for (int i = 0; i < slots.size; i++) spawn(w, slots.get(i));
     }
+
+    private static boolean debugBoats() { String sc = System.getenv("BLOCKCITY_SCENARIO"); return sc != null && (sc.startsWith("boat") || sc.startsWith("vehshow")); }
 
     private void addSlot(GameWorld w, int kind, float x, float z, float yaw) {
         // nur auf Wasser
@@ -121,7 +125,7 @@ public class BoatSystem implements GameSystem {
                 float homeD2 = hx * hx + hz * hz;
                 Boat b = s.boat;
                 if (b == null || b.removed) {
-                    if (homeD2 > 120f * 120f) spawn(w, s);
+                    if (debugBoats() && homeD2 > 120f * 120f) spawn(w, s);
                 } else if (b.driver == null) {
                     float dx = p.pos.x - b.pos.x, dz = p.pos.z - b.pos.z;
                     if (dx * dx + dz * dz > 320f * 320f && homeD2 > 160f * 160f) b.removed = true;

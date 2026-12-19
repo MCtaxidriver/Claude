@@ -134,7 +134,7 @@ public class TuningShop implements GameSystem {
             }
         }
         if (b != null) {
-            b.visible = mine;
+            b.visible = mine || DEBUG_NITRO && car != null;
             b.progress = cooldown > 0f ? Math.max(0f, Math.min(1f, 1f - cooldown / 12f)) : 1f;
         }
     }

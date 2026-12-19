@@ -98,3 +98,12 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 - Immobilien heissen jetzt Mietobjekte, damit man sie nicht mit den eigenen Häusern verwechselt.
 - Welten: Es gibt 5 Welten (Worlds.java). SPIELEN öffnet die Weltenliste, dort erstelle ich eine neue Welt mit Cheats an oder aus, lade oder lösche eine bestehende. Im Pausemenü führt HAUPTMENÜ zurück. Welt 1 übernimmt den alten Spielstand. Ein Weltwechsel startet die App neu (Android), damit nichts aus der alten Welt hängen bleibt.
 - Nicht auf dem Handy getestet: der Neustart beim Weltwechsel.
+
+## Update Dezember (Session 2, Runde 4)
+
+- Häuser: Das Dach ist ganz geschlossen und verschwindet, sobald ich im Haus stehe.
+- Knöpfe: Nitro sitzt über der Handbremse. Im Hochformat skaliere ich die Knöpfe kleiner. TouchControls prüft jetzt bei jedem Frame, ob sich sichtbare Knöpfe überdecken, und schreibt das ins Log ("[UI] Knoepfe ueberlappen"). Getestet in 1280x720, 1600x720, 405x720 und 720x1280.
+- Pausemenü: nur noch WEITER, EINSTELLUNGEN, HILFE, STATISTIK, HAUPTMENÜ. Die Erfolge sind jetzt eine App im Handy.
+- Handy: AUFGABEN heisst jetzt TAGESZIELE. AUTOS und MIETOBJEKTE haben endlich ein Symbol.
+- Boote: Jedes Boot kann man nur einmal kaufen, gekaufte holt man beim Bootshändler gratis her. Neu gibt es die Yacht Seestern (CHF 150'000, 10 m). Gratis-Boote am Hafen gibt es keine mehr.
+- Karte: Spritzwerke haben ein eigenes violettes Symbol statt dem Haus-Symbol.

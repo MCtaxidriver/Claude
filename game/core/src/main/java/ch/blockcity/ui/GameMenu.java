@@ -53,6 +53,12 @@ public class GameMenu implements Hud.Overlay {
         gs.world.camera.orbitCenter.set(gs.world.player.pos).add(0, 4, 0);
     }
 
+    /** Erfolge aus dem Handy öffnen (ZURÜCK schliesst wieder). */
+    public void openAchievements() {
+        if (screen != NONE) return;
+        screen = ACH; backTo = NONE; achPage = 0; pause(true);
+    }
+
     public void openPause() {
         if (screen != NONE || gs.world.paused) return;
         screen = PAUSE; pause(true);
@@ -113,7 +119,7 @@ public class GameMenu implements Hud.Overlay {
         switch (screen) {
             case PAUSE: click(); close(); break;
             case SETTINGS: Settings.save(); apply(); click(); screen = backTo; break;
-            case HELP: case STATS: case ACH: click(); screen = backTo; break;
+            case HELP: case STATS: case ACH: click(); if (backTo == NONE) close(); else screen = backTo; break;
             case WORLDS: click(); screen = TITLE; break;
             case NEWWORLD: click(); screen = WORLDS; break;
             default: break;
@@ -265,7 +271,7 @@ public class GameMenu implements Hud.Overlay {
                     "10 / 25 / 50 GEBEN WAFFEN UND GELD",
                     "30 GELDBÜNDEL IN PARKS UND HINTERHÖFEN"},
             {"BOOTE UND FLUGZEUGE",
-                    "BOOTE LIEGEN IM HAFEN (SÜDEN)",
+                    "BOOTE: BEIM BOOTSHÄNDLER KAUFEN UND HOLEN",
                     "FLUGHAFEN IM NORDOSTEN: FLUGZEUGE",
                     "UND HELIS, HELIS AUCH AUF DÄCHERN",
                     "GAS+ / GAS-: SCHUB, NACH HINTEN",
@@ -276,8 +282,8 @@ public class GameMenu implements Hud.Overlay {
                     "VERBRECHEN GEBEN STERNE (MAX. 5)",
                     "AUS DEM SUCHKREIS FLIEHEN (KARTE), BIS DIE",
                     "SUCHE ENDET, ODER IN EIN SPRITZWERK (CHF 500)",
-                    "HANDY: AUTO KAUFEN (SPAWNT SOFORT), BANK,",
-                    "TAXI, ANWALT, AUFGABEN, CASINO, CHEATS",
+                    "HANDY: AUTOS (KAUFEN, VERKAUFEN), BANK,",
+                    "TAXI, ANWALT, TAGESZIELE, ERFOLGE, CASINO",
                     "MISSIONEN: 3 AUFTRÄGE, IMMER NEUE (ANNEHMEN = GPS)",
                     "SCHATZSUCHE: 44 GELDKOFFER BEI 14 SEHENSWÜRDIGKEITEN",
                     "IMMOBILIEN: HÄUSER KAUFEN, MIETE 1X PRO TAG"},
@@ -321,15 +327,12 @@ public class GameMenu implements Hud.Overlay {
                 break;
             }
             case PAUSE: {
-                float h = H * 0.08f, g = H * 0.014f, w = H * 0.8f, y = H * 0.77f;
+                float h = H * 0.1f, g = H * 0.025f, w = H * 0.8f, y = H * 0.7f;
                 btn(B_RESUME, "WEITER", cx - w / 2, y, w, h, false);
                 btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - (h + g), w, h, false);
-                btn(B_MAP, "KARTE", cx - w / 2, y - 2 * (h + g), w, h, false);
-                btn(B_HELP, "HILFE", cx - w / 2, y - 3 * (h + g), w, h, false);
-                btn(B_STATS, "STATISTIK", cx - w / 2, y - 4 * (h + g), w, h, false);
-                btn(B_ACH, "ERFOLGE", cx - w / 2, y - 5 * (h + g), w, h, false);
-                btn(B_ZOMBIE, "ZOMBIES", cx - w / 2, y - 6 * (h + g), w, h, false);
-                btn(B_MAINMENU, "HAUPTMENÜ (WELTEN)", cx - w / 2, y - 7 * (h + g), w, h, false);
+                btn(B_HELP, "HILFE", cx - w / 2, y - 2 * (h + g), w, h, false);
+                btn(B_STATS, "STATISTIK", cx - w / 2, y - 3 * (h + g), w, h, false);
+                btn(B_MAINMENU, "HAUPTMENÜ (WELTEN)", cx - w / 2, y - 4 * (h + g), w, h, false);
                 break;
             }
             case SETTINGS: {

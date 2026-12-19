@@ -48,7 +48,7 @@ public class HomeSystem implements GameSystem {
         HouseBuilder.Spec spec;
         float ox, oy, oz;
         com.badlogic.gdx.graphics.g3d.Model model;
-        com.badlogic.gdx.graphics.g3d.ModelInstance inst;
+        com.badlogic.gdx.graphics.g3d.ModelInstance inst, roofInst;
         final Vector3 center = new Vector3();
         Home(String id, String name, String desc, int price, int cap, float fx, float fz, int side) {
             this.id = id; this.name = name; this.desc = desc; this.price = price; this.cap = cap; this.fx = fx; this.fz = fz; this.side = side;
@@ -95,8 +95,11 @@ public class HomeSystem implements GameSystem {
                 h.model = HouseBuilder.build(sp);
                 h.inst = new com.badlogic.gdx.graphics.g3d.ModelInstance(h.model);
                 h.inst.transform.setToTranslation(h.ox, h.oy, h.oz);
+                h.roofInst = new com.badlogic.gdx.graphics.g3d.ModelInstance(HouseBuilder.buildRoof(sp));
+                h.roofInst.transform.setToTranslation(h.ox, h.oy, h.oz);
                 HouseBuilder.colliders(city, sp, h.ox, h.oy, h.oz);
                 h.center.set(h.ox, h.oy, h.oz);
+                if (ch.blockcity.debug.TestScenario.env() != null) System.out.println("[HOME] " + h.id + " cell " + CityMap.cellOf(h.ox) + "," + CityMap.cellOf(h.oz)); // [DEBUG]
                 tmp.set(h.ox + sp.doorX(), 0, h.oz + sp.zf() - 1.4f);
                 h.garage.set(h.ox + sp.garX(), 0, h.oz + sp.zf() + 3.2f);
                 h.garageYaw = MathUtils.PI; // Garagentor zeigt nach -Z
@@ -549,6 +552,13 @@ public class HomeSystem implements GameSystem {
         world.toast(car.displayName + " steht vor der Garage.", 3f, new Color(0.6f, 0.9f, 1f, 1));
     }
 
+    /** Steht der Spieler im Haus? (Dach dann ausblenden, damit die Kamera hineinsieht) */
+    private static boolean inside(Home h, Vector3 p) {
+        HouseBuilder.Spec sp = h.spec;
+        float lx = p.x - h.ox, lz = p.z - h.oz;
+        return lx > sp.x0() - 0.5f && lx < sp.x0() + sp.w + 0.5f && lz > sp.zf() - 0.3f && lz < sp.zf() + sp.d + 0.5f && p.y < h.oy + 3f;
+    }
+
     // ---------- 3D ----------
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
@@ -556,6 +566,7 @@ public class HomeSystem implements GameSystem {
         Vector3 pp = w.player.pos;
         for (Home h : homes) {
             if (h.inst != null) ctx.draw(h.inst, h.center, 16f);
+            if (h.roofInst != null && !inside(h, pp)) ctx.draw(h.roofInst, h.center, 16f);
             float dx = h.poi.pos.x - pp.x, dz = h.poi.pos.z - pp.z;
             if (dx * dx + dz * dz > 220f * 220f) continue;
             if (h.owned) tint.set(0.3f, 0.8f, 1f, 1); else tint.set(1f, 0.9f, 0.3f, 1);

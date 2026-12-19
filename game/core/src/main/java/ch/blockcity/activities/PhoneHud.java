@@ -18,7 +18,7 @@ import com.badlogic.gdx.math.MathUtils;
 /** Handy-Overlay: Knopf "HANDY", Tastatur mit Cheat-Codes, Notizen, Statistik. Zeichnet auch Ereignis-Anzeigen. */
 public class PhoneHud implements Hud.Overlay {
     private static final int HOME = 0, KEYPAD = 1, NOTES = 2, STATS = 3, CARS = 4, TAXI = 5, LAWYER = 6, TASKS = 7, CHEATS = 8;
-    private static final int B_CARS = 23, B_TAXI = 24, B_LAWYER = 25, B_ACT = 26, B_TASKS = 29, B_CHEATS = 30, B_CH0 = 31, B_DOTAXI = 27, B_DOLAWYER = 28, B_CAR0 = 100;
+    private static final int B_CARS = 23, B_TAXI = 24, B_LAWYER = 25, B_ACT = 26, B_TASKS = 29, B_CHEATS = 30, B_CH0 = 31, B_ERFOLGE = 40, B_DOTAXI = 27, B_DOLAWYER = 28, B_CAR0 = 100;
     public static final int CAR_PRICE = 100, TAXI_PER_100M = 2, LAWYER_PER_STAR = 500;
     private float fade; private boolean fadeTp; private float fadeX, fadeZ;
     private static final int B_CLEAR = 10, B_CALL = 11, B_BACK = 12, B_CLOSE = 13, B_KEYPAD = 20, B_NOTES = 21, B_STATS = 22;
@@ -153,6 +153,7 @@ public class PhoneHud implements Hud.Overlay {
             case B_TAXI: screen = TAXI; msgTime = 0; break;
             case B_LAWYER: screen = LAWYER; msgTime = 0; break;
             case B_TASKS: screen = TASKS; break;
+            case B_ERFOLGE: setOpen(false); if (ch.blockcity.GameScreen.current != null) ch.blockcity.GameScreen.current.menu.openAchievements(); break;
             case B_CHEATS:
                 if (ch.blockcity.Worlds.cheatsOn()) screen = CHEATS;
                 else world.toast("In dieser Welt sind Cheats ausgeschaltet.", 3f, RED);
@@ -385,8 +386,8 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     private void drawHome(Hud hud, float x, float y, float w, float h, float m) {
-        String[] names = {"AUFGABEN", "TAXI RUFEN", "ANWALT", "AKTIVITÄTEN", "TASTATUR", "NOTIZEN", "STATISTIK", "CHEATS"};
-        int[] ids = {B_TASKS, B_TAXI, B_LAWYER, B_ACT, B_KEYPAD, B_NOTES, B_STATS, B_CHEATS};
+        String[] names = {"AKTIVITÄTEN", "TAGESZIELE", "ERFOLGE", "TAXI RUFEN", "ANWALT", "TASTATUR", "NOTIZEN", "STATISTIK", "CHEATS"};
+        int[] ids = {B_ACT, B_TASKS, B_ERFOLGE, B_TAXI, B_LAWYER, B_KEYPAD, B_NOTES, B_STATS, B_CHEATS};
         int total = names.length + apps.length, cols = 6, rows = 3, perPage = cols * rows, pages = (total + perPage - 1) / perPage;
         if (homePage >= pages) homePage = pages - 1;
         float navH = pages > 1 ? hud.textHeight(1f) * 2.4f : 0f;
@@ -426,12 +427,13 @@ public class PhoneHud implements Hud.Overlay {
     private void drawIcon(Hud hud, String nm, float x, float y, float s) {
         float cr, cg, cb;
         switch (nm) {
-            case "AUFGABEN": cr = 0.2f; cg = 0.6f; cb = 0.35f; break;
+            case "AUFGABEN": case "TAGESZIELE": cr = 0.2f; cg = 0.6f; cb = 0.35f; break;
             case "MEIN AUTO": cr = 0.75f; cg = 0.3f; cb = 0.25f; break;
             case "AUTOS": case "AUTO KAUFEN": cr = 0.85f; cg = 0.45f; cb = 0.15f; break;
             case "TAXI RUFEN": cr = 0.9f; cg = 0.75f; cb = 0.1f; break;
             case "ANWALT": cr = 0.4f; cg = 0.3f; cb = 0.6f; break;
             case "AKTIVITÄTEN": cr = 0.85f; cg = 0.6f; cb = 0.1f; break;
+            case "ERFOLGE": cr = 0.75f; cg = 0.55f; cb = 0.1f; break;
             case "TASTATUR": cr = 0.3f; cg = 0.35f; cb = 0.45f; break;
             case "NOTIZEN": cr = 0.8f; cg = 0.7f; cb = 0.25f; break;
             case "STATISTIK": cr = 0.2f; cg = 0.5f; cb = 0.75f; break;
@@ -519,7 +521,7 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     private void drawTasks(Hud hud, float x, float y, float w, float h, float m) {
-        hud.drawText("AUFGABEN", x + m, y + h - m * 0.5f, 1f, GOLD, 0);
+        hud.drawText("TAGESZIELE: KLEINE ZIELE, GELD SOFORT", x + m, y + h - m * 0.5f, 1f, GOLD, 0);
         Challenges c = Challenges.get(world);
         if (c == null) return;
         float rowH = Math.min(hud.textHeight(1f) * 5.2f, (h - m * 4f) / 3f);

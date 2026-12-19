@@ -24,8 +24,9 @@ public final class Icons {
 
     public static int phoneId(String nm) {
         switch (nm) {
-            case "AUFGABEN": return AUFGABEN;
-            case "AUTO KAUFEN": case "MEIN AUTO": return AUTO;
+            case "AUFGABEN": case "TAGESZIELE": return AUFGABEN;
+            case "AUTO KAUFEN": case "MEIN AUTO": case "AUTOS": return AUTO;
+            case "ERFOLGE": return AKT;
             case "SCHATZSUCHE": return SCHATZ;
             case "CASINO": return CASINO;
             case "BANK": return BANK;
@@ -33,12 +34,12 @@ public final class Icons {
             case "KAMERA": return KAMERA;
             case "TAXI RUFEN": return TAXI;
             case "ANWALT": return ANWALT;
-            case "AKTIVITÄTEN": return AKT;
+            case "AKTIVITÄTEN": return MAP + 10; // Ball wie auf der Karte
             case "CHEATS": return CHEATS;
             case "TASTATUR": return TASTATUR;
             case "NOTIZEN": return NOTIZEN;
             case "STATISTIK": return STATISTIK;
-            case "IMMOBILIEN": return IMMO;
+            case "IMMOBILIEN": case "MIETOBJEKTE": return IMMO;
             case "MISSIONEN": return MISSION;
             default: return -1;
         }
@@ -284,6 +285,7 @@ public final class Icons {
                 circ(0.5f, 0.32f, 0.24f, 1f, 1f, 1f);
                 if (!sm) r(0.4f, 0.5f, 0.2f, 0.05f, 0.9f, 0.2f, 0.2f);
                 break;
+            case MAP + 22: // Spritzwerk: wie Tuning
             case MAP + 12: // Tuning: Schraubenschluessel
                 wrench();
                 break;

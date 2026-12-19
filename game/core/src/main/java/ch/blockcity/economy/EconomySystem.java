@@ -342,21 +342,39 @@ public class EconomySystem implements GameSystem {
     }
 
     // ---------- Bootshändler / Flugzeughändler (nicht gespeichert) ----------
-    private static final String[] BOAT_NAMES = {"Föhn Wellenreiter", "Aare Jetski", "Fischerboot Möwe"};
-    private static final int[] BOAT_PRICE = {38000, 9000, 14000};
-    private static final float[] BOAT_KMH = {108f, 86f, 32f};
+    // Index = Boat.kind. Reihenfolge im Laden nach Preis: je teurer, desto grösser und schneller.
+    private static final String[] BOAT_NAMES = {"Föhn Wellenreiter", "Aare Jetski", "Fischerboot Möwe", "Yacht Seestern"};
+    private static final int[] BOAT_PRICE = {38000, 9000, 16000, 150000};
+    private static final float[] BOAT_KMH = {108f, 68f, 75f, 119f};
+    private static final String[] BOAT_SIZE = {"6 m", "2.5 m", "5 m", "10 m"};
+    private static final int[] BOAT_ORDER = {1, 2, 0, 3};
+    /** Gekaufte Boote (Bit = Boat.kind), gespeichert. */
+    public int boatMask;
+    private final ch.blockcity.boats.Boat[] myBoats = new ch.blockcity.boats.Boat[4];
 
     private void openBoatShop(CityMap.PointOfInterest shop) {
         MenuPanel m = new MenuPanel(shop.name);
-        m.text = "Boote für Aare und See. Dein Boot liegt nach dem Kauf im Wasser neben dem Laden (wird nicht gespeichert).";
-        for (int i = 0; i < BOAT_NAMES.length; i++) {
-            final int kind = i;
-            MenuPanel.Item it = m.add(BOAT_NAMES[i], MenuUi.chf(BOAT_PRICE[i]), pp -> buyBoat(shop, kind));
-            MenuUi.priceTag(it, world.money, BOAT_PRICE[i]);
-            it.sub = "Tempo " + (int) BOAT_KMH[i] + " km/h";
-            it.bar = Math.min(1f, BOAT_KMH[i] / 110f);
+        m.text = "Jedes Boot gibt es einmal. Gekaufte Boote holst du hier kostenlos ins Wasser beim Laden.";
+        for (int kind : BOAT_ORDER) {
+            final int k = kind;
+            boolean own = (boatMask & (1 << kind)) != 0;
+            MenuPanel.Item it = m.add(BOAT_NAMES[kind], own ? "HERHOLEN" : MenuUi.chf(BOAT_PRICE[kind]), pp -> { if ((boatMask & (1 << k)) != 0) fetchBoat(shop, k); else buyBoat(shop, k); });
+            if (!own) MenuUi.priceTag(it, world.money, BOAT_PRICE[kind]);
+            it.sub = (own ? "Gehört dir. " : "") + BOAT_SIZE[kind] + ", " + (int) BOAT_KMH[kind] + " km/h";
+            it.bar = Math.min(1f, BOAT_KMH[kind] / 120f);
         }
         MenuUi.open(m);
+    }
+
+    /** Eigenes Boot zum Händler holen (vorhandenes wird versetzt, sonst neu erzeugt). */
+    private void fetchBoat(CityMap.PointOfInterest shop, int kind) {
+        ch.blockcity.boats.Boat b = myBoats[kind];
+        if (b != null && b.driver == world.player) { world.toast("Du sitzt schon in diesem Boot.", 3f, new Color(1f, 0.6f, 0.4f, 1)); return; }
+        if (b != null) { b.removed = true; myBoats[kind] = null; }
+        if (!findFreeSpot(shop.pos.x, shop.pos.z, true, kind == 3 ? 20f : 14f, spot)) { world.toast("Kein freier Platz im Wasser", 3f, new Color(1f, 0.5f, 0.4f, 1)); return; }
+        myBoats[kind] = ch.blockcity.boats.Boat.create(world, kind, spot.x, spot.z, (float) Math.atan2(shop.pos.x - spot.x, shop.pos.z - spot.z));
+        MenuUi.close();
+        world.toast("Dein " + BOAT_NAMES[kind] + " liegt beim Händler im Wasser.", 4f, new Color(0.5f, 1f, 0.6f, 1));
     }
 
     private static final String[] AC_NAMES = {"Propellerflugzeug", "Kunstflugzeug", "Frachtjet", "Helikopter", "Transporthelikopter"};
@@ -403,11 +421,15 @@ public class EconomySystem implements GameSystem {
     private void buyBoat(CityMap.PointOfInterest shop, int kind) {
         int price = BOAT_PRICE[kind];
         if (world.money < price) return;
-        if (!findFreeSpot(shop.pos.x, shop.pos.z, true, 14f, spot)) { world.toast("Kein freier Platz im Wasser", 3f, new Color(1f, 0.5f, 0.4f, 1)); return; }
+        if ((boatMask & (1 << kind)) != 0) return;
+        if (!findFreeSpot(shop.pos.x, shop.pos.z, true, kind == 3 ? 20f : 14f, spot)) { world.toast("Kein freier Platz im Wasser", 3f, new Color(1f, 0.5f, 0.4f, 1)); return; }
         if (!world.spendMoney(price, BOAT_NAMES[kind] + " gekauft")) return;
-        ch.blockcity.boats.Boat b = ch.blockcity.boats.Boat.create(world, kind, spot.x, spot.z, (float) Math.atan2(shop.pos.x - spot.x, shop.pos.z - spot.z));
+        boatMask |= 1 << kind;
+        myBoats[kind] = ch.blockcity.boats.Boat.create(world, kind, spot.x, spot.z, (float) Math.atan2(shop.pos.x - spot.x, shop.pos.z - spot.z));
         MenuUi.close();
         world.toast("Dein " + BOAT_NAMES[kind] + " liegt im Wasser beim Händler!", 4f, new Color(0.5f, 1f, 0.6f, 1));
+        ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(world);
+        if (ss != null) ss.save();
     }
 
     private void buyAircraft(CityMap.PointOfInterest shop, int kind) {

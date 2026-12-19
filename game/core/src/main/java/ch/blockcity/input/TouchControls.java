@@ -69,6 +69,8 @@ public class TouchControls extends InputAdapter {
     private int lookPointer = -1;
     private float lastLookX, lastLookY;
     private int w = 1, h = 1;
+    /** Layout-Einheit in Pixeln (= Höhe im Querformat). */
+    public float unit = 1f;
 
     public TouchControls(Controls controls) {
         this.controls = controls;
@@ -86,11 +88,11 @@ public class TouchControls extends InputAdapter {
         // Fahrzeugsteuerung (Auto/Boot): Pfeile links, Pedale rechts
         b = addButton("steerL", "", 0.17f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_LEFT;
         b = addButton("steerR", "", 0.45f, 0.2f, 0.12f, VEHICLE); b.driveOnly = true; b.icon = ICON_RIGHT;
-        b = addButton("gas", "GAS", -0.13f, 0.24f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.075f; b.hh = 0.2f; b.icon = ICON_PEDAL;
+        b = addButton("gas", "GAS", -0.13f, 0.23f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.075f; b.hh = 0.19f; b.icon = ICON_PEDAL;
         b = addButton("pedalBrake", "BREMSE", -0.33f, 0.15f, 0.08f, VEHICLE); b.driveOnly = true; b.hw = 0.09f; b.hh = 0.12f; b.icon = ICON_PEDAL;
         b = addButton("handbrake", "", -0.33f, 0.37f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_HAND;
-        // Nitro: vorerst versteckt (Code bleibt, kommt spaeter anders)
-        b = addButton("nitro", "", -0.13f, 0.52f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_FLAME; b.progress = 1f; b.visible = false;
+        // Nitro: über der Handbremse (nur eigene Autos, TuningShop schaltet sichtbar)
+        b = addButton("nitro", "", -0.33f, 0.56f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_FLAME; b.progress = 1f; b.visible = false;
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
         addButton("down", "RUNTER", -0.66f, 0.12f, 0.065f, VEHICLE);
         addButton("menu", "II", -0.07f, 0.905f, 0.06f, ALWAYS);
@@ -123,13 +125,16 @@ public class TouchControls extends InputAdapter {
         w = Math.max(1, Gdx.graphics.getWidth());
         h = Math.max(1, Gdx.graphics.getHeight());
         safeX = SAFE * w;
+        // Einheit: Bildschirmhöhe, im Hochformat kleiner (sonst überdecken sich linke und rechte Knöpfe)
+        float u = Math.min(h, w / 1.15f);
+        unit = u;
         for (TouchButton b : buttons) {
-            b.radius = b.r * h;
-            b.x = b.fx < 0 ? w - safeX + b.fx * h : safeX + b.fx * h;
-            b.y = b.fy * h;
-            b.rw = b.hw * h; b.rh = b.hh * h;
+            b.radius = b.r * u;
+            b.x = b.fx < 0 ? w - safeX + b.fx * u : safeX + b.fx * u;
+            b.y = b.fy > 0.7f ? h - (1f - b.fy) * u : b.fy * u; // obere Knöpfe bleiben oben
+            b.rw = b.hw * u; b.rh = b.hh * u;
         }
-        joyRadius = 0.14f * h;
+        joyRadius = 0.14f * u;
     }
 
     /** Pro Frame: Button-Zustände in Controls übertragen. */
@@ -160,6 +165,36 @@ public class TouchControls extends InputAdapter {
             controls.moveX += dx; controls.moveY += dy;
         }
         for (TouchButton b : buttons) b.pressed = false;
+        checkOverlaps();
+    }
+
+    /** Zuletzt gefundene Überlappung (für Tests), null = keine. */
+    public String overlap;
+    private String lastLogged;
+
+    /** Prüft, ob sich zwei gleichzeitig sichtbare Knöpfe (inkl. Beschriftung darunter) überdecken, und meldet es im Log. */
+    private void checkOverlaps() {
+        overlap = null;
+        float lab = 0.045f * unit;
+        for (int i = 0; i < buttons.size; i++) {
+            TouchButton a = buttons.get(i);
+            if (!active(a)) continue;
+            float ax = a.rw > 0 ? a.rw : a.radius, ay = a.rh > 0 ? a.rh : a.radius, al = a.label != null && !a.label.isEmpty() && a.rw <= 0 ? lab : 0f;
+            for (int j = i + 1; j < buttons.size; j++) {
+                TouchButton c = buttons.get(j);
+                if (!active(c)) continue;
+                float cx = c.rw > 0 ? c.rw : c.radius, cy = c.rh > 0 ? c.rh : c.radius, cl = c.label != null && !c.label.isEmpty() && c.rw <= 0 ? lab : 0f;
+                boolean ox = Math.abs(a.x - c.x) < ax + cx - 2f;
+                boolean oy = a.y - ay - al < c.y + cy - 2f && c.y - cy - cl < a.y + ay - 2f;
+                if (ox && oy) { overlap = a.id + "/" + c.id; break; }
+            }
+            if (overlap != null) break;
+        }
+        if (overlap != null && !overlap.equals(lastLogged)) {
+            lastLogged = overlap;
+            Gdx.app.error("TouchControls", "Knöpfe überlappen: " + overlap + " (" + w + "x" + h + ")");
+            System.err.println("[UI] Knoepfe ueberlappen: " + overlap + " (" + w + "x" + h + ")");
+        }
     }
 
     /** Pro Frame vor update(): Fahrmodus und Aktionsknopf (Tuer / Kontext) aus dem Spielzustand ableiten. */

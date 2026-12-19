@@ -19,7 +19,9 @@ import com.badlogic.gdx.math.Vector3;
  * angehobenem Bug und bewegt sich nur auf WATER-Zellen (Ufer/Stege sind fest).
  */
 public class Boat extends Vehicle {
-    public static final int SPEED = 0, JET = 1, FISH = 2;
+    public static final int SPEED = 0, JET = 1, FISH = 2, YACHT = 3;
+    /** Darstellungsgrösse (Yacht = vergrössertes Schnellboot). */
+    public float visScale = 1f;
     public static final float WATER_Y = -0.6f;
 
     public final int kind;
@@ -45,12 +47,15 @@ public class Boat extends Vehicle {
         String model;
         switch (kind) {
             case JET:
-                model = BoatModels.JET; displayName = "Aare Jetski"; price = 9000; maxSpeed = 24f; accel = 11f; turnRate = 2.5f;
+                model = BoatModels.JET; displayName = "Aare Jetski"; price = 9000; maxSpeed = 19f; accel = 11f; turnRate = 2.5f;
                 length = 2.6f; width = 1.0f; maxHealth = 300; leanK = 0.014f;
                 riderY = -0.3f; riderZ = -0.5f; riderLegDeg = -55f; riderArmDeg = -60f; break;
             case FISH:
-                model = BoatModels.FISH; displayName = "Fischerboot Möwe"; price = 14000; maxSpeed = 9f; accel = 3.5f; turnRate = 1.1f;
+                model = BoatModels.FISH; displayName = "Fischerboot Möwe"; price = 16000; maxSpeed = 21f; accel = 6f; turnRate = 1.3f;
                 length = 5.0f; width = 2.0f; maxHealth = 550; leanK = 0.004f; break;
+            case YACHT:
+                model = BoatModels.SPEED; displayName = "Yacht Seestern"; price = 150000; maxSpeed = 33f; accel = 10f; turnRate = 1.2f;
+                length = 10f; width = 3.5f; maxHealth = 1200; leanK = 0.004f; visScale = 1.65f; break;
             default:
                 model = BoatModels.SPEED; displayName = "Föhn Wellenreiter"; price = 38000; maxSpeed = 30f; accel = 9f; turnRate = 1.5f;
                 length = 6.2f; width = 2.2f; maxHealth = 450; leanK = 0.007f;
@@ -76,7 +81,7 @@ public class Boat extends Vehicle {
         return b;
     }
 
-    @Override public boolean showsRider() { return kind != FISH; }
+    @Override public boolean showsRider() { return kind != FISH && kind != YACHT; }
     @Override public float cameraDistance() { return 7f + length * 0.45f; }
     @Override public float cameraHeight() { return 2.8f + length * 0.12f; }
 
@@ -211,6 +216,7 @@ public class Boat extends Vehicle {
             instance.transform.rotate(Vector3.Z, rollVis * MathUtils.radiansToDegrees);
             instance.transform.rotate(Vector3.X, -pitchUp * MathUtils.radiansToDegrees);
         }
+        if (visScale != 1f) instance.transform.scale(visScale, visScale, visScale);
         boolean fire = exploded && wreckAge < 7f;
         float hy = 0.9f, hz = -length * 0.25f;
         for (int i = 0; i < 3; i++) {

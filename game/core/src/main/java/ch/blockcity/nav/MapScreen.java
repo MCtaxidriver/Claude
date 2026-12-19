@@ -18,12 +18,12 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     public static MapScreen instance;
 
     // Legende: Typ-Index -> Name, Symbol, Farbe, Gruppe (0 Shop, 1 Aktivitaet, 2 Wichtig)
-    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Mein Haus", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler", "Wahrzeichen", "Sprungschanze", "Haus zu kaufen", "Geschäft (Einnahmen)"};
-    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH", "WZ", "SC", "HK", "G"};
+    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Mein Haus", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler", "Wahrzeichen", "Sprungschanze", "Haus zu kaufen", "Geschäft (Einnahmen)", "Spritzwerk"};
+    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH", "WZ", "SC", "HK", "G", "SW"};
     public static final float[][] COL = {{1f, .3f, .2f}, {.2f, .6f, 1f}, {.9f, .15f, .3f}, {.15f, .25f, .9f}, {.9f, .3f, .7f}, {.8f, .62f, .1f},
             {.95f, .8f, .1f}, {.1f, .75f, .8f}, {.3f, .72f, .35f}, {.62f, .42f, .22f}, {1f, .5f, .12f}, {.65f, .3f, .9f}, {.95f, .45f, .05f}, {.45f, .5f, .55f},
-            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}, {.6f, .62f, .66f}, {.95f, .8f, .1f}, {.62f, .64f, .6f}, {.85f, .7f, .15f}};
-    static final int[] GRP = {0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 2, 0};
+            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}, {.6f, .62f, .66f}, {.95f, .8f, .1f}, {.62f, .64f, .6f}, {.85f, .7f, .15f}, {.55f, .3f, .8f}};
+    static final int[] GRP = {0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 2, 0, 2};
     static final String[] FILTERS = {"ALLE", "SHOPS", "AKTIVITÄTEN", "WICHTIG"};
     static final String[] GROUP_NAMES = {"SHOPS", "AKTIVITÄTEN", "WICHTIG"};
     static final int NT = NAMES.length;
@@ -40,7 +40,8 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case "bank": return 5;
             case "gas_station": return 6;
             case "airport": return 7;
-            case "home": case "garage": return 8;
+            case "home": return 8;
+            case "garage": return 22;
             case "home_sale": return 20;
             case "property": return 21;
             case "chop_shop": return 9;

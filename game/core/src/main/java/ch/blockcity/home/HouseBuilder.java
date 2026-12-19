@@ -85,20 +85,11 @@ final class HouseBuilder {
         col(0x9ac8e8, 0.25f);
         for (int i = 0; i < 2; i++) { float fx = i == 0 ? (x0 + dl) / 2f : (dr + x0 + W) / 2f; box(fx, 1.1f, zf - 0.02f, Math.min(2f, (dl - x0) * 0.6f), 1.2f, 0.06f); }
         box(x0 - 0.02f, 1.1f, cz, 0.06f, 1.2f, D * 0.4f); box(x0 + W + 0.02f, 1.1f, cz, 0.06f, 1.2f, D * 0.4f);
-        // Zierleisten und Dach (hinten, damit die Kamera hineinsieht)
+        // Zierleisten und Türrahmen (Dach: buildRoof)
         col(s.trim);
         box(cx, H - 0.15f, zf, W + 0.2f, 0.3f, 0.4f);
         box(s.doorX() - 1f, 0f, zf - 0.05f, 0.2f, 2.6f, 0.16f); box(s.doorX() + 1f, 0f, zf - 0.05f, 0.2f, 2.6f, 0.16f); // Türrahmen
         box(s.doorX(), 2.4f, zf - 0.05f, 2.2f, 0.2f, 0.16f);
-        col(s.roof);
-        float rz0 = zf + D * 0.55f;
-        box(cx, H, (rz0 + zf + D) / 2f + 0.2f, W + 0.6f, 0.3f, zf + D - rz0 + 0.6f);
-        box(cx, H, zf + 0.2f, W + 0.6f, 0.25f, 1.2f); // Vordach
-        if (s.upper) { // Obergeschoss über dem hinteren Teil
-            col(s.wall); box(cx, H + 0.3f, (rz0 + zf + D) / 2f, W - 0.4f, 2.8f, zf + D - rz0 - 0.4f);
-            col(0x9ac8e8, 0.3f); box(cx, H + 1.2f, rz0 + 0.18f, W * 0.7f, 1.3f, 0.06f);
-            col(s.roof); box(cx, H + 3.1f, (rz0 + zf + D) / 2f, W + 0.3f, 0.3f, zf + D - rz0 + 0.3f);
-        }
         // Möbel: Bett, Schrank, Sofa, TV, Tisch, Lampe, Pflanze
         float bx = s.bedX() + 0.6f, bz = s.bedZ();
         col(0x5a3a24); box(bx, 0.1f, bz, 2f, 0.45f, 2.6f); box(bx, 0.1f, bz + 1.25f, 2f, 1.1f, 0.15f);
@@ -130,6 +121,23 @@ final class HouseBuilder {
             float px = cx, pz = -L / 2f + 2.4f;
             col(0xe8e4d8); box(px + 2.5f, 0f, pz, 6.4f, 0.12f, 3.2f);
             col(0x2a9ae0, 0.35f); box(px + 2.5f, 0.05f, pz, 5.6f, 0.1f, 2.4f);
+        }
+        return mb.end();
+    }
+
+    /** Dach (ganz geschlossen) und Obergeschoss: eigenes Modell, wird ausgeblendet, wenn der Spieler drin ist. */
+    static Model buildRoof(Spec s) {
+        mb = new ModelBuilder(); part = 0;
+        mb.begin();
+        float zf = s.zf(), W = s.w, D = s.d, cx = s.x0() + W / 2f, cz = zf + D / 2f;
+        col(s.roof);
+        box(cx, H, cz + 0.1f, W + 0.6f, 0.3f, D + 0.6f);
+        box(cx, H, zf - 0.3f, W + 0.6f, 0.25f, 1.2f); // Vordach
+        if (s.upper) { // Obergeschoss über dem hinteren Teil
+            float rz0 = zf + D * 0.45f;
+            col(s.wall); box(cx, H + 0.3f, (rz0 + zf + D) / 2f, W - 0.4f, 2.8f, zf + D - rz0 - 0.4f);
+            col(0x9ac8e8, 0.3f); box(cx, H + 1.2f, rz0 + 0.18f, W * 0.7f, 1.3f, 0.06f);
+            col(s.roof); box(cx, H + 3.1f, (rz0 + zf + D) / 2f, W + 0.3f, 0.3f, zf + D - rz0 + 0.3f);
         }
         return mb.end();
     }
