@@ -144,3 +144,6 @@ Ursache: libGDX-Arrays erlauben nur zwei verschachtelte for-each-Schleifen. Ein 
 
 ## Ego-Perspektive (First Person)
 Ich habe eine Ego-Perspektive eingebaut. Der runde Knopf oben neben der Minimap schaltet um (Aufschrift 1P oder 3P, am PC Taste V), die Wahl bleibt gespeichert. Zu Fuss sitzt die Kamera auf Augenhöhe, die eigene Figur ist ausgeblendet, die Waffe hängt rechts unten im Bild und das Fadenkreuz ist immer sichtbar. Im Auto sitzt die Kamera auf Fahrerhöhe mit der Motorhaube im Bild, auf Motorrad und Boot am Kopf des Fahrers. Nach dem Umschauen schwenkt die Sicht im Fahrzeug von selbst nach vorn. Beim Tod und bei Minigames mit fester Kamera bleibt die normale Kamera.
+
+## Minimap ohne namenlose Punkte
+Auf der Minimap klebten Marker ohne Symbol als farbige Punkte am Rand (nächste Mission, Minigame-Orte, Rampen, Aktivitätsziele). Ich zeige Marker jetzt nur noch im sichtbaren Ausschnitt und als Stecknadel. Liegt an der Stelle schon ein Ort mit Symbol, fällt der Marker ganz weg. Den Weg zu Zielen ausserhalb zeigt die GPS-Route. Auf der grossen Karte sind die Ziele ebenfalls Stecknadeln. Rote, gelbe und grüne Punkte für Polizei, Gangster und Zombies bleiben.

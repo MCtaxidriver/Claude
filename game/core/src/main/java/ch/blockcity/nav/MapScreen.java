@@ -303,7 +303,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
     }
 
-    private static boolean nearPoi(GameWorld w, float x, float z) {
+    public static boolean nearPoi(GameWorld w, float x, float z) {
         for (int k = 0; k < w.city.pois.size; k++) {
             CityMap.PointOfInterest p = w.city.pois.get(k);
             if (typeIdx(p.type) < 0) continue;
@@ -490,8 +490,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             if (m.length > 5 && m[5] > 0f) continue; // nur Minikarte
             if (nearPoi(w, m[0], m[1])) continue; // Ort hat schon ein Symbol: kein zusätzlicher namenloser Punkt
             xf.apply(m[0], m[1]);
-            sh.setColor(1f, 1f, 1f, 1f); sh.circle(xf.x, xf.y, 6.5f * s, 12);
-            sh.setColor(m[2], m[3], m[4], 1f); sh.circle(xf.x, xf.y, 4.5f * s, 12);
+            Navigator.drawPin(sh, xf.x, xf.y, 5f * s, m[2], m[3], m[4]); // Ziel als Stecknadel statt namenlosem Punkt
         }
         // Spieler: pulsierender Ring, blauer Punkt, Richtungspfeil
         xf.apply(w.player.pos.x, w.player.pos.z);

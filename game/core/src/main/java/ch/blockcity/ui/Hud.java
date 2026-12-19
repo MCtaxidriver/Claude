@@ -576,12 +576,15 @@ public class Hud implements Disposable {
             if (v.police && !v.removed && !v.exploded) npcDot(w, v.pos.x, v.pos.z, px, pz, cells, 3.2f * s);
         }
         float half = size / 2 - 5 * s;
-        for (float[] m : markers) {
+        // Ziele: nur im sichtbaren Ausschnitt und als Stecknadel. Orte mit eigenem Symbol bekommen keinen
+        // zusätzlichen Marker, und am Rand klebt nichts mehr (den Weg zu Zielen zeigt die GPS-Route).
+        for (int i = 0; i < markers.size; i++) {
+            float[] m = markers.get(i);
             miniXf.apply(m[0], m[1]);
             float ox = miniXf.x - cx, oy = miniXf.y - cy;
-            float ex = Math.max(-half, Math.min(half, ox)), ey = Math.max(-half, Math.min(half, oy));
-            shapes.setColor(m[2], m[3], m[4], 1);
-            shapes.circle(cx + ex, cy + ey, 4 * s, 12);
+            if (Math.abs(ox) > half || Math.abs(oy) > half) continue;
+            if (ch.blockcity.nav.MapScreen.nearPoi(w, m[0], m[1])) continue;
+            ch.blockcity.nav.Navigator.drawPin(shapes, miniXf.x, miniXf.y, 3.2f * s, m[2], m[3], m[4]);
         }
         // Wegpunkt: Pin, am Rand als Kreis
         if (nav != null && nav.hasWp) {

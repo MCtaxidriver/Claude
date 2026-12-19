@@ -218,11 +218,14 @@ public class Navigator implements GameSystem {
     }
 
     /** Wegpunkt-Pin: Kopf-Mittelpunkt liegt (headDy) ueber dem Bildschirmpunkt. */
-    public static void drawPin(ShapeRenderer sh, float x, float y, float r) {
+    public static void drawPin(ShapeRenderer sh, float x, float y, float r) { drawPin(sh, x, y, r, 1f, 0.25f, 0.2f); }
+
+    /** Stecknadel in eigener Farbe (Ziele von Aufträgen und Aktivitäten). */
+    public static void drawPin(ShapeRenderer sh, float x, float y, float r, float cr, float cg, float cb) {
         sh.setColor(0f, 0f, 0f, 0.7f);
         sh.circle(x, y + r * 1.9f, r * 1.2f, 16);
         sh.triangle(x - r * 0.95f, y + r * 1.4f, x + r * 0.95f, y + r * 1.4f, x, y - r * 0.15f);
-        sh.setColor(1f, 0.25f, 0.2f, 1f);
+        sh.setColor(cr, cg, cb, 1f);
         sh.circle(x, y + r * 1.9f, r, 16);
         sh.triangle(x - r * 0.8f, y + r * 1.45f, x + r * 0.8f, y + r * 1.45f, x, y);
         sh.setColor(1f, 1f, 1f, 1f);
