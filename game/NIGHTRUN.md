@@ -150,3 +150,6 @@ Auf der Minimap klebten Marker ohne Symbol als farbige Punkte am Rand (nächste 
 
 ## Gartenzwerge und Schutzweste entfernt, Geldkoffer selten
 Ich habe die 50 Gartenzwerge entfernt. Die Tagesaufgabe "Finde 2 Gartenzwerge" heisst jetzt "Finde einen Geldkoffer". Aus den Erfolgen Zwerg-Fan und Zwerg-Meister wurden Schatzsucher (5 Koffer) und Schatzkönig (alle Koffer). Die Story-Mission mit den Zwergen sammelt jetzt Geldsäcke ein. Die Schutzweste gibt es nicht mehr: Sie ist aus dem Waffenladen, von den Polizeiwachen, aus den Parks und aus dem Cheat 5150 entfernt, und alte Spielstände starten ohne Weste. Statt 44 Geldkoffern gibt es nur noch 16, weit über die Stadt verteilt, und die 30 Geldbündel sind weg.
+
+## Revier-Namen auf der Karte
+Die roten Revier-Namen lagen über Symbolen und Ortsnamen. Ich zeichne sie jetzt zuletzt und nur an einer freien Stelle nahe der Bezirksmitte (auch nicht unter der Filterleiste). Ist nirgends Platz, lasse ich den Namen bei diesem Zoom weg.

@@ -441,14 +441,6 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         batch.begin();
         batch.setColor(1, 1, 1, 1);
         batch.draw(hud.mapTexture, left, bottom, size, size, 0, 0, hud.mapTexture.getWidth(), hud.mapTexture.getHeight(), false, false);
-        // Bandenreviere beschriften (Mitte des Bezirks)
-        if (gangX == null) gangCenters(w);
-        for (int g = 0; g < gangX.length; g++) {
-            if (gangX[g] < 0) continue;
-            xf.apply(gangX[g], gangZ[g]);
-            int rgb = ch.blockcity.activities.Gangs.MAP_COLORS[g];
-            hud.drawText("REVIER " + GANG_UP[g], xf.x, xf.y, 0.7f, gangC.set(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 0.95f), 1);
-        }
         batch.end();
 
         // Karten-Ebene: Route, Orte, Marker, Wegpunkt, Spieler (SpriteBatch.end schaltet Blending ab)
@@ -512,8 +504,8 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         batch.begin();
         flushLetters(0.55f);
         // Ortsnamen schon bei mittlerem Zoom (Kollisionen werden uebersprungen); der gewaehlte Ort zuerst
+        int nlab = 0;
         if (zoom >= 2.4f * s / 1.8f) {
-            int nlab = 0;
             for (int pass = 0; pass < 2; pass++) {
                 for (int k = 0; k < w.city.pois.size; k++) {
                     CityMap.PointOfInterest p = w.city.pois.get(k);
@@ -533,6 +525,30 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
                     labR[nlab * 4] = lx0; labR[nlab * 4 + 1] = ly0; labR[nlab * 4 + 2] = lx0 + lw; labR[nlab * 4 + 3] = ly0 + lh2; nlab++;
                     hud.drawText(p.name, xf.x, xf.y - ir - 3 * s, 0.5f, tc.set(1f, 1f, 1f, 1f), 1);
                 }
+            }
+        }
+        // Bandenreviere zuletzt beschriften: nur an einer freien Stelle nahe der Bezirksmitte,
+        // nie über Symbolen oder Ortsnamen (sonst lieber weglassen)
+        if (gangX == null) gangCenters(w);
+        float gh = hud.textHeight(0.7f);
+        float[] offs = {0f, 2.2f, -2.2f, 4.4f, -4.4f, 6.6f, -6.6f};
+        for (int g = 0; g < gangX.length; g++) {
+            if (gangX[g] < 0) continue;
+            xf.apply(gangX[g], gangZ[g]);
+            String txt = "REVIER " + GANG_UP[g];
+            float lw = hud.textWidth(txt, 0.7f);
+            for (float o : offs) {
+                float ty = xf.y + o * gh, lx0 = xf.x - lw / 2, ly0 = ty - gh;
+                if (lx0 < 0 || lx0 + lw > W || ly0 < 0 || ty > H - 48 * s) continue; // nicht unter die Filterleiste oben
+                boolean clash = false;
+                for (int q = 0; q < nlab && !clash; q++)
+                    if (lx0 < labR[q * 4 + 2] && lx0 + lw > labR[q * 4] && ly0 < labR[q * 4 + 3] && ly0 + gh > labR[q * 4 + 1]) clash = true;
+                for (int q = 0; q < nd && !clash; q++) if (drawnX[q] > lx0 - ir && drawnX[q] < lx0 + lw + ir && drawnY[q] > ly0 - ir && drawnY[q] < ly0 + gh + ir) clash = true;
+                if (clash) continue;
+                if (nlab < 64) { labR[nlab * 4] = lx0; labR[nlab * 4 + 1] = ly0; labR[nlab * 4 + 2] = lx0 + lw; labR[nlab * 4 + 3] = ly0 + gh; nlab++; }
+                int rgb = ch.blockcity.activities.Gangs.MAP_COLORS[g];
+                hud.drawText(txt, xf.x, ty, 0.7f, gangC.set(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 0.95f), 1);
+                break;
             }
         }
         batch.end();
