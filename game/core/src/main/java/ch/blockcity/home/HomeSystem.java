@@ -458,11 +458,12 @@ public class HomeSystem implements GameSystem {
             case 2: if (dbgT > 2.5f) { System.out.println("[SCN2] home menu open=" + MenuUi.isOpen() + " hint=" + hint); MenuUi.close(); openHomeDbg(h); dbgStep = 3; dbgT = 0; } break;
             case 3: if (dbgT > 2.5f) { MenuUi.close(); world.money = 100000; if (world.spendMoney(h.price, "x")) { h.owned = true; persist(); }
                 Car c = VehicleFactory.create(w, "sports", h.garage.x + 2f, h.garage.z, 0f);
+                c.health = c.maxHealth * 0.4f; addCar("sports", Color.rgba8888(Color.RED), c);
                 w.player.pos.set(c.pos.x, 0, c.pos.z + 3f); w.player.enterVehicle(w, c); dbgStep = 4; dbgT = 0; } break;
             case 4: if (dbgT > 1.5f) { w.controls.actionPressed = true; dbgStep = 5; dbgT = 0; } break;
             case 5: if (dbgT > 1.5f) { System.out.println("[SCN2] garage count=" + h.count + " owned=" + h.owned);
                 w.player.pos.set(h.garage.x, w.groundHeight(h.garage.x, h.garage.z, 0), h.garage.z + 1f); openGarage(h); dbgStep = 6; dbgT = 0; } break;
-            case 6: if (dbgT > 2.5f) { retrieve(h, 0); System.out.println("[SCN2] after retrieve count=" + h.count); dbgStep = 7; dbgT = 0; } break;
+            case 6: if (dbgT > 2.5f) { System.out.println("[SCN2] garage hp=" + condition(h, 0) + "% repair=" + garageRepairPrice(h, 0)); retrieve(h, 0); System.out.println("[SCN2] after retrieve count=" + h.count + " liveHp=" + (h.gLive[0] != null ? (int) (100 * h.gLive[0].health / h.gLive[0].maxHealth) : -1) + "%"); dbgStep = 7; dbgT = 0; } break;
             case 7: if (dbgT > 1f) { openHome(h); dbgStep = 8; dbgT = 0; } break;
             case 8: if (dbgT > 2.5f) { w.wantedLevel = 0; float d0 = w.dayTime; sleep(); System.out.println("[SCN2] slept dayTime " + d0 + " -> " + w.dayTime + " weather=" + WeatherSystem.get(w).name()); dbgStep = 9; } break;
             default: break;
@@ -488,7 +489,7 @@ public class HomeSystem implements GameSystem {
             MenuUi.open(m);
             return;
         }
-        m.text = h.desc + "\nDein Zuhause. Garage: " + h.count + "/" + h.cap + " Autos. Das Spiel speichert automatisch.";
+        m.text = h.desc + "\nDein Zuhause. Garage: " + h.count + "/" + h.cap + " Autos. Speichern: Handy-App SPEICHERN.";
         m.add("Schlafen", "6 Stunden", pp -> sleep());
         m.add("Garderobe", null, pp -> openWardrobe(h));
         m.add("Garage", h.count + "/" + h.cap, pp -> openGarage(h));
@@ -533,16 +534,62 @@ public class HomeSystem implements GameSystem {
     private void openGarage(Home h) {
         MenuPanel m = new MenuPanel("Garage " + h.name);
         m.text = h.count == 0 ? "Die Garage ist leer. Kauf ein Auto (Autohaus oder Handy-App AUTOS) oder fahr dein Auto auf den blauen Garagenplatz und steig aus."
-                : "Wähle ein Auto. Es steht dann vor der Garage. Plätze: " + h.count + "/" + h.cap;
+                : "Wähle ein Auto: rausholen oder reparieren lassen. Plätze: " + h.count + "/" + h.cap;
         for (int i = 0; i < h.count; i++) {
             final int k = i;
             VehicleType t = VehicleType.get(h.gType[i]);
             String name = t != null ? t.displayName : h.gType[i];
-            MenuPanel.Item it = m.add(name, h.gLive[i] != null ? "unterwegs" : (int) h.gHp[i] + " HP", pp -> retrieve(h, k));
+            syncHp(h, i);
+            MenuPanel.Item it = m.add(name, h.gLive[i] != null ? "unterwegs" : "Zustand " + condition(h, i) + " %", pp -> openSlot(h, k));
             Color c = new Color(); Color.rgba8888ToColor(c, h.gPaint[i]);
             it.swatch = c;
         }
         m.add("Schliessen", null, pp -> MenuUi.close());
+        MenuUi.open(m);
+    }
+
+    /** Volle Lebensenergie eines Garagenplatzes (mit Panzerung aus dem Tuning). */
+    private float maxHp(Home h, int k) {
+        VehicleType t = VehicleType.get(h.gType[k]);
+        float mx = t != null ? t.health * VehicleFactory.HP_MULT : 100f;
+        return mx * ch.blockcity.economy.TuningShop.armorMult(h.gTune[k]);
+    }
+
+    /** Zustand in Prozent (0..100). */
+    public int condition(Home h, int k) {
+        syncHp(h, k);
+        return Math.max(0, Math.min(100, Math.round(100f * h.gHp[k] / maxHp(h, k))));
+    }
+
+    /** Reparatur in der Garage: 25 % teurer als in der Tuning-Werkstatt (dafür ohne Fahrt). */
+    public int garageRepairPrice(Home h, int k) {
+        VehicleType t = VehicleType.get(h.gType[k]);
+        float dmg = 1f - condition(h, k) / 100f;
+        int base = ch.blockcity.economy.TuningShop.repairPrice(t != null ? t.price : 10000, dmg);
+        return base == 0 ? 0 : Math.round(base * 1.25f / 10f) * 10;
+    }
+
+    public boolean repairInGarage(Home h, int k) {
+        int pr = garageRepairPrice(h, k);
+        if (pr <= 0 || !world.spendMoney(pr, "Reparatur Garage")) return false;
+        h.gHp[k] = maxHp(h, k);
+        Car c = h.gLive[k];
+        if (c != null && !c.removed) c.health = c.maxHealth;
+        world.toast("Auto repariert!", 2.5f, new Color(0.5f, 1f, 0.6f, 1));
+        return true;
+    }
+
+    private void openSlot(Home h, int k) {
+        if (k >= h.count) return;
+        VehicleType t = VehicleType.get(h.gType[k]);
+        MenuPanel m = new MenuPanel(t != null ? t.displayName : h.gType[k]);
+        int cond = condition(h, k), pr = garageRepairPrice(h, k);
+        m.text = "Zustand " + cond + " %. In der Tuning-Werkstatt ist die Reparatur 20 % günstiger.";
+        MenuPanel.Item it = m.add("Rausholen", h.gLive[k] != null ? "unterwegs" : null, pp -> retrieve(h, k));
+        if (h.gLive[k] != null) it.sub = "Holen geht über die Handy-App AUTOS";
+        it = m.add("Reparieren lassen", pr == 0 ? "OK" : MenuUi.chf(pr), pp -> { if (repairInGarage(h, k)) openSlot(h, k); });
+        if (pr == 0) { it.enabled = false; it.sub = "Das Auto ist heil."; } else MenuUi.priceTag(it, world.money, pr);
+        m.add("Zurück", null, pp -> openGarage(h));
         MenuUi.open(m);
     }
 

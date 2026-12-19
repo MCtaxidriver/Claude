@@ -18,7 +18,7 @@ public class TuningShop implements GameSystem {
     static final float RADIUS = 10f;
     static final int[] MOTOR_PRICE = {2500, 6000, 12000};
     static final int[] ARMOR_PRICE = {2000, 5000, 10000};
-    static final int NITRO_PRICE = 4000, PAINT_PRICE = 800, REPAIR_MAX = 600;
+    static final int NITRO_PRICE = 4000, PAINT_PRICE = 800;
     static final float[] MOTOR_SPEED = {1f, 1.08f, 1.16f, 1.25f};
     static final float[] MOTOR_ACC = {1f, 1.1f, 1.22f, 1.38f};
     static final float[] ARMOR_HP = {1f, 1.3f, 1.6f, 2f};
@@ -93,6 +93,24 @@ public class TuningShop implements GameSystem {
         }
         Car car = w.player.vehicle instanceof Car ? (Car) w.player.vehicle : null;
         updateNitro(w, car, dt);
+        if (car == null && w.player.vehicle == null && !w.player.dead) { // zu Fuss: erklären, wie es geht
+            for (int i = 0; i < shops.size; i++) {
+                CityMap.PointOfInterest p = shops.get(i);
+                float dx = p.pos.x - w.player.pos.x, dz = p.pos.z - w.player.pos.z;
+                if (dx * dx + dz * dz < 14f * 14f) {
+                    EconomySystem es = EconomySystem.get(w);
+                    if (es != null) es.hint = p.name + ": mit dem Auto hineinfahren";
+                    if (dx * dx + dz * dz < 6f * 6f && !MenuUi.isOpen()) {
+                        w.player.claimAction("TUNING");
+                        if (w.controls.actionPressed) {
+                            w.controls.actionPressed = false;
+                            w.toast("Fahr mit deinem Auto hier hinein und tippe dann TUNING: Reparieren, Motor, Panzerung, Lack.", 4f, new Color(1f, 0.75f, 0.3f, 1));
+                        }
+                    }
+                    break;
+                }
+            }
+        }
         if (car == null || w.player.dead || MenuUi.isOpen()) return;
         if (Math.abs(car.speed) > 6f) return;
         CityMap.PointOfInterest near = null;
@@ -142,8 +160,21 @@ public class TuningShop implements GameSystem {
     // ---------- Menü ----------
     private int repairPrice(Car c) {
         float dmg = c.maxHealth > 0 ? 1f - c.health / c.maxHealth : 0f;
+        return repairPrice(c.type != null ? c.type.price : 10000, dmg);
+    }
+
+    /** Reparatur in der Werkstatt: bis 12 % vom Neupreis (mindestens CHF 1'500 bei Totalschaden). */
+    public static int repairPrice(int carPrice, float dmg) {
         if (dmg < 0.02f) return 0;
-        return Math.max(30, Math.round(dmg * REPAIR_MAX / 10f) * 10);
+        float full = Math.max(1500f, carPrice * 0.12f);
+        return Math.max(100, Math.round(dmg * full / 10f) * 10);
+    }
+
+    /** Lebensenergie-Faktor der Panzerung aus dem gespeicherten Tuning ("motor,panzer,nitro"). */
+    public static float armorMult(String csv) {
+        if (csv == null) return 1f;
+        String[] p = csv.split(",");
+        try { return ARMOR_HP[Math.max(0, Math.min(3, Integer.parseInt(p[1])))]; } catch (RuntimeException e) { return 1f; }
     }
 
     void openMenu(Car car) {

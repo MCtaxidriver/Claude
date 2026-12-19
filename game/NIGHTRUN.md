@@ -126,3 +126,5 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 - Banden: Nur im Revier sein provoziert keine Bande mehr. Angriff nur noch bei Zielen, Schiessen in der Nähe oder Verletzen.
 - NPCs (Passanten, Banden, Polizei, Zombies) kommen nicht mehr in Wohnhäuser und Garagen (eigene Sperrzonen nur für NPCs). Hauswände und Wahrzeichenwände blockieren jetzt Sichtlinie und Kugeln, vorher schossen Banden durch die Wand.
 - Waffen teurer: im Laden CHF 5'000 (Knüppel) bis 20'000 (Minigun), in der App 25 % mehr. Munition kostet doppelt so viel wie vorher.
+- Tuning-Werkstatt: Im Auto zeigt der Knopf vor der Werkstatt jetzt TUNING statt AUSSTEIGEN (vorher sah man nicht, dass es dort etwas gibt). Zu Fuss erklärt die Werkstatt, dass man mit dem Auto hineinfahren muss. Reparatur kostet jetzt bis 12 % vom Neupreis (mindestens CHF 1'500 bei Totalschaden).
+- Garage: Jedes Auto zeigt den Zustand in Prozent. Man kann es dort rausholen oder reparieren lassen (25 % teurer als in der Werkstatt). Getestet: ein Auto mit 40 % kommt mit 40 % wieder aus der Garage.
