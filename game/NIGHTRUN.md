@@ -122,3 +122,4 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 
 - Speichern nur noch von Hand: Geld, Käufe, Häuser und Garagen speichere ich nur, wenn man im Handy die neue App SPEICHERN öffnet und JETZT SPEICHERN tippt. Kein Autospeichern mehr, auch nicht beim Wechsel in den Hintergrund oder über HAUPTMENÜ. Das Pausenmenü zeigt, wann zuletzt gespeichert wurde.
 - Rekorde, Erfolge, Tagesziele, Bandenrespekt und entdeckte Orte speichern sich weiterhin selbst.
+- Taxi (Handy-Fahrt und Taxi rufen) gibt es nur noch ohne Fahndung, ohne Streit mit einer Bande und nicht während der Zombie-Apokalypse. Das Handy sagt jeweils, warum kein Taxi kommt.

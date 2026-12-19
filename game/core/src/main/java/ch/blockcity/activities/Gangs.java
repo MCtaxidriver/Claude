@@ -139,6 +139,15 @@ public class Gangs {
         return t == CityMap.SIDEWALK || t == CityMap.PLAZA || t == CityMap.LOT || t == CityMap.BEACH || t == CityMap.GRASS;
     }
 
+    /** true, solange eine Bande gerade Streit mit dem Spieler hat (auch Bandenkrieg). */
+    public boolean anyHostile() {
+        for (int g = 0; g < groups.size; g++) {
+            Group gr = groups.get(g);
+            if (gr.hostile && gr.members.size > 0) return true;
+        }
+        return false;
+    }
+
     private void updateHostility(GameWorld w) {
         Player p = w.player;
         WeaponSystem ws = WeaponSystem.get(w);

@@ -196,7 +196,8 @@ public class PhoneHud implements Hud.Overlay {
     private void doTaxi() {
         int cost = taxiCost();
         if (cost < 0) { say("Setze zuerst einen Wegpunkt auf der Karte", 2.5f); return; }
-        if (world.wantedLevel > 0) { say("Mit Fahndung fährt kein Taxi!", 2.5f); return; }
+        String no = ch.blockcity.minigames.Minigames.taxiBlock(world);
+        if (no != null) { say(no, 2.5f); return; }
         if (!world.spendMoney(cost, "Taxi")) { say("Zu wenig Geld", 2.5f); return; }
         Challenges.bump(Challenges.TAXI);
         ch.blockcity.nav.Navigator n = ch.blockcity.nav.Navigator.get(world);

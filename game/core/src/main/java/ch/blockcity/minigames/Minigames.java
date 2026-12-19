@@ -454,7 +454,19 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         w.toast("Marker gesetzt: " + n[type], 2.5f, gpsColor);
     }
 
+    /** Grund, warum gerade kein Taxi kommt, sonst null: Fahndung, Bandenstreit oder Zombie-Apokalypse. */
+    public static String taxiBlock(GameWorld w) {
+        if (w.wantedLevel > 0) return "Mit Fahndung fährt kein Taxi!";
+        ch.blockcity.activities.Activities a = ch.blockcity.activities.Activities.get(w);
+        if (a != null && a.gangs.anyHostile()) return "Du hast Streit mit einer Bande, kein Taxi!";
+        Minigames m = get(w);
+        if (m != null && m.zombies.active) return "Zombie-Apokalypse: Taxis fahren nicht!";
+        return null;
+    }
+
     void callTaxi() {
+        String no = taxiBlock(w);
+        if (no != null) { w.toast(no, 2.5f); return; }
         Vector3 p = w.player.pos;
         float yaw = 0;
         boolean ok = false;
