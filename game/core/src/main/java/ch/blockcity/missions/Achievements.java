@@ -27,13 +27,13 @@ public class Achievements implements GameSystem, GameListener {
             S_CHUTE = 8, S_DEATH = 9, S_KILLS = 10, S_HELI = 11, S_STAR5 = 12, N_STATS = 13;
 
     private static final String[] NAME = {
-            "Erster Diebstahl", "Kilometerfresser", "Stuntlehrling", "Stuntprofi", "Zwerg-Fan", "Zwerg-Meister",
+            "Erster Diebstahl", "Kilometerfresser", "Stuntlehrling", "Stuntprofi", "Schatzsucher", "Schatzkönig",
             "Fünf Sterne Hölle", "Millionär", "Reich", "Korbjäger", "Strike!", "Pilot", "Langstreckenflieger",
             "Bootsversenker", "Seebär", "Fallschirmspringer", "Bandenschreck", "Immobilienhai", "Erste Pleite", "Marathon",
             "Heli-Held", "Dreisternemenü", "Zombiejäger", "Autoverwerter"};
     private static final String[] DESC = {
             "Ein Auto klauen", "100 km mit dem Auto fahren", "Einen Stuntsprung schaffen", "10 Stuntsprünge schaffen",
-            "10 Gartenzwerge finden", "Alle 50 Gartenzwerge finden", "30 s mit 5 Sternen überleben", "1000000 CHF insgesamt verdienen",
+            "5 Geldkoffer finden", "Alle Geldkoffer finden", "30 s mit 5 Sternen überleben", "1000000 CHF insgesamt verdienen",
             "100000 CHF gleichzeitig besitzen", "10 Punkte in einer Basketball-Runde", "Im Bowling einen Strike werfen",
             "Mit einem Flugzeug abheben", "50 km fliegen", "Ein Boot versenken", "5 km mit dem Boot fahren",
             "Mit dem Fallschirm abspringen", "10 Bandenmitglieder ausschalten", "Eine Immobilie kaufen", "Zum ersten Mal ausgeschaltet werden",
@@ -146,8 +146,11 @@ public class Achievements implements GameSystem, GameListener {
             if (a != null) {
                 if (a.stunts.stuntsDone >= 1) unlock(2);
                 if (a.stunts.stuntsDone >= 10) unlock(3);
-                if (a.collectibles.collected >= 10) unlock(4);
-                if (a.collectibles.collected >= 50) unlock(5);
+            }
+            ch.blockcity.world.Landmarks lm = ch.blockcity.world.Landmarks.get(w);
+            if (lm != null) {
+                if (lm.kfound >= 5) unlock(4);
+                if (lm.kfound >= lm.kofferTotal()) unlock(5);
             }
             // [MINIGAMES] Minigame-Erfolge
             if (ch.blockcity.minigames.Minigames.bestBasket >= 10) unlock(9);

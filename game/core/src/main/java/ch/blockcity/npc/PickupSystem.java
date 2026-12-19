@@ -107,15 +107,13 @@ public class PickupSystem implements GameSystem {
 
     private boolean seeded;
 
-    /** Feste Pickups: Gesundheit beim Spital und in Parks, Westen bei der Polizei (respawnen nach dem Einsammeln). */
+    /** Feste Pickups: Gesundheit beim Spital und in Parks (respawnen nach dem Einsammeln). */
     private void seedWorld(GameWorld world) {
         seeded = true;
         for (ch.blockcity.city.CityMap.PointOfInterest poi : world.city.pois) {
             if ("hospital".equals(poi.type)) {
                 spawnPermanent(world, "health", poi.pos.x - 2.5f, poi.pos.z + 1f, 50, null, 90f);
                 spawnPermanent(world, "health", poi.pos.x + 2.5f, poi.pos.z + 1f, 50, null, 90f);
-            } else if ("police".equals(poi.type)) {
-                spawnPermanent(world, "armor", poi.pos.x + 2.5f, poi.pos.z + 1f, 50, null, 180f);
             }
         }
         java.util.Random r = new java.util.Random(world.city.seed ^ 0x5eedL);
@@ -123,7 +121,7 @@ public class PickupSystem implements GameSystem {
         for (int tries = 0; tries < 4000 && placed < 10; tries++) {
             int cx = r.nextInt(ch.blockcity.city.CityMap.SIZE), cz = r.nextInt(ch.blockcity.city.CityMap.SIZE);
             if (world.city.tile(cx, cz) != ch.blockcity.city.CityMap.PARK) continue;
-            spawnPermanent(world, placed % 3 == 2 ? "armor" : "health", ch.blockcity.city.CityMap.cellCenter(cx), ch.blockcity.city.CityMap.cellCenter(cz), placed % 3 == 2 ? 40 : 35, null, 120f);
+            spawnPermanent(world, "health", ch.blockcity.city.CityMap.cellCenter(cx), ch.blockcity.city.CityMap.cellCenter(cz), 35, null, 120f);
             placed++;
         }
     }

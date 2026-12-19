@@ -271,7 +271,7 @@ public class PhoneHud implements Hud.Overlay {
             case "0800": WantedSystem.clear(w); say("Fahndung gelöscht", 2.5f); break;
             case "8888": spawnCar(w, "supercar"); say("Supercar bestellt", 2.5f); break;
             case "7007": spawnHeli(w); say("Helikopter bestellt", 2.5f); break;
-            case "5150": p.armor = 100f; p.health = p.maxHealth; say("Weste + volle Gesundheit", 2.5f); break;
+            case "5150": p.health = p.maxHealth; say("Volle Gesundheit", 2.5f); break;
             case "1969": act.moon = !act.moon; say(act.moon ? "Mondgravitation AN" : "Mondgravitation AUS", 2.5f); break;
             case "2400": w.dayTime = (w.dayTime + 6f) % 24f; say("Uhrzeit +6 Stunden", 2.5f); break;
             default: say("Kein Anschluss unter dieser Nummer", 2.5f); return;
@@ -556,7 +556,7 @@ public class PhoneHud implements Hud.Overlay {
 
     private void drawStats(Hud hud, float x, float y, float w, float h, float m) {
         float ly = y + h - m * 0.5f, step = hud.textHeight(0.9f) * 2f;
-        line(hud, x + m, ly, "GARTENZWERGE", act.collectibles.collected, Collectibles.COUNT);
+        { ch.blockcity.world.Landmarks lm = ch.blockcity.world.Landmarks.get(world); line(hud, x + m, ly, "GELDKOFFER", lm != null ? lm.kfound : 0, lm != null ? lm.kofferTotal() : -1); }
         line(hud, x + m, ly - step, "STUNTSPRÜNGE", act.stunts.stuntsDone, -1);
         line(hud, x + m, ly - step * 2, "RESPEKT", act.respect, -1);
         line(hud, x + m, ly - step * 3, "RAMPEN AUF DER KARTE", act.stunts.count, -1);

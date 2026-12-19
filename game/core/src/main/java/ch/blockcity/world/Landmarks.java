@@ -31,7 +31,7 @@ import java.util.Random;
  */
 public class Landmarks implements GameSystem {
     /** 40 alte Koffer (Indizes bleiben für alte Spielstände gleich) plus 4 in den begehbaren Gebäuden ab Index 40. */
-    public static final int KOFFER_BASE = 40, KOFFER = 44;
+    public static final int KOFFER_BASE = 12, KOFFER = 16; // selten: 12 in der Stadt, 4 in begehbaren Gebäuden
     private static final long RESPAWN_MS = 24L * 3600L * 1000L;
     private static final long ATTR = Usage.Position | Usage.Normal | Usage.ColorPacked;
 
@@ -63,7 +63,7 @@ public class Landmarks implements GameSystem {
     private float saveT;
 
     // Geldbuendel (kleine Beute in Gassen/Parks)
-    public static final int BUN = 30;
+    public static final int BUN = 0; // Geldbündel abgeschafft, nur noch seltene Geldkoffer
     final float[] bx = new float[BUN], by = new float[BUN], bz = new float[BUN];
     final int[] bval = new int[BUN];
     final long[] bgot = new long[BUN];
@@ -529,7 +529,7 @@ public class Landmarks implements GameSystem {
             if (!ok || c.districtAt(CityMap.cellCenter(cx), CityMap.cellCenter(cz)) == CityMap.D_AIRPORT) continue;
             float px = CityMap.cellCenter(cx), pz = CityMap.cellCenter(cz);
             boolean close = false;
-            for (int k = 0; k < n; k++) { float dx = kx[k] - px, dz = kz[k] - pz; if (dx * dx + dz * dz < 45f * 45f) { close = true; break; } }
+            for (int k = 0; k < n; k++) { float dx = kx[k] - px, dz = kz[k] - pz; if (dx * dx + dz * dz < 220f * 220f) { close = true; break; } } // weit verteilt
             if (close) continue;
             kx[n] = px; ky[n] = c.heightAt(cx, cz); kz[n] = pz; n++;
         }
@@ -598,6 +598,7 @@ public class Landmarks implements GameSystem {
         placeBundles(w);
         buildShared();
         load();
+        System.out.println("[LM] Geldkoffer platziert: " + kofferTotal());
     }
 
     private Preferences prefs() { try { return Gdx.app != null ? Gdx.app.getPreferences(ch.blockcity.Worlds.prefs("blockcity_landmarks")) : null; } catch (Throwable t) { return null; } }

@@ -427,10 +427,10 @@ public final class StoryMissions {
         m1.successText = "Ausgeliefert! Frieda ist begeistert. Der Käse weniger.";
         m1.reward = 150;
 
-        Collect m2 = new Collect("m_zwerge", "Zwergenaufstand", 6, "Gartenzwerge", true, 330f);
+        Collect m2 = new Collect("m_zwerge", "Loser Geldtransport", 6, "Geldsäcke", false, 330f);
         m2.giver = "Herr Zumbach";
-        m2.intro = "Meine Gartenzwerge wurden von Zwergen-Dieben in der ganzen Stadt verteilt. Sammle sie ein, bevor die Nachbarn sie ins Herz schliessen.";
-        m2.successText = "Alle sechs Zwerge zuhause. Herr Zumbach weint vor Glück.";
+        m2.intro = "Mein Geldtransporter hatte die Hecktür offen. Sechs Säcke liegen jetzt irgendwo in der Stadt. Hol sie, bevor es jemand anderes tut.";
+        m2.successText = "Alle sechs Säcke zurück. Herr Zumbach zählt zweimal nach.";
         m2.reward = 250;
 
         StealCar m3 = new StealCar("m_klau", "Leihgabe ohne Leih", "supercar", new Color(1f, 0.45f, 0.75f, 1), "pinken Supersportwagen");

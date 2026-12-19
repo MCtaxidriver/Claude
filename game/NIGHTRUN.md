@@ -147,3 +147,6 @@ Ich habe eine Ego-Perspektive eingebaut. Der runde Knopf oben neben der Minimap 
 
 ## Minimap ohne namenlose Punkte
 Auf der Minimap klebten Marker ohne Symbol als farbige Punkte am Rand (nächste Mission, Minigame-Orte, Rampen, Aktivitätsziele). Ich zeige Marker jetzt nur noch im sichtbaren Ausschnitt und als Stecknadel. Liegt an der Stelle schon ein Ort mit Symbol, fällt der Marker ganz weg. Den Weg zu Zielen ausserhalb zeigt die GPS-Route. Auf der grossen Karte sind die Ziele ebenfalls Stecknadeln. Rote, gelbe und grüne Punkte für Polizei, Gangster und Zombies bleiben.
+
+## Gartenzwerge und Schutzweste entfernt, Geldkoffer selten
+Ich habe die 50 Gartenzwerge entfernt. Die Tagesaufgabe "Finde 2 Gartenzwerge" heisst jetzt "Finde einen Geldkoffer". Aus den Erfolgen Zwerg-Fan und Zwerg-Meister wurden Schatzsucher (5 Koffer) und Schatzkönig (alle Koffer). Die Story-Mission mit den Zwergen sammelt jetzt Geldsäcke ein. Die Schutzweste gibt es nicht mehr: Sie ist aus dem Waffenladen, von den Polizeiwachen, aus den Parks und aus dem Cheat 5150 entfernt, und alte Spielstände starten ohne Weste. Statt 44 Geldkoffern gibt es nur noch 16, weit über die Stadt verteilt, und die 30 Geldbündel sind weg.

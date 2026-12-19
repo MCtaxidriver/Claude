@@ -76,7 +76,6 @@ public class Activities implements GameSystem, GameListener {
         if (clearHeat) { clearHeat = false; WantedSystem.clear(w); }
         prevWanted = w.wantedLevel;
         gangs.update(w, dt);
-        collectibles.update(w, dt);
         stunts.update(w, dt);
         // Strassenereignisse (Unfall, Bankräuber, Sonderangebot ...) aus: Aufträge gibt es nur noch im Handy
         // events.update(w, dt);
@@ -151,7 +150,6 @@ public class Activities implements GameSystem, GameListener {
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
         markerUsed = 0;
-        collectibles.render(w, ctx);
         stunts.render(w, ctx);
         events.render(w, ctx);
     }

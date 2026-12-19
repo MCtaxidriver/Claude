@@ -35,7 +35,7 @@ public class CombatHud implements Hud.Overlay {
         int[] st = WeaponShops.stock(ws.shopOpen.name);
         ncell = 0;
         for (int id : st) cells[ncell++] = id;
-        cells[ncell++] = -1; cells[ncell++] = -2;
+        cells[ncell++] = -2; // Schutzweste gibt es nicht mehr
     }
 
     private CombatHud(TouchControls touch) { this.touch = touch; }
@@ -49,7 +49,7 @@ public class CombatHud implements Hud.Overlay {
         if (ws == null || ws.shopOpen == null) return false;
         float dx = x - closeX, dy = y - closeY;
         if (dx * dx + dy * dy < closeR * closeR * 1.4f) { ws.closeShop(); return true; }
-        // Sortiment des Ladens + Weste + Erste Hilfe
+        // Sortiment des Ladens + Erste Hilfe
         buildCells(ws);
         for (int i = 0; i < ncell; i++) {
             float bx = px + gx + (i % COLS) * (cw + gx), by = py + ph - 90f * s() - gy - chh - (i / COLS) * (chh + gy);
