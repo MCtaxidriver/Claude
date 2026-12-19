@@ -61,10 +61,20 @@ final class Pizza {
         return true;
     }
 
+
+    /** FERTIG-Knopf im Ergebnisfenster (Rennen/Pizza laufen ohne Minispiel-Eingabe, darum eigener Tipp-Test). */
+    final float[] rDone = new float[]{-1000f, -1000f, -1000f, -1000f};
+    float resultT;
+    boolean doneTapped() {
+        if (!com.badlogic.gdx.Gdx.input.justTouched()) return false;
+        float x = com.badlogic.gdx.Gdx.input.getX(), y = com.badlogic.gdx.Gdx.graphics.getHeight() - com.badlogic.gdx.Gdx.input.getY();
+        return x >= rDone[0] && x <= rDone[2] && y >= rDone[1] && y <= rDone[3];
+    }
+
     void update(float dt) {
         if (!active) return;
         if (popT > 0) popT -= dt;
-        if (done) { doneT -= dt; return; }
+        if (done) { doneT -= dt; if (doneT <= 0f || doneTapped()) { Ui.clearRect(rDone); end(); } return; }
         if (w.player.dead) { end(); return; }
         Vehicle v = w.player.vehicle;
         float px = v != null ? v.pos.x : w.player.pos.x, pz = v != null ? v.pos.z : w.player.pos.z;
@@ -130,7 +140,8 @@ final class Pizza {
             hud.drawText(sRes1, W / 2, py + ph - H * 0.05f, 1.4f, Ui.WHITE, 1);
             hud.drawText(sRes2, W / 2, py + ph - H * 0.16f, 1.3f, Ui.GREEN, 1);
             hud.drawText(sRes3, W / 2, py + ph - H * 0.26f, 0.9f, record ? Ui.GOLD : Ui.GREY, 1);
-            hud.drawText("ENDE-KNOPF = FERTIG", W / 2, py + H * 0.04f, 0.55f, Ui.GREY, 1);
+            Ui.setRect(rDone, W / 2 - H * 0.22f, py + H * 0.025f, W / 2 + H * 0.22f, py + H * 0.105f);
+            Ui.button(hud, rDone, "FERTIG", false, true, 0.9f);
         }
     }
 }

@@ -197,6 +197,13 @@ public class TouchControls extends InputAdapter {
         }
     }
 
+    /** Knopf verschieben (fx/fy wie bei addButton), Layout nur bei Änderung neu rechnen. */
+    public void moveButton(String id, float fx, float fy) {
+        TouchButton b = get(id);
+        if (b == null || b.fx == fx && b.fy == fy) return;
+        b.fx = fx; b.fy = fy; layout();
+    }
+
     /** Pro Frame vor update(): Fahrmodus und Aktionsknopf (Tuer / Kontext) aus dem Spielzustand ableiten. */
     public void configure(ch.blockcity.GameWorld world) {
         ch.blockcity.entity.Player p = world.player;

@@ -170,6 +170,8 @@ final class TestScenario2 {
     }
 
     private static void racering(GameWorld w) {
+        if (step == 1 && t > 2f && "done".equals(System.getenv("BLOCKCITY_SCN_ARG"))) { step = 3; ch.blockcity.minigames.Minigames.get(w).debugRaceStart(); }
+        if (step == 3 && t > 7f) { step = 2; ch.blockcity.minigames.Minigames.get(w).debugRaceFinish(); }
         if (step != 0) return;
         com.badlogic.gdx.math.Vector3 p = new com.badlogic.gdx.math.Vector3();
         if (!ch.blockcity.minigames.Minigames.get(w).raceStart(0, p)) return;

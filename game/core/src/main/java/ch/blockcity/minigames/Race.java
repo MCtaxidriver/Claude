@@ -235,10 +235,24 @@ final class Race {
 
     private void beep(float v) { ch.blockcity.audio.AudioSystem.play(w, "click", v); }
 
+
+    /** FERTIG-Knopf im Ergebnisfenster (Rennen/Pizza laufen ohne Minispiel-Eingabe, darum eigener Tipp-Test). */
+    final float[] rDone = new float[]{-1000f, -1000f, -1000f, -1000f};
+    float resultT;
+    boolean doneTapped() {
+        if (!com.badlogic.gdx.Gdx.input.justTouched()) return false;
+        float x = com.badlogic.gdx.Gdx.input.getX(), y = com.badlogic.gdx.Gdx.graphics.getHeight() - com.badlogic.gdx.Gdx.input.getY();
+        return x >= rDone[0] && x <= rDone[2] && y >= rDone[1] && y <= rDone[3];
+    }
+
     void update(float dt) {
         if (!active) { tickStarts(dt); return; }
         if (goT > 0) goT -= dt;
-        if (phase == DONE) { if (w.player.vehicle == null || goT <= 0 && t < 0) end(false); return; }
+        if (phase == DONE) {
+            resultT += dt;
+            if (w.player.vehicle == null || doneTapped() || resultT > 10f) { Ui.clearRect(rDone); end(false); }
+            return;
+        }
         Vehicle v = w.player.vehicle;
         if (v == null || w.player.dead) { end(false); w.toast("Rennen abgebrochen", 2f); return; }
         updateRivals(dt, v);
@@ -260,8 +274,11 @@ final class Race {
         }
     }
 
+    /** Test: Rennen sofort beenden (Ergebnisfenster ansehen). */
+    public void debugFinish() { if (active && phase != DONE) { t = 140f; finish(); } }
+
     private void finish() {
-        phase = DONE;
+        phase = DONE; resultT = 0f;
         for (int i = 0; i < NR; i++) if (rv[i] != null && rv[i].finishT >= 0 && rv[i].finishT < t) { }
         medal = t <= gold ? 3 : t <= silver ? 2 : t <= bronze ? 1 : 0;
         reward = medal == 3 ? GOLD_PAY : medal == 2 ? SILVER_PAY : medal == 1 ? BRONZE_PAY : 0;
@@ -345,7 +362,8 @@ final class Race {
             hud.drawText(sRes1, W / 2, py + ph - H * 0.05f, 1.4f, Ui.WHITE, 1);
             hud.drawText(sRes2, W / 2, py + ph - H * 0.16f, 1.3f, medal == 3 ? Ui.GOLD : Ui.GREEN, 1);
             hud.drawText(sRes3, W / 2, py + ph - H * 0.26f, 0.9f, record ? Ui.GOLD : Ui.GREY, 1);
-            hud.drawText("ENDE-KNOPF ODER AUTO VERLASSEN = FERTIG", W / 2, py + H * 0.04f, 0.55f, Ui.GREY, 1);
+            Ui.setRect(rDone, W / 2 - H * 0.22f, py + H * 0.025f, W / 2 + H * 0.22f, py + H * 0.105f);
+            Ui.button(hud, rDone, "FERTIG", false, true, 0.9f);
         }
     }
 }

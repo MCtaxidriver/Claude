@@ -217,7 +217,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         s.hud.overlays.add(mg);
         MgScenario sc = MgScenario.create(mg);
         if (sc != null) s.hud.overlays.add(sc);
-        TouchControls.TouchButton b = s.touch.addButton("zombieEnd", "X", -0.07f, 0.76f, 0.055f, TouchControls.ALWAYS);
+        TouchControls.TouchButton b = s.touch.addButton("zombieEnd", "ENDE", -0.07f, 0.76f, 0.055f, TouchControls.ALWAYS);
         b.visible = false;
     }
 
@@ -283,7 +283,11 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (screen != null) {
             TouchControls.TouchButton zb = screen.touch.get("zombieEnd");
             if (zb != null) {
-                zb.visible = (zombies.active || race.active || pizza.active || range.active) && active == null;
+                boolean resultOpen = race.active && race.phase == Race.DONE || pizza.active && pizza.done || range.active && range.done; // Ergebnis hat FERTIG
+                zb.visible = (zombies.active || race.active || pizza.active || range.active) && active == null && !resultOpen;
+                // Im Auto liegt oben rechts der Tacho: dort wäre das X verdeckt, darum links neben die Lenkung
+                if (w.player.vehicle != null) screen.touch.moveButton("zombieEnd", 0.3f, 0.5f);
+                else screen.touch.moveButton("zombieEnd", -0.07f, 0.76f);
                 boolean h = zb.held && zb.visible;
                 if (h && !wasZEnd) { if (race.active) race.end(true); else if (pizza.active) pizza.end(); else if (range.active) range.end(); else zombies.end(false); }
                 wasZEnd = h;
@@ -347,12 +351,24 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     @Override
     public void onPlayerRespawn(GameWorld world) { }
 
+    public void debugRaceFinish() { race.debugFinish(); }
+    public void debugRaceStart() { race.start(); }
+
+    private void startJob(ch.blockcity.missions.Mission m, String msg) {
+        MissionSystem ms = MissionSystem.get(w);
+        MenuUi.close();
+        if (ms != null) { ms.begin(m); w.toast(msg, 3.5f); }
+    }
+
     // ---------------- Menue ----------------
     public void openMenu() {
-        if (zombies.active || race.active || pizza.active || range.active) { w.toast("Aktivität läuft: X oben rechts beendet sie", 2.5f); return; }
+        if (zombies.active || race.active || pizza.active || range.active) { w.toast("Aktivität läuft: Der X-Knopf beendet sie", 2.5f); return; }
         MenuPanel p = new MenuPanel("Aktivitäten");
         p.text = "Verdiene Geld und kaufe damit Autos im Autohaus und Waffen im Waffenladen. Wähle eine Aktivität:";
         p.add("Taxi fahren", "ca. CHF 100 bis 400 pro Fahrt", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);
+        Vehicle pv = w.player.vehicle;
+        if (VehicleSpawner.isAmbulance(pv)) p.add("Ambulanz-Dienst", "Schicht starten", pp -> startJob(Jobs.ambulance(), "Ambulanz: Patienten ins Spital bringen")).highlight = true;
+        if (VehicleSpawner.isVan(pv)) p.add("Paketdienst", "Schicht starten", pp -> startJob(Jobs.parcel(), "Paketdienst: Pakete ausliefern")).highlight = true;
         p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) + "  bis CHF 2500" : "–", pp -> detail(1)).enabled = chop.ok;
         p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  bis CHF 300" : "–", pp -> detail(2)).enabled = courtOk;
         p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  bis CHF 300" : "–", pp -> detail(3)).enabled = laneOk;
@@ -383,7 +399,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         switch (type) {
             case 0:
                 p = new MenuPanel("Taxi fahren");
-                p.text = "Steige in ein Taxi, dann startet der Job von selbst: Fahrgäste am Strassenrand abholen und zum Ziel bringen. Je schneller, desto mehr Trinkgeld.";
+                p.text = "Steige in ein Taxi und starte hier die Schicht: Fahrgäste am Strassenrand abholen und zum Ziel bringen. Je schneller, desto mehr Trinkgeld.";
                 p.add("Taxi rufen", "Marker setzen", pp -> { callTaxi(); MenuUi.close(); });
                 if (VehicleSpawner.isTaxi(w.player.vehicle)) p.add("Schicht jetzt starten", "Los!", pp -> {
                     MissionSystem ms = MissionSystem.get(w);

@@ -239,9 +239,9 @@ public class MissionSystem implements GameSystem, GameListener {
         if (active != null) { active.onPlayerEnteredVehicle(v); return; }
         if (v == hintVehicle) return;
         hintVehicle = v;
-        if (VehicleSpawner.isTaxi(v)) w.toast("Tipp: JOB-Knopf für die Taxi-Schicht", 3f);
-        else if (VehicleSpawner.isAmbulance(v)) w.toast("Tipp: JOB-Knopf für den Ambulanz-Dienst", 3f);
-        else if (VehicleSpawner.isVan(v)) w.toast("Tipp: JOB-Knopf für den Paketdienst", 3f);
+        if (VehicleSpawner.isTaxi(v)) w.toast("Taxi-Schicht starten: Handy, AKTIVITÄTEN, Taxi fahren", 3.5f);
+        else if (VehicleSpawner.isAmbulance(v)) w.toast("Ambulanz-Dienst starten: Handy, AKTIVITÄTEN", 3.5f);
+        else if (VehicleSpawner.isVan(v)) w.toast("Paketdienst starten: Handy, AKTIVITÄTEN", 3.5f);
     }
 
     // ---------- 3D + Karte ----------
