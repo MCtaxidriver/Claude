@@ -9,6 +9,8 @@ import com.badlogic.gdx.math.Vector3;
 
 /** Die Spielfigur. Laufen relativ zur Kamera, Ein-/Aussteigen, Tod und Respawn. */
 public class Player extends Character {
+    private boolean jumpHeld;
+    private float jumpBuffer, coyote;
     public float walkSpeed = 4.5f, runSpeed = 8.5f;
     public float respawnTimer;
     /** Wird vom Waffensystem gesetzt, wenn gerade gezielt/geschossen wird. */
@@ -132,7 +134,13 @@ public class Player extends Character {
             float dl = (float) Math.sqrt(dx * dx + dz * dz);
             wx = dx / dl * speed; wz = dz / dl * speed;
         }
-        if (c.jump && onGround) { vel.y = 7.5f; onGround = false; }
+        // Sprung: nur beim Drücken (nicht Dauerhüpfen beim Halten), kurz gepuffert und mit Kulanz an Kanten,
+        // damit ein Tipp auf unebenem Boden (Trottoirkante, Brücke, Rampe) nicht verloren geht
+        if (c.jump && !jumpHeld) jumpBuffer = 0.18f;
+        jumpHeld = c.jump;
+        if (onGround) coyote = 0.12f; else coyote -= dt;
+        if (jumpBuffer > 0f) jumpBuffer -= dt;
+        if (jumpBuffer > 0f && coyote > 0f && !swimming && vel.y <= 0.5f) { vel.y = 7.5f; onGround = false; jumpBuffer = 0f; coyote = 0f; }
         moveWithVelocity(world, wx, wz, dt);
         if (aiming) yaw = cy; // beim Zielen in Blickrichtung drehen
         // Im Wasser: schwimmen (langsam), erst nach ~30 s Erschöpfung gibt es Schaden
