@@ -159,6 +159,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
         int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
         if (!Pedestrian.pedTile(w.city.tile(cx, cz))) return false;
         if (w.city.heightAt(cx, cz) > 0.5f) return false;
+        if (w.city.districtAt(x, z) == CityMap.D_AIRPORT) return false; // keine Fussgänger auf Vorfeld und Pisten
         // Nicht im Blickfeld der Kamera auftauchen, wenn nah
         if (dist < 70f) {
             float cyaw = w.camera.yaw;

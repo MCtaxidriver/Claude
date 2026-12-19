@@ -146,22 +146,50 @@ public class RoadNetwork {
     public void rasterize(CityMap m) {
         for (int e = 0; e < edgeCount; e++) {
             float r = eWidth[e] * 0.5f + 1.2f;
+            // Über Wasser grosszügiger: jede Zelle, die die Fahrbahn auch nur streift, wird Brücke.
+            // Sonst entstehen bei schrägen/kurvigen Brücken Lücken, an denen Autos wie an einer Wand abprallen.
+            boolean overWater = false;
+            for (int i = ePt0[e]; i < ePt0[e] + ePtN[e] && !overWater; i++) {
+                byte t0 = m.tile(CityMap.cellOf(ptX[i]), CityMap.cellOf(ptZ[i]));
+                overWater = t0 == CityMap.WATER || t0 == CityMap.BRIDGE;
+            }
+            float rw = overWater ? eWidth[e] * 0.5f + 6.5f : r, rmax = Math.max(r, rw);
             for (int i = ePt0[e]; i < ePt0[e] + ePtN[e]; i++) {
                 float x = ptX[i], z = ptZ[i];
-                int c0x = CityMap.cellOf(x - r), c1x = CityMap.cellOf(x + r), c0z = CityMap.cellOf(z - r), c1z = CityMap.cellOf(z + r);
+                int c0x = CityMap.cellOf(x - rmax), c1x = CityMap.cellOf(x + rmax), c0z = CityMap.cellOf(z - rmax), c1z = CityMap.cellOf(z + rmax);
                 for (int cz = c0z; cz <= c1z; cz++)
                     for (int cx = c0x; cx <= c1x; cx++) {
                         if (!CityMap.inside(cx, cz)) continue;
                         float dx = CityMap.cellCenter(cx) - x, dz = CityMap.cellCenter(cz) - z;
-                        if (dx * dx + dz * dz > r * r) continue;
+                        float d2 = dx * dx + dz * dz;
+                        if (d2 > rmax * rmax) continue;
                         int id = CityMap.idx(cx, cz);
                         byte t = m.tiles[id];
-                        if (t == CityMap.WATER) { m.tiles[id] = CityMap.BRIDGE; }
+                        if (t == CityMap.WATER) { if (d2 <= rw * rw) m.tiles[id] = CityMap.BRIDGE; continue; }
+                        if (d2 > r * r) continue;
                         else if (t == CityMap.BUILDING || t == CityMap.RUNWAY || t == CityMap.BRIDGE || t == CityMap.ROAD) continue;
                         else m.tiles[id] = CityMap.ROAD;
                     }
             }
         }
+    }
+
+    /** [DEBUG] Zählt Wasserzellen auf der Fahrbahn von Brücken (Mitte und 3.5 m seitlich). Sollte 0 sein. */
+    public int bridgeGaps(CityMap m) {
+        int gaps = 0;
+        for (int e = 0; e < edgeCount; e++) {
+            if (!eBridge[e]) continue;
+            for (int i = ePt0[e]; i < ePt0[e] + ePtN[e] - 1; i++) {
+                float dx = ptX[i + 1] - ptX[i], dz = ptZ[i + 1] - ptZ[i], l = (float) Math.sqrt(dx * dx + dz * dz);
+                if (l < 1e-3f) continue;
+                for (float t = 0; t < l; t += 1f)
+                    for (int k = -1; k <= 1; k++) {
+                        float x = ptX[i] + dx / l * t - dz / l * 3.5f * k, z = ptZ[i] + dz / l * t + dx / l * 3.5f * k;
+                        if (m.tileAt(x, z) == CityMap.WATER) gaps++;
+                    }
+            }
+        }
+        return gaps;
     }
 
     /** Adjazenz und Suchindex aufbauen. */

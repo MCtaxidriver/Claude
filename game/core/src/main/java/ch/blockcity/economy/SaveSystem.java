@@ -46,7 +46,7 @@ public class SaveSystem implements GameSystem {
             p.putInteger("hat", es.hat); p.putInteger("glasses", es.glasses);
             p.putInteger("bank", es.bank);
             p.putString("mycars", es.carsCsv());
-            p.putInteger("boats", es.boatMask);
+            p.putInteger("boats", es.boatMask); p.putInteger("aircraft", es.acMask);
         }
         ch.blockcity.economy.Immobilien im = ch.blockcity.economy.Immobilien.get(w);
         if (im != null) p.putInteger("immo", im.mask());
@@ -76,7 +76,7 @@ public class SaveSystem implements GameSystem {
         MissionSystem ms = MissionSystem.get(w);
         if (ms != null) ms.loadCompleted(p.getString("missions", ""));
         EconomySystem es = EconomySystem.get(w);
-        if (es != null) { es.load(p.getString("props", ""), p.getInteger("shirt", 0), p.getInteger("pants", 0), p.getInteger("bank", 0)); es.loadCars(p.getString("mycars", "")); es.boatMask = p.getInteger("boats", 0); es.loadAcc(p.getInteger("hatsOwned", 0), p.getInteger("glassesOwned", 0), p.getInteger("hat", 0), p.getInteger("glasses", 0)); }
+        if (es != null) { es.load(p.getString("props", ""), p.getInteger("shirt", 0), p.getInteger("pants", 0), p.getInteger("bank", 0)); es.loadCars(p.getString("mycars", "")); es.boatMask = p.getInteger("boats", 0); es.acMask = p.getInteger("aircraft", 0); es.loadAcc(p.getInteger("hatsOwned", 0), p.getInteger("glassesOwned", 0), p.getInteger("hat", 0), p.getInteger("glasses", 0)); }
         ch.blockcity.economy.Immobilien im = ch.blockcity.economy.Immobilien.get(w);
         if (im != null) im.setMask(p.getInteger("immo", 0));
         ch.blockcity.minigames.Minigames.bestBasket = Math.max(ch.blockcity.minigames.Minigames.bestBasket, p.getInteger("mgBb", 0));

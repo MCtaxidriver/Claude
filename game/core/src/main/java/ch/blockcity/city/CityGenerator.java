@@ -68,6 +68,7 @@ public class CityGenerator {
         roadsBridges();
         net.markBridges(m);
         net.rasterize(m);
+        if (System.getenv("BLOCKCITY_SCENARIO") != null) System.out.println("[CITY] Brückenlücken: " + net.bridgeGaps(m)); // [DEBUG]
         net.finish();
         pickSpecials();
         blocks();

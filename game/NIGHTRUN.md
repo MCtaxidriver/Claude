@@ -107,3 +107,5 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 - Handy: AUFGABEN heisst jetzt TAGESZIELE. AUTOS und MIETOBJEKTE haben endlich ein Symbol.
 - Boote: Jedes Boot kann man nur einmal kaufen, gekaufte holt man beim Bootshändler gratis her. Neu gibt es die Yacht Seestern (CHF 150'000, 10 m). Gratis-Boote am Hafen gibt es keine mehr.
 - Karte: Spritzwerke haben ein eigenes violettes Symbol statt dem Haus-Symbol.
+- Brücken: Bei schrägen und kurvigen Brücken fehlten Brückenkacheln, Autos prallten dort wie an einer Wand ab (auch die NPC-Autos). Über Wasser rastere ich jetzt breiter. Die Debug-Ausgabe "[CITY] Brückenlücken" zählt Wasser auf der Fahrbahn: vorher 581, jetzt 0.
+- Flughafen: Am Flughafen tauchen keine Fussgänger mehr auf. Flugzeuge und Helis kauft man nur einmal und holt sie beim Händler gratis aufs Vorfeld.

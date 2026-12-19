@@ -382,12 +382,13 @@ public class EconomySystem implements GameSystem {
 
     private void openPlaneShop(CityMap.PointOfInterest shop) {
         MenuPanel m = new MenuPanel(shop.name);
-        m.text = "Flugzeuge und Helikopter. Dein Flieger steht nach dem Kauf auf dem Vorfeld (wird nicht gespeichert).";
+        m.text = "Jedes Flugzeug gibt es einmal. Gekaufte holst du hier kostenlos aufs Vorfeld.";
         for (int i = 0; i < AC_NAMES.length; i++) {
             final int kind = i;
-            MenuPanel.Item it = m.add(AC_NAMES[i], MenuUi.chf(AC_PRICE[i]), pp -> buyAircraft(shop, kind));
-            MenuUi.priceTag(it, world.money, AC_PRICE[i]);
-            it.sub = i >= 3 ? "Senkrechtstarter" : "Braucht eine Piste";
+            boolean own = (acMask & (1 << i)) != 0;
+            MenuPanel.Item it = m.add(AC_NAMES[i], own ? "HERHOLEN" : MenuUi.chf(AC_PRICE[i]), pp -> buyAircraft(shop, kind));
+            if (!own) MenuUi.priceTag(it, world.money, AC_PRICE[i]);
+            it.sub = (own ? "Gehört dir. " : "") + (i >= 3 ? "Senkrechtstarter" : "Braucht eine Piste");
             it.bar = Math.min(1f, AC_PRICE[i] / 400000f);
         }
         MenuUi.open(m);
@@ -432,12 +433,26 @@ public class EconomySystem implements GameSystem {
         if (ss != null) ss.save();
     }
 
+    /** Gekaufte Flugzeuge/Helis (Bit = Index in AC_NAMES), gespeichert. */
+    public int acMask;
+    private final ch.blockcity.entity.Vehicle[] myAc = new ch.blockcity.entity.Vehicle[5];
+
+    /** Kaufen oder (wenn schon gekauft) kostenlos aufs Vorfeld holen. */
     private void buyAircraft(CityMap.PointOfInterest shop, int kind) {
         int price = AC_PRICE[kind];
-        if (world.money < price) return;
+        boolean own = (acMask & (1 << kind)) != 0;
+        if (!own && world.money < price) return;
+        ch.blockcity.entity.Vehicle old = myAc[kind];
+        if (own && old != null && old.driver == world.player) { world.toast("Du sitzt schon drin.", 3f, new Color(1f, 0.6f, 0.4f, 1)); return; }
+        if (old != null) { old.removed = true; myAc[kind] = null; }
         float clear = kind == 2 ? 26f : 18f;
         if (!findFreeSpot(shop.pos.x, shop.pos.z, false, clear, spot)) { world.toast("Kein freier Platz auf dem Vorfeld", 3f, new Color(1f, 0.5f, 0.4f, 1)); return; }
-        if (!world.spendMoney(price, AC_NAMES[kind] + " gekauft")) return;
+        if (!own) {
+            if (!world.spendMoney(price, AC_NAMES[kind] + " gekauft")) return;
+            acMask |= 1 << kind;
+            ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(world);
+            if (ss != null) ss.save();
+        }
         float yaw = (float) Math.PI / 2f;
         ch.blockcity.entity.Vehicle v;
         switch (kind) {
@@ -446,6 +461,7 @@ public class EconomySystem implements GameSystem {
             case 2: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.JET, spot.x, spot.z, yaw); break;
             default: v = ch.blockcity.aircraft.Helicopter.create(world, kind == 4, spot.x, 0f, spot.z, yaw); break;
         }
+        myAc[kind] = v;
         MenuUi.close();
         world.toast("Dein " + AC_NAMES[kind] + " steht auf dem Vorfeld!", 4f, new Color(0.5f, 1f, 0.6f, 1));
     }
