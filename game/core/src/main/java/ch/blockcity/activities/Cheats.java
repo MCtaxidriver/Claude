@@ -31,6 +31,7 @@ public final class Cheats {
     public static void load() {
         if (loaded) return;
         loaded = true;
+        if (System.getenv("BLOCKCITY_MENU") != null) System.out.println("[WORLD] current=" + ch.blockcity.Worlds.current + " cheatsOn=" + ch.blockcity.Worlds.cheatsOn());
         if (!ch.blockcity.Worlds.cheatsOn()) { god = carGod = ammo = noPolice = false; return; }
         Preferences p = prefs();
         if (p == null) return;

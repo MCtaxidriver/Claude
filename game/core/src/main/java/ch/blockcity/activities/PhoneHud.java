@@ -262,6 +262,7 @@ public class PhoneHud implements Hud.Overlay {
         String code = input.toString();
         input.setLength(0);
         WeaponSystem ws = WeaponSystem.get(w);
+        if (!ch.blockcity.Worlds.cheatsOn()) { say("Kein Anschluss unter dieser Nummer", 2.5f); return; } // Welt ohne Cheats: keine Codes
         switch (code) {
             case "1337": w.addMoney(10000, "Cheat"); say("10'000 CHF überwiesen", 2.5f); break;
             case "4711":

@@ -15,7 +15,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 public class GameMenu implements Hud.Overlay {
     public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6, WORLDS = 7, NEWWORLD = 8;
     private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_ZOMBIE = 10, B_SET0 = 20,
-            B_WORLD0 = 40, B_DEL0 = 50, B_CHEATTOG = 60, B_CREATE = 61, B_MAINMENU = 62;
+            B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63;
     private static final String[] QUALITY = {"NIEDRIG", "MITTEL", "HOCH"};
 
     public int screen = TITLE;
@@ -37,7 +37,8 @@ public class GameMenu implements Hud.Overlay {
     private int helpPage, achPage;
     /** Welten-Menü: Platz der neuen Welt, Cheats-Wahl, Löschen-Bestätigung, schon im Spiel gewesen? */
     private int newSlot, delArm = -1;
-    private boolean newCheats, started;
+    private boolean started;
+    private static boolean dbgCreated;
     private final TouchControls.MenuTouchHandler handler = this::onTouch;
 
     public GameMenu(GameScreen gs) {
@@ -81,6 +82,7 @@ public class GameMenu implements Hud.Overlay {
         else if (n.equals("ach")) { screen = ACH; backTo = PAUSE; }
         else if (n.equals("worlds")) { screen = WORLDS; }
         else if (n.equals("newworld")) { screen = NEWWORLD; newSlot = 1; }
+        else if (n.equals("createworld")) { if (dbgCreated) return; dbgCreated = true; newSlot = 1; action(B_CREATE, 1); return; } // Test: Welt 2 ohne Cheats
         try { int pg = Integer.parseInt(System.getenv("BLOCKCITY_MENU_PAGE")); helpPage = Math.max(0, Math.min(HELP_PAGES.length - 1, pg)); achPage = Math.max(0, Math.min(ACH_PAGES - 1, pg)); } catch (RuntimeException ignored) { }
         pause(true);
     }
@@ -152,8 +154,8 @@ public class GameMenu implements Hud.Overlay {
         switch (id) {
             case B_RESUME: close(); break;
             case B_PLAY: screen = WORLDS; delArm = -1; break;
-            case B_CHEATTOG: newCheats = !newCheats; break;
-            case B_CREATE: ch.blockcity.Worlds.create(newSlot, newCheats); ch.blockcity.Worlds.load(newSlot); break;
+            case B_CREATE: ch.blockcity.Worlds.create(newSlot, false); ch.blockcity.Worlds.load(newSlot); break;
+            case B_CREATECHEAT: ch.blockcity.Worlds.create(newSlot, true); ch.blockcity.Worlds.load(newSlot); break;
             case B_MAINMENU: {
                 openTitle(); // ohne Speichern: gespeichert wird nur per App SPEICHERN
                 break;
@@ -173,7 +175,7 @@ public class GameMenu implements Hud.Overlay {
                 if (id >= B_WORLD0 && id < B_WORLD0 + ch.blockcity.Worlds.N) {
                     int i = id - B_WORLD0;
                     delArm = -1;
-                    if (!ch.blockcity.Worlds.exists(i)) { newSlot = i; newCheats = false; screen = NEWWORLD; }
+                    if (!ch.blockcity.Worlds.exists(i)) { newSlot = i; screen = NEWWORLD; }
                     else if (i == ch.blockcity.Worlds.current) play();
                     else ch.blockcity.Worlds.load(i);
                 } else if (id >= B_DEL0 && id < B_DEL0 + ch.blockcity.Worlds.N) {
@@ -319,8 +321,8 @@ public class GameMenu implements Hud.Overlay {
             }
             case NEWWORLD: {
                 float h = H * 0.11f, g = H * 0.03f, w = H * 0.9f, y = H * 0.55f;
-                btn(B_CHEATTOG, "CHEATS: " + (newCheats ? "AN" : "AUS"), cx - w / 2, y, w, h, false);
-                btn(B_CREATE, "WELT ERSTELLEN", cx - w / 2, y - h - g, w, h, false);
+                btn(B_CREATE, "ERSTELLEN: OHNE CHEATS", cx - w / 2, y, w, h, false);
+                btn(B_CREATECHEAT, "ERSTELLEN: MIT CHEATS", cx - w / 2, y - h - g, w, h, false);
                 btn(B_BACK, "ZURÜCK", cx - w / 2, y - 2 * (h + g), w, h, false);
                 break;
             }
@@ -425,7 +427,7 @@ public class GameMenu implements Hud.Overlay {
             case NEWWORLD:
                 hud.drawText("NEUE WELT " + (newSlot + 1), W / 2, H * 0.92f, 2f, tc.set(1, 0.85f, 0.3f, 1), 1);
                 hud.drawText("DU STARTEST IN DEINEM ERSTEN HAUS MIT EINER GARAGE", W / 2, H * 0.78f, 0.9f, tc.set(0.9f, 0.9f, 0.9f, 1), 1);
-                hud.drawText("CHEATS SIND VOR ALLEM ZUM TESTEN GEDACHT", W / 2, H * 0.72f, 0.9f, tc.set(0.75f, 0.8f, 0.9f, 1), 1);
+                hud.drawText("OHNE CHEATS: KEINE CHEAT-APP UND KEINE CODES. DAS LÄSST SICH SPÄTER NICHT ÄNDERN", W / 2, H * 0.72f, 0.9f, tc.set(0.75f, 0.8f, 0.9f, 1), 1);
                 break;
             case PAUSE:
                 hud.drawText("PAUSE", W / 2, H * 0.95f, 2.2f, tc.set(1, 1, 1, 1), 1);
