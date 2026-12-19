@@ -314,7 +314,8 @@ public class WantedSystem implements GameSystem, GameListener {
         if (dist < 3f) return true;
         o.set(x, y, z);
         d.set(dx / dist, dy / dist, dz / dist);
-        return w.city.raycast(o, d, dist) >= dist - 0.6f;
+        float hit = Math.min(w.city.raycast(o, d, dist), w.city.raycastBoxes(o.x, o.y, o.z, d.x, d.y, d.z, dist));
+        return hit >= dist - 0.6f;
     }
 
     @Override

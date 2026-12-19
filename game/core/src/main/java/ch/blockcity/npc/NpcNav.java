@@ -213,7 +213,8 @@ public class NpcNav {
             int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
             if (city.tile(cx, cz) == CityMap.BUILDING && city.isSolid(cx, cz, y)) return false;
         }
-        return true;
+        // Hauswände und Wahrzeichen (keine Zellen-Gebäude)
+        return city.raycastBoxes(x0, y0, z0, dx / len, dy / len, dz / len, len) >= len - 0.3f;
     }
 
     // ---------------- A* ----------------

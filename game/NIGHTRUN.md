@@ -123,3 +123,6 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 - Speichern nur noch von Hand: Geld, Käufe, Häuser und Garagen speichere ich nur, wenn man im Handy die neue App SPEICHERN öffnet und JETZT SPEICHERN tippt. Kein Autospeichern mehr, auch nicht beim Wechsel in den Hintergrund oder über HAUPTMENÜ. Das Pausenmenü zeigt, wann zuletzt gespeichert wurde.
 - Rekorde, Erfolge, Tagesziele, Bandenrespekt und entdeckte Orte speichern sich weiterhin selbst.
 - Taxi (Handy-Fahrt und Taxi rufen) gibt es nur noch ohne Fahndung, ohne Streit mit einer Bande und nicht während der Zombie-Apokalypse. Das Handy sagt jeweils, warum kein Taxi kommt.
+- Banden: Nur im Revier sein provoziert keine Bande mehr. Angriff nur noch bei Zielen, Schiessen in der Nähe oder Verletzen.
+- NPCs (Passanten, Banden, Polizei, Zombies) kommen nicht mehr in Wohnhäuser und Garagen (eigene Sperrzonen nur für NPCs). Hauswände und Wahrzeichenwände blockieren jetzt Sichtlinie und Kugeln, vorher schossen Banden durch die Wand.
+- Waffen teurer: im Laden CHF 5'000 (Knüppel) bis 20'000 (Minigun), in der App 25 % mehr. Munition kostet doppelt so viel wie vorher.

@@ -44,6 +44,7 @@ public final class CombatUtil {
      */
     public static Hit raycast(GameWorld w, Vector3 origin, Vector3 dir, float maxDist, Actor ignoreA, Actor ignoreB) {
         float best = w.city.raycast(origin, dir, maxDist);
+        best = w.city.raycastBoxes(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, best);
         boolean solid = best < maxDist;
         Actor bestActor = null;
         float ox = origin.x, oy = origin.y, oz = origin.z, dx = dir.x, dy = dir.y, dz = dir.z;

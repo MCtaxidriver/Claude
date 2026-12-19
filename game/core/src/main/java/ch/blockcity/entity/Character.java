@@ -58,6 +58,7 @@ public class Character extends Actor {
         float ground = world.groundHeight(pos.x, pos.z, pos.y);
         if (pos.y <= ground) { pos.y = ground; vel.y = 0; onGround = true; } else onGround = pos.y - ground < 0.05f;
         world.city.resolveCircle(pos, radius, null);
+        if (this != world.player) world.city.resolveNpcZones(pos, radius); // NPCs bleiben aus den Wohnhäusern
         float sp = (float) Math.sqrt(vel.x * vel.x + vel.z * vel.z);
         if (sp > 0.3f) {
             float targetYaw = MathUtils.atan2(vel.x, vel.z);

@@ -10,7 +10,7 @@ import com.badlogic.gdx.utils.Array;
 
 /**
  * Drei Banden mit eigenem Revier (Bezirk). Gruppen stehen herum, solange man sie nicht provoziert.
- * Provokation: zielen/schiessen in der Nähe, Mitglied verletzen oder zu lange im Revier bleiben.
+ * Provokation: zielen/schiessen in der Nähe oder ein Mitglied verletzen. Im Revier sein allein reicht nicht.
  */
 public class Gangs {
     public static class Def {
@@ -169,13 +169,11 @@ public class Gangs {
             float d = (float) Math.sqrt(dBest);
             if (!gr.hostile) {
                 boolean provoke = damaged || aimed && ws.crosshair && d < 35f
-                        || shooting && d < 40f
-                        || gr.def.territoryTime > 40f && d < 22f;
+                        || shooting && d < 40f;
                 if (provoke && !p.dead) makeHostile(w, gr);
             } else {
                 if (p.dead || d > 90f && w.time - gr.lastSeen > 8f || w.time - gr.lastSeen > 30f && d > 25f) {
                     gr.hostile = false; gr.announced = false;
-                    if (!p.dead && gr.def.territoryTime > 40f) gr.def.territoryTime = 10f;
                 }
             }
         }

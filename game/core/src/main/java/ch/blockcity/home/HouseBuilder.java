@@ -156,5 +156,8 @@ final class HouseBuilder {
         m.addBox(gx - gw / 2f, zf, gx - gw / 2f + 0.3f, zf + 7f, oy + 3f);
         m.addBox(gx + gw / 2f - 0.3f, zf, gx + gw / 2f, zf + 7f, oy + 3f);
         m.addBox(gx - gw / 2f, zf + 6.7f, gx + gw / 2f, zf + 7f, oy + 3f);
+        // NPCs (Passanten, Banden, Polizei, Zombies) dürfen weder ins Haus noch in die Garage
+        m.addNpcBox(x0 - 0.2f, zf - 0.6f, x0 + W + 0.2f, zf + D + 0.2f);
+        m.addNpcBox(gx - gw / 2f - 0.2f, zf - 0.6f, gx + gw / 2f + 0.2f, zf + 7.2f);
     }
 }

@@ -105,6 +105,40 @@ public class CityMap {
     }
 
 
+    /** Sperrzonen nur für NPCs (minX, minZ, maxX, maxZ), z.B. Innenraum der Wohnhäuser. Der Spieler kommt rein. */
+    public final com.badlogic.gdx.utils.FloatArray npcBoxes = new com.badlogic.gdx.utils.FloatArray();
+    public void addNpcBox(float minX, float minZ, float maxX, float maxZ) {
+        npcBoxes.add(minX); npcBoxes.add(minZ); npcBoxes.add(maxX); npcBoxes.add(maxZ);
+    }
+    /** Schiebt eine NPC-Figur aus den Sperrzonen. */
+    public boolean resolveNpcZones(Vector3 pos, float radius) {
+        boolean hit = false;
+        float[] b = npcBoxes.items;
+        for (int i = 0; i < npcBoxes.size; i += 4) if (boxPush(pos, radius, b[i], b[i + 1], b[i + 2], b[i + 3])) hit = true;
+        return hit;
+    }
+
+    /** Strahl gegen die Zusatzboxen (Hauswände, Wahrzeichen). Distanz bis zum Treffer oder maxDist. */
+    public float raycastBoxes(float ox, float oy, float oz, float dx, float dy, float dz, float maxDist) {
+        float best = maxDist;
+        float ex = ox + dx * maxDist, ez = oz + dz * maxDist;
+        float rx0 = Math.min(ox, ex), rx1 = Math.max(ox, ex), rz0 = Math.min(oz, ez), rz1 = Math.max(oz, ez);
+        float[] b = extraBoxes.items;
+        for (int i = 0; i < extraBoxes.size; i += 5) {
+            float x0 = b[i], z0 = b[i + 1], x1 = b[i + 2], z1 = b[i + 3], top = b[i + 4];
+            if (x1 < rx0 || x0 > rx1 || z1 < rz0 || z0 > rz1) continue;
+            float tmin = 0f, tmax = best;
+            if (Math.abs(dx) < 1e-6f) { if (ox < x0 || ox > x1) continue; }
+            else { float a = (x0 - ox) / dx, c = (x1 - ox) / dx; tmin = Math.max(tmin, Math.min(a, c)); tmax = Math.min(tmax, Math.max(a, c)); }
+            if (Math.abs(dz) < 1e-6f) { if (oz < z0 || oz > z1) continue; }
+            else { float a = (z0 - oz) / dz, c = (z1 - oz) / dz; tmin = Math.max(tmin, Math.min(a, c)); tmax = Math.min(tmax, Math.max(a, c)); }
+            if (tmin > tmax) continue;
+            if (Math.min(oy + dy * tmin, oy + dy * tmax) >= top) continue; // über die Wand hinweg
+            best = tmin;
+        }
+        return best;
+    }
+
     private float pnx, pnz;
     /** Props pro Zelle (1-basierter Index in propBoxes, 0 = keiner). */
     public int[] propIdx;
