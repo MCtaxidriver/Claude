@@ -153,8 +153,13 @@ public class HomeSystem implements GameSystem {
     // ---------- Speicher ----------
     private Preferences prefs() { return Gdx.app != null ? Gdx.app.getPreferences(ch.blockcity.Worlds.prefs(SaveSystem.PREFS)) : null; }
 
+    /** Nach Änderungen: nur Kartensymbole auffrischen. Geschrieben wird erst beim Speichern (App SPEICHERN). */
     private void persist() {
         for (Home h : homes) refreshPoi(h);
+    }
+
+    /** Häuser, Garagen und Kleider in die Preferences schreiben (von SaveSystem.saveNow). */
+    public void writePrefs() {
         Preferences p = prefs();
         if (p == null) return;
         StringBuilder sb = new StringBuilder();

@@ -27,7 +27,8 @@ public final class Icons {
             case "AUFGABEN": case "TAGESZIELE": return AUFGABEN;
             case "AUTO KAUFEN": case "MEIN AUTO": case "AUTOS": return AUTO;
             case "ERFOLGE": return AKT;
-            case "WAFFEN": return MAP; // Pistole wie Waffenladen
+            case "WAFFEN": return MAP;
+            case "SPEICHERN": return NOTIZEN; // Pistole wie Waffenladen
             case "SCHATZSUCHE": return SCHATZ;
             case "CASINO": return CASINO;
             case "BANK": return BANK;

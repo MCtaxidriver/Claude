@@ -155,9 +155,7 @@ public class GameMenu implements Hud.Overlay {
             case B_CHEATTOG: newCheats = !newCheats; break;
             case B_CREATE: ch.blockcity.Worlds.create(newSlot, newCheats); ch.blockcity.Worlds.load(newSlot); break;
             case B_MAINMENU: {
-                ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(gs.world);
-                if (ss != null && !gs.world.player.dead) ss.save();
-                openTitle();
+                openTitle(); // ohne Speichern: gespeichert wird nur per App SPEICHERN
                 break;
             }
             case B_SETTINGS: backTo = screen; screen = SETTINGS; setDirty = true; break;
@@ -429,7 +427,10 @@ public class GameMenu implements Hud.Overlay {
                 hud.drawText("DU STARTEST IN DEINEM ERSTEN HAUS MIT EINER GARAGE", W / 2, H * 0.78f, 0.9f, tc.set(0.9f, 0.9f, 0.9f, 1), 1);
                 hud.drawText("CHEATS SIND VOR ALLEM ZUM TESTEN GEDACHT", W / 2, H * 0.72f, 0.9f, tc.set(0.75f, 0.8f, 0.9f, 1), 1);
                 break;
-            case PAUSE: hud.drawText("PAUSE", W / 2, H * 0.95f, 2.2f, tc.set(1, 1, 1, 1), 1); break;
+            case PAUSE:
+                hud.drawText("PAUSE", W / 2, H * 0.95f, 2.2f, tc.set(1, 1, 1, 1), 1);
+                hud.drawText(ch.blockcity.activities.SpeichernApp.status(gs.world) + ". SPEICHERN: HANDY, APP SPEICHERN", W / 2, H * 0.06f + hud.textHeight(0.7f), 0.7f, tc.set(1f, 0.85f, 0.4f, 1), 1);
+                break;
             case SETTINGS: hud.drawText("EINSTELLUNGEN", W / 2, H * 0.95f, 1.8f, tc.set(1, 1, 1, 1), 1); break;
             case HELP: {
                 String[] pg = HELP_PAGES[helpPage];

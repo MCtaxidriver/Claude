@@ -142,7 +142,7 @@ final class TestScenario2 {
         float b0 = w.player.armor;
         int pistolAmmo = ws.totalAmmo(ch.blockcity.combat.Weapon.PISTOL);
         String cars = es.carsCsv();
-        ss.save();
+        ss.saveNow();
         w.money = 0; w.player.armor = 0; es.hatsOwned = 0; es.glassesOwned = 0; es.hat = 0; es.glasses = 0;
         ch.blockcity.minigames.Minigames.bestBasket = 0;
         ws.removeAllWeapons();
@@ -591,7 +591,7 @@ final class TestScenario2 {
                 m.invoke(ts, car, price, "Motor Stufe 1", (Runnable) () -> { try { mf.setInt(tn, 1); } catch (Exception e) { throw new RuntimeException(e); } });
                 eco(w, "tune_motor1 maxSpeed " + v0 + "->" + car.maxSpeed);
                 String csv = es.carsCsv(); System.out.println("[ECO] saved carsCsv=" + csv + " pistolOwned=" + ws.owned[ch.blockcity.combat.Weapon.PISTOL] + " ammo=" + ws.totalAmmo(ch.blockcity.combat.Weapon.PISTOL));
-                ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(w); ss.save(); ss.load();
+                ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(w); ss.saveNow(); ss.load();
                 eco(w, "save_load (prefs disabled in test env -> save/load are no-ops) cars=" + es.myCarCount());
                 step = 5;
             }

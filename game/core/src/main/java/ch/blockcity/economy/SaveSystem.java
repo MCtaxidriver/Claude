@@ -28,7 +28,23 @@ public class SaveSystem implements GameSystem {
         return Gdx.app != null ? Gdx.app.getPreferences("saveload".equals(sc) ? PREFS + "-test" : ch.blockcity.Worlds.prefs(PREFS)) : null;
     }
 
-    public void save() {
+    /** Früher automatisches Speichern: jetzt bewusst leer. Gespeichert wird nur noch über die Handy-App SPEICHERN (saveNow). */
+    public void save() { }
+
+    /** Spieltag-Zeit (world.time) des letzten Speicherns, -1 = in dieser Sitzung noch nie. */
+    public float lastSaved = -1f;
+
+    /** Spielstand jetzt schreiben (Geld, Käufe, Häuser, Garagen, Waffen). Gibt false, wenn nicht möglich. */
+    public boolean saveNow() {
+        if (world.player.dead) return false;
+        write();
+        ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
+        if (hs != null) hs.writePrefs();
+        lastSaved = world.time;
+        return true;
+    }
+
+    private void write() {
         Preferences p = prefs();
         if (p == null) return;
         if (ch.blockcity.debug.TestScenario.env() == null && !ch.blockcity.Worlds.exists(ch.blockcity.Worlds.current)) return; // keine Welt gewählt
@@ -103,6 +119,6 @@ public class SaveSystem implements GameSystem {
     @Override
     public void update(GameWorld w, float dt) {
         timer += dt;
-        if (timer >= 60f) { timer = 0; if (!w.player.dead) save(); }
+        // kein Autosave mehr: Speichern nur per App SPEICHERN
     }
 }

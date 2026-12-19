@@ -117,3 +117,8 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 - Minikarte: Polizei (auch Streifenwagen) rot, Banden gelb, Zombies grün. Bandenreviere sind auf der Karte in Bandenfarbe getönt und beschriftet.
 - Immobilien-App: drei Reiter, GELD: MIETOBJEKTE, GELD: GESCHÄFTE, WOHNEN: HÄUSER (bringen kein Geld). Einnahmen einheitlich pro Spieltag (1 Tag = 20 Minuten).
 - Geld: Ich habe die Einnahmen an die Preise angepasst. Ziel ca. CHF 20'000 bis 40'000 pro Spielstunde mit Missionen, Mietobjekte und Geschäfte amortisieren sich in ca. 2.5 Stunden. Missionen CHF 1'000 bis 9'000 (gut sichtbar in der App), Rennen bis 3'000, Pizza ca. 2'000 pro Runde, Taxi 300 bis 1'500, Tagesziele 500 bis 2'500.
+
+## Session 2, Runde 6
+
+- Speichern nur noch von Hand: Geld, Käufe, Häuser und Garagen speichere ich nur, wenn man im Handy die neue App SPEICHERN öffnet und JETZT SPEICHERN tippt. Kein Autospeichern mehr, auch nicht beim Wechsel in den Hintergrund oder über HAUPTMENÜ. Das Pausenmenü zeigt, wann zuletzt gespeichert wurde.
+- Rekorde, Erfolge, Tagesziele, Bandenrespekt und entdeckte Orte speichern sich weiterhin selbst.
