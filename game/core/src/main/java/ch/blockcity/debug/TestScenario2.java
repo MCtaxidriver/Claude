@@ -183,12 +183,16 @@ final class TestScenario2 {
         ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("tuning_shop", w.player.pos);
         if (p == null) { if (step == 0) { System.out.println("[SCN2] kein tuning_shop"); step = 9; } return; }
         if (step == 0) {
-            w.money = 9000; w.player.pos.set(p.pos.x, 0, p.pos.z + 3f);
-            ch.blockcity.entity.Car car = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", p.pos.x, p.pos.z + 3f, 0f);
+            System.out.println("[TUN] cell " + ch.blockcity.city.CityMap.cellOf(p.pos.x) + "," + ch.blockcity.city.CityMap.cellOf(p.pos.z));
+            boolean look = "look".equals(System.getenv("BLOCKCITY_SCN_ARG")); // Einfahrt von der Strasse aus ansehen (zu Fuss)
+            if (look) { w.player.pos.set(p.pos.x - 6f, 0, p.pos.z - 16f); w.player.yaw = 0.3f; w.camera.snapTo(w); step = 9; return; }
+            float cx = look ? p.pos.x + 30f : p.pos.x, cz = look ? p.pos.z - 8f : p.pos.z + 3f;
+            w.money = 9000; w.player.pos.set(cx, 0, cz);
+            ch.blockcity.entity.Car car = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", cx, cz, look ? -(float) Math.PI / 2f : 0f);
             car.health = car.maxHealth * 0.6f;
             w.player.enterVehicle(w, car);
             w.camera.snapTo(w); step = 1; t = 0;
-        } else if (step == 1 && t > 1.5f) { w.controls.actionPressed = true; step = 2; System.out.println("[SCN2] tuning menu " + p.name); }
+        } else if (step == 1 && t > 1.5f && !"look".equals(System.getenv("BLOCKCITY_SCN_ARG"))) { w.controls.actionPressed = true; step = 2; System.out.println("[SCN2] tuning menu " + p.name); }
     }
 
     /** Screenshot-Hilfe: Waffenladen (mit 500 CHF und Pistole) bzw. Autohaus (3500 CHF) oeffnen. */

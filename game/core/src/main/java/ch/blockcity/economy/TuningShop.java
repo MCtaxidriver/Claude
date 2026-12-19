@@ -127,6 +127,23 @@ public class TuningShop implements GameSystem {
         if (w.controls.actionPressed) { w.controls.actionPressed = false; openMenu(car); }
     }
 
+    private final Color ringCol = new Color(1f, 0.5f, 0.05f, 1f);
+
+    /** Einfahrt jeder Werkstatt: orange Säule (von weitem sichtbar) und Bodenring (hier anhalten). */
+    @Override
+    public void render3d(GameWorld w, ch.blockcity.render.RenderContext ctx) {
+        ch.blockcity.missions.MarkerRenderer mr = ch.blockcity.missions.MarkerRenderer.get();
+        if (mr == null) return;
+        if (!scanned) { scanned = true; for (CityMap.PointOfInterest p : w.city.pois) if (p.type.equals("tuning_shop")) shops.add(p); }
+        for (int i = 0; i < shops.size; i++) {
+            CityMap.PointOfInterest p = shops.get(i);
+            float dx = p.pos.x - w.player.pos.x, dz = p.pos.z - w.player.pos.z;
+            if (dx * dx + dz * dz > 260f * 260f) continue;
+            mr.pillar(ctx, p.pos.x, 0f, p.pos.z, 0.9f, 24f, ringCol);
+            mr.groundRing(ctx, p.pos.x, 0f, p.pos.z, 4.5f, ringCol);
+        }
+    }
+
     private void updateNitro(GameWorld w, Car car, float dt) {
         if (boostCar != null && (boostT <= 0f || boostCar != car || boostCar.removed || boostCar.dead)) {
             Tune t = tunes.get(boostCar);

@@ -128,3 +128,5 @@ Marker: MarkerRenderer.pillar zeichnet nur noch einen Bodenpunkt. Schiessstand: 
 - Waffen teurer: im Laden CHF 5'000 (Knüppel) bis 20'000 (Minigun), in der App 25 % mehr. Munition kostet doppelt so viel wie vorher.
 - Tuning-Werkstatt: Im Auto zeigt der Knopf vor der Werkstatt jetzt TUNING statt AUSSTEIGEN (vorher sah man nicht, dass es dort etwas gibt). Zu Fuss erklärt die Werkstatt, dass man mit dem Auto hineinfahren muss. Reparatur kostet jetzt bis 12 % vom Neupreis (mindestens CHF 1'500 bei Totalschaden).
 - Garage: Jedes Auto zeigt den Zustand in Prozent. Man kann es dort rausholen oder reparieren lassen (25 % teurer als in der Werkstatt). Getestet: ein Auto mit 40 % kommt mit 40 % wieder aus der Garage.
+- Keine Gratis-Flugzeuge und Helis mehr am Flughafen und auf den Dächern. Fliegen geht nur noch mit gekauften Fliegern (Flugzeughändler oder App). Die Helipads bleiben stehen.
+- Jede Tuning-Werkstatt hat eine sichtbare Einfahrt: oranger Ring am Strassenrand und Säule. Dort anhalten, dann zeigt der Knopf TUNING.

@@ -61,8 +61,11 @@ public class AircraftSystem implements GameSystem {
                 found++;
             }
         }
-        for (Slot s : slots) spawn(w, s);
+        // Keine Gratis-Flugzeuge mehr: Flugzeuge und Helis gibt es nur noch gekauft (Flugzeughändler / App). Nur Tests parkieren welche.
+        if (debugAircraft()) for (Slot s : slots) spawn(w, s);
     }
+
+    private static boolean debugAircraft() { return System.getenv("BLOCKCITY_SCENARIO") != null; }
 
     private void addSlot(int kind, float x, float y, float z, float yaw) {
         Slot s = new Slot();
@@ -117,7 +120,7 @@ public class AircraftSystem implements GameSystem {
                 float homeD2 = hx * hx + hz * hz;
                 Aircraft a = s.ac;
                 if (a == null || a.removed) {
-                    if (homeD2 > 120f * 120f) spawn(w, s);
+                    if (homeD2 > 120f * 120f && debugAircraft()) spawn(w, s);
                 } else if (a.driver == null && !a.exploded) {
                     float dx = p.pos.x - a.pos.x, dz = p.pos.z - a.pos.z;
                     if (dx * dx + dz * dz > 320f * 320f && homeD2 > 160f * 160f) a.removed = true;
