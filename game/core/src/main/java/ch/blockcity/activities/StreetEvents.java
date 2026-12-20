@@ -95,7 +95,7 @@ public class StreetEvents {
                 rivalDrv.cruise = 30f;
             }
             state = RACE;
-            w.toast("STRASSENRENNEN! Erreiche das Ziel in " + (int) limit + " s: +400 CHF", 5f, CYANC);
+            w.toast("STRASSENRENNEN! Erreiche das Ziel in " + (int) limit + " s: +200 CHF", 5f, CYANC);
         } else {
             float best = 1e9f; shop = null;
             for (int k = 0; k < w.city.pois.size; k++) {
@@ -150,9 +150,9 @@ public class StreetEvents {
         float d = Places.dist2d(p.pos, tx, tz);
         act.marker(tx, tz, 0.3f, 0.95f, 1f);
         if (d < 14f) {
-            w.addMoney(400, null);
+            w.addMoney(200, null);
             act.addRespect(5);
-            w.toast("RENNEN GEWONNEN! +400 CHF", 4f, CYANC);
+            w.toast("RENNEN GEWONNEN! +200 CHF", 4f, CYANC);
             finishRace(w);
         } else if (eventTime > limit || p.dead) {
             w.toast("Zu langsam, das Rennen ist verloren.", 3f, new Color(1f, 0.5f, 0.4f, 1));

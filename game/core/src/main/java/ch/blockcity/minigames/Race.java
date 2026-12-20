@@ -15,7 +15,7 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Strassenrennen: Checkpoints entlang echter Strassen, Rennen gegen die Uhr mit Gold/Silber/Bronze. Laeuft in der normalen Welt. */
 final class Race {
-    static final int N = 7, GOLD_PAY = 800, SILVER_PAY = 450, BRONZE_PAY = 250;
+    static final int N = 7, GOLD_PAY = 400, SILVER_PAY = 250, BRONZE_PAY = 120;
     static final float RADIUS = 20f;
     static final int COUNT = 0, RUN = 1, DONE = 2;
 
@@ -34,7 +34,7 @@ final class Race {
     int hT = -1, hC = -1;
 
     // ---- Rivalen ----
-    static final boolean RIVALS_ON = true;
+    static final boolean RIVALS_ON = false; // reines Rennen gegen die Uhr: Medaillenzeit ist sichtbar, kein verwirrender Platz
     static final boolean DBG = System.getenv("BLOCKCITY_PROFILE") != null || System.getenv("BLOCKCITY_DEBUG") != null;
     static final int NR = 2, WIN_BONUS = 100;
     static final class Rival {
@@ -286,7 +286,7 @@ final class Race {
         for (int i = 0; i < NR; i++) if (rv[i] != null && rv[i].finishT >= 0) ahead++;
         place = 1 + ahead;
         if (RIVALS_ON && place == 1) { reward += WIN_BONUS; }
-        if (place == 1 && RIVALS_ON) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.RACEWIN);
+        if (medal == 3) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.RACEWIN);
         w.addMoney(reward, "Strassenrennen");
         removeRivals();
         int ms = (int) (t * 1000);
@@ -348,7 +348,10 @@ final class Race {
             if (tt != hT || cp != hC) { hT = tt; hC = cp; sTime = "ZEIT " + fmt(t); sCp = "CHECKPOINT " + Math.min(cp + 1, N) + "/" + N; }
             hud.drawText(sTime, W / 2, H * 0.965f, 1.2f, Ui.WHITE, 1);
             hud.drawText(sCp, W / 2, H * 0.905f, 0.8f, Ui.GOLD, 1);
-            if (RIVALS_ON) { if (hP != place) { hP = place; sPlace = "PLATZ " + place + "/" + (NR + 1); } hud.drawText(sPlace, W * 0.5f + H * 0.27f, H * 0.905f, 0.8f, place == 1 ? Ui.GREEN : Ui.WHITE, 1); }
+            // Nächste erreichbare Medaille: Zielzeit sichtbar
+            int tgt = t <= gold ? 3 : t <= silver ? 2 : t <= bronze ? 1 : 0;
+            if (hP != tgt) { hP = tgt; sPlace = tgt == 3 ? "GOLD BIS " + fmt(gold) : tgt == 2 ? "SILBER BIS " + fmt(silver) : tgt == 1 ? "BRONZE BIS " + fmt(bronze) : "KEINE MEDAILLE MEHR"; }
+            hud.drawText(sPlace, W / 2, H * 0.84f, 0.8f, tgt == 3 ? Ui.GOLD : tgt == 0 ? Ui.GREY : Ui.WHITE, 1);
             if (phase == COUNT) {
                 int c = (int) countT;
                 float fr = countT - c;

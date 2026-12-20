@@ -372,7 +372,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) + "  bis ca. CHF 500" : "–", pp -> detail(1)).enabled = chop.ok;
         p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  bis CHF 300" : "–", pp -> detail(2)).enabled = courtOk;
         p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  bis CHF 300" : "–", pp -> detail(3)).enabled = laneOk;
-        p.add("Strassenrennen", "Gold CHF 800, Auto nötig", pp -> detail(5));
+        p.add("Strassenrennen", "Gold CHF 400, Auto nötig", pp -> detail(5));
         p.add("Pizza-Kurier", "ca. CHF 400 pro Runde", pp -> detail(6));
         p.add("Schiessstand", range.ok ? distStr(range.x, range.z) + "  Rekord " + bestRange : "Gratis Pistole", pp -> detail(7));
         p.add("Zombie-Modus", "Rekord Welle " + bestWave, pp -> detail(4));
@@ -425,7 +425,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
                 break;
             case 5:
                 p = new MenuPanel("Strassenrennen");
-                p.text = "Rennen gegen die Uhr in deinem Auto: 7 Checkpoints auf echten Strassen. Gold CHF 800, Silber 450, Bronze 250. Der nächste Checkpoint ist dein GPS-Ziel.\nBestzeit: " + (bestRaceMs > 0 ? Race.fmt(bestRaceMs / 1000f) : "–");
+                p.text = "Rennen gegen die Uhr in deinem Auto: 7 Checkpoints auf echten Strassen. Gold CHF 400, Silber 250, Bronze 120. Oben siehst du die Zeit und bis wann es noch Gold, Silber oder Bronze gibt. Der nächste Checkpoint ist dein GPS-Ziel.\nBestzeit: " + (bestRaceMs > 0 ? Race.fmt(bestRaceMs / 1000f) : "–");
                 p.add("Rennen starten", "Los!", pp -> race.start());
                 break;
             case 6:

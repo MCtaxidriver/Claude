@@ -167,3 +167,6 @@ Ein Föhn Blitz GT brachte in der Autoverwertung 3750 CHF (Deckel 2500 plus 50 %
 - Spital: Ein roter Kreis liegt vor dem Eingang. HEILEN kostet 80 CHF für volle Gesundheit, aber nur ohne Fahndung. Die Gratis-Pakete beim Spital habe ich entfernt.
 - Tankstelle: Jetzt ein Shop ohne Benzin. Sandwich +25 % (40 CHF), Kebab-Menü +60 % (100 CHF), Energydrink und Riegel +100 % (150 CHF). Das ist teurer als im Spital, geht aber auch mit Fahndung.
 - Spritzwerk: Ein violetter Kreis liegt vor der Einfahrt, mit Hinweis im Auto. Es funktioniert nur bis 3 Sterne, damit Bank und Befreiung schwer bleiben. Ausserdem habe ich einen Fehler behoben: Die neue Farbe wurde sofort wieder überschrieben, jetzt bleibt sie.
+
+## GPS-Pfeil direkt, Strassenrennen gegen die Uhr
+Der 3D-Pfeil zeigte auf den nächsten Punkt der Strassenroute und drehte deshalb oft zur Seite. Jetzt zeigt er immer in Luftlinie aufs Ziel, auch bei Rennen und Aufträgen. Die Route auf der Karte folgt weiter den Strassen. Beim Strassenrennen habe ich die Gegner und die Anzeige "Platz 1/3" entfernt. Es ist jetzt ein reines Rennen gegen die Uhr. Unter der Zeit steht, bis wann es noch Gold, Silber oder Bronze gibt. Die Auszahlung beträgt neu 400 / 250 / 120 CHF (vorher 800 / 450 / 250 plus Siegbonus). Das zufällige Strassenrennen-Ereignis gibt 200 statt 400 CHF. Die Tagesaufgabe heisst "Hol Gold im Strassenrennen".

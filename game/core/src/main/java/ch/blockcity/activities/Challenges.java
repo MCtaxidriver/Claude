@@ -23,13 +23,13 @@ public class Challenges implements GameSystem, GameListener, Hud.Overlay {
     private static final int V_BASKET = 20, V_STRIKE = 21, V_SOLD = 22, V_STUNT = 23, V_GNOME = 24;
 
     private static final String[] TXT = {
-            "Liefere 3 Pizzas", "Gewinne ein Strassenrennen", "Wirf 8 Körbe beim Basketball", "Wirf einen Strike",
+            "Liefere 3 Pizzas", "Hol Gold im Strassenrennen", "Wirf 8 Körbe beim Basketball", "Wirf einen Strike",
             "Überlebe 3 Zombie-Wellen", "Verkaufe ein Auto in der Autoverwertung", "Fahre 2 Taxi-Kunden", "Triff 15 Scheiben im Schiessstand",
             "Schüttle die Polizei ab (2 Sterne)", "Kaufe etwas im Tuning", "Fahre 5 km", "Mach einen Stunt-Sprung",
             "Schalte 5 Gangster aus", "Verdiene CHF 1500", "Laufe 1 km zu Fuss", "Finde einen Geldkoffer"};
     private static final int[] METRIC = {PIZZA, RACEWIN, V_BASKET, V_STRIKE, WAVE, V_SOLD, TAXI, RANGEHIT, SHAKE, TUNING, KM, V_STUNT, KILLS, EARN, FOOT, V_GNOME};
     private static final int[] TARGET = {3, 1, 8, 1, 3, 1, 2, 15, 1, 1, 5000, 1, 5, 1500, 1000, 1};
-    private static final int[] REWARD = {400, 800, 350, 350, 600, 350, 300, 450, 500, 300, 400, 200, 450, 300, 300, 350};
+    private static final int[] REWARD = {400, 400, 350, 350, 600, 350, 300, 450, 500, 300, 400, 200, 450, 300, 300, 350};
     public static final int N = TXT.length;
 
     private static Challenges inst;

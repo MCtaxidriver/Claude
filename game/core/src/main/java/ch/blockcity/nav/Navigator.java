@@ -187,7 +187,7 @@ public class Navigator implements GameSystem {
             if (dx * dx + dz * dz > 14f * 14f) break;
             j++;
         }
-        aimX = rx[j]; aimZ = rz[j];
+        aimX = tx; aimZ = tz; // Pfeil zeigt immer direkt aufs Ziel (Luftlinie), die Route auf der Karte folgt den Strassen
     }
 
     /** Distanz fuer die Anzeige, z.B. "850 M" / "1.2 KM". */
