@@ -8,6 +8,7 @@ Alle notierten Punkte (1 bis 5) sind umgesetzt. Neue Ideen hier eintragen.
 - Spritzwerk immer nutzbar: Im violetten Kreis mit dem Fahrzeug öffnet sich ein Farbmenü (die 10 Farben aus dem Tuning). Ohne Sterne kostet die Farbe 300 CHF. Mit 1 bis 3 Sternen kostet es 500 CHF und löscht zusätzlich die Fahndung. Ab 4 Sternen lehnt das Spritzwerk ab. Die Farbe wird bei gekauften Autos gespeichert, bei gestohlenen gilt sie nur, solange das Auto existiert.
 - Tuning-Werkstatt: Lackieren fällt dort weg (nur noch im Spritzwerk). Nitro kann man neu auch für gestohlene Autos kaufen (500 CHF, gilt nur für dieses Auto, solange es existiert). Gekaufte Autos haben Nitro weiterhin gratis eingebaut.
 - Handy: Autos und Waffen kann man nicht mehr online kaufen. Die Apps bleiben für die Verwaltung (eigene Autos, Inventar) und zeigen, wo welcher Laden ist und was er anbietet. Gekauft wird nur noch vor Ort.
+- Casino: Der Münzwurf zahlt wirklich das Doppelte (heute 1.9-fach). Im Casino-Gebäude gibt es keine Gebühren. Online übers Handy bleibt das Casino, kostet aber 5 % Gebühr auf jeden Einsatz.
 
 ## Erledigt (Dezember)
 - Orte: Bowlinghalle als Gebäude mit 4 Bahnen, Bowling, Basketball und Autoverwertung je 3-mal in der Stadt
