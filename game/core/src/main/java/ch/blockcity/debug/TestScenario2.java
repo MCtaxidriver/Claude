@@ -80,6 +80,7 @@ final class TestScenario2 {
         else if (name.equals("boat") && arg() == 1) boatexit(w);
         else if (name.equals("menuclose")) { if (t > 2f && step == 0) { w.controls.menuPressed = true; step = 1; } if (t > 1f && t - lastLog > 1f) { lastLog = t; System.out.println("[SCN2] menu paused=" + w.paused + " t=" + (int) t); } }
         else if (name.equals("bike")) bike(w, c);
+        else if (name.equals("svc")) svc(w, c);
         else if (name.equals("racering")) racering(w);
         else if (name.equals("swim")) swim(w, c, dt);
         else if (name.equals("map")) map(w, c, dt);
@@ -352,8 +353,39 @@ final class TestScenario2 {
         } else if (step == 2 && t > 5f) { step = 3; System.out.println("[PH] after money=" + w.money + " wanted=" + w.wantedLevel + " pos=" + w.player.pos); }
     }
 
+    /** Debug "svc": arg 0 Spital (Kreis ansehen, dann heilen), 1 Polizeiposten ansehen, 2 Tankstellen-Shop öffnen. */
+    private static void svc(GameWorld w, Controls c) {
+        int a = arg();
+        if (a >= 3) { // Spritzwerk: 3 = mit 2 Sternen, 4 = mit 5 Sternen
+            ch.blockcity.police.WantedSystem ws = ch.blockcity.police.WantedSystem.get(w);
+            if (ws.garages().size == 0) return;
+            ch.blockcity.city.CityMap.PointOfInterest g = ws.garages().get(0);
+            if (step == 0 && t > 1f) {
+                step = 1; w.money = 1000; ch.blockcity.activities.Cheats.noPolice = false;
+                ch.blockcity.entity.Vehicle v = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", g.pos.x, g.pos.z + 2f, 0f);
+                if (v != null) w.player.enterVehicle(w, v);
+                w.wantedLevel = a == 3 ? 2 : 5;
+            }
+            if (step == 1 && t > 3f) { step = 2; System.out.println("[SVC] garage wanted=" + w.wantedLevel + " money=" + w.money); }
+            return;
+        }
+        String type = a == 0 ? "hospital" : a == 1 ? "police" : "gas_station";
+        ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi(type, w.player.pos);
+        if (p == null) return;
+        if (step == 0 && t > 1f) {
+            step = 1; w.money = 1000; w.player.health = w.player.maxHealth * 0.4f;
+            w.player.pos.set(p.pos.x, 0, p.pos.z + (a == 2 ? 1f : 9f)); w.player.yaw = 3.14159f; w.camera.yaw = 3.14159f; w.camera.pitch = 0.45f; w.camera.snapTo(w);
+        }
+        if (step == 1 && t > 4.5f) {
+            step = 2;
+            if (a != 1) { w.player.pos.set(p.pos.x, 0, p.pos.z + 1f); }
+        }
+        if (step == 2 && t > 5f) { step = 3; c.actionPressed = true; }
+        if (step == 3 && t > 6f) { step = 4; System.out.println("[SVC] " + type + " hp=" + (int) w.player.health + "/" + (int) w.player.maxHealth + " money=" + w.money + " label=" + w.player.actionContextLabel); }
+    }
+
     private static void rob(GameWorld w, Controls c) {
-        String type = arg() == 1 ? "bank" : "clothes_shop";
+        String type = arg() == 1 ? "bank" : arg() == 3 ? "police" : arg() == 4 ? "gas_station" : arg() == 5 ? "tuning_shop" : "clothes_shop";
         ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi(type, w.player.pos);
         if (p == null) { if (step == 0) { step = 1; System.out.println("[ROB] no poi " + type); } return; }
         if (step == 0 && t > 1f) {

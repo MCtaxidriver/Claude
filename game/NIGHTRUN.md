@@ -159,3 +159,11 @@ Mehrere Orte teilten sich ein Symbol: Casino und Zombie-Labor liefen als Wahrzei
 
 ## Autoverwertung billiger, Tausender-Zeichen
 Ein Föhn Blitz GT brachte in der Autoverwertung 3750 CHF (Deckel 2500 plus 50 % Wunschliste). Das war zu viel für ein geklautes Auto. Jetzt zahlt der Hehler 0.4 bis 1.2 % des Neupreises, höchstens 340 CHF, mit Wunschliste etwa 500 CHF. Polizeiautos bringen mindestens 180 CHF. Ausserdem zeigte das Handy "14□168 CHF", weil die Schweizer Sprache ein anderes Tausender-Zeichen liefert. Ich formatiere Beträge jetzt unabhängig von der Handy-Sprache.
+
+## Überfälle, Spital, Polizeiposten, Tankstelle, Spritzwerk
+- Bank: Der Überfall gibt sofort beim Start 5 Sterne, bringt 500 bis 1500 CHF und ist pro Bank alle 20 Minuten möglich.
+- Polizeiposten: Ein blauer Kreis liegt vor dem Eingang. Mit Waffe in der Hand den Knopf BEFREIEN 8 Sekunden halten. Das gibt sofort 5 Sterne, der Häftling zahlt 500 bis 1000 CHF, 20 Minuten Sperrfrist.
+- Läden: Kleiderladen, Tankstelle, Autohaus, Luxus-Autohaus, Töff-, Boots- und Flugzeughändler und die Tuning-Werkstatt lassen sich mit Waffe ausrauben (5 s, 100 bis 500 CHF, 1 bis 2 Sterne, 10 Minuten Sperrfrist).
+- Spital: Ein roter Kreis liegt vor dem Eingang. HEILEN kostet 80 CHF für volle Gesundheit, aber nur ohne Fahndung. Die Gratis-Pakete beim Spital habe ich entfernt.
+- Tankstelle: Jetzt ein Shop ohne Benzin. Sandwich +25 % (40 CHF), Kebab-Menü +60 % (100 CHF), Energydrink und Riegel +100 % (150 CHF). Das ist teurer als im Spital, geht aber auch mit Fahndung.
+- Spritzwerk: Ein violetter Kreis liegt vor der Einfahrt, mit Hinweis im Auto. Es funktioniert nur bis 3 Sterne, damit Bank und Befreiung schwer bleiben. Ausserdem habe ich einen Fehler behoben: Die neue Farbe wurde sofort wieder überschrieben, jetzt bleibt sie.

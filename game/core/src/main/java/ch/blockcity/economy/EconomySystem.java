@@ -75,7 +75,7 @@ public class EconomySystem implements GameSystem {
             w.city.pois.add(p.poi);
         }
         for (CityMap.PointOfInterest p : w.city.pois) {
-            if (isDealer(p.type) || p.type.equals("clothes_shop") || p.type.equals("property") || p.type.equals("bank")) shops.add(p);
+            if (isDealer(p.type) || p.type.equals("clothes_shop") || p.type.equals("gas_station") || p.type.equals("property") || p.type.equals("bank")) shops.add(p);
         }
     }
 
@@ -303,6 +303,7 @@ public class EconomySystem implements GameSystem {
             case "boat_shop": openBoatShop(p); break;
             case "plane_shop": openPlaneShop(p); break;
             case "clothes_shop": openClothes(p); break;
+            case "gas_station": openGasStation(p); break;
             case "bank": openBank(p); break;
             default:
                 for (Prop pr : props) if (pr.poi == p) { openProperty(pr); break; }
@@ -551,6 +552,27 @@ public class EconomySystem implements GameSystem {
 
     // ---------- Kleider ----------
     private static final int CLOTHES_PRICE = 80;
+
+    /** Tankstellen-Shop: Essen gibt Gesundheit (teurer als im Spital, dafür auch während einer Fahndung). */
+    private static final String[] SNACKS = {"Sandwich", "Kebab-Menü", "Energydrink und Riegel"};
+    private static final int[] SNACK_PCT = {25, 60, 100}, SNACK_PRICE = {40, 100, 150};
+
+    private void openGasStation(CityMap.PointOfInterest shop) {
+        MenuPanel m = new MenuPanel(shop.name);
+        int hp = Math.round(world.player.health * 100f / Math.max(1f, world.player.maxHealth));
+        m.text = "Kein Benzin nötig, aber Hunger? Essen gibt Gesundheit. Du hast " + hp + " %. Im Spital ist Heilen günstiger, aber nur ohne Fahndung.";
+        for (int i = 0; i < SNACKS.length; i++) {
+            final int k = i;
+            m.add(SNACKS[i] + "  +" + SNACK_PCT[i] + " %", MenuUi.chf(SNACK_PRICE[i]), pp -> {
+                ch.blockcity.entity.Player pl = world.player;
+                if (pl.health >= pl.maxHealth - 0.5f) { world.toast("Du bist schon gesund", 2f); return; }
+                if (!world.spendMoney(SNACK_PRICE[k], SNACKS[k])) return;
+                pl.health = Math.min(pl.maxHealth, pl.health + pl.maxHealth * SNACK_PCT[k] / 100f);
+                openGasStation(shop);
+            });
+        }
+        MenuUi.open(m);
+    }
 
     private void openClothes(CityMap.PointOfInterest shop) {
         MenuPanel m = new MenuPanel(shop.name);

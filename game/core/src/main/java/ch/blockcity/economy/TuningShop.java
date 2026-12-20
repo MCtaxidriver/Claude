@@ -99,8 +99,8 @@ public class TuningShop implements GameSystem {
                 float dx = p.pos.x - w.player.pos.x, dz = p.pos.z - w.player.pos.z;
                 if (dx * dx + dz * dz < 14f * 14f) {
                     EconomySystem es = EconomySystem.get(w);
-                    if (es != null) es.hint = p.name + ": mit dem Auto hineinfahren";
-                    if (dx * dx + dz * dz < 6f * 6f && !MenuUi.isOpen()) {
+                    if (es != null && !Robbery.blocks(w, p)) es.hint = p.name + ": mit dem Auto hineinfahren";
+                    if (dx * dx + dz * dz < 6f * 6f && !MenuUi.isOpen() && !Robbery.blocks(w, p)) {
                         w.player.claimAction("TUNING");
                         if (w.controls.actionPressed) {
                             w.controls.actionPressed = false;

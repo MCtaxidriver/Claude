@@ -20,7 +20,9 @@ import com.badlogic.gdx.utils.Array;
  * Ohne Sichtkontakt zur Polizei sinkt der Level Stern für Stern (evading = true). Garagen löschen die Fahndung (CHF 500).
  */
 public class WantedSystem implements GameSystem, GameListener {
-    public static final int GARAGE_PRICE = 500;
+    public static final int GARAGE_PRICE = 500, GARAGE_MAX_LEVEL = 3;
+    /** Spritzwerke (für Bodenringe auf der Karte). */
+    public Array<CityMap.PointOfInterest> garages() { return garages; }
 
     /** Hitze in Sternen (0..5); Level = ceil(heat). */
     public float heat;
@@ -274,10 +276,11 @@ public class WantedSystem implements GameSystem, GameListener {
             float dx = g.pos.x - w.player.pos.x, dz = g.pos.z - w.player.pos.z;
             if (dx * dx + dz * dz > 49f || Math.abs(pv.speed) > 14f) continue;
             garageCd = 4f;
+            if (w.wantedLevel > GARAGE_MAX_LEVEL) { w.toast("Zu heiss: Ab " + (GARAGE_MAX_LEVEL + 1) + " Sternen lackiert dir niemand das Auto", 3f, new Color(1f, 0.5f, 0.4f, 1)); return; }
             if (w.spendMoney(GARAGE_PRICE, "Spritzwerk: Neulackierung")) {
-                if (pv.instance != null && pv.instance.getMaterial("paint") != null)
-                    pv.instance.getMaterial("paint").set(ColorAttribute.createDiffuse(
-                            0.2f + w.rnd.nextFloat() * 0.7f, 0.2f + w.rnd.nextFloat() * 0.7f, 0.2f + w.rnd.nextFloat() * 0.7f, 1f));
+                Color nc = new Color(0.2f + w.rnd.nextFloat() * 0.7f, 0.2f + w.rnd.nextFloat() * 0.7f, 0.2f + w.rnd.nextFloat() * 0.7f, 1f);
+                if (pv instanceof ch.blockcity.entity.Car) ((ch.blockcity.entity.Car) pv).repaint(nc); // repaint: sonst setzt das Schadensbild die alte Farbe zurück
+                else if (pv.instance != null && pv.instance.getMaterial("paint") != null) pv.instance.getMaterial("paint").set(ColorAttribute.createDiffuse(nc));
                 reset();
                 lostNotice = 4f;
                 w.toast("Fahndung gelöscht", 3f, new Color(0.5f, 1f, 0.5f, 1));
