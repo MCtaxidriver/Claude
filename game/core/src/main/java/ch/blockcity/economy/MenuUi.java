@@ -94,6 +94,6 @@ public final class MenuUi {
 
     /** Formatiert einen Betrag: 12'500 CHF. */
     public static String chf(int amount) {
-        return String.format("%,d", amount).replace(',', '\'') + " CHF";
+        return String.format(java.util.Locale.ROOT, "%,d", amount).replace(',', '\'') + " CHF"; // ROOT: Schweizer Handy-Sprache nutzt sonst ein Zeichen, das die Schrift nicht kennt
     }
 }

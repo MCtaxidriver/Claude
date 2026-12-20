@@ -156,3 +156,6 @@ Die roten Revier-Namen lagen über Symbolen und Ortsnamen. Ich zeichne sie jetzt
 
 ## Eindeutige Kartensymbole
 Mehrere Orte teilten sich ein Symbol: Casino und Zombie-Labor liefen als Wahrzeichen (Stern), Bank und Geschäft hatten dieselbe Münze, Flughafen und Flugzeughändler dasselbe Flugzeug, Mein Haus und Haus zu kaufen dasselbe Haus, Tuning und Spritzwerk denselben Schlüssel, Sprungschanze und Stunt-Rampe denselben Keil. Jetzt hat jeder Ort ein eigenes Symbol und einen eigenen Eintrag in der Legende: Casino (Karte und Würfel, grün), Zombie-Labor (Totenkopf), Stunt-Rampe (oranger Keil mit Stern), Geschäft (Ladenfront mit Vordach), Flughafen (Kontrollturm), Haus zu kaufen (Haus mit Verkaufsschild), Spritzwerk (Spraydose).
+
+## Autoverwertung billiger, Tausender-Zeichen
+Ein Föhn Blitz GT brachte in der Autoverwertung 3750 CHF (Deckel 2500 plus 50 % Wunschliste). Das war zu viel für ein geklautes Auto. Jetzt zahlt der Hehler 0.4 bis 1.2 % des Neupreises, höchstens 340 CHF, mit Wunschliste etwa 500 CHF. Polizeiautos bringen mindestens 180 CHF. Ausserdem zeigte das Handy "14□168 CHF", weil die Schweizer Sprache ein anderes Tausender-Zeichen liefert. Ich formatiere Beträge jetzt unabhängig von der Handy-Sprache.

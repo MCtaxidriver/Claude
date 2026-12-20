@@ -369,7 +369,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         Vehicle pv = w.player.vehicle;
         if (VehicleSpawner.isAmbulance(pv)) p.add("Ambulanz-Dienst", "Schicht starten", pp -> startJob(Jobs.ambulance(), "Ambulanz: Patienten ins Spital bringen")).highlight = true;
         if (VehicleSpawner.isVan(pv)) p.add("Paketdienst", "Schicht starten", pp -> startJob(Jobs.parcel(), "Paketdienst: Pakete ausliefern")).highlight = true;
-        p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) + "  bis CHF 2500" : "–", pp -> detail(1)).enabled = chop.ok;
+        p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) + "  bis ca. CHF 500" : "–", pp -> detail(1)).enabled = chop.ok;
         p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  bis CHF 300" : "–", pp -> detail(2)).enabled = courtOk;
         p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  bis CHF 300" : "–", pp -> detail(3)).enabled = laneOk;
         p.add("Strassenrennen", "Gold CHF 800, Auto nötig", pp -> detail(5));
