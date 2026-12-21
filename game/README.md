@@ -1,22 +1,21 @@
 # Block City 2
 
-Klötzchen-Open-World für Android: Stadt mit gut 3 x 3 km, Autos, Fussgänger, Polizei, Waffen, Shops, Aktivitäten und Tuning.
-Ich habe das Spiel in einer Nacht mit mehreren Claude-Agents gebaut, nur für den privaten Gebrauch.
+Ich erkunde in Block City 2 eine Inselwelt von 6,144 × 6,144 km. Die [Versionsnotizen mit Bildern und Testbericht](VERSION2.md) beschreiben die neuen Gebiete, Fahrzeuge und Spielregeln.
 
 ## Installieren
 1. APK auf dem Handy herunterladen: [dist/BlockCity2.apk](https://github.com/MCtaxidriver/Claude/raw/codex/block-city-2/game/dist/BlockCity2.apk)
 2. Öffnen und „Installation aus unbekannten Quellen“ für den Browser bzw. die Dateien-App erlauben.
-3. Bei einem Update einfach die neue APK drüber installieren (gleiche Signatur).
+3. Ich installiere Block City 2 separat. Die bisherige App und ihre Spielstände bleiben auf dem Gerät. Für spätere Updates von Version 2 verwende ich denselben Schlüssel.
 
 ## Spielinhalt
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
 - Spezialisierte Händler auf den grossen Inseln: Autohaus, Luxus-Autohaus, Töff-Laden, Bootshändler, Flugzeughändler
-- Waffenläden mit 11 Waffen (neu: Katana, Minigun, Revolver) sowie Erste Hilfe, Schutzweste und Granaten. Dazu Kleiderläden und eine Tuning-Werkstatt (Motor, Panzerung, Nitro, Lack, Reparatur)
+- Ich kaufe Waffen und Munition im Laden, rüste Motor, Panzerung und Nitro in der Werkstatt nach und wähle den Lack im Spritzwerk.
 - Missionen gibt es nur in der Handy-App MISSIONEN: drei mittelgrosse Aufträge zur Wahl, immer wieder neue. Lieferung, Fahrgast, Auto zurückholen, Sammeln zu Fuss, Schuldner, Fotoauftrag. Belohnung CHF 300 bis 2500, mit Zeitlimit und Gegnern, wird mit der Zeit schwieriger
 - Aktivitäten: Taxi, Strassenrennen, Pizza-Kurier, Schiessstand, Zombies, Basketball, Bowling
-- Handy als Tablet mit 17 Apps: Aufgaben, Mein Auto, Taxi rufen, Anwalt, Aktivitäten, Tastatur, Notizen, Statistik, Cheats, Auto kaufen (das Auto erscheint direkt), Bank, Wetter, Kamera, Casino (Blackjack, Spielautomat, Roulette), Schatzsuche, Immobilien (Mieteinnahmen pro Spieltag), Missionen
+- Im Handy finde ich unter anderem meine Garage, den Händlerkatalog, meine Waffen, die Bank, Missionen, Immobilien, das Casino und Egg Race. Ich tippe auf ein Fahrzeug oder eine Waffe, um die Route zum nächsten passenden Händler zu starten.
 - Karte mit Symbolen, Filtern (Alle, Shops, Aktivitäten, Wichtig) und Routenanzeige. Der Pfeil zeigt nur bei gewähltem Ziel
-- 10 Sehenswürdigkeiten und 4 begehbare Gebäude (Nachtclub, Supermarkt, Feuerwache, Burger-Bude) mit 44 versteckten Geldkoffern, dazu 30 kleine Geldbündel in Parks und Hinterhöfen
+- Ich finde Sehenswürdigkeiten, begehbare Gebäude und versteckte Geldkoffer.
 - Überfälle: mit Waffe in der Hand vor Bank oder Kleiderladen AUSRAUBEN gedrückt halten. Gibt Geld und Fahndungssterne
 - Brunnen, Blumenbeete, Bushaltestellen, Kioske und Werbetafeln auf den Dächern
 - Strassenereignisse: Verfolgungsjagd, Bankräuber, Strassenmusiker, Unfall

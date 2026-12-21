@@ -206,3 +206,6 @@ Ich berechne am Handy pro Einsatz 5 % Gebühr und runde auf ganze Franken. Im Ge
 
 ## Ich halte den Blick beim Spielstart frei
 Auf dem ersten Startbild verdeckte die Hauswand die Figur. Ich starte jetzt auf der Einfahrt und prüfe die Kameradistanz auch gegen die Wände begehbarer Gebäude. Ich habe das Tutorial und beide Ladenrouten vom neuen Startplatz aus angeschaut. Ich nutze beim Core-Test den konfigurierten Gradle-Cache und lasse das Integrationsskript nur auf dem neuen Branch laufen. Ich habe die Shell-Syntax geprüft.
+
+## Ich veröffentliche die signierte Version 2.0
+Ich habe die beiden JUnit-Tests erneut ausgeführt, die aktuelle APK gebaut und die Kennung, den Provider, den Signaturschlüssel sowie die Inhalte der fertigen APK geprüft. Alle 24 Töne und vier nativen Bibliotheken stimmen mit der alten APK überein. Ich habe den Leistungsvergleich, die Bilder, meine Entscheidungen und die offenen Handytests in VERSION2.md festgehalten.
