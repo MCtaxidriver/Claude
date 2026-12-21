@@ -170,3 +170,6 @@ Ein Föhn Blitz GT brachte in der Autoverwertung 3750 CHF (Deckel 2500 plus 50 %
 
 ## GPS-Pfeil direkt, Strassenrennen gegen die Uhr
 Der 3D-Pfeil zeigte auf den nächsten Punkt der Strassenroute und drehte deshalb oft zur Seite. Jetzt zeigt er immer in Luftlinie aufs Ziel, auch bei Rennen und Aufträgen. Die Route auf der Karte folgt weiter den Strassen. Beim Strassenrennen habe ich die Gegner und die Anzeige "Platz 1/3" entfernt. Es ist jetzt ein reines Rennen gegen die Uhr. Unter der Zeit steht, bis wann es noch Gold, Silber oder Bronze gibt. Die Auszahlung beträgt neu 400 / 250 / 120 CHF (vorher 800 / 450 / 250 plus Siegbonus). Das zufällige Strassenrennen-Ereignis gibt 200 statt 400 CHF. Die Tagesaufgabe heisst "Hol Gold im Strassenrennen".
+
+## Egg Race auf dem Handy
+Ich habe auf der zweiten Handyseite Egg Race eingebaut. Ich springe mit einem Tipp, tippe in der Luft für den zweiten Sprung und ducke mich unter Schildern. Weisse Eier zählen einfach, braune fünffach. Ich behalte den Rekord während der Spielsitzung. Ich habe den Core kompiliert und mit einem simulierten Lauf beide Eierwerte, Hürden, Ducken, Pause, Kollision und Neustart geprüft. Ohne Android-SDK konnte ich keine APK bauen oder die Touchsteuerung auf dem Handy testen.
