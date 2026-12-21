@@ -219,7 +219,7 @@ public class TouchControls extends InputAdapter {
         TouchButton a = get("action");
         if (a == null) return;
         if (p.dead) { a.visible = false; return; }
-        float wantFx = -0.14f, wantFy = 0.55f;
+        float wantFx = -0.14f, wantFy = inVehicle ? 0.55f : 0.60f;
         if (a.fx != wantFx || a.fy != wantFy) { a.fx = wantFx; a.fy = wantFy; layout(); }
         if (inVehicle && p.actionContext && p.actionContextLabel != null) { a.visible = true; a.icon = ICON_NONE; a.label = p.actionContextLabel; } // z.B. TUNING in der Werkstatt
         else if (inVehicle) { a.visible = true; a.icon = ICON_DOOR; a.label = p.vehicle.isAircraft() ? "" : (p.vehicle.showsRider() ? "ABSTEIGEN" : "AUSSTEIGEN"); }

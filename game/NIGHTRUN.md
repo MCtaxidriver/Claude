@@ -188,3 +188,6 @@ Ich habe die Hausgaragen, Sportplätze, Hallen, das Labor, das Casino, die Autov
 
 ## Ich erweitere den Fuhrpark
 Ich habe Flink, Kurier, Brise, Grat, Fernweh und Keil S eingebaut. Ich habe die Spiegel, Felgen, Leuchten und die Höhe der Fahrerkamera angepasst. Ich habe jedes Modell im Desktopspiel über die Kauffunktion erworben, eingelagert, gespeichert und nach einem Neustart aus der Garage geholt. Ich habe jedes Auto auf der Piste beschleunigt und die Aussenansicht und die Sicht vom Fahrersitz geprüft. Ich habe die Auswahl für Verkehr und Händler mit einem festen Zufallswert geprüft. Ich habe dabei die Garagendaten geprüft, den Kontostand speichert dieses Testszenario nicht.
+
+## Ich korrigiere die Kartenübersicht und die Aktionstaste
+Ich lasse beim Herauszoomen oben Platz für die Filter. Ich habe den ganzen Inselbogen und die getrennten Knöpfe am Basketballplatz auf neuen Bildern geprüft. Mit dem neuen Kartentest prüfe ich bei fünf Startwerten zusätzlich die begehbaren Zellen vom Start bis zu allen neuen Landzielen. Ich prüfe bei den Booten die Wasserzellen. Beide JUnit-Tests bestehen.

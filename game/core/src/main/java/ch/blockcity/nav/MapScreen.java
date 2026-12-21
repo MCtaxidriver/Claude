@@ -145,7 +145,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         gs.hud.overlays.add(instance);
     }
 
-    private float minZoom() { return Math.max(0.5f, hud.H() / CityMap.SIZE); }
+    private float minZoom() { return (hud.H() - 58f * hud.scale) / CityMap.SIZE; }
     private float maxZoom() { return 16f * hud.scale / 1.8f; }
 
     private void openMap(GameWorld w) {
@@ -431,6 +431,11 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         Navigator nav = Navigator.get(w);
         float W = hud.W(), H = hud.H(), s = hud.scale;
         zoom = clampZoom(zoom);
+        if (zoom <= minZoom()) {
+            // Ich lasse oben Platz für die Filter und zeige beim Herauszoomen alle Inseln.
+            cx = CityMap.SIZE * .5f;
+            cz = CityMap.SIZE * .5f - 29f * s / zoom;
+        }
         updateXf(W, H);
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
