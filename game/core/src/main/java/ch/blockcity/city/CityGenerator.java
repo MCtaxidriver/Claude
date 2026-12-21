@@ -66,6 +66,9 @@ public class CityGenerator {
         roadsMain();
         roadsIslands();
         roadsBridges();
+        Erweiterung neu = new Erweiterung(this, m);
+        neu.strassen(nearestOf(ringsOf[I_DESERT], 520 * CELL, 215 * CELL),
+                nearestOf(ringsOf[I_RESORT], 400 * CELL, 510 * CELL));
         net.markBridges(m);
         net.rasterize(m);
         if (System.getenv("BLOCKCITY_SCENARIO") != null) System.out.println("[CITY] Brückenlücken: " + net.bridgeGaps(m)); // [DEBUG]
@@ -76,6 +79,7 @@ public class CityGenerator {
         biomes();
         housesAlongRoads();
         poisAndSpawn();
+        neu.bauen();
         return m;
     }
 
@@ -118,7 +122,7 @@ public class CityGenerator {
             for (int x = 0; x < SIZE; x++) {
                 int i = idx(x, z);
                 float best = 0; int who = 0;
-                if (x >= BORDER && z >= BORDER && x < SIZE - BORDER && z < SIZE - BORDER) {
+                if (x >= BORDER && z >= BORDER && x < 506 && z < 506) {
                     for (int k = 0; k < ISL.length; k++) {
                         float v;
                         if (k == I_AIRPORT) {
@@ -623,7 +627,7 @@ public class CityGenerator {
         else building(x0 + 1, z0 + 1, 4, 3, 6 + rnd.nextFloat() * 10, D_BEACH);
     }
 
-    private Building building(int x0, int z0, int w, int h, float height, byte kind) {
+    Building building(int x0, int z0, int w, int h, float height, byte kind) {
         Building b = new Building();
         b.x0 = x0; b.z0 = z0; b.x1 = x0 + w; b.z1 = z0 + h;
         b.height = Math.round(height / 3f) * 3f; // Stockwerke à 3 m
@@ -1020,7 +1024,7 @@ public class CityGenerator {
         if (bestX >= 0) m.playerSpawn.set(cellCenter(bestX), 0, cellCenter(bestZ));
     }
 
-    private int signFor(String type) {
+    int signFor(String type) {
         switch (type) {
             case "weapon_shop": return Color.rgba8888(0.8f, 0.12f, 0.1f, 1);
             case "car_shop": return Color.rgba8888(0.15f, 0.4f, 0.85f, 1);

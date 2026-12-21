@@ -44,6 +44,8 @@ public class AircraftSystem implements GameSystem {
         float hx = (x0 + 54f) * CityMap.CELL, hz = (CityGenerator.AP_Z0 + 39f) * CityMap.CELL;
         addSlot(K_HELI, hx, 0, hz, 0f);
         addPad(hx, 0, hz);
+        addSlot(K_PROP, CityMap.cellCenter(115), 0, CityMap.cellCenter(603), half);
+        addSlot(K_JET, CityMap.cellCenter(168), 0, CityMap.cellCenter(603), half);
         // Hubschrauber auf hohen Dächern der Innenstadt
         int found = 0;
         Array<CityMap.Building> bs = w.city.buildings;

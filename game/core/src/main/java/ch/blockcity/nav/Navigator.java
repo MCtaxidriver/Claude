@@ -27,7 +27,7 @@ import com.badlogic.gdx.math.Vector3;
  */
 public class Navigator implements GameSystem {
     public static final float ARRIVE = 25f;
-    private static final int MAXPTS = 6000;
+    private static final int MAXPTS = 12000;
 
     public static Navigator get(GameWorld w) { return w.system(Navigator.class); }
 
@@ -47,7 +47,7 @@ public class Navigator implements GameSystem {
     public float remaining, direct;
     public float arrowYaw;
 
-    private final int[] nodes = new int[512];
+    private final int[] nodes = new int[CityMap.SIZE * 2];
     private int routeIdx;
     private float recomputeT;
     private float jobX, jobZ; private boolean jobSeen, jobSeenNow;

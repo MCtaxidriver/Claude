@@ -65,14 +65,17 @@ public class Hud implements Disposable {
     }
 
     /** Texturaufloesung relativ zur Zellenkarte (2 = 1024x1024). */
-    public static final int MAPRES = 2;
+    public static final int MAPRES = 1;
 
     private static int mapColor(GameWorld w, int x, int z) {
         byte t = w.city.tile(x, z);
         switch (t) {
             case CityMap.ROAD: return 0xece6d2ff;
             case CityMap.SIDEWALK: return 0xb4b0a4ff;
-            case CityMap.BUILDING: return 0x8f8b86ff;
+            case CityMap.BUILDING:
+                if (x>520 && z>270 && z<510 && "Rock".equals(w.city.buildings.get(w.city.buildingId[CityMap.idx(x,z)]).name))
+                    return w.city.heightAt(x,z)>60 ? 0xdddde3ff : 0x667673ff;
+                return 0x8f8b86ff;
             case CityMap.WATER: return 0x2a6ab0ff;
             case CityMap.BEACH: return 0xe8d8a0ff;
             case CityMap.PARK: case CityMap.TREE: { byte d = w.city.district[CityMap.idx(x, z)]; return d == CityMap.D_FOREST ? 0x2f6a30ff : d == CityMap.D_DESERT ? 0xc8a060ff : 0x4a9a40ff; }
@@ -82,6 +85,7 @@ public class Hud implements Disposable {
             case CityMap.LOT: return 0x7aa062ff;
             default: {
                 byte dd = w.city.district[CityMap.idx(x, z)];
+                if (dd == CityMap.D_ACKER) return ((x/30 + z/22) % 2 == 0) ? 0xdcb753ff : 0x90a858ff;
                 return dd == CityMap.D_DESERT ? 0xd8b070ff : dd == CityMap.D_FOREST ? 0x3a7a3aff : dd == CityMap.D_RESORT ? 0x80b858ff : 0x6a9a58ff;
             }
         }

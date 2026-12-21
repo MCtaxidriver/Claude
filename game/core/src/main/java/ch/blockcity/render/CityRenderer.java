@@ -138,7 +138,11 @@ public class CityRenderer implements Disposable {
         float lod = Math.min(lodDistance, ctx.viewDistance * 0.75f);
         float l = lod + CHUNK * CELL * 0.5f, l2 = l * l, vd2 = vd * vd;
         float camX = ctx.cam.position.x, camZ = ctx.cam.position.z;
-        for (int i = 0; i < models.length; i++) {
+        float breite = CHUNK * CELL;
+        int links = Math.max(0, (int)((camX-vd)/breite)), rechts = Math.min(CHUNKS-1,(int)((camX+vd)/breite));
+        int oben = Math.max(0, (int)((camZ-vd)/breite)), unten = Math.min(CHUNKS-1,(int)((camZ+vd)/breite));
+        for (int z = oben; z <= unten; z++) for (int x = links; x <= rechts; x++) {
+            int i = z*CHUNKS+x;
             BoundingBox b = bounds[i];
             b.getCenter(center);
             float dx = center.x - camX, dz = center.z - camZ;
@@ -312,6 +316,7 @@ public class CityRenderer implements Disposable {
 
     private void grassColor(int x, int z, float n) {
         switch (city.district[idx(x, z)]) {
+            case D_ACKER: c.set((x/30+z/22)%2==0 ? 0xe6bd58ff : 0x92ad48ff); c.mul(1f-(x%2)*0.08f,1f-(x%2)*0.08f,1f,1f); break;
             case D_DESERT: c.set(0.84f + n, 0.7f + n, 0.46f, 1); break;
             case D_FOREST: c.set(0.19f + n, 0.4f + n * 1.5f, 0.2f, 1); break;
             case D_RESORT: c.set(0.38f + n, 0.7f + n, 0.3f, 1); break;
@@ -658,6 +663,16 @@ public class CityRenderer implements Disposable {
         float j = hash(bd.x0, bd.z0, 21);
         p.setColor(c.r, c.g, c.b, 1);
         BoxShapeBuilder.build(p, cx, h * 0.3f, cz, w - 0.5f - j, h * 0.6f, d - 0.5f);
+        if (bd.x0>520 && h>=12) {
+            for (int k=0; k<4; k++) {
+                float grau=0.49f+k*.055f;
+                if (h>60 && k>=2) p.setColor(.91f,.94f,.98f,1);
+                else p.setColor(grau*.93f,grau,grau*1.05f,1);
+                float sk=.87f-.18f*k;
+                BoxShapeBuilder.build(p,cx+(j-.5f)*w*k*.09f,h*(.65f+.1f*k),cz,w*sk,h*.1f,d*sk);
+            }
+            return;
+        }
         if (h > 4f) {
             p.setColor(c.r * 0.92f, c.g * 0.9f, c.b * 0.88f, 1);
             BoxShapeBuilder.build(p, cx + (j - 0.5f), h * 0.72f, cz, Math.max(1.5f, w - 2.4f), h * 0.44f, Math.max(1.5f, d - 2.0f));

@@ -10,8 +10,8 @@ import com.badlogic.gdx.utils.Array;
  */
 public class CityMap {
     public static final float CELL = 8f;
-    /** Anzahl Zellen pro Seite. 512 * 8 m = 4096 m: Inselwelt, ca. 4 x 4 km. */
-    public static final int SIZE = 512;
+    /** Anzahl Zellen pro Seite. Ich nutze 768 Zellen zu je acht Metern. */
+    public static final int SIZE = 768;
     public static final float WORLD_SIZE = SIZE * CELL;
 
     // Zelltypen
@@ -42,6 +42,7 @@ public class CityMap {
     public static final byte D_FOREST = 7;
     public static final byte D_DESERT = 8;
     public static final byte D_RESORT = 9;
+    public static final byte D_ACKER = 10;
 
     public final byte[] tiles = new byte[SIZE * SIZE];
     public final byte[] district = new byte[SIZE * SIZE];

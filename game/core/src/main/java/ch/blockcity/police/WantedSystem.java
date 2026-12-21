@@ -88,7 +88,14 @@ public class WantedSystem implements GameSystem, GameListener {
 
     private void placeGarages(GameWorld w) {
         CityMap city = w.city;
-        float c = CityMap.WORLD_SIZE * 0.5f;
+        for (CityMap.PointOfInterest ort : city.pois) {
+            if (!"garage".equals(ort.type)) continue;
+            garages.add(ort);
+            ModelInstance halle = new ModelInstance(w.models.get("police_garage"));
+            halle.transform.setToTranslation(ort.pos.x, 0, ort.pos.z - CityMap.CELL);
+            garageInst.add(halle);
+        }
+        float c = ch.blockcity.city.CityGenerator.CX * CityMap.CELL;
         float[] angs = {40f, 130f, 220f, 310f};
         float[] rads = {330f, 420f, 360f, 450f};
         int added = 0;

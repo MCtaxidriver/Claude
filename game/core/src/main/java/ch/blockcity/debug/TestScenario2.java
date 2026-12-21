@@ -222,6 +222,7 @@ final class TestScenario2 {
             if (a == 1 || a == 2 || a == 5 || a == 6 || a >= 8) { ms.debugOpen(true); step = 1; t = 1.2f; } else step = 2;
         } else if (step == 1 && t > 1.5f) {
             if (a == 5) ms.debugZoom(14f); else ms.debugZoom(a == 1 ? 3f : 5f);
+            if (a == 11) { ms.cx = ms.cz = ch.blockcity.city.CityMap.SIZE / 2f; ms.debugZoom(0.1f); }
             if (a == 2) ms.debugGoals(true);
             if (a == 8) { ms.debugZoom(4f); ms.debugSelect(w.city.pois.indexOf(w.city.nearestPoi("car_shop", w.player.pos), true)); }
             if (a == 9 || a == 10) { ms.debugZoom(a == 10 ? 3.5f : 2.5f); ms.debugFilter(a == 10 ? 2 : 1); }

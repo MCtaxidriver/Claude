@@ -69,10 +69,13 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     private final Hud hud;
     private final TouchControls touch;
     private final MapXf xf = new MapXf();
+    private static final float[] VERSATZ = {0f, 2.2f, -2.2f, 4.4f, -4.4f, 6.6f, -6.6f};
+    private static final String[] ORTE = {"SEEBURG","TANNFELS","EISENAU","KORNRIED","WESTFELD"};
+    private static final int[] ORT_X = {637,600,443,645,173}, ORT_Z = {135,397,555,594,633};
     private float[] gangX, gangZ;
     private final Color gangC = new Color();
     private static final String[] GANG_UP = new String[ch.blockcity.activities.Gangs.MAP_NAMES.length];
-    static { for (int i = 0; i < GANG_UP.length; i++) GANG_UP[i] = ch.blockcity.activities.Gangs.MAP_NAMES[i].toUpperCase(java.util.Locale.ROOT); }
+    static { for (int i = 0; i < GANG_UP.length; i++) GANG_UP[i] = "REVIER " + ch.blockcity.activities.Gangs.MAP_NAMES[i].toUpperCase(java.util.Locale.ROOT); }
 
     /** Schwerpunkt jedes Bandenreviers (einmal berechnet). */
     private void gangCenters(GameWorld w) {
@@ -459,6 +462,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
                 int t = typeIdx(p.type);
                 if (!shown(t)) continue;
                 if ((p == sel) != (pass == 0)) continue;
+                if (zoom < minZoom()*1.7f && filter==0 && p!=sel && t!=7 && t!=8 && t!=16 && t!=18) continue;
                 xf.apply(p.pos.x, p.pos.z);
                 if (xf.x < -ir || xf.x > W + ir || xf.y < -ir || xf.y > H + ir) continue;
                 if (nd >= drawnX.length) continue;
@@ -534,13 +538,17 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         // nie über Symbolen oder Ortsnamen (sonst lieber weglassen)
         if (gangX == null) gangCenters(w);
         float gh = hud.textHeight(0.7f);
-        float[] offs = {0f, 2.2f, -2.2f, 4.4f, -4.4f, 6.6f, -6.6f};
+        boolean weit = zoom < minZoom()*1.7f;
+        if (weit && filter==0) for (int i=0; i<ORTE.length; i++) {
+            xf.apply(CityMap.cellCenter(ORT_X[i]),CityMap.cellCenter(ORT_Z[i]));
+            if (xf.y < H - 50*s) hud.drawText(ORTE[i],xf.x,xf.y,0.65f,tc.set(1,1,1,1),1);
+        }
         for (int g = 0; g < gangX.length; g++) {
-            if (gangX[g] < 0) continue;
+            if (weit || gangX[g] < 0 || w.city.tileAt(gangX[g],gangZ[g])==CityMap.WATER) continue;
             xf.apply(gangX[g], gangZ[g]);
-            String txt = "REVIER " + GANG_UP[g];
+            String txt = GANG_UP[g];
             float lw = hud.textWidth(txt, 0.7f);
-            for (float o : offs) {
+            for (float o : VERSATZ) {
                 float ty = xf.y + o * gh, lx0 = xf.x - lw / 2, ly0 = ty - gh;
                 if (lx0 < 0 || lx0 + lw > W || ly0 < 0 || ty > H - 48 * s) continue; // nicht unter die Filterleiste oben
                 boolean clash = false;

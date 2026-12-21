@@ -179,3 +179,6 @@ Ich habe die 24 Tondateien aus der bisherigen APK für den Bau wiederhergestellt
 
 ## Ich trenne Block City 2 ab
 Ich habe die App mit eigener Kennung und dem bisherigen Schlüssel gebaut. Ich habe alle 24 Töne aus der alten APK gesichert. Ich habe Paketnamen, Versionsnummer, Beschriftung und Signatur geprüft.
+
+## Ich erweitere die Inselwelt auf 768 Zellen
+Ich habe Seeburg, Tannfels, Eisenau, Kornried und Westfeld mit zwei Anschlüssen an das alte Netz gebaut. Ich habe bei fünf Startwerten je 58 neue Zielpunkte über den Strassengraphen geprüft und keine Lücke in den Brücken gefunden. Bei 9001 fehlte eine alte Wüstenwerkstatt. Die Passstrasse folgt wie alle Strassen dem ebenen Fahrmodell. Ich habe die Kartentextur auf einen Pixel pro Zelle begrenzt und prüfe nur sichtnahe Chunks.
