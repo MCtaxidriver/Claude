@@ -185,3 +185,6 @@ Ich habe Seeburg, Tannfels, Eisenau, Kornried und Westfeld mit zwei Anschlüssen
 
 ## Ich gebe den Orten eigene Grundstücke
 Ich habe die Hausgaragen, Sportplätze, Hallen, das Labor, das Casino, die Autoverwertung und die Werkstätten an Strassen gesetzt. Ich halte die Zufahrt frei und zeichne die Hofmauern in den nahen Chunks. Ich habe die Dächer, Schaufenster, Balkone, Silos und die Promenade im Desktopspiel angeschaut. Bei fünf Startwerten habe ich alle 59 neuen Ziele über das Strassennetz erreicht und keine doppelt belegte Gebäudezelle gefunden. Ich habe die Werkstatt auf der Wüsteninsel bei der Standortsuche berücksichtigt.
+
+## Ich erweitere den Fuhrpark
+Ich habe Flink, Kurier, Brise, Grat, Fernweh und Keil S eingebaut. Ich habe die Spiegel, Felgen, Leuchten und die Höhe der Fahrerkamera angepasst. Ich habe jedes Modell im Desktopspiel über die Kauffunktion erworben, eingelagert, gespeichert und nach einem Neustart aus der Garage geholt. Ich habe jedes Auto auf der Piste beschleunigt und die Aussenansicht und die Sicht vom Fahrersitz geprüft. Ich habe die Auswahl für Verkehr und Händler mit einem festen Zufallswert geprüft. Ich habe dabei die Garagendaten geprüft, den Kontostand speichert dieses Testszenario nicht.

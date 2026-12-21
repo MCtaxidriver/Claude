@@ -162,6 +162,30 @@ public final class VehicleType {
         t = add(new VehicleType("sportbike", "Blitzrad", 15000, 230, 9.0f, 2.1f, 0.7f, 0.55f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 200; t.health = 55; t.grip = 30; t.turnRate = 2.7f;
         t.paints = BRIGHT; t.trafficWeight = 0.3f;
+
+        t = add(new VehicleType("flink", "Limmat Flink", 4200, 124, 4.7f, 3.15f, 1.62f, .61f, .8f));
+        t.wheelR=.28f; t.cabinLen=.65f; t.mass=820; t.health=77; t.grip=21; t.turnRate=2.58f;
+        t.paints=BRIGHT; t.trafficWeight=1.1f;
+
+        t = add(new VehicleType("kurier", "Reuss Kurier", 13500, 128, 3.4f, 4.35f, 1.82f, .78f, .72f));
+        t.style=STYLE_PICKUP; t.mass=1570; t.health=115; t.grip=21; t.turnRate=1.95f;
+        t.paints=WORK; t.trafficWeight=.75f;
+
+        t = add(new VehicleType("brise", "Seeburg Brise", 32000, 184, 5.8f, 4.05f, 1.83f, .54f, .54f));
+        t.cabinLen=.39f; t.cabinShift=-.08f; t.mass=1050; t.grip=27; t.turnRate=2.32f;
+        t.paints=BRIGHT; t.trafficWeight=.35f;
+
+        t = add(new VehicleType("grat", "Tannfels Grat", 39500, 146, 4.1f, 4.32f, 2.05f, .86f, .88f));
+        t.cabinLen=.59f; t.wheelR=.46f; t.mass=2250; t.health=145; t.grip=22; t.turnRate=1.82f;
+        t.paints=WORK; t.trafficWeight=.6f;
+
+        t = add(new VehicleType("ferien", "Gleiter Fernweh", 46500, 119, 2.7f, 5.66f, 2.11f, .92f, 1.24f));
+        t.style=STYLE_VAN; t.wheelR=.39f; t.mass=2680; t.health=155; t.grip=19; t.turnRate=1.57f;
+        t.stripe=true; t.accent=c(.15f,.62f,.59f); t.paints=CIVIL; t.trafficWeight=.34f;
+
+        t = add(new VehicleType("keil", "Föhn Keil S", 116000, 226, 7.3f, 4.63f, 2.04f, .46f, .43f));
+        t.cabinLen=.46f; t.cabinShift=.02f; t.spoiler=true; t.mass=1200; t.grip=31; t.turnRate=2.25f;
+        t.paints=BRIGHT; t.trafficWeight=.19f;
     }
 
     /** Zufälliger Verkehrstyp, gewichtet nach trafficWeight; district (CityMap.D_*) verschiebt die Mischung. */
@@ -178,6 +202,8 @@ public final class VehicleType {
 
     private static float weight(VehicleType t, byte district) {
         float w = t.trafficWeight;
+        if (district==ch.blockcity.city.CityMap.D_FOREST && t.id.equals("grat")) w*=4;
+        if (district==ch.blockcity.city.CityMap.D_INDUSTRIAL && t.id.equals("kurier")) w*=4;
         if (w <= 0) return 0;
         // Strassenverkehr: meist schwache Autos, gute nur ab und zu
         if (t.price >= 60000 && !t.id.equals("truck") && !t.id.equals("bus")) w *= 0.12f;

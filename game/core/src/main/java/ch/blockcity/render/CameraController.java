@@ -210,6 +210,14 @@ public class CameraController {
                 eye.set(v.pos.x + s * (v.riderZ + 0.2f), v.pos.y + v.riderY + 1.62f, v.pos.z + c * (v.riderZ + 0.2f));
             } else { // Auto/Flugzeug: vorne knapp über dem Dach, Motorhaube bleibt im Bild
                 float fwd = v.length * 0.05f, up = v.isAircraft() ? 2.9f : 1.45f;
+                if (v instanceof ch.blockcity.entity.Car) {
+                    ch.blockcity.vehicles.VehicleType typ=((ch.blockcity.entity.Car)v).type;
+                    if (typ!=null) {
+                        up=typ.wheelR+typ.bodyH+typ.cabinH+.29f;
+                        fwd=v.length*(typ.style==ch.blockcity.vehicles.VehicleType.STYLE_CAR
+                                ? typ.cabinShift+typ.cabinLen*.5f+.04f : .36f);
+                    }
+                }
                 eye.set(v.pos.x + s * fwd, v.pos.y + up, v.pos.z + c * fwd);
             }
         } else {

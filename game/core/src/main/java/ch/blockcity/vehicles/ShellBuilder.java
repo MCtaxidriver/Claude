@@ -29,6 +29,12 @@ public final class ShellBuilder {
         return this;
     }
 
+    /** Ich fasse beide Seiten im selben Materialdurchlauf zusammen. */
+    public void paar(Material m,float x,float y,float z,float w,float h,float d) {
+        box(m,-x,y,z,w,h,d);
+        box(m,x,y,z,w,h,d);
+    }
+
     private static boolean separate(Material m) {
         String id = m.id;
         return id.equals("paint") || id.equals("light") || id.equals("tail") || id.equals("sign");

@@ -120,7 +120,7 @@ public final class VehicleFactory {
     private static Model build(Models M, VehicleType t) {
         ModelBuilder mb = M.builder();
         Material paint = mat("paint", 0.8f, 0.1f, 0.1f);
-        Material glass = mat("glass", 0.13f, 0.18f, 0.25f);
+        Material glass = mat("glass", 0.12f, 0.24f, 0.34f);
         Material tire = mat("tire", 0.07f, 0.07f, 0.07f);
         Material light = emissiveMat("light", 1f, 0.95f, 0.7f);
         Material tail = emissiveMat("tail", 0.8f, 0.05f, 0.05f);
@@ -195,6 +195,11 @@ public final class VehicleFactory {
                 s.box(dark, 0, top + ch + 0.12f, cz - cl * 0.3f, W * 0.7f, 0.06f, 0.1f); // Rollbuegel-Lichtleiste
                 mirrorZ = cz + cl / 2f; mirrorY = top + ch * 0.35f;
                 s.box(dark, 0, y0 + bh * 0.45f, frontZ + 0.01f, W * 0.5f, bh * 0.3f, 0.05f);
+                if (t.id.equals("kurier")) {
+                    s.box(cargo,0,top+.42f,-L*.235f,W*.84f,.84f,L*.44f);
+                    s.box(dark,0,top+.86f,-L*.235f,W*.88f,.08f,L*.47f);
+                    s.paar(accent,W*.3f,top+.43f,-L*.235f,.08f,.9f,L*.45f);
+                }
                 break;
             }
             case VehicleType.STYLE_VAN: {
@@ -209,6 +214,12 @@ public final class VehicleFactory {
                 }
                 s.box(dark, 0, top + ch * 0.5f, -L / 2f - 0.005f, 0.03f, ch, 0.02f);
                 s.box(dark, 0, y0 + bh * 0.4f, frontZ + 0.01f, W * 0.5f, bh * 0.3f, 0.05f);
+                if (t.id.equals("ferien")) {
+                    s.box(cargo,0,top+ch+.15f,-L*.08f,W,.32f,L*.84f);
+                    s.box(dark,0,top+ch+.36f,-L*.22f,W*.68f,.12f,L*.29f);
+                    s.paar(glass,W*.49f,top+ch*.72f,-L*.13f,.06f,.46f,L*.24f);
+                    s.paar(accent,W*.49f,top+ch+.06f,-L*.16f,.16f,.19f,L*.66f);
+                }
                 if (t.id.equals("ambulance")) { // Kreuze
                     for (int sx = -1; sx <= 1; sx += 2) {
                         s.box(accent, sx * (W * 0.49f + 0.012f), top + ch * 0.55f, -L * 0.2f, 0.02f, 0.5f, 0.14f);
@@ -292,13 +303,36 @@ public final class VehicleFactory {
                 s.box(paint, 0, y0 + bh / 2f, 0, W, bh, L);
                 float cl = L * t.cabinLen, cz = L * t.cabinShift;
                 float cw = W * 0.86f;
-                s.box(glass, 0, top + ch / 2f, cz, cw, ch, cl);
-                s.box(paint, 0, top + ch + 0.03f, cz, cw, 0.07f, cl * 0.9f);
-                for (int sx = -1; sx <= 1; sx += 2) { // Dachpfosten
-                    s.box(paint, sx * cw / 2f, top + ch * 0.5f, cz + cl / 2f - 0.05f, 0.06f, ch, 0.09f);
-                    s.box(paint, sx * cw / 2f, top + ch * 0.5f, cz - cl / 2f + 0.05f, 0.06f, ch, 0.09f);
-                    s.box(paint, sx * cw / 2f, top + ch * 0.5f, cz, 0.05f, ch, 0.06f);
-                    if (t.id.equals("suv") || t.id.equals("wagon")) s.box(dark, sx * W * 0.36f, top + ch + 0.09f, cz, 0.05f, 0.05f, cl * 0.8f);
+                boolean offen=t.id.equals("brise");
+                if (offen) {
+                    s.box(glass,0,top+ch*.5f,cz+cl*.48f,cw,ch,.09f);
+                    s.box(chrome,0,top+ch,cz+cl*.48f,cw,.06f,.13f);
+                    s.box(dark,0,top+.02f,cz,cw,.06f,cl*.9f);
+                    s.paar(cargo,W*.21f,top+.24f,cz-.27f,.48f,.48f,.19f);
+                    s.paar(dark,W*.21f,top+.47f,cz-.3f,.29f,.22f,.2f);
+                } else {
+                    s.box(glass,0,top+ch*.5f,cz,cw,ch,cl);
+                    s.box(t.id.equals("flink")?accent:paint,0,top+ch+.045f,cz,cw+.04f,.1f,cl);
+                    s.paar(paint,cw*.5f,top+ch*.5f,cz-cl*.5f+.06f,.08f,ch,.15f);
+                    s.paar(dark,cw*.5f,top+ch*.5f,cz,.055f,ch,.09f);
+                    s.paar(chrome,cw*.5f,top+.035f,cz,.04f,.065f,cl*.97f);
+                }
+                s.paar(paint,cw*.5f,top+ch*.5f,cz+cl*.5f-.05f,.08f,ch,.12f);
+                if (t.id.equals("suv") || t.id.equals("wagon") || t.id.equals("grat"))
+                    s.paar(dark,W*.36f,top+ch+.15f,cz,.06f,.11f,cl*.84f);
+                if (t.id.equals("grat")) {
+                    s.box(dark,0,top+ch+.23f,cz,W*.79f,.09f,cl*.78f);
+                    s.box(cargo,0,top+ch+.39f,cz-.42f,W*.68f,.26f,cl*.37f);
+                    s.box(tire,0,top,-L*.5f-.12f,.81f,.81f,.26f);
+                    s.box(chrome,0,top,-L*.5f-.26f,.42f,.42f,.04f);
+                    s.paar(light,.38f,top+ch+.34f,cz+cl*.38f,.44f,.16f,.14f);
+                }
+                if (t.id.equals("keil")) {
+                    for (int i=0;i<3;i++) {
+                        s.box(dark,0,top+.29f-i*.09f,cz-cl*.5f-.11f-i*.2f,cw-.06f,.12f,.28f);
+                        s.box(glass,0,top+.11f+i*.11f,cz+cl*.5f+.37f-i*.15f,cw,.19f,.19f);
+                    }
+                    s.box(dark,0,y0,frontZ,W+.12f,.09f,.25f);
                 }
                 if (t.spoiler) {
                     s.box(paint, 0, top + 0.45f, -L / 2f + 0.25f, W * 0.92f, 0.06f, 0.45f);
@@ -326,12 +360,9 @@ public final class VehicleFactory {
                         for (float z : wzf) for (int sx = -1; sx <= 1; sx += 2) // breite Kotflügel
                             s.box(paint, sx * (W / 2f + 0.05f), y0 + bh * 0.42f, z, 0.1f, bh * 0.8f, R * 2.5f);
                         for (int sx = -1; sx <= 1; sx += 2) { // Chrom-Fensterrahmen
-                            s.box(chrome, sx * (cw / 2f + 0.01f), top + 0.03f, cz, 0.03f, 0.05f, cl * 0.98f);
-                            s.box(chrome, sx * (cw / 2f + 0.01f), top + ch - 0.02f, cz, 0.03f, 0.04f, cl * 0.9f);
+
+                            if (!offen) s.box(chrome, sx * (cw / 2f + 0.01f), top + ch - 0.02f, cz, 0.03f, 0.04f, cl * 0.9f);
                         }
-                        float[] wz2 = {wf, wr};
-                        for (float z : wz2) for (int sx = -1; sx <= 1; sx += 2) // Chromfelgen
-                            s.box(chrome, sx * (W / 2f + 0.03f), R, z, 0.03f, R * 1.15f, R * 1.15f);
                         for (int sx = -1; sx <= 1; sx += 2) s.box(dark, sx * (W / 2f + 0.01f), y0 + 0.06f, 0, 0.05f, 0.12f, L * 0.42f); // Seitenschweller
                         s.box(chrome, -W * 0.3f, y0 + 0.08f, -L / 2f - 0.06f, 0.1f, 0.08f, 0.14f); // Doppelauspuff
                     }
@@ -371,6 +402,17 @@ public final class VehicleFactory {
         }
         if (t.taxiSign) s.box(sign, 0, top + ch + 0.2f, L * t.cabinShift, 0.55f, 0.18f, 0.28f);
         if (!bike) {
+            float rand=wxo+ww*.5f+.012f;
+            for (float z : new float[]{wf,wr}) {
+                s.paar(chrome,rand,R,z,.04f,R*1.18f,R*1.18f);
+                s.paar(dark,rand+.024f,R,z,.018f,R*.58f,R*.58f);
+            }
+            s.paar(chrome,mirrorX,mirrorY,mirrorZ-.106f,.145f,.095f,.022f);
+            s.paar(dark,mirrorX-.14f,mirrorY-.035f,mirrorZ,.3f,.06f,.09f);
+            if (t.style==VehicleType.STYLE_CAR) {
+                s.paar(light,W*.437f,lightY-.04f,frontZ+.015f,.05f,.23f,.055f);
+                s.box(chrome,0,bumpY-.05f,frontZ+.103f,W*.82f,.034f,.025f);
+            }
             // Stossstangen, Spiegel, Kennzeichen
             boolean truckLike = t.style == VehicleType.STYLE_TRUCK;
             if (!truckLike) {
