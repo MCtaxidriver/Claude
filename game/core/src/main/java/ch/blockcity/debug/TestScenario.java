@@ -166,6 +166,8 @@ public class TestScenario implements GameSystem {
         t += dt; stepT += dt;
         if (!tpDone) { // Debug: BLOCKCITY_TP=zelleX,zelleZ[,radius,hoehe,winkel] teleportiert (mit Radius: Orbit-Kamera)
             tpDone = true;
+            if (name.equals("view")) for (CityMap.PointOfInterest ort : w.city.pois)
+                System.out.println("[ORT] "+ort.type+" "+(ort.pos.x/8-.5f)+","+(ort.pos.z/8-.5f));
             String tpe = System.getenv("BLOCKCITY_TP");
             if (tpe != null) {
                 try {

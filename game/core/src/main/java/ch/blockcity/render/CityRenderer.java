@@ -305,7 +305,7 @@ public class CityRenderer implements Disposable {
     private float tileY(byte t) {
         switch (t) {
             case SIDEWALK: return 0.12f;
-            case PLAZA: return 0.05f;
+            case HOF: case EINFAHRT: case PLAZA: return 0.05f;
             case WATER: return -0.6f;
             case BEACH: return 0.02f;
             case LOT: return 0.08f;
@@ -328,9 +328,11 @@ public class CityRenderer implements Disposable {
         byte t = city.tiles[idx(x, z)];
         if (t == WATER || t == BRIDGE) return; // Wasserflaeche je Chunk, Bruecke aus Band-Mesh
         float n = noise(x, z);
+        if (x>520 || z>510) n *= .37f;
         float y = tileY(t);
         switch (t) {
             case SIDEWALK: c.set(0.62f + n, 0.62f + n, 0.6f + n, 1); break;
+            case HOF: case EINFAHRT: c.set(.34f,.37f,.42f,1); break;
             case PLAZA: c.set(0.66f + n, 0.6f + n, 0.5f + n, 1); break;
             case PARK: c.set(0.3f + n, 0.6f + n, 0.25f, 1); if (city.district[idx(x, z)] == D_FOREST) c.set(0.28f + n, 0.52f + n, 0.2f, 1); break;
             case TREE: grassColor(x, z, n); if (city.district[idx(x, z)] == D_FOREST || city.district[idx(x, z)] == D_SUBURB) c.set(0.22f + n, 0.5f + n, 0.2f, 1); break;
@@ -615,6 +617,14 @@ public class CityRenderer implements Disposable {
         String nm = bd.name;
         if (nm != null) {
             switch (nm) {
+                case "Silo":
+                    for (int k=0;k<3;k++) {
+                        float f=k/3f;
+                        box(cx,bd.height*.5f,cz,w*(1-f*.53f),bd.height,d*(.64f+.18f*k),.79f,.76f,.65f);
+                    }
+                    box(cx,bd.height+.6f,cz,w*.8f,1.2f,d*.82f,.28f,.42f,.48f);
+                    box(cx,bd.height+1.65f,cz,w*.5f,.9f,d*.55f,.7f,.29f,.2f);
+                    return;
                 case "Stadion": stadium(bd, cx, cz, w, d); return;
                 case "Fernsehturm": tvTower(cx, cz); return;
                 case "Crane": crane(cx, cz); return;
@@ -635,7 +645,14 @@ public class CityRenderer implements Disposable {
             p.setColor(cr * 0.7f, cg * 0.7f, cb * 0.7f, 1);
             boxNB(cx, y1 + 0.3f, cz, tw - 0.6f, 0.6f, td - 0.6f);
         }
-        if (bd.kind == D_SUBURB || bd.kind == D_FOREST) { // Satteldach aus Stufen
+        if (altstadt(bd)) {
+            float rot=.47f+hash(bd.x0,bd.z0,27)*.3f;
+            for (int i=0;i<4;i++) {
+                float dach=d+1-i*(d*.23f);
+                box(cx,bd.height+.65f+i*1.1f,cz,w+.6f,1.1f,dach,rot,.23f,.16f);
+            }
+            box(cx+w*.29f,bd.height+4,cz,1.3f,4,1.3f,.44f,.31f,.24f);
+        } else if (bd.kind == D_SUBURB || bd.kind == D_FOREST) { // Satteldach aus Stufen
             float h = bd.height;
             float r = 0.55f + hash(bd.x0, bd.z0, 7) * 0.2f;
             p.setColor(r, r * 0.45f, r * 0.35f, 1);
@@ -777,7 +794,67 @@ public class CityRenderer implements Disposable {
     private void groundProps(int x, int z) {
         byte t = city.tiles[idx(x, z)];
         float wx = x * CELL, wz = z * CELL;
+        if (t==PARK && x>520 && city.tile(x-1,z)==GRASS && city.tile(x,z-1)==GRASS) {
+            box(wx+4,.62f,wz+.44f,7.9f,1.24f,.82f,.18f,.43f,.17f);
+        }
+        if (t==PLAZA && z==613 && x>=94 && x<212 && x%6==0) {
+            col(1,.72f,.1f);
+            flat(wx,wz-72,wx+.26f,wz,.072f);
+            flat(wx-5,wz-72,wx+5,wz-71.6f,.073f);
+        }
+        if (t==PLAZA && z==238 && x>=615 && x<684) {
+            if (x%4==0 && city.tile(x,z+1)==WATER) {
+                bench(wx+4,wz+4,true);
+                box(wx+1,2.5f,wz+6,.24f,5,.24f,.15f,.2f,.25f);
+                box(wx+1,5.2f,wz+6,.8f,.65f,.8f,1,.85f,.45f);
+            }
+            if (city.tile(x,z+1)==WATER) box(wx+4,.32f,wz+7.7f,8,.56f,.5f,.78f,.7f,.59f);
+        }
+        if (t==PLAZA && x>=726 && x<=732 && z>=363 && z<=371) {
+            if (x==727 && z%3==0) bench(wx+4,wz+4,false);
+            if (x==729 && z==368) {
+                for (int i=-1;i<=1;i+=2) for (int j=-1;j<=1;j+=2)
+                    box(wx+4+i*3,2,wz+4+j*3,.36f,4,.36f,.38f,.25f,.16f);
+                box(wx+4,4.1f,wz+4,8,.4f,8,.65f,.27f,.18f);
+                box(wx+4,4.55f,wz+4,6,.5f,6,.74f,.34f,.2f);
+                bench(wx+4,wz+4,false);
+            }
+            if (x==732) box(wx+7.5f,.56f,wz+4,.42f,1.1f,8,.49f,.33f,.21f);
+        }
+        if (t==PLAZA && z>520 && city.district[idx(x,z)]==D_INDUSTRIAL && city.tile(x,z+1)==SIDEWALK) {
+            col(.94f,.91f,.73f);
+            for (int i=0;i<2;i++) flat(wx+4*i,wz+1,wx+4*i+.15f,wz+6,.076f);
+        }
+        if (t==RUNWAY && z>=578 && z<=584) {
+            col(1,1,1);
+            if (z==581 && x%3!=0 || z==578 || z==584) flat(wx,wz+3.7f,wx+8,wz+4.3f,.09f);
+        }
         switch (t) {
+            case HOF: {
+                for (int k=0;k<4;k++) {
+                    int dx=k==0 ? -1 : k==1 ? 1 : 0, dz=k==2 ? -1 : k==3 ? 1 : 0;
+                    if (!city.hofMauer(x+dx,z+dz)) continue;
+                    float mx=wx+4+dx*3.87f, mz=wz+4+dz*3.87f;
+                    box(mx,.5f,mz,dx==0?7.98f:.24f,1,dz==0?7.98f:.24f,.32f,.37f,.42f);
+                    box(mx,1.07f,mz,dx==0?8:.26f,.15f,dz==0?8:.26f,.78f,.8f,.79f);
+                }
+                break;
+            }
+            case EINFAHRT: {
+                if (city.tile(x,z+1)==ROAD && city.tile(x-1,z)!=EINFAHRT) {
+                    box(wx+2,1.85f,wz+1,.21f,3.7f,.21f,.2f,.22f,.26f);
+                    box(wx+2,3.45f,wz+1,2.6f,1.35f,.25f,.17f,.23f,.33f);
+                    for (int i=0;i<3;i++) box(wx+1.27f+i*.73f,3.45f,wz+1.15f,.6f,.82f,.1f,1,.43f+i*.2f,.11f);
+                }
+                if (city.tile(x-1,z)!=EINFAHRT || city.tile(x+1,z)!=EINFAHRT) {
+                    float px=wx+(city.tile(x-1,z)!=EINFAHRT?1:7);
+                    box(px,.65f,wz+4,.44f,1.3f,.44f,.25f,.29f,.35f);
+                    box(px,1.14f,wz+4,.46f,.2f,.46f,1f,.72f,.16f);
+                    col(.96f,.91f,.71f);
+                    flat(px-.08f,wz+.4f,px+.08f,wz+3,.074f);
+                }
+                break;
+            }
             case SIDEWALK: {
                 p.setColor(0.8f, 0.8f, 0.78f, 1); // Randstein-Streifen zur Strasse
                 if (city.tile(x, z + 1) == ROAD) vface(0, wz + CELL, wx, wx + CELL, 0, 0.12f);
@@ -912,7 +989,12 @@ public class CityRenderer implements Disposable {
         }
     }
 
+    private boolean altstadt(CityMap.Building b) {
+        return b.x0>520 && b.z0<260 && b.kind==D_RESIDENTIAL;
+    }
+
     private void extraRoof(CityMap.Building bd) {
+        if (altstadt(bd)) return;
         if (ch.blockcity.ui.Settings.quality <= 0 || bd.name != null || bd.kind == D_SUBURB || bd.height < 9) return;
         if (bd.kind != D_DOWNTOWN && bd.kind != D_RESIDENTIAL && bd.kind != D_INDUSTRIAL) return;
         float hh = hash(bd.x0, bd.z0, 80);
@@ -1004,8 +1086,44 @@ public class CityRenderer implements Disposable {
         float[][] tiers = tiers(bd, w, d);
         float[] top = tiers[tiers.length - 1];
         float tw = w - 2 * top[0], td = d - 2 * top[0];
+        if ("Silo".equals(nm)) return;
+        if (altstadt(bd) || bd.kind==D_FOREST && bd.x0>520) {
+            float v=bd.z0*CELL;
+            box(cx,1.45f,v-.13f,2.6f,2.9f,.26f,.29f,.18f,.13f);
+            for (int seite=-1;seite<=1;seite+=2) {
+                float x=cx+seite*w*.27f;
+                box(x,1.65f,v-.11f,w*.29f,2.45f,.22f,.12f,.33f,.43f);
+                box(x,1.65f,v-.25f,.16f,2.45f,.18f,.94f,.84f,.64f);
+                box(x,3.3f,v-.94f,w*.32f,.34f,1.9f,.14f,.42f,.42f);
+                for (float y=6.15f;y<h-2;y+=6) {
+                    box(x,y,v-.84f,5.6f,.28f,1.7f,.9f,.82f,.7f);
+                    box(x,y+.66f,v-1.62f,5.6f,1,.18f,.32f,.22f,.18f);
+                    box(x,y+1.2f,v-1.63f,4,.26f,.35f,.29f,.51f,.2f);
+                }
+            }
+            if (bd.sign!=0) {
+                Color.rgba8888ToColor(c,bd.sign);
+                box(cx,4,v-.2f,3.8f,1.3f,.4f,c.r,c.g,c.b);
+            }
+            return;
+        }
+        if (bd.z0>510 && w>=48 && (bd.kind==D_INDUSTRIAL || bd.kind==D_AIRPORT)) {
+            for (int i=-1;i<=1;i++) {
+                float tx=cx+i*w*.26f;
+                box(tx,3.4f,bd.z1*CELL+.15f,10,6.8f,.3f,.29f,.39f,.48f);
+                box(tx,7.1f,bd.z1*CELL+1.4f,11,.44f,3,.9f,.51f,.12f);
+                box(tx,4.3f,bd.z1*CELL+.32f,9,.88f,.08f,.58f,.8f,.82f);
+            }
+        }
+        if (bd.kind==D_INDUSTRIAL && bd.sign!=0 && w==24 && d==16) {
+            for (int i=-1; i<=1; i++) {
+                box(cx+7*i,2.2f,bd.z0*CELL-.12f,5.8f,4.4f,.24f,.18f,.24f,.3f);
+                box(cx+7*i,3.1f,bd.z0*CELL-.27f,5.2f,.8f,.08f,.4f,.65f,.76f);
+            }
+            box(cx,4.6f,bd.z0*CELL-1.4f,23,.28f,3,.96f,.47f,.09f);
+        }
         // Dach-Aufbauten: Klimaanlagen, Wassertank, Antenne
-        if (bd.kind != D_SUBURB) {
+        if (bd.kind != D_SUBURB && bd.kind != D_FOREST) {
             int n = 1 + (int) (hash(bd.x0, bd.z0, 31) * 3);
             for (int k = 0; k < n; k++) {
                 float fx = (hash(bd.x0, bd.z0, 32 + k) < 0.5f ? -1 : 1) * 0.3f, fz = (hash(bd.x0, bd.z0, 40 + k) < 0.5f ? -1 : 1) * 0.3f;
@@ -1122,6 +1240,16 @@ public class CityRenderer implements Disposable {
             if (nm.equals("Stadion") || nm.equals("Crane") || nm.equals("Ship") || nm.equals("Container") || nm.equals("Rock")) return;
         }
         if (bd.kind == D_INDUSTRIAL) return;
+        if (altstadt(bd) || bd.kind==D_FOREST && bd.x0>520 && !"Rock".equals(nm)) {
+            p.setColor(.85f,.9f,1,1);
+            for (int dir=0;dir<4;dir++) {
+                float f=dir==0 ? cz+d/2+.06f : dir==1 ? cz-d/2-.06f : dir==2 ? cx+w/2+.06f : cx-w/2-.06f;
+                float a=dir<2?cx:cz, breite=dir<2?w:d;
+                for (float x=a-breite/2+2.5f;x<a+breite/2-1;x+=4)
+                    for(float y=dir==1?4:1;y<bd.height-1.5f;y+=3) vface(dir,f,x-1,x+1,y,y+1.6f);
+            }
+            return;
+        }
         float[][] tiers = tiers(bd, w, d);
         for (int k = 0; k < tiers.length; k++) {
             float inset = tiers[k][0], y0 = tiers[k][1], y1 = tiers[k][2];

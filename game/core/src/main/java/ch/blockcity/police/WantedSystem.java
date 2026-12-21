@@ -88,47 +88,29 @@ public class WantedSystem implements GameSystem, GameListener {
 
     private void placeGarages(GameWorld w) {
         CityMap city = w.city;
+        float c = ch.blockcity.city.CityGenerator.CX * CityMap.CELL;
+        float[] angs = {40f, 130f, 220f, 310f};
+        float[] rads = {330f, 420f, 360f, 450f};
+        float[] o = new float[2];
+        for (int k=0; k<angs.length; k++) {
+            float a=angs[k]*MathUtils.degreesToRadians;
+            if (!ch.blockcity.minigames.Sites.suche(city,c+MathUtils.cos(a)*rads[k],
+                    c+MathUtils.sin(a)*rads[k],3,2,1,40,-1,o,true)) continue;
+            ch.blockcity.minigames.Sites.belegen(city,o,3,2,true);
+            city.pois.add(new CityMap.PointOfInterest("garage","Spritzwerk",o[0],o[1]+4));
+        }
         for (CityMap.PointOfInterest ort : city.pois) {
             if (!"garage".equals(ort.type)) continue;
             garages.add(ort);
             ModelInstance halle = new ModelInstance(w.models.get("police_garage"));
             halle.transform.setToTranslation(ort.pos.x, 0, ort.pos.z - CityMap.CELL);
             garageInst.add(halle);
+            float x=ort.pos.x, z=ort.pos.z-CityMap.CELL;
+            city.addBox(x-2.85f,z-3.8f,x-2.55f,z+3.7f,4.2f);
+            city.addBox(x+2.55f,z-3.8f,x+2.85f,z+3.7f,4.2f);
+            city.addBox(x-2.55f,z-3.85f,x+2.55f,z-3.55f,4.2f);
         }
-        float c = ch.blockcity.city.CityGenerator.CX * CityMap.CELL;
-        float[] angs = {40f, 130f, 220f, 310f};
-        float[] rads = {330f, 420f, 360f, 450f};
-        int added = 0;
-        for (int k = 0; k < angs.length; k++) {
-            float a = angs[k] * MathUtils.degreesToRadians;
-            int cx0 = CityMap.cellOf(c + MathUtils.cos(a) * rads[k]), cz0 = CityMap.cellOf(c + MathUtils.sin(a) * rads[k]);
-            boolean done = false;
-            for (int r = 0; r < 24 && !done; r++) {
-                for (int dz = -r; dz <= r && !done; dz++) {
-                    for (int dx = -r; dx <= r && !done; dx++) {
-                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                        int cx = cx0 + dx, cz = cz0 + dz;
-                        if (city.tile(cx, cz) != CityMap.SIDEWALK) continue;
-                        int rx = 0, rz = 0;
-                        if (city.tile(cx + 1, cz) == CityMap.ROAD) rx = 1;
-                        else if (city.tile(cx - 1, cz) == CityMap.ROAD) rx = -1;
-                        else if (city.tile(cx, cz + 1) == CityMap.ROAD) rz = 1;
-                        else if (city.tile(cx, cz - 1) == CityMap.ROAD) rz = -1;
-                        else continue;
-                        float px = CityMap.cellCenter(cx), pz = CityMap.cellCenter(cz);
-                        CityMap.PointOfInterest poi = new CityMap.PointOfInterest("garage", "Spritzwerk", px + rx * 3f, pz + rz * 3f);
-                        city.pois.add(poi);
-                        garages.add(poi);
-                        ModelInstance mi = new ModelInstance(w.models.get("police_garage"));
-                        mi.transform.setToTranslation(px - rx * 1.5f, 0, pz - rz * 1.5f)
-                                .rotate(Vector3.Y, MathUtils.atan2(rx, rz) * MathUtils.radiansToDegrees);
-                        garageInst.add(mi);
-                        done = true;
-                        added++;
-                    }
-                }
-            }
-        }
+
     }
 
     // ---------- Hitze ----------

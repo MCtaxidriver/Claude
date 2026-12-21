@@ -148,7 +148,8 @@ final class Erweiterung {
     }
 
     private void garage(int x,int z) {
-        boden(x-1,z-1,3,3,PLAZA);
+        boden(x-1,z-1,3,2,HOF);
+        boden(x-1,z+1,3,1,EINFAHRT);
         ort("garage","Spritzwerk",x,z+1);
     }
 

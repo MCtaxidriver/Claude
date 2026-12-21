@@ -126,7 +126,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         }
         zombieActive = false;
         Sites.build();
-        // Sites.reset() macht jetzt HomeSystem (wird vorher erstellt)
+
         CityMap city = world.city;
         Vector3 anchor = new Vector3(city.playerSpawn);
         CityMap.PointOfInterest sp = city.nearestPoi("spawn", anchor);
@@ -135,6 +135,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         float[][] an = anchors(city, anchor);
         for (int i = 0; i < an.length && nCourt < MAX_SITES; i++) {
             if (!Sites.find(city, an[i][0], an[i][1], 3, 3, i == 0 ? 3 : 2, 140, -1, o) || tooClose(courtXs, courtZs, nCourt, o)) continue;
+            Sites.belegen(city,o,3,3,false);
             int k = nCourt++;
             courtXs[k] = o[0]; courtZs[k] = o[1];
             city.pois.add(new CityMap.PointOfInterest("basketball", "Basketballplatz", o[0], o[1]));
@@ -143,7 +144,8 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             hoopI[k].transform.set(courtI[k].transform);
         }
         for (int i = 0; i < an.length && nLane < MAX_SITES; i++) {
-            if (!Sites.find(city, an[(i + 1) % an.length][0], an[(i + 1) % an.length][1], 2, 3, 4, 160, -1, o) || tooClose(laneXs, laneZs, nLane, o)) continue;
+            if (!Sites.find(city, an[i][0], an[i][1], 3, 3, 4, 160, -1, o) || tooClose(laneXs, laneZs, nLane, o)) continue;
+            Sites.belegen(city,o,3,3,false);
             int k = nLane++;
             float hx = o[0], hz = o[1] - Sites.HALL_D / 2f; // Halle fuellt den Block (24 m), Eingang bei -Z
             hallX[k] = hx; hallZ[k] = hz;
@@ -157,6 +159,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         for (int i = 0; i < an.length && !labOk; i++) {
             int i3 = (i + 3) % an.length;
             if (!(Sites.find(city, an[i3][0], an[i3][1], 2, 2, 6, 200, CityMap.D_INDUSTRIAL, o) || Sites.find(city, an[i3][0], an[i3][1], 2, 2, 6, 200, -1, o))) continue;
+            Sites.belegen(city,o,2,2,false);
             labOk = true; labX = o[0]; labZ = o[1];
             city.pois.add(new CityMap.PointOfInterest("lab", "Zombie-Labor", labX, labZ - Sites.LAB_S / 2f));
             float gy = Sites.ground(w, labX, labZ);
@@ -166,6 +169,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         }
         // Casino: im Zentrum (Downtown), sonst nahe Start
         if (Sites.find(city, anchor.x, anchor.z, 3, 3, 3, 200, CityMap.D_DOWNTOWN, o) || Sites.find(city, anchor.x, anchor.z, 3, 3, 3, 200, -1, o)) {
+            Sites.belegen(city,o,3,3,false);
             casOk = true; casX = o[0]; casZ = o[1] + 1f;
             city.pois.add(new CityMap.PointOfInterest("casino", "Casino Goldklee", casX, casZ - Sites.CAS_D / 2f));
             float gy = Sites.ground(w, casX, casZ);
@@ -191,6 +195,9 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     static float[][] anchors(CityMap city, Vector3 spawn) {
         com.badlogic.gdx.utils.Array<float[]> a = new com.badlogic.gdx.utils.Array<>();
         a.add(new float[]{spawn.x, spawn.z});
+        a.add(new float[]{610*CityMap.CELL,173*CityMap.CELL});
+        a.add(new float[]{427*CityMap.CELL,630*CityMap.CELL});
+        a.add(new float[]{595*CityMap.CELL,432*CityMap.CELL});
         for (CityMap.PointOfInterest p : city.pois) if ("car_shop".equals(p.type) || "hospital".equals(p.type)) a.add(new float[]{p.pos.x, p.pos.z});
         return a.toArray(float[].class);
     }

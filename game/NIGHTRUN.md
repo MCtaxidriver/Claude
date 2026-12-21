@@ -182,3 +182,6 @@ Ich habe die App mit eigener Kennung und dem bisherigen Schlüssel gebaut. Ich h
 
 ## Ich erweitere die Inselwelt auf 768 Zellen
 Ich habe Seeburg, Tannfels, Eisenau, Kornried und Westfeld mit zwei Anschlüssen an das alte Netz gebaut. Ich habe bei fünf Startwerten je 58 neue Zielpunkte über den Strassengraphen geprüft und keine Lücke in den Brücken gefunden. Bei 9001 fehlte eine alte Wüstenwerkstatt. Die Passstrasse folgt wie alle Strassen dem ebenen Fahrmodell. Ich habe die Kartentextur auf einen Pixel pro Zelle begrenzt und prüfe nur sichtnahe Chunks.
+
+## Ich gebe den Orten eigene Grundstücke
+Ich habe die Hausgaragen, Sportplätze, Hallen, das Labor, das Casino, die Autoverwertung und die Werkstätten an Strassen gesetzt. Ich halte die Zufahrt frei und zeichne die Hofmauern in den nahen Chunks. Ich habe die Dächer, Schaufenster, Balkone, Silos und die Promenade im Desktopspiel angeschaut. Bei fünf Startwerten habe ich alle 59 neuen Ziele über das Strassennetz erreicht und keine doppelt belegte Gebäudezelle gefunden. Ich habe die Werkstatt auf der Wüsteninsel bei der Standortsuche berücksichtigt.

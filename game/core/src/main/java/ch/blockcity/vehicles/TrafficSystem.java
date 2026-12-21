@@ -139,6 +139,9 @@ public class TrafficSystem implements GameSystem {
         float px = hit.x - tz * off, pz = hit.z + tx * off;
         byte tile = city.tileAt(px, pz);
         if (tile != CityMap.ROAD && tile != CityMap.SIDEWALK) return false;
+        int cx=CityMap.cellOf(px), cz=CityMap.cellOf(pz);
+        for (int i=-1;i<=1;i++) for(int j=-1;j<=1;j++)
+            if (city.tile(cx+i,cz+j)==CityMap.EINFAHRT) return false;
         if (!free(w, px, pz, 6f)) return false;
         VehicleType t = VehicleType.randomTraffic(w.rnd, city.districtAt(px, pz));
         if (t.style == VehicleType.STYLE_BUS || t.style == VehicleType.STYLE_TRUCK) t = VehicleType.get("sedan");

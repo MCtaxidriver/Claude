@@ -80,7 +80,7 @@ public class HomeSystem implements GameSystem {
     public HomeSystem(GameWorld w) {
         this.world = w;
         CityMap city = w.city;
-        ch.blockcity.minigames.Sites.reset();
+
         float[] o = new float[2];
         for (Home h : homes) {
             if (h.id.equals("start")) {
@@ -90,6 +90,7 @@ public class HomeSystem implements GameSystem {
             }
             HouseBuilder.Spec sp = HouseBuilder.spec(h.id);
             if (ch.blockcity.minigames.Sites.find(city, tmp.x, tmp.z, sp.cells, sp.cells, 1, 140, -1, o)) {
+                ch.blockcity.minigames.Sites.belegen(city,o,sp.cells,sp.cells,false);
                 h.spec = sp; h.ox = o[0]; h.oz = o[1];
                 h.oy = ch.blockcity.minigames.Sites.ground(w, h.ox, h.oz);
                 h.model = HouseBuilder.build(sp);

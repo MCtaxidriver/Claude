@@ -80,6 +80,9 @@ public class CityGenerator {
         housesAlongRoads();
         poisAndSpawn();
         neu.bauen();
+        werkstatt(299,214,"Tuning-Werkstatt");
+        werkstatt(462,215,"Wüsten-Tuning");
+        werkstatt(460,625,"Tuning Eisenau");
         return m;
     }
 
@@ -958,7 +961,7 @@ public class CityGenerator {
                 {"clothes_shop", "Mode Moritz", "0.50", "0.50"},
                 {"bank", "Kantonalbank", "0.46", "0.48"},
                 {"gas_station", "Tankstelle", "0.60", "0.62"},
-                {"tuning_shop", "Tuning-Werkstatt", "0.66", "0.28"},
+
         };
         for (String[] p : places) {
             float fx = Float.parseFloat(p[2]), fz = Float.parseFloat(p[3]);
@@ -992,7 +995,7 @@ public class CityGenerator {
         airportPlaneShop();
         islandShop(I_FOREST, "gas_station", "Waldtankstelle");
         islandShop(I_RESORT, "hospital", "Klinik Palmenhain");
-        islandShop(I_DESERT, "tuning_shop", "Wüsten-Tuning");
+
         // Spawn: Trottoir nahe Zentrum
         int[] sb = nearestBlock(CX, CZ);
         if (sb != null) m.playerSpawn.set(cellCenter(sb[0] + 3), 0, cellCenter(sb[1]));
@@ -1046,6 +1049,17 @@ public class CityGenerator {
         Building b = building(AP_X0 + 34, AP_Z0 + 36, 4, 4, 7, D_AIRPORT);
         b.name = "Flugzeughändler Skyline"; b.sign = signFor("plane_shop"); b.color = signFor("plane_shop");
         m.pois.add(new PointOfInterest("plane_shop", b.name, cellCenter(AP_X0 + 36), cellCenter(AP_Z0 + 34)));
+    }
+
+    private void werkstatt(int x,int z,String name) {
+        float[] o=new float[2];
+        if (!ch.blockcity.minigames.Sites.find(m,cellCenter(x),cellCenter(z),3,4,1,85,-1,o)) return;
+        ch.blockcity.minigames.Sites.belegen(m,o,3,4,false);
+        int bx=cellOf(o[0])-1, bz=cellOf(o[1]);
+        Building b=building(bx,bz,3,2,6,D_INDUSTRIAL);
+        b.name=name;
+        b.sign=signFor("tuning_shop");
+        m.pois.add(new PointOfInterest("tuning_shop",name,o[0],o[1]-8));
     }
 
     private void islandFail(String name, int a, int b, int c, int d) { System.out.println("[GEN] islandShop FAILED " + name + " " + a + " " + b + " " + c + " " + d); }

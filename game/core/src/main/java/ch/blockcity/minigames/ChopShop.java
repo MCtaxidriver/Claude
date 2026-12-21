@@ -57,8 +57,9 @@ final class ChopShop {
         float[][] an = Minigames.anchors(city, anchor);
         for (int i = 0; i < an.length && n < xs.length; i++) {
             int i2 = (i + 2) % an.length;
-            boolean f = (i == 0 && Sites.find(city, an[i2][0], an[i2][1], 3, 3, 8, 230, CityMap.D_INDUSTRIAL, o)) || Sites.find(city, an[i2][0], an[i2][1], 3, 3, 8, 230, -1, o);
+            boolean f = (i == 0 && Sites.suche(city, an[i2][0], an[i2][1], 3, 3, 8, 230, CityMap.D_INDUSTRIAL, o,true)) || Sites.suche(city, an[i2][0], an[i2][1], 3, 3, 8, 230, -1, o,true);
             if (!f || Minigames.tooClose(xs, zs, n, o)) continue;
+            Sites.belegen(city,o,3,3,true);
             xs[n] = o[0]; zs[n] = o[1];
             city.pois.add(new CityMap.PointOfInterest("chop_shop", "Autoverwertung", o[0], o[1]));
             insts[n] = new ModelInstance(Sites.chop);

@@ -31,6 +31,9 @@ public class CityMap {
     /** Strasse oder Brücke (befahrbar). */
     public static boolean roadTile(byte t) { return t == ROAD || t == BRIDGE; }
 
+    public static final byte HOF = 12;
+    public static final byte EINFAHRT = 13;
+
     // Bezirke
     public static final byte D_DOWNTOWN = 0;
     public static final byte D_RESIDENTIAL = 1;
@@ -92,6 +95,11 @@ public class CityMap {
         return inside(cx, cz) ? district[idx(cx, cz)] : D_BEACH;
     }
     public float heightAt(int cx, int cz) { return inside(cx, cz) ? height[idx(cx, cz)] : 0f; }
+
+    public boolean hofMauer(int x, int z) {
+        byte t=tile(x,z);
+        return t!=HOF && t!=EINFAHRT && t!=BUILDING;
+    }
 
     public boolean isRoad(int cx, int cz) { byte t = tile(cx, cz); return t == ROAD || t == BRIDGE; }
     public boolean isWalkable(int cx, int cz) {
@@ -193,10 +201,18 @@ public class CityMap {
             if (pos.y >= extraBoxes.items[i + 4] - 0.3f) continue;
             if (boxPush(pos, radius, extraBoxes.items[i], extraBoxes.items[i + 1], extraBoxes.items[i + 2], extraBoxes.items[i + 3])) hit = true;
         }
-        if (propIdx != null) { // Strassen-Props (Brunnen, Kiosk, Haltestelle): nur Zellen in der Naehe
+        { // Ich prüfe Mauern und Strassenobjekte nur an den berührten Zellen. (Brunnen, Kiosk, Haltestelle): nur Zellen in der Naehe
             int px0 = cellOf(pos.x - radius), px1 = cellOf(pos.x + radius), pz0 = cellOf(pos.z - radius), pz1 = cellOf(pos.z + radius);
             for (int cz = pz0; cz <= pz1; cz++) for (int cx = px0; cx <= px1; cx++) {
                 if (!inside(cx, cz)) continue;
+                if (tile(cx,cz)==HOF && pos.y<.86f) {
+                    float x=cx*CELL, z=cz*CELL;
+                    if (hofMauer(cx-1,cz)) hit |= boxPush(pos,radius,x,z,x+.25f,z+CELL);
+                    if (hofMauer(cx+1,cz)) hit |= boxPush(pos,radius,x+CELL-.25f,z,x+CELL,z+CELL);
+                    if (hofMauer(cx,cz-1)) hit |= boxPush(pos,radius,x,z,x+CELL,z+.25f);
+                    if (hofMauer(cx,cz+1)) hit |= boxPush(pos,radius,x,z+CELL-.25f,x+CELL,z+CELL);
+                }
+                if (propIdx==null) continue;
                 int k = propIdx[idx(cx, cz)];
                 if (k <= 0) continue;
                 k = (k - 1) * 5;

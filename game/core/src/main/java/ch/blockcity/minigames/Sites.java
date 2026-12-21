@@ -18,53 +18,54 @@ import com.badlogic.gdx.math.MathUtils;
 public final class Sites {
     private Sites() {}
 
-    /** Belegte Rechtecke (Zellen) */
-    private static final int[][] taken = new int[40][4];
-    private static int nTaken;
-
-    static boolean open(CityMap m, int cx, int cz) {
-        if (!CityMap.inside(cx, cz)) return false;
-        byte t = m.tile(cx, cz);
-        if (t != CityMap.GRASS && t != CityMap.SIDEWALK && t != CityMap.PARK && t != CityMap.PLAZA && t != CityMap.LOT && t != CityMap.BEACH) return false;
-        return m.heightAt(cx, cz) <= 0.01f;
+    private static boolean frei(CityMap m, int x, int z) {
+        byte t=m.tile(x,z);
+        return t==CityMap.GRASS || t==CityMap.PARK || t==CityMap.TREE
+                || t==CityMap.LOT || t==CityMap.SIDEWALK || t==CityMap.PLAZA;
     }
 
-    private static boolean blockFree(CityMap m, int x0, int z0, int cw, int ch) {
-        for (int i = 0; i < nTaken; i++) {
-            int[] r = taken[i];
-            if (x0 < r[2] + 1 && x0 + cw > r[0] - 1 && z0 < r[3] + 1 && z0 + ch > r[1] - 1) return false;
-        }
-        for (int z = z0; z < z0 + ch; z++) for (int x = x0; x < x0 + cw; x++) if (!open(m, x, z)) return false;
-        return true;
+    /** Ich prüfe die ganze Front und lasse eine zusätzliche Zelle für die Zufahrt frei. */
+    public static boolean find(CityMap m, float ax, float az, int cw, int ch, int rMin,
+                               int rMax, int districtOnly, float[] out) {
+        return suche(m,ax,az,cw,ch,rMin,rMax,districtOnly,out,false);
     }
 
-    /**
-     * Sucht einen freien cw x ch Zellen grossen Block in Ringen um (ax, az), Mindestradius rMin Zellen.
-     * districtOnly >= 0: Mittelzelle muss in diesem Bezirk liegen. Ergebnis (Mittelpunkt in Weltmetern) in out[0..1].
-     */
-    public static boolean find(CityMap m, float ax, float az, int cw, int ch, int rMin, int rMax, int districtOnly, float[] out) {
-        int acx = CityMap.cellOf(ax), acz = CityMap.cellOf(az);
-        for (int r = rMin; r <= rMax; r++) {
-            for (int dz = -r; dz <= r; dz++) {
-                boolean edge = dz == -r || dz == r;
-                for (int dx = -r; dx <= r; dx += edge ? 1 : 2 * r) {
-                    int x0 = acx + dx, z0 = acz + dz;
-                    if (!blockFree(m, x0, z0, cw, ch)) continue;
-                    if (districtOnly >= 0 && m.district[CityMap.idx(x0 + cw / 2, z0 + ch / 2)] != districtOnly) continue;
-                    if (nTaken < taken.length) { taken[nTaken][0] = x0; taken[nTaken][1] = z0; taken[nTaken][2] = x0 + cw; taken[nTaken][3] = z0 + ch; nTaken++; }
-                    out[0] = (x0 + cw / 2f) * CityMap.CELL;
-                    out[1] = (z0 + ch / 2f) * CityMap.CELL;
-                    return true;
+    public static boolean suche(CityMap m,float ax,float az,int cw,int ch,int rMin,int rMax,
+                         int districtOnly,float[] out,boolean sued) {
+        int acx=CityMap.cellOf(ax), acz=CityMap.cellOf(az);
+        for (int r=rMin; r<=rMax; r++) for (int dz=-r; dz<=r; dz++) {
+            sucheX: for (int dx=-r; dx<=r; dx+=Math.abs(dz)==r ? 1 : 2*r) {
+                int x=acx+dx, z=acz+dz, strasse=sued ? z+ch+1 : z-2;
+                if (m.tile(x+cw/2,strasse)!=CityMap.ROAD) continue;
+                if (districtOnly>=0 && m.districtAt(CityMap.cellCenter(x),CityMap.cellCenter(z))!=districtOnly) continue;
+                for (int i=x; i<x+cw; i++) {
+                    if (m.tile(i,strasse)!=CityMap.ROAD) continue sucheX;
+                    for (int j=z-(sued?0:1); j<z+ch+(sued?1:0); j++)
+                        if (!frei(m,i,j)) continue sucheX;
                 }
-                if (r == 0) break;
+                for (CityMap.PointOfInterest p:m.pois) {
+                    int i=CityMap.cellOf(p.pos.x), j=CityMap.cellOf(p.pos.z);
+                    if (i>=x-1 && i<=x+cw && j>=z-2 && j<=z+ch+1) continue sucheX;
+                }
+                out[0]=(x+cw*.5f)*CityMap.CELL;
+                out[1]=(z+ch*.5f)*CityMap.CELL;
+                return true;
             }
         }
         return false;
     }
 
-    public static void reset() { nTaken = 0; }
+    /** Ich reserviere erst, wenn der Abstand zu den anderen Standorten stimmt. */
+    public static void belegen(CityMap m,float[] o,int breite,int tiefe,boolean sued) {
+        int x=Math.round(o[0]/CityMap.CELL-breite*.5f), z=Math.round(o[1]/CityMap.CELL-tiefe*.5f);
+        for (int i=x; i<x+breite; i++) {
+            for (int j=z; j<z+tiefe; j++) m.tiles[CityMap.idx(i,j)]=CityMap.HOF;
+            m.tiles[CityMap.idx(i,sued ? z+tiefe : z-1)]=CityMap.EINFAHRT;
+        }
+        if (System.getenv("BLOCKCITY_SCENARIO")!=null)
+            System.out.println("[HOF] "+o[0]/8+","+o[1]/8+" "+breite+"x"+tiefe);
+    }
 
-    // ---------------- Modelle ----------------
     private static final long ATTR = Usage.Position | Usage.Normal;
     private static ModelBuilder mb = new ModelBuilder();
     static Model court, hoop, ball, lane, pin, chop, hall, lab, casino;
@@ -373,5 +374,5 @@ public final class Sites {
     }
 
     /** Ursprungshoehe der Modelle: leicht ueber dem Trottoir (0.12), damit nichts im Boden versinkt. */
-    public static float ground(GameWorld w, float x, float z) { return w.groundHeight(x, z, 0f) + 0.1f; }
+    public static float ground(GameWorld w, float x, float z) { return w.groundHeight(x, z, 0f) + 0.06f; }
 }
