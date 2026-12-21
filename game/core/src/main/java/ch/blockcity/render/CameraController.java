@@ -169,6 +169,8 @@ public class CameraController {
         float cp = MathUtils.cos(pitch), sp = MathUtils.sin(pitch);
         dir.set(-MathUtils.sin(yaw) * cp, sp, -MathUtils.cos(yaw) * cp); // vom Ziel zur Kamera
         float hitDist = w.city.raycast(target, dir, dist + h * 0.5f);
+        // Ich berücksichtige auch die Wände begehbarer Gebäude.
+        hitDist = w.city.raycastBoxes(target.x, target.y, target.z, dir.x, dir.y, dir.z, hitDist);
         float d = Math.max(1.2f, Math.min(dist + h * 0.5f, hitDist - 0.4f));
         desired.set(target).mulAdd(dir, d);
         if (desired.y < 0.4f) desired.y = 0.4f;

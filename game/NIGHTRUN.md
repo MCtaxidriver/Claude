@@ -203,3 +203,6 @@ Ich habe den Onlinekauf für Fahrzeuge und Waffen entfernt. Ich zeige den Ladenp
 
 ## Ich trenne Online-Casino und Casino Goldklee
 Ich berechne am Handy pro Einsatz 5 % Gebühr und runde auf ganze Franken. Im Gebäude entfällt die Gebühr. Ich habe bei einem erzwungenen Gewinn mit 100 CHF Einsatz je 200 CHF Auszahlung geprüft. Online blieben 95 CHF Gewinn, vor Ort 100 CHF. Ich habe ausserdem den Automaten, Roulette und acht Blackjack-Hände im Desktopspiel laufen lassen.
+
+## Ich halte den Blick beim Spielstart frei
+Auf dem ersten Startbild verdeckte die Hauswand die Figur. Ich starte jetzt auf der Einfahrt und prüfe die Kameradistanz auch gegen die Wände begehbarer Gebäude. Ich habe das Tutorial und beide Ladenrouten vom neuen Startplatz aus angeschaut. Ich nutze beim Core-Test den konfigurierten Gradle-Cache und lasse das Integrationsskript nur auf dem neuen Branch laufen. Ich habe die Shell-Syntax geprüft.

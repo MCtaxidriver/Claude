@@ -131,14 +131,13 @@ public class HomeSystem implements GameSystem {
 
     public int ownedCount() { int n = 0; for (Home h : homes) if (h.owned) n++; return n; }
 
-    /** Spieler ins Haus setzen (vor das Bett). */
+    /** Ich starte auf der freien Einfahrt mit Blick zur Strasse. */
     public void spawnAt(Home h) {
         Vector3 p = world.player.pos;
-        if (h.spec != null) p.set(h.ox + h.spec.doorX(), h.oy, h.oz + h.spec.zf() + h.spec.d * 0.45f);
+        if (h.spec != null) p.set(h.ox + h.spec.doorX(), h.oy, h.oz + h.spec.zf() - 8.5f);
         else p.set(h.poi.pos.x, 0, h.poi.pos.z);
         p.y = world.groundHeight(p.x, p.z, p.y + 1f);
-        world.player.yaw = 0f;
-        world.camera.yaw = MathUtils.PI;
+        world.player.yaw = MathUtils.PI;
         world.camera.snapTo(world);
     }
 

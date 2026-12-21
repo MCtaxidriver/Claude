@@ -1,5 +1,7 @@
 # Block City: Pläne für später
 
+## Offen
+
 ## In Version 2 umgesetzt
 - Ich zahle am Handy 5 % Gebühr pro Einsatz, vor Ort keine. Beim Münzwurf erhalte ich bei einem Gewinn den doppelten Einsatz.
 - Ich suche im Handy nach Fahrzeugen und Waffen und starte die Route zum passenden Laden. Ich kaufe vor Ort.
