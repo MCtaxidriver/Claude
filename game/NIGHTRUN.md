@@ -173,3 +173,6 @@ Der 3D-Pfeil zeigte auf den nächsten Punkt der Strassenroute und drehte deshalb
 
 ## Egg Race auf dem Handy
 Ich habe auf der zweiten Handyseite Egg Race eingebaut. Ich springe mit einem Tipp, tippe in der Luft für den zweiten Sprung und ducke mich unter Schildern. Weisse Eier zählen einfach, braune fünffach. Ich behalte den Rekord während der Spielsitzung. Ich habe den Core kompiliert und mit einem simulierten Lauf beide Eierwerte, Hürden, Ducken, Pause, Kollision und Neustart geprüft. Ohne Android-SDK konnte ich keine APK bauen oder die Touchsteuerung auf dem Handy testen.
+
+## Android-Update für Egg Race
+Ich habe die 24 Tondateien aus der bisherigen APK für den Bau wiederhergestellt und die neue APK signiert. Ich habe den Core kompiliert, den Aufruf von Egg Race im Handy der fertigen APK geprüft und Paketname, Signaturzertifikat, Tondateien und native Bibliotheken mit der bisherigen APK verglichen. Ich habe die Installation auf Android noch nicht getestet.
