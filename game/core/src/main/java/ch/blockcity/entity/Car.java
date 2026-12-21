@@ -66,7 +66,7 @@ public class Car extends Vehicle {
 
     public Car() { radius = 1.6f; displayName = "Auto"; }
 
-    /** Neu lackieren (Tuning-Werkstatt). */
+    /** Neu lackieren (Spritzwerk). */
     public void repaint(Color c) {
         basePaint.set(c);
         Material m = instance.getMaterial("paint");

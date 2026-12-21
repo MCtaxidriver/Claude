@@ -12,13 +12,13 @@ import java.util.IdentityHashMap;
 
 /**
  * Tuning-Werkstatt (tuning_shop): mit dem Auto hineinfahren, Aktion drücken -> Menü.
- * Reparatur, Motor 1-3, Panzerung 1-3, Nitro (2 s Schub, 10 s Pause), Neulackierung.
+ * Reparatur, Motor 1-3, Panzerung 1-3, Nitro (2 s Schub, 12 s Pause).
  */
 public class TuningShop implements GameSystem {
     static final float RADIUS = 10f;
     static final int[] MOTOR_PRICE = {2500, 6000, 12000};
     static final int[] ARMOR_PRICE = {2000, 5000, 10000};
-    static final int NITRO_PRICE = 4000, PAINT_PRICE = 800;
+    static final int NITRO_PRICE = 500;
     static final float[] MOTOR_SPEED = {1f, 1.08f, 1.16f, 1.25f};
     static final float[] MOTOR_ACC = {1f, 1.1f, 1.22f, 1.38f};
     static final float[] ARMOR_HP = {1f, 1.3f, 1.6f, 2f};
@@ -104,7 +104,7 @@ public class TuningShop implements GameSystem {
                         w.player.claimAction("TUNING");
                         if (w.controls.actionPressed) {
                             w.controls.actionPressed = false;
-                            w.toast("Fahr mit deinem Auto hier hinein und tippe dann TUNING: Reparieren, Motor, Panzerung, Lack.", 4f, new Color(1f, 0.75f, 0.3f, 1));
+                            w.toast("Fahr mit deinem Auto hier hinein und tippe dann TUNING: Reparieren, Motor, Panzerung, Nitro.", 4f, new Color(1f, 0.75f, 0.3f, 1));
                         }
                     }
                     break;
@@ -156,10 +156,11 @@ public class TuningShop implements GameSystem {
         TouchControls.TouchButton b = null;
         if (GameScreenHook.touch() != null) b = GameScreenHook.touch().get("nitro");
         EconomySystem es = EconomySystem.get(w);
-        boolean mine = car != null && es != null && es.isMine(car);
+        Tune tuning = tunes.get(car);
+        boolean bereit = car != null && ((es != null && es.isMine(car)) || (tuning != null && tuning.nitro));
         if (car != null && w.controls.nitroPressed) {
-            Tune t = mine ? tuneOf(car) : null;
-            if (t == null) w.toast("Nitro gibt es nur in gekauften Autos.", 2.5f);
+            Tune t = bereit ? tuneOf(car) : null;
+            if (t == null) w.toast("Hier fehlt Nitro. Ich kann es in der Werkstatt einbauen lassen.", 2.5f);
             else if (cooldown > 0f) w.toast("Nitro lädt noch...", 1f);
             else {
                 boostCar = car; boostT = 2f; cooldown = 12f;
@@ -169,7 +170,7 @@ public class TuningShop implements GameSystem {
             }
         }
         if (b != null) {
-            b.visible = mine || DEBUG_NITRO && car != null;
+            b.visible = bereit;
             b.progress = cooldown > 0f ? Math.max(0f, Math.min(1f, 1f - cooldown / 12f)) : 1f;
         }
     }
@@ -218,9 +219,16 @@ public class TuningShop implements GameSystem {
             MenuUi.priceTag(it, world.money, pr);
             if (!it.enabled) it.sub = it.sub + " (fehlen " + MenuUi.chf(pr - world.money) + ")";
         } else { it = m.add("Panzerung Stufe 3", null, null); it.owned = true; it.sub = "Maximal ausgebaut"; }
-        // Nitro: in jedem gekauften Auto eingebaut
-        it = m.add("Nitro", null, null); it.owned = true; it.sub = "In jedem gekauften Auto, Knopf NITRO (2 s Schub, 12 s Pause)";
-        m.add("Neu lackieren", MenuUi.chf(PAINT_PRICE), pp -> openPaint(car)).sub = "Zehn Farben zur Auswahl";
+        if (EconomySystem.get(world).isMine(car) || t.nitro) {
+            it = m.add("Nitro", null, null);
+            it.owned = true;
+            it.sub = "2 s Schub, 12 s Pause";
+        } else {
+            it = m.add("Nitro", MenuUi.chf(NITRO_PRICE),
+                    pp -> buy(car, NITRO_PRICE, "Nitro", () -> t.nitro = true));
+            it.sub = "Nur für dieses Auto. 2 s Schub, 12 s Pause.";
+            MenuUi.priceTag(it, world.money, NITRO_PRICE);
+        }
         MenuUi.open(m);
     }
 
@@ -242,24 +250,24 @@ public class TuningShop implements GameSystem {
         openMenu(car);
     }
 
-    private void openPaint(Car car) {
-        MenuPanel m = new MenuPanel("Neu lackieren");
-        m.text = "Preis pro Farbe: " + MenuUi.chf(PAINT_PRICE);
+    public void openPaint(Car car, int preis) {
+        MenuPanel m = new MenuPanel("Spritzwerk");
+        m.text = world.wantedLevel > 0 ? "Mit dem neuen Lack erlischt die Fahndung." : "Wähle eine Farbe.";
         for (int i = 0; i < COLORS.length; i++) {
-            Color c = COLORS[i];
-            MenuPanel.Item it = m.add(NAMES[i], MenuUi.chf(PAINT_PRICE), pp -> {
-                if (!world.spendMoney(PAINT_PRICE, "Lackierung")) return;
-                car.repaint(c);
-                EconomySystem es = EconomySystem.get(world);
-                if (es != null) es.repainted(car, Color.rgba8888(c));
-                SaveSystem s = SaveSystem.get(world);
-                if (s != null) s.save();
-                openMenu(car);
+            Color farbe = COLORS[i];
+            MenuPanel.Item it = m.add(NAMES[i], MenuUi.chf(preis), pp -> {
+                if (world.player.vehicle != car || !world.spendMoney(preis, "Lackierung")) return;
+                car.repaint(farbe);
+                EconomySystem.get(world).repainted(car, Color.rgba8888(farbe));
+                if (world.wantedLevel > 0) {
+                    ch.blockcity.police.WantedSystem.clear(world);
+                    world.toast("Fahndung gelöscht", 3f);
+                }
+                MenuUi.close();
             });
-            it.swatch = c;
-            MenuUi.priceTag(it, world.money, PAINT_PRICE);
+            it.swatch = farbe;
+            MenuUi.priceTag(it, world.money, preis);
         }
-        m.add("Zurück", null, pp -> openMenu(car));
         MenuUi.open(m);
     }
 

@@ -10,7 +10,9 @@ import ch.blockcity.systems.GameListener;
 import ch.blockcity.systems.GameSystem;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
-import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import ch.blockcity.economy.MenuUi;
+import ch.blockcity.economy.TuningShop;
+import ch.blockcity.entity.Car;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
@@ -20,7 +22,7 @@ import com.badlogic.gdx.utils.Array;
  * Ohne Sichtkontakt zur Polizei sinkt der Level Stern für Stern (evading = true). Garagen löschen die Fahndung (CHF 500).
  */
 public class WantedSystem implements GameSystem, GameListener {
-    public static final int GARAGE_PRICE = 500, GARAGE_MAX_LEVEL = 3;
+    public static final int FARBE = 300, GARAGE_PRICE = 500, GARAGE_MAX_LEVEL = 3;
     /** Spritzwerke (für Bodenringe auf der Karte). */
     public Array<CityMap.PointOfInterest> garages() { return garages; }
 
@@ -51,7 +53,7 @@ public class WantedSystem implements GameSystem, GameListener {
     private boolean seenNow;
     private float lastCrimeTime = -100f;
     private String lastType = "";
-    private float garageCd;
+    private Car imSpritzwerk;
     private PoliceSystem police;
 
     private final Array<CityMap.PointOfInterest> garages = new Array<>();
@@ -67,8 +69,12 @@ public class WantedSystem implements GameSystem, GameListener {
     }
 
     public static void addHeat(GameWorld w, float amount) {
+        addHeat(w, amount, 5f);
+    }
+
+    public static void addHeat(GameWorld w, float amount, float grenze) {
         WantedSystem s = get(w);
-        if (s != null) s.add(amount, 5f);
+        if (s != null) s.add(amount, grenze);
     }
 
     public static void clear(GameWorld w) {
@@ -209,7 +215,6 @@ public class WantedSystem implements GameSystem, GameListener {
         }
         if (arrestNotice > 0) arrestNotice -= dt;
         if (lostNotice > 0) lostNotice -= dt;
-        garageCd -= dt;
         int level = w.wantedLevel;
         if (level > 0 && !w.player.dead) {
             Vehicle pv = w.player.vehicle;
@@ -258,24 +263,24 @@ public class WantedSystem implements GameSystem, GameListener {
     }
 
     private void garageUpdate(GameWorld w) {
-        Vehicle pv = w.player.vehicle;
-        if (pv == null || garageCd > 0 || w.wantedLevel <= 0) return;
-        for (int i = 0; i < garages.size; i++) {
-            CityMap.PointOfInterest g = garages.get(i);
-            float dx = g.pos.x - w.player.pos.x, dz = g.pos.z - w.player.pos.z;
-            if (dx * dx + dz * dz > 49f || Math.abs(pv.speed) > 14f) continue;
-            garageCd = 4f;
-            if (w.wantedLevel > GARAGE_MAX_LEVEL) { w.toast("Zu heiss: Ab " + (GARAGE_MAX_LEVEL + 1) + " Sternen lackiert dir niemand das Auto", 3f, new Color(1f, 0.5f, 0.4f, 1)); return; }
-            if (w.spendMoney(GARAGE_PRICE, "Spritzwerk: Neulackierung")) {
-                Color nc = new Color(0.2f + w.rnd.nextFloat() * 0.7f, 0.2f + w.rnd.nextFloat() * 0.7f, 0.2f + w.rnd.nextFloat() * 0.7f, 1f);
-                if (pv instanceof ch.blockcity.entity.Car) ((ch.blockcity.entity.Car) pv).repaint(nc); // repaint: sonst setzt das Schadensbild die alte Farbe zurück
-                else if (pv.instance != null && pv.instance.getMaterial("paint") != null) pv.instance.getMaterial("paint").set(ColorAttribute.createDiffuse(nc));
-                reset();
-                lostNotice = 4f;
-                w.toast("Fahndung gelöscht", 3f, new Color(0.5f, 1f, 0.5f, 1));
-            }
+        if (!(w.player.vehicle instanceof Car car) || w.player.dead) {
+            imSpritzwerk = null;
             return;
         }
+        for (int i = 0; i < garages.size; i++) {
+            var g = garages.get(i);
+            float dx = g.pos.x - car.pos.x, dz = g.pos.z - car.pos.z;
+            if (dx * dx + dz * dz > 49f) continue;
+            if (Math.abs(car.speed) > 14f || MenuUi.isOpen() || car == imSpritzwerk) return;
+            imSpritzwerk = car;
+            if (w.wantedLevel > GARAGE_MAX_LEVEL) {
+                w.toast("Ab vier Sternen lehnt das Spritzwerk ab.", 3f);
+                return;
+            }
+            TuningShop.get(w).openPaint(car, w.wantedLevel == 0 ? FARBE : GARAGE_PRICE);
+            return;
+        }
+        imSpritzwerk = null;
     }
 
     private boolean policeSees(GameWorld w) {

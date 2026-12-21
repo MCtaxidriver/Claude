@@ -191,3 +191,6 @@ Ich habe Flink, Kurier, Brise, Grat, Fernweh und Keil S eingebaut. Ich habe die 
 
 ## Ich korrigiere die Kartenübersicht und die Aktionstaste
 Ich lasse beim Herauszoomen oben Platz für die Filter. Ich habe den ganzen Inselbogen und die getrennten Knöpfe am Basketballplatz auf neuen Bildern geprüft. Mit dem neuen Kartentest prüfe ich bei fünf Startwerten zusätzlich die begehbaren Zellen vom Start bis zu allen neuen Landzielen. Ich prüfe bei den Booten die Wasserzellen. Beide JUnit-Tests bestehen.
+
+## Ich überarbeite Spritzwerk, Nitro und Überfälle
+Ich habe die zehn Lackfarben ins Spritzwerk verschoben. Ich habe im Desktopspiel von 1000 CHF ohne Fahndung 300 CHF und mit zwei Sternen 500 CHF bezahlt. Bei fünf Sternen habe ich die Absage geprüft. Ich habe in einem fremden Auto Nitro für 500 CHF eingebaut und den Schub ausgelöst. Ich habe bei einem Kleiderladen sofort drei Sterne und 300 CHF Beute sowie beim Start des Banküberfalls fünf Sterne gesehen.

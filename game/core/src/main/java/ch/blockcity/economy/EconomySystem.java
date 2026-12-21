@@ -117,7 +117,7 @@ public class EconomySystem implements GameSystem {
     /** Gehoert das Auto dem Spieler (im Autohaus gekauft)? */
     public boolean isMine(ch.blockcity.entity.Vehicle v) { return myCars.contains((Car) (v instanceof Car ? v : null), true); }
 
-    /** Tuning-Werkstatt: Auto neu lackiert (Farbe fürs Speichern merken). */
+    /** Spritzwerk: Auto neu lackiert (Farbe fürs Speichern merken). */
     public void repainted(Car car, int rgba) {
         int i = myCars.indexOf(car, true);
         if (i >= 0) myPaint.set(i, rgba);

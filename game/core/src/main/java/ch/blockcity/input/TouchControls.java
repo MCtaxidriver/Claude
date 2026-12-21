@@ -91,7 +91,7 @@ public class TouchControls extends InputAdapter {
         b = addButton("gas", "GAS", -0.13f, 0.23f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.075f; b.hh = 0.19f; b.icon = ICON_PEDAL;
         b = addButton("pedalBrake", "BREMSE", -0.33f, 0.15f, 0.08f, VEHICLE); b.driveOnly = true; b.hw = 0.09f; b.hh = 0.12f; b.icon = ICON_PEDAL;
         b = addButton("handbrake", "", -0.33f, 0.37f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_HAND;
-        // Nitro: über der Handbremse (nur eigene Autos, TuningShop schaltet sichtbar)
+        // Nitro: über der Handbremse (TuningShop schaltet sichtbar)
         b = addButton("nitro", "", -0.33f, 0.56f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_FLAME; b.progress = 1f; b.visible = false;
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
         addButton("down", "RUNTER", -0.66f, 0.12f, 0.065f, VEHICLE);

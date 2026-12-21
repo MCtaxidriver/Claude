@@ -45,7 +45,7 @@ public class ServicePoints implements GameSystem {
                 float dx = g.pos.x - p.pos.x, dz = g.pos.z - p.pos.z;
                 if (dx * dx + dz * dz > 18f * 18f) continue;
                 EconomySystem es = EconomySystem.get(w);
-                if (es != null) es.hint = w.wantedLevel <= 0 ? "Spritzwerk: nur nützlich, wenn du gesucht wirst"
+                if (es != null) es.hint = w.wantedLevel <= 0 ? "Für " + MenuUi.chf(WantedSystem.FARBE) + " lackieren. Langsam in den Kreis fahren."
                         : w.wantedLevel > WantedSystem.GARAGE_MAX_LEVEL ? "Spritzwerk: ab " + (WantedSystem.GARAGE_MAX_LEVEL + 1) + " Sternen zu heiss"
                         : "Spritzwerk: langsam in den Kreis fahren, Neulackierung " + MenuUi.chf(WantedSystem.GARAGE_PRICE) + " löscht die Fahndung";
                 return;

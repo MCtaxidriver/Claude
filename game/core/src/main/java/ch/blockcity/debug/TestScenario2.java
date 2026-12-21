@@ -196,6 +196,19 @@ final class TestScenario2 {
             w.player.enterVehicle(w, car);
             w.camera.snapTo(w); step = 1; t = 0;
         } else if (step == 1 && t > 1.5f && !"look".equals(System.getenv("BLOCKCITY_SCN_ARG"))) { w.controls.actionPressed = true; step = 2; System.out.println("[SCN2] tuning menu " + p.name); }
+        if (arg() == 1 && step == 2 && t > 2 && ch.blockcity.economy.MenuUi.isOpen()) {
+            ch.blockcity.economy.MenuUi.current().select(3);
+            ch.blockcity.economy.MenuUi.close();
+            step = 3;
+        }
+        if (step == 3 && t > 2.5f) {
+            w.controls.nitroPressed = true;
+            step = 4;
+        }
+        if (step == 4 && t > 3f) {
+            System.out.println("[TUN] Geld=" + w.money + " Beschleunigung=" + ((ch.blockcity.entity.Car) w.player.vehicle).accel);
+            step = 5;
+        }
     }
 
     /** Screenshot-Hilfe: Waffenladen (mit 500 CHF und Pistole) bzw. Autohaus (3500 CHF) oeffnen. */
@@ -357,7 +370,7 @@ final class TestScenario2 {
     /** Debug "svc": arg 0 Spital (Kreis ansehen, dann heilen), 1 Polizeiposten ansehen, 2 Tankstellen-Shop öffnen. */
     private static void svc(GameWorld w, Controls c) {
         int a = arg();
-        if (a >= 3) { // Spritzwerk: 3 = mit 2 Sternen, 4 = mit 5 Sternen
+        if (a >= 3) { // Spritzwerk: 3 mit zwei Sternen, 4 mit fünf, 5 ohne, 6 nur Menü
             ch.blockcity.police.WantedSystem ws = ch.blockcity.police.WantedSystem.get(w);
             if (ws.garages().size == 0) return;
             ch.blockcity.city.CityMap.PointOfInterest g = ws.garages().get(0);
@@ -365,7 +378,11 @@ final class TestScenario2 {
                 step = 1; w.money = 1000; ch.blockcity.activities.Cheats.noPolice = false;
                 ch.blockcity.entity.Vehicle v = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", g.pos.x, g.pos.z + 2f, 0f);
                 if (v != null) w.player.enterVehicle(w, v);
-                w.wantedLevel = a == 3 ? 2 : 5;
+                w.wantedLevel = a == 3 ? 2 : a == 4 ? 5 : 0;
+            }
+            if (step == 1 && t > 2f && a != 6 && ch.blockcity.economy.MenuUi.isOpen()) {
+                var menue = ch.blockcity.economy.MenuUi.current();
+                if ("Spritzwerk".equals(menue.title)) menue.select(1);
             }
             if (step == 1 && t > 3f) { step = 2; System.out.println("[SVC] garage wanted=" + w.wantedLevel + " money=" + w.money); }
             return;

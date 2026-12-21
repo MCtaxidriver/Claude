@@ -16,7 +16,7 @@ import com.badlogic.gdx.utils.ObjectFloatMap;
  * Überfälle: mit Waffe in der Hand am Eingang den Knopf halten.
  * Bank: 12 s, sofort 5 Sterne, CHF 500-1500, 20 min Sperrfrist.
  * Polizeiposten: Häftling befreien, 8 s, sofort 5 Sterne, CHF 500-1000, 20 min Sperrfrist.
- * Läden (Kleider, Tankstelle, Autohändler, Werkstatt): 5 s, 1-2 Sterne, CHF 100-500, 10 min Sperrfrist.
+ * Läden (Kleider, Tankstelle, Autohändler, Werkstatt): 5 s, sofort 3 Sterne, CHF 100-500, 10 min Sperrfrist.
  */
 public class Robbery implements GameSystem {
     static final float RADIUS = 4.5f, COOLDOWN = 600f, COOLDOWN_BIG = 1200f;
@@ -82,7 +82,7 @@ public class Robbery implements GameSystem {
                 if (big(near)) { // Bank / Gefangenenbefreiung: sofort Grossalarm
                     WantedSystem.addHeat(w, 5f);
                     w.toast(near.type.equals("police") ? "GEFANGENENBEFREIUNG! 5 Sterne" : "BANKÜBERFALL! 5 Sterne", 3f, BAR);
-                } else { WantedSystem.addHeat(w, 1f); w.toast("Überfall: " + near.name, 2f, BAR); }
+                } else { WantedSystem.addHeat(w, 3f, 3f); w.toast("Überfall: " + near.name, 2f, BAR); }
             }
             progress += dt;
             if (progress >= duration(near)) finish(w, near);
@@ -94,7 +94,6 @@ public class Robbery implements GameSystem {
         boolean bank = q.type.equals("bank"), police = q.type.equals("police");
         int reward = bank ? MathUtils.random(50, 150) * 10 : police ? MathUtils.random(50, 100) * 10 : MathUtils.random(10, 50) * 10;
         lastRob.put(q, w.time);
-        if (!big(q)) WantedSystem.addHeat(w, 1f);
         if (police) w.addMoney(reward, "Der befreite Häftling bedankt sich");
         else w.addMoney(reward, "Überfall " + q.name);
         System.out.println("[ROB] " + q.type + " " + q.name + " reward=" + reward + " wanted=" + w.wantedLevel);
