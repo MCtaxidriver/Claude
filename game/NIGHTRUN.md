@@ -200,3 +200,6 @@ Ich lese die Höhe am Gebäude ab und speichere nur belegte Zellen für die Koll
 
 ## Ich mache die Handylisten zu Wegweisern
 Ich habe den Onlinekauf für Fahrzeuge und Waffen entfernt. Ich zeige den Ladenpreis, den Bestand bei Waffen und das nächste passende Geschäft. Ich habe beide Listen im Desktopspiel angeschaut und je eine Route ausgelöst. Das GPS fand den Töff-Laden Rocky und Waffen Bruno. Das Testguthaben blieb in beiden Fällen gleich.
+
+## Ich trenne Online-Casino und Casino Goldklee
+Ich berechne am Handy pro Einsatz 5 % Gebühr und runde auf ganze Franken. Im Gebäude entfällt die Gebühr. Ich habe bei einem erzwungenen Gewinn mit 100 CHF Einsatz je 200 CHF Auszahlung geprüft. Online blieben 95 CHF Gewinn, vor Ort 100 CHF. Ich habe ausserdem den Automaten, Roulette und acht Blackjack-Hände im Desktopspiel laufen lassen.

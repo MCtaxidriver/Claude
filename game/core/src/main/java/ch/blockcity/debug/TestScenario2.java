@@ -94,7 +94,7 @@ final class TestScenario2 {
         else if (name.equals("tuning")) tuning(w);
         else if (name.equals("showroom")) { if (step == 0 && t > 1.5f) { ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi("car_shop", w.player.pos); if (p != null) { w.player.pos.set(p.pos.x + 3f, 0, p.pos.z + 5f); w.player.yaw = 3.14f; w.camera.yaw = 3.14f; w.camera.snapTo(w); } step = 1; } }
         else if (name.equals("phone")) phone(w);
-        else if (name.equals("casino")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.PhoneHud.debugCasino(arg()); if (arg() == 1) ch.blockcity.activities.PhoneHud.debugHands(8); ch.blockcity.activities.PhoneHud.debugCasino(arg()); } }
+        else if (name.equals("casino")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.PhoneHud.debugCasino(arg()); if (arg() == 1) { ch.blockcity.activities.PhoneHud.debugHands(8); ch.blockcity.activities.PhoneHud.debugCasino(arg()); } } }
         else if (name.equals("missions")) missions(w);
         else if (name.equals("apps")) apps(w);
         else if (name.equals("rob")) rob(w, c);

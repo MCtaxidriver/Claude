@@ -106,8 +106,23 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     /** Öffnet direkt die Casino-App (Casino-Gebäude in der Stadt). */
-    public static void openCasino() { if (last != null) { last.setOpen(true); for (int i = 0; i < last.apps.length; i++) if (last.apps[i] == last.casino) last.press(B_APP0 + i); } }
-    public static void debugCasino(int a) { if (last != null) { last.setOpen(true); for (int i = 0; i < last.apps.length; i++) if (last.apps[i] == last.casino) last.press(B_APP0 + i); last.casino.debugSetup(last.world, a); } }
+    public static void openCasino() {
+        if (last == null) return;
+        last.setOpen(true);
+        for (int i = 0; i < last.apps.length; i++) if (last.apps[i] == last.casino) {
+            last.press(B_APP0 + i);
+            last.casino.imGebaeude();
+            return;
+        }
+    }
+
+    public static void debugCasino(int a) {
+        if (last == null) return;
+        if (a == 9) openCasino();
+        else debugApp(6);
+        last.casino.debugSetup(last.world, a);
+    }
+
     public static void debugHands(int n) { if (last != null) last.casino.debugHands(last.world, n); }
 
     public static void debugOpen() { if (last != null) last.setOpen(true); }

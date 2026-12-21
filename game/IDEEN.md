@@ -1,9 +1,7 @@
 # Block City: Pläne für später
 
-## Offen
-- Casino: Der Münzwurf zahlt wirklich das Doppelte (heute 1.9-fach). Im Casino-Gebäude gibt es keine Gebühren. Online übers Handy bleibt das Casino, kostet aber 5 % Gebühr auf jeden Einsatz.
-
 ## In Version 2 umgesetzt
+- Ich zahle am Handy 5 % Gebühr pro Einsatz, vor Ort keine. Beim Münzwurf erhalte ich bei einem Gewinn den doppelten Einsatz.
 - Ich suche im Handy nach Fahrzeugen und Waffen und starte die Route zum passenden Laden. Ich kaufe vor Ort.
 - Ich setze die Fahndung bei einem Ladenüberfall sofort auf mindestens drei Sterne. Bei Bank und Polizei bleiben es fünf.
 - Ich lege eigene Grundstücke für Minigames, Häuser und Werkstätten mit Einfahrten an.
