@@ -1,10 +1,10 @@
-# Block City
+# Block City 2
 
 Klötzchen-Open-World für Android: Stadt mit gut 3 x 3 km, Autos, Fussgänger, Polizei, Waffen, Shops, Aktivitäten und Tuning.
 Ich habe das Spiel in einer Nacht mit mehreren Claude-Agents gebaut, nur für den privaten Gebrauch.
 
 ## Installieren
-1. APK auf dem Handy herunterladen: [dist/BlockCity.apk](https://github.com/MCtaxidriver/Claude/raw/claude/zealous-fermi-ctysrx/game/dist/BlockCity.apk)
+1. APK auf dem Handy herunterladen: [dist/BlockCity2.apk](https://github.com/MCtaxidriver/Claude/raw/codex/block-city-2/game/dist/BlockCity2.apk)
 2. Öffnen und „Installation aus unbekannten Quellen“ für den Browser bzw. die Dateien-App erlauben.
 3. Bei einem Update einfach die neue APK drüber installieren (gleiche Signatur).
 
@@ -37,6 +37,6 @@ Ich habe das Spiel in einer Nacht mit mehreren Claude-Agents gebaut, nur für de
 ## Bauen
 ```
 cd game
-scripts/build-apk.sh        # signierte APK nach dist/BlockCity.apk
+scripts/build-apk.sh        # signierte APK nach dist/BlockCity2.apk
 scripts/screenshot.sh 5 /tmp/shot.png   # Desktop-Screenshot (Xvfb)
 ```

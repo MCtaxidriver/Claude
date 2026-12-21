@@ -176,3 +176,6 @@ Ich habe auf der zweiten Handyseite Egg Race eingebaut. Ich springe mit einem Ti
 
 ## Android-Update für Egg Race
 Ich habe die 24 Tondateien aus der bisherigen APK für den Bau wiederhergestellt und die neue APK signiert. Ich habe den Core kompiliert, den Aufruf von Egg Race im Handy der fertigen APK geprüft und Paketname, Signaturzertifikat, Tondateien und native Bibliotheken mit der bisherigen APK verglichen. Ich habe die Installation auf Android noch nicht getestet.
+
+## Ich trenne Block City 2 ab
+Ich habe die App mit eigener Kennung und dem bisherigen Schlüssel gebaut. Ich habe alle 24 Töne aus der alten APK gesichert. Ich habe Paketnamen, Versionsnummer, Beschriftung und Signatur geprüft.

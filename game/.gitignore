@@ -25,6 +25,3 @@ android/libs/
 
 # OS
 .DS_Store
-
-# Generated at runtime (desktop)
-assets/sfx/

@@ -9,11 +9,8 @@ for i in 1 2 3 4; do
 done
 if ! scripts/build-apk.sh > /tmp/integrate-apk.log 2>&1; then echo "[integrate] APK-Build fehlgeschlagen"; tail -30 /tmp/integrate-apk.log; exit 1; fi
 grep -E "size:" /tmp/integrate-apk.log
-cd ..
-git add game
-git commit -q -m "$MSG
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01DdSMnvz7w6pVdW6kskFa4z" || { echo "[integrate] nichts zu committen"; exit 0; }
-for i in 1 2 3 4; do git push -q -u origin claude/zealous-fermi-ctysrx && break; sleep $((i*4)); done
+test -s dist/BlockCity2.apk || exit 1
+git add -- .
+git commit -m "$MSG" || exit 1
+git push origin HEAD:refs/heads/codex/block-city-2 || exit 1
 git log --oneline -1
