@@ -194,3 +194,6 @@ Ich lasse beim Herauszoomen oben Platz für die Filter. Ich habe den ganzen Inse
 
 ## Ich überarbeite Spritzwerk, Nitro und Überfälle
 Ich habe die zehn Lackfarben ins Spritzwerk verschoben. Ich habe im Desktopspiel von 1000 CHF ohne Fahndung 300 CHF und mit zwei Sternen 500 CHF bezahlt. Bei fünf Sternen habe ich die Absage geprüft. Ich habe in einem fremden Auto Nitro für 500 CHF eingebaut und den Schub ausgelöst. Ich habe bei einem Kleiderladen sofort drei Sterne und 300 CHF Beute sowie beim Start des Banküberfalls fünf Sterne gesehen.
+
+## Ich spare Speicher bei den Kartendaten
+Ich lese die Höhe am Gebäude ab und speichere nur belegte Zellen für die Kollision mit Strassenobjekten. Ich habe die Höhen in fünf Welten mit JUnit geprüft und den achtsekündigen Desktoplauf wiederholt. Am Ende meldete der Profiler 21 statt 30 MB Java-Heap. Ich habe jeweils 25 geladene Chunks gesehen.

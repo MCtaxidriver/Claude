@@ -72,7 +72,7 @@ public class CityRenderer implements Disposable {
             for (int cx = 0; cx < CHUNKS; cx++) {
                 float maxH = 1;
                 for (int z = cz * CHUNK; z < (cz + 1) * CHUNK; z++)
-                    for (int x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) maxH = Math.max(maxH, city.height[idx(x, z)]);
+                    for (int x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) maxH = Math.max(maxH, city.heightAt(x, z));
                 bounds[cz * CHUNKS + cx] = new BoundingBox(
                         new Vector3(cx * CHUNK * CELL - pad, -1, cz * CHUNK * CELL - pad),
                         new Vector3((cx + 1) * CHUNK * CELL + pad, maxH + 14, (cz + 1) * CHUNK * CELL + pad));

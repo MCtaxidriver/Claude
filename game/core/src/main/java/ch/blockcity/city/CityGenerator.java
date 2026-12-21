@@ -643,7 +643,6 @@ public class CityGenerator {
             for (int x = x0; x < x0 + w; x++) {
                 int i = idx(x, z);
                 m.tiles[i] = BUILDING;
-                m.height[i] = b.height;
                 m.buildingId[i] = id;
             }
         return b;
@@ -767,7 +766,6 @@ public class CityGenerator {
             if (inside(xx, zz) && roadTile(m.tiles[idx(xx, zz)])) return;
         Building b = building(x, z, w, h, height, kind);
         b.height = Math.max(3f, height);
-        for (int zz = z; zz < z + h; zz++) for (int xx = x; xx < x + w; xx++) m.height[idx(xx, zz)] = b.height;
         b.name = "Rock";
         float g = 0.45f + rnd.nextFloat() * 0.15f;
         if (kind == D_DESERT) b.color = Color.rgba8888(0.78f + rnd.nextFloat() * 0.1f, 0.45f + g * 0.1f, 0.28f, 1);
@@ -974,7 +972,7 @@ public class CityGenerator {
             Building b = m.buildingId[idx(cx + 2, cz + 2)] >= 0 ? m.buildings.get(m.buildingId[idx(cx + 2, cz + 2)]) : null;
             if (b == null || b.name != null) {
                 byte dd = m.district[idx(cx + 4, cz + 4)];
-                for (int z = cz + 1; z < cz + 7; z++) for (int x = cx + 1; x < cx + 7; x++) { m.tiles[idx(x, z)] = LOT; m.height[idx(x, z)] = 0; m.buildingId[idx(x, z)] = -1; }
+                for (int z = cz + 1; z < cz + 7; z++) for (int x = cx + 1; x < cx + 7; x++) { m.tiles[idx(x, z)] = LOT; m.buildingId[idx(x, z)] = -1; }
                 b = building(cx + 1, cz + 1, 6, 5, 9 + rnd.nextFloat() * 6, dd);
             }
             b.name = p[1];

@@ -49,8 +49,6 @@ public class CityMap {
 
     public final byte[] tiles = new byte[SIZE * SIZE];
     public final byte[] district = new byte[SIZE * SIZE];
-    /** Gebäudehöhe pro Zelle (0 = kein Gebäude). */
-    public final float[] height = new float[SIZE * SIZE];
     /** Index in buildings pro Zelle, -1 wenn keins. */
     public final int[] buildingId = new int[SIZE * SIZE];
     public final Array<Building> buildings = new Array<>();
@@ -94,7 +92,10 @@ public class CityMap {
         int cx = cellOf(x), cz = cellOf(z);
         return inside(cx, cz) ? district[idx(cx, cz)] : D_BEACH;
     }
-    public float heightAt(int cx, int cz) { return inside(cx, cz) ? height[idx(cx, cz)] : 0f; }
+    public float heightAt(int cx, int cz) {
+        int id = inside(cx, cz) ? buildingId[idx(cx, cz)] : -1;
+        return id < 0 ? 0f : buildings.get(id).height;
+    }
 
     public boolean hofMauer(int x, int z) {
         byte t=tile(x,z);
@@ -149,15 +150,14 @@ public class CityMap {
     }
 
     private float pnx, pnz;
-    /** Props pro Zelle (1-basierter Index in propBoxes, 0 = keiner). */
-    public int[] propIdx;
+    /** Ich speichere nur belegte Zellen und lese den Index ohne zusätzliche Objekte. */
+    private final com.badlogic.gdx.utils.IntIntMap propIdx = new com.badlogic.gdx.utils.IntIntMap(256);
     public final com.badlogic.gdx.utils.FloatArray propBoxes = new com.badlogic.gdx.utils.FloatArray();
     public void addPropBox(int cx, int cz, float minX, float minZ, float maxX, float maxZ, float top) {
         if (!inside(cx, cz)) return;
-        if (propIdx == null) propIdx = new int[SIZE * SIZE];
-        if (propIdx[idx(cx, cz)] != 0) return;
+        if (propIdx.containsKey(idx(cx, cz))) return;
         propBoxes.add(minX); propBoxes.add(minZ); propBoxes.add(maxX); propBoxes.add(maxZ); propBoxes.add(top);
-        propIdx[idx(cx, cz)] = propBoxes.size / 5;
+        propIdx.put(idx(cx, cz), propBoxes.size / 5);
     }
     private boolean boxPush(Vector3 pos, float radius, float minX, float minZ, float maxX, float maxZ) {
         if (pos.x < minX - radius || pos.x > maxX + radius || pos.z < minZ - radius || pos.z > maxZ + radius) return false;
@@ -184,7 +184,7 @@ public class CityMap {
         if (!inside(cx, cz)) return true;
         int i = idx(cx, cz);
         byte t = tiles[i];
-        if (t == BUILDING) return height[i] > y + 0.3f;
+        if (t == BUILDING) return heightAt(cx, cz) > y + 0.3f;
         if (t == TREE) return y < 5f;
         return false;
     }
@@ -212,8 +212,7 @@ public class CityMap {
                     if (hofMauer(cx,cz-1)) hit |= boxPush(pos,radius,x,z,x+CELL,z+.25f);
                     if (hofMauer(cx,cz+1)) hit |= boxPush(pos,radius,x,z+CELL-.25f,x+CELL,z+CELL);
                 }
-                if (propIdx==null) continue;
-                int k = propIdx[idx(cx, cz)];
+                int k = propIdx.get(idx(cx, cz), 0);
                 if (k <= 0) continue;
                 k = (k - 1) * 5;
                 float[] pb = propBoxes.items;
