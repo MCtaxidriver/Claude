@@ -35,7 +35,7 @@ public abstract class PhoneApp {
         }
     }
 
-    /** Eingebettete App (z.B. Autokauf in der App AUTOS): bekommt Taps zuerst. */
+    /** Eingebettete App (z.B. Katalog in der App AUTOS): bekommt Taps zuerst. */
     protected PhoneApp child;
 
     public final boolean tap(float x, float y) {
@@ -43,6 +43,15 @@ public abstract class PhoneApp {
             if (x >= bx[i] && x <= bx[i] + bw[i] && y >= by[i] && y <= by[i] + bh[i]) { press(bid[i]); return true; }
         if (child != null && child.tap(x, y)) return true;
         return false;
+    }
+
+    protected final void routeZumLaden(ch.blockcity.city.CityMap.PointOfInterest ziel) {
+        if (ziel == null) { say("Kein Laden auf dieser Inselkarte.", 2f); return; }
+        var gps = ch.blockcity.nav.Navigator.get(world);
+        gps.setWaypoint(ziel.pos.x, ziel.pos.z, ziel.name);
+        gps.refresh(world);
+        closePhone.run();
+        world.toast("Ziel " + ziel.name, 2f);
     }
 
     protected final void say(String s, float t) { msg = s; msgTime = t; }

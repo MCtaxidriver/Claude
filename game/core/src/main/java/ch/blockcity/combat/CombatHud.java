@@ -214,7 +214,7 @@ public class CombatHud implements Hud.Overlay {
         Color tc = hud.tmpColor;
         if (ws.shopOpen != titleFor) { titleFor = ws.shopOpen; title = ws.shopOpen.name.toUpperCase(java.util.Locale.ROOT); }
         hud.drawText(title, px + 16 * s, py + ph - 14 * s, 1.3f, tc.set(1f, 1f, 1f, 1f), 0);
-        if (w.money != geldShown || geldStr == null) { geldShown = w.money; Hud.fmtMoney(geldTmp, w.money); geldStr = "DEIN GELD: " + geldTmp + "   IM LADEN 20% GÜNSTIGER ALS IN DER APP"; }
+        if (w.money != geldShown || geldStr == null) { geldShown = w.money; Hud.fmtMoney(geldTmp, w.money); geldStr = "DEIN GELD: " + geldTmp; }
         hud.drawText(geldStr, px + 16 * s, py + ph - 14 * s - hud.textHeight(1.3f) - 8 * s, 0.8f, tc.set(0.4f, 1f, 0.45f, 1f), 0);
         float l1 = hud.textHeight(0.9f) + 10 * s, lh = hud.textHeight(0.75f) + 8 * s;
         for (int i = 0; i < ncell; i++) {

@@ -497,17 +497,16 @@ final class TestScenario2 {
             if (a == 0) ch.blockcity.activities.PhoneHud.debugHomePage(0);
             else if (a == 1) ch.blockcity.activities.PhoneHud.debugHomePage(1);
             else if (a == 2) ch.blockcity.activities.PhoneHud.debugApp(0);
-            else if (a == 3) { ch.blockcity.activities.PhoneHud.debugApp(0); ch.blockcity.activities.PhoneHud.debugCarShop().debugChoose(3); }
+            else if (a == 3 || a == 6) ch.blockcity.activities.PhoneHud.debugKatalog();
             else if (a == 4) ch.blockcity.activities.PhoneHud.debugApp(1);
-            else if (a == 5) ch.blockcity.activities.PhoneHud.debugApp(2);
-            else if (a == 6) { ch.blockcity.activities.PhoneHud.debugApp(0); ch.blockcity.activities.PhoneHud.debugCarShop().debugChoose(0); }
-            System.out.println("[APPS] open money=" + w.money + " pos=" + w.player.pos);
-        } else if (step == 1 && t > 3f && a == 3) {
+            else if (a == 5 || a == 7) ch.blockcity.activities.PhoneHud.debugApp(2);
+        } else if (step == 1 && t > 3f && (a == 3 || a == 7)) {
             step = 2;
-            ch.blockcity.activities.CarShopApp cs = ch.blockcity.activities.PhoneHud.debugCarShop();
-            int before = w.money;
-            boolean ok = cs.debugBuy();
-            System.out.println("[APPS] buy ok=" + ok + " money " + before + " -> " + w.money + " spawn=" + cs.lastSpawn + " player=" + w.player.pos + " owned=" + ch.blockcity.economy.EconomySystem.get(w).myCarCount());
+            int vorher = w.money;
+            ch.blockcity.activities.PhoneHud.debugRoute(a == 3);
+            var gps = ch.blockcity.nav.Navigator.get(w);
+            if (vorher != w.money || !gps.hasWp || !gps.routeOk) throw new AssertionError("Ladenroute");
+            System.out.println("[LADEN] " + gps.wpName + " Geld=" + w.money);
         }
     }
 

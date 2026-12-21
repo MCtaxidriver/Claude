@@ -1,8 +1,7 @@
 package ch.blockcity.combat;
 
 /**
- * Sortiment der Waffenläden: jeder Laden führt nur einige Waffen. Im Laden gibt es 20 % Rabatt
- * gegenüber der Handy-App WAFFEN, die alles zum vollen Preis liefert.
+ * Sortiment der Waffenläden: Ich ordne jedem Laden eine Auswahl zu.
  */
 public final class WeaponShops {
     private WeaponShops() {}
@@ -30,7 +29,7 @@ public final class WeaponShops {
     /** Waffen-IDs, die dieser Laden führt (unbekannter Name: fester Ersatz nach Name). */
     public static int[] stock(String shopName) {
         for (int s = 0; s < SHOPS.length; s++) if (SHOPS[s].equals(shopName)) return STOCK[s];
-        return STOCK[Math.abs(shopName == null ? 0 : shopName.hashCode()) % STOCK.length];
+        return STOCK[Math.abs((shopName == null ? 0 : shopName.hashCode()) % STOCK.length)];
     }
 
     /** Läden mit dieser Waffe, z.B. "Waffen Bruno, Kaliber Kurt". */

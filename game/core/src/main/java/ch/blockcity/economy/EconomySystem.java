@@ -316,7 +316,7 @@ public class EconomySystem implements GameSystem {
     }
 
     /** Gehört der Typ in diesen Händler? Autohaus: normale Autos, Luxus: teure Autos, Töff-Laden: Zweiräder. */
-    /** Preis im Autohaus: 20 % günstiger als in der App AUTOS (auf 10 gerundet). */
+    /** Preis im Autohaus: 80 % des Grundpreises (auf 10 gerundet). */
     public static int shopPrice(int appPrice) { return ch.blockcity.combat.WeaponShops.shopPrice(appPrice); }
 
     /** Welcher Händlertyp führt dieses Fahrzeug (für die App). */
@@ -341,13 +341,12 @@ public class EconomySystem implements GameSystem {
         m.text = shop.type.equals("bike_shop") ? "Roller und Töffs. Nach dem Kauf steht dein Töff draussen auf der Strasse."
                 : shop.type.equals("luxury_shop") ? "Nur das Beste vom Besten. Nach dem Kauf steht dein Wagen draussen auf der Strasse."
                 : "Wähle dein Traumauto. Nach dem Kauf steht es draussen auf der Strasse.";
-        m.text += " Hier 20% günstiger als in der App.";
         for (VehicleType t : VehicleType.all()) {
             if (!sells(shop.type, t)) continue;
             int sp = shopPrice(t.price);
             MenuPanel.Item it = m.add(t.displayName, MenuUi.chf(sp), pp -> openColorMenu(shop, t));
             MenuUi.priceTag(it, world.money, sp);
-            it.sub = it.enabled ? "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h, in der App " + MenuUi.chf(t.price) : "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h, es fehlen " + MenuUi.chf(sp - world.money);
+            it.sub = it.enabled ? "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h" : "Tempo " + (int) (t.maxSpeed * 3.6f) + " km/h, es fehlen " + MenuUi.chf(sp - world.money);
             it.bar = Math.min(1f, t.maxSpeed / 60f);
             it.swatch = swatchOf(t);
         }

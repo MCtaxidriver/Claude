@@ -41,7 +41,6 @@ public class PhoneHud implements Hud.Overlay {
     private int homePage;
     private final CameraApp camera = new CameraApp();
     private final Casino casino = new Casino();
-    private final CarShopApp carShop = new CarShopApp();
     private final GarageApp garageApp = new GarageApp();
     private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), new MissionenApp(), new EggRaceApp()};
     private final TouchControls touch;
@@ -93,14 +92,18 @@ public class PhoneHud implements Hud.Overlay {
 
     public static void debugScreen(int sc) { if (last != null) last.screen = sc; }
 
-    /** Debug: App oeffnen (0 Auto kaufen, 1 Bank, 2 Wetter, 3 Kamera). */
+    /** Ich öffne die App über ihren Platz im Handy. */
     public static void debugApp(int i) { if (last != null && i >= 0 && i < last.apps.length) { last.setOpen(true); last.press(B_APP0 + i); } }
     /** Debug: Seite der Startseite. */
     public static int debugAppCount() { return last == null ? 0 : last.apps.length; }
     public static void debugClose() { if (last != null) last.setOpen(false); }
     public static void debugHomePage(int p) { if (last != null) { last.setOpen(true); last.homePage = p; } }
     public static MissionenApp debugMissions() { if (last == null) return null; for (PhoneApp a : last.apps) if (a instanceof MissionenApp) return (MissionenApp) a; return null; }
-    public static CarShopApp debugCarShop() { return last == null ? null : last.carShop; }
+    public static void debugKatalog() { debugApp(1); last.garageApp.zumKatalog(); }
+    public static void debugRoute(boolean auto) {
+        if (auto) last.garageApp.shop.ersteRoute();
+        else ((WaffenApp)last.apps[2]).ersteRoute();
+    }
 
     /** Öffnet direkt die Casino-App (Casino-Gebäude in der Stadt). */
     public static void openCasino() { if (last != null) { last.setOpen(true); for (int i = 0; i < last.apps.length; i++) if (last.apps[i] == last.casino) last.press(B_APP0 + i); } }

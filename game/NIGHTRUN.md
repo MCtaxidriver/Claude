@@ -197,3 +197,6 @@ Ich habe die zehn Lackfarben ins Spritzwerk verschoben. Ich habe im Desktopspiel
 
 ## Ich spare Speicher bei den Kartendaten
 Ich lese die Höhe am Gebäude ab und speichere nur belegte Zellen für die Kollision mit Strassenobjekten. Ich habe die Höhen in fünf Welten mit JUnit geprüft und den achtsekündigen Desktoplauf wiederholt. Am Ende meldete der Profiler 21 statt 30 MB Java-Heap. Ich habe jeweils 25 geladene Chunks gesehen.
+
+## Ich mache die Handylisten zu Wegweisern
+Ich habe den Onlinekauf für Fahrzeuge und Waffen entfernt. Ich zeige den Ladenpreis, den Bestand bei Waffen und das nächste passende Geschäft. Ich habe beide Listen im Desktopspiel angeschaut und je eine Route ausgelöst. Das GPS fand den Töff-Laden Rocky und Waffen Bruno. Das Testguthaben blieb in beiden Fällen gleich.

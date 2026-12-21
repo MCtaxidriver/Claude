@@ -1,10 +1,10 @@
 # Block City: Pläne für später
 
 ## Offen
-- Handy: Autos und Waffen kann man nicht mehr online kaufen. Die Apps bleiben für die Verwaltung (eigene Autos, Inventar) und zeigen, wo welcher Laden ist und was er anbietet. Gekauft wird nur noch vor Ort.
 - Casino: Der Münzwurf zahlt wirklich das Doppelte (heute 1.9-fach). Im Casino-Gebäude gibt es keine Gebühren. Online übers Handy bleibt das Casino, kostet aber 5 % Gebühr auf jeden Einsatz.
 
 ## In Version 2 umgesetzt
+- Ich suche im Handy nach Fahrzeugen und Waffen und starte die Route zum passenden Laden. Ich kaufe vor Ort.
 - Ich setze die Fahndung bei einem Ladenüberfall sofort auf mindestens drei Sterne. Bei Bank und Polizei bleiben es fünf.
 - Ich lege eigene Grundstücke für Minigames, Häuser und Werkstätten mit Einfahrten an.
 - Ich lackiere Fahrzeuge im Spritzwerk für 300 CHF oder bei bis zu drei Sternen für 500 CHF mit Aufhebung der Fahndung.
