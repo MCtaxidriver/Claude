@@ -57,6 +57,7 @@ public class CityMap {
     public final Vector3 playerSpawn = new Vector3();
     /** Strassengraph (Kreuzungen, Kurven, Brücken); wird vom CityGenerator gebaut. */
     public RoadNetwork roads;
+    public final Fusswege fusswege = new Fusswege(this);
     public long seed;
 
     public static class Building {

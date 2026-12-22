@@ -11,6 +11,13 @@ class Inseltest {
         for (long seed : new long[]{20261215, 45, 123, 846, 9001}) {
             CityMap karte = new CityGenerator(seed).generate();
             var netz = karte.roads;
+            var wege = karte.fusswege;
+            assertTrue(wege.dichte(265,255) >= 25);
+            assertTrue(wege.dichte(590,430) >= 5 && wege.dichte(590,430) <= 10);
+            for (int[] ort : new int[][]{{150,595},{150,581},{655,325},{540,625},{720,307}})
+                assertEquals(0, wege.dichte(ort[0], ort[1]));
+            for (int z=0; z<SIZE; z++) for (int x=0; x<SIZE; x++)
+                if (wege.erlaubt(x,z)) assertTrue(karte.tile(x,z)==SIDEWALK || karte.tile(x,z)==PLAZA);
             assertEquals(0, netz.bridgeGaps(karte));
             for (int i = 0; i < netz.ptCount; i++) {
                 float x = netz.ptX[i], z = netz.ptZ[i];

@@ -559,7 +559,7 @@ public class CityRenderer implements Disposable {
             float hw = n.eWidth[e] * 0.5f;
             if (n.eGrid[e]) {
                 for (int end = 0; end < 2; end++) {
-                    float sc = end == 0 ? 5.6f : len - 5.6f;
+                    float sc = end == 0 ? ch.blockcity.city.Fusswege.ABSTAND : len - ch.blockcity.city.Fusswege.ABSTAND;
                     if (sc < s0 || sc >= s1) continue;
                     int node = end == 0 ? n.eFrom[e] : n.eTo[e];
                     if (n.degree(node) < 3) continue;

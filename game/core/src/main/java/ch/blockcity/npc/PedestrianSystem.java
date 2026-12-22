@@ -24,13 +24,12 @@ import com.badlogic.gdx.utils.Array;
  * API: {@link #alarm}, {@link #peds}, {@link #spawnAt}.
  */
 public class PedestrianSystem implements GameSystem, GameListener {
-    public static final int MIN_COUNT = 30, MAX_COUNT = 45;
     static final float SPAWN_MIN = 40f, SPAWN_MAX = 118f, DESPAWN = 135f;
 
     /** Alle von diesem System verwalteten Fussgänger. */
     public final Array<Pedestrian> peds = new Array<>();
     private float spawnTimer, densityTimer, hornCooldown;
-    private int targetCount = MIN_COUNT;
+    private int targetCount;
     private int fails;
     private ModelInstance[] acc;
     private final Vector3 ptmp = new Vector3();
@@ -79,17 +78,11 @@ public class PedestrianSystem implements GameSystem, GameListener {
         float px = w.player.pos.x, pz = w.player.pos.z;
         Vehicle pv = w.player.vehicle;
 
-        // Dichte (Zentrum = hohe Gebäude in der Nähe) einmal pro Sekunde schätzen
         densityTimer -= dt;
         if (densityTimer <= 0) {
-            densityTimer = 1.5f;
-            int tall = 0;
-            for (int i = -2; i <= 2; i++)
-                for (int j = -2; j <= 2; j++) {
-                    int cx = CityMap.cellOf(px + i * 14f), cz = CityMap.cellOf(pz + j * 14f);
-                    if (w.city.heightAt(cx, cz) > 14f) tall++;
-                }
-            targetCount = Math.round((MIN_COUNT + Math.round((MAX_COUNT - MIN_COUNT) * Math.min(1f, tall / 8f))) * ch.blockcity.ui.Settings.pedScale());
+            densityTimer = .5f;
+            int n = w.city.fusswege.dichte(CityMap.cellOf(px), CityMap.cellOf(pz));
+            targetCount = Math.round(n * ch.blockcity.ui.Settings.pedScale());
         }
 
         // Update + Despawn
@@ -101,7 +94,9 @@ public class PedestrianSystem implements GameSystem, GameListener {
             if (p.removed) { peds.removeIndex(i); continue; }
             float dx = p.pos.x - px, dz = p.pos.z - pz;
             float d2 = dx * dx + dz * dz;
-            if (d2 > DESPAWN * DESPAWN && !p.persistent) { p.removed = true; peds.removeIndex(i); continue; }
+            if (!p.persistent && p.state != Pedestrian.State.SCRIPTED &&
+                    (d2 > DESPAWN * DESPAWN || peds.size > targetCount && p.isCalm()
+                    && d2 > 625f && !sichtbar(w,p.pos.x,p.pos.z))) { p.removed = true; peds.removeIndex(i); continue; }
             if (d2 < 55f * 55f) {
                 p.tick(dt);
                 if (!p.dead) reactToVehicles(w, p, pv, horn, d2);
@@ -157,21 +152,19 @@ public class PedestrianSystem implements GameSystem, GameListener {
         float dist = SPAWN_MIN + w.rnd.nextFloat() * (SPAWN_MAX - SPAWN_MIN);
         float x = px + MathUtils.sin(ang) * dist, z = pz + MathUtils.cos(ang) * dist;
         int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
-        if (!Pedestrian.pedTile(w.city.tile(cx, cz))) return false;
-        if (w.city.heightAt(cx, cz) > 0.5f) return false;
-        if (w.city.districtAt(x, z) == CityMap.D_AIRPORT) return false; // keine Fussgänger auf Vorfeld und Pisten
-        // Nicht im Blickfeld der Kamera auftauchen, wenn nah
-        if (dist < 70f) {
-            float cyaw = w.camera.yaw;
-            float dot = MathUtils.sin(cyaw) * (x - px) + MathUtils.cos(cyaw) * (z - pz);
-            if (dot > 0) return false;
-        }
+        if (!w.city.fusswege.erlaubt(cx,cz)) return false;
+        if (sichtbar(w,CityMap.cellCenter(cx),CityMap.cellCenter(cz))) return false;
         if (w.rnd.nextFloat() < 0.2f && trySpawnSitter(w, cx, cz)) return true;
         if (w.rnd.nextFloat() < 0.15f && trySpawnBusWaiter(w, cx, cz)) return true;
         x = CityMap.cellCenter(cx) + (w.rnd.nextFloat() - 0.5f) * 5f;
         z = CityMap.cellCenter(cz) + (w.rnd.nextFloat() - 0.5f) * 5f;
+        if (sichtbar(w,x,z)) return false;
         spawnAt(w, x, z);
         return true;
+    }
+
+    private boolean sichtbar(GameWorld w, float x, float z) {
+        return w.camera.cam.frustum.sphereInFrustum(x,w.groundHeight(x,z,1f)+1,z,2.5f);
     }
 
     private final float[] benchTmp = new float[3];
@@ -181,6 +174,8 @@ public class PedestrianSystem implements GameSystem, GameListener {
         for (int i = -5; i <= 5; i++)
             for (int j = -5; j <= 5; j++) {
                 if (!ch.blockcity.render.CityRenderer.sidewalkBenchSeat(w.city, cx + i, cz + j, benchTmp)) continue;
+                if (!w.city.fusswege.erlaubt(CityMap.cellOf(benchTmp[0]),CityMap.cellOf(benchTmp[1]))
+                        || sichtbar(w,benchTmp[0],benchTmp[1])) continue;
                 for (int k = 0; k < peds.size; k++) {
                     Pedestrian o = peds.get(k);
                     float dx = o.pos.x - benchTmp[0], dz = o.pos.z - benchTmp[1];
@@ -198,6 +193,8 @@ public class PedestrianSystem implements GameSystem, GameListener {
         for (int i = -5; i <= 5; i++)
             for (int j = -5; j <= 5; j++) {
                 if (!ch.blockcity.render.CityRenderer.busStopSpot(w.city, cx + i, cz + j, benchTmp)) continue;
+                if (!w.city.fusswege.erlaubt(CityMap.cellOf(benchTmp[0]),CityMap.cellOf(benchTmp[1]))
+                        || sichtbar(w,benchTmp[0],benchTmp[1])) continue;
                 for (int k = 0; k < peds.size; k++) {
                     Pedestrian o = peds.get(k);
                     float dx = o.pos.x - benchTmp[0], dz = o.pos.z - benchTmp[1];

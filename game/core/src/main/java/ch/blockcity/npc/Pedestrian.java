@@ -147,9 +147,7 @@ public class Pedestrian extends Character {
                 MathUtils.clamp(c.b + j + (r.nextFloat() - 0.5f) * jitter, 0, 1), 1);
     }
 
-    static boolean pedTile(byte t) {
-        return t == CityMap.SIDEWALK || t == CityMap.PLAZA || t == CityMap.PARK || t == CityMap.BEACH;
-    }
+    private float streifen;
 
     /** Stellt den Fussgänger an (x,z) und lässt ihn loslaufen. */
     public void placeAt(float x, float z) {
@@ -157,11 +155,11 @@ public class Pedestrian extends Character {
         vel.setZero();
         cellX = CityMap.cellOf(x); cellZ = CityMap.cellOf(z);
         lastX = x; lastZ = z;
-        if (pedTile(world.city.tile(cellX, cellZ))) {
+        if (world.city.fusswege.erlaubt(cellX, cellZ)) {
             int start = world.rnd.nextInt(4);
             for (int i = 0; i < 4; i++) {
                 int d = (start + i) & 3;
-                if (pedTile(world.city.tile(cellX + DX[d], cellZ + DZ[d]))) { startRun(d); yaw = MathUtils.atan2(DX[d], DZ[d]); return; }
+                if (world.city.fusswege.erlaubt(cellX + DX[d], cellZ + DZ[d])) { startRun(d); yaw = MathUtils.atan2(DX[d], DZ[d]); return; }
             }
             dir = start;
             startIdle(3f);
@@ -237,7 +235,7 @@ public class Pedestrian extends Character {
         CityMap m = world.city;
         int max = 2 + world.rnd.nextInt(9);
         int k = 0;
-        while (k < max && pedTile(m.tile(cellX + DX[d] * (k + 1), cellZ + DZ[d] * (k + 1)))) k++;
+        while (k < max && m.fusswege.erlaubt(cellX + DX[d] * (k + 1), cellZ + DZ[d] * (k + 1))) k++;
         tCellX = cellX + DX[d] * k;
         tCellZ = cellZ + DZ[d] * k;
         state = State.WALK;
@@ -260,27 +258,24 @@ public class Pedestrian extends Character {
         CityMap m = world.city;
         if (r.nextFloat() < (jogger ? 0.01f : 0.07f)) { startIdle(2f + r.nextFloat() * 5f); return; }
         int back = (dir + 2) & 3;
-        int roads = 0;
-        for (int d = 0; d < 4; d++) if (m.tile(cellX + DX[d], cellZ + DZ[d]) == CityMap.ROAD) roads++;
-        boolean corner = roads >= 2;
         float total = 0;
         for (int d = 0; d < 4; d++) {
             wts[d] = 0; crossCells[d] = 0;
             if (d == back) continue;
             byte t = m.tile(cellX + DX[d], cellZ + DZ[d]);
-            if (pedTile(t)) wts[d] = d == dir ? 2.2f : 1f;
-            else if (t == CityMap.ROAD) {
+            if (m.fusswege.erlaubt(cellX + DX[d], cellZ + DZ[d])) wts[d] = d == dir ? 2.2f : 1f;
+            else if (t == CityMap.ROAD && m.fusswege.querung(cellX+DX[d],cellZ+DZ[d],DX[d]!=0)>=0) {
                 int k = 1;
                 while (k <= 3 && m.tile(cellX + DX[d] * k, cellZ + DZ[d] * k) == CityMap.ROAD) k++;
-                if (pedTile(m.tile(cellX + DX[d] * k, cellZ + DZ[d] * k))) {
-                    wts[d] = corner ? 0.9f : 0.04f;
+                if (m.fusswege.erlaubt(cellX + DX[d] * k, cellZ + DZ[d] * k)) {
+                    wts[d] = 0.9f;
                     crossCells[d] = k;
                 }
             }
             total += wts[d];
         }
         if (total <= 0) {
-            if (pedTile(m.tile(cellX + DX[back], cellZ + DZ[back]))) startRun(back);
+            if (m.fusswege.erlaubt(cellX + DX[back], cellZ + DZ[back])) startRun(back);
             else { dir = back; startIdle(1.5f); }
             return;
         }
@@ -295,6 +290,7 @@ public class Pedestrian extends Character {
         if (crossCells[sel] > 0) {
             dir = sel;
             crossLen = crossCells[sel];
+            streifen = m.fusswege.querung(cellX+DX[dir],cellZ+DZ[dir],DX[dir]!=0);
             state = State.WAIT;
             stateTimer = 0.5f + r.nextFloat() * 1.8f;
             waitTotal = 0;
@@ -305,6 +301,10 @@ public class Pedestrian extends Character {
         int d = dir;
         float fx = DX[d], fz = DZ[d];
         float tx = CityMap.cellCenter(tCellX) - fz * lane, tz = CityMap.cellCenter(tCellZ) + fx * lane;
+        if (crossing) {
+            if (DX[dir]!=0) tz=streifen;
+            else tx=streifen;
+        }
         float dx = tx - pos.x, dz = tz - pos.z;
         float dist = (float) Math.sqrt(dx * dx + dz * dz);
         if (dist < 0.6f) {
@@ -321,7 +321,7 @@ public class Pedestrian extends Character {
             float mx = pos.x - lastX, mz = pos.z - lastZ;
             if (mx * mx + mz * mz < 0.5f) {
                 cellX = CityMap.cellOf(pos.x); cellZ = CityMap.cellOf(pos.z);
-                if (pedTile(world.city.tile(cellX, cellZ))) {
+                if (world.city.fusswege.erlaubt(cellX, cellZ)) {
                     dir = (dir + 2) & 3; // umdrehen
                     decideNext();
                 } else enterReturn();
@@ -333,10 +333,18 @@ public class Pedestrian extends Character {
     private void updateWait(float dt) {
         stateTimer -= dt;
         waitTotal += dt;
+        // Ich richte mich noch auf dem Trottoir am Übergang aus.
+        float versatz = streifen - (DX[dir]!=0 ? pos.z : pos.x);
+        if (Math.abs(versatz) > .22f) {
+            float tempo = MathUtils.clamp(versatz/dt,-walkSpeed,walkSpeed);
+            moveWithVelocity(world, DX[dir]==0 ? tempo : 0, DX[dir]!=0 ? tempo : 0, dt);
+            if (waitTotal > 8f) startIdle(1f);
+            return;
+        }
         moveWithVelocity(world, 0, 0, dt);
         yaw = lerpAngle(yaw, MathUtils.atan2(DX[dir], DZ[dir]), Math.min(1, 5 * dt));
         if (stateTimer > 0) return;
-        if (waitTotal < 9f && trafficNear()) { stateTimer = 0.4f; return; }
+        if (trafficNear()) { stateTimer = 0.4f; return; }
         tCellX = cellX + DX[dir] * crossLen;
         tCellZ = cellZ + DZ[dir] * crossLen;
         crossing = true;
@@ -347,9 +355,8 @@ public class Pedestrian extends Character {
 
     /** Fährt ein Auto in der Nähe der Überquerung? */
     private boolean trafficNear() {
-        float mx = CityMap.cellCenter(cellX + DX[dir] * crossLen / 2f > 0 ? cellX + DX[dir] : cellX);
-        float mz = CityMap.cellCenter(cellZ + DZ[dir]);
-        mx = CityMap.cellCenter(cellX + DX[dir]);
+        float mx = DX[dir]==0 ? streifen : CityMap.cellCenter(cellX)+DX[dir]*crossLen*CityMap.CELL*.5f;
+        float mz = DZ[dir]==0 ? streifen : CityMap.cellCenter(cellZ)+DZ[dir]*crossLen*CityMap.CELL*.5f;
         for (int i = 0; i < world.vehicles.size; i++) {
             Vehicle v = world.vehicles.get(i);
             if (Math.abs(v.speed) < 2.5f || v.pos.y > 3f) continue;
@@ -377,7 +384,7 @@ public class Pedestrian extends Character {
         yaw = lerpAngle(yaw, lookYaw, Math.min(1, 2 * dt));
         if (stateTimer <= 0) {
             cellX = CityMap.cellOf(pos.x); cellZ = CityMap.cellOf(pos.z);
-            if (!pedTile(world.city.tile(cellX, cellZ))) { enterReturn(); return; }
+            if (!world.city.fusswege.erlaubt(cellX, cellZ)) { enterReturn(); return; }
             // nicht gleich wieder stehen bleiben
             float keep = 0.07f;
             decideNextNoIdle();
@@ -440,7 +447,7 @@ public class Pedestrian extends Character {
         if (stateTimer <= 0) {
             partner = null;
             cellX = CityMap.cellOf(pos.x); cellZ = CityMap.cellOf(pos.z);
-            if (!pedTile(world.city.tile(cellX, cellZ))) { enterReturn(); return; }
+            if (!world.city.fusswege.erlaubt(cellX, cellZ)) { enterReturn(); return; }
             dir = world.rnd.nextInt(4);
             decideNextNoIdle();
         }
@@ -536,7 +543,7 @@ public class Pedestrian extends Character {
 
     private boolean findPedCellNear(int cx, int cz, int maxR) {
         CityMap m = world.city;
-        if (pedTile(m.tile(cx, cz))) { tCellX = cx; tCellZ = cz; return true; }
+        if (m.fusswege.erlaubt(cx, cz)) { tCellX = cx; tCellZ = cz; return true; }
         for (int r = 1; r <= maxR; r++) {
             for (int i = -r; i <= r; i++) {
                 if (check(m, cx + i, cz - r) || check(m, cx + i, cz + r) || check(m, cx - r, cz + i) || check(m, cx + r, cz + i))
@@ -547,7 +554,7 @@ public class Pedestrian extends Character {
     }
 
     private boolean check(CityMap m, int x, int z) {
-        if (!pedTile(m.tile(x, z))) return false;
+        if (!m.fusswege.erlaubt(x, z)) return false;
         tCellX = x; tCellZ = z;
         return true;
     }
@@ -562,7 +569,7 @@ public class Pedestrian extends Character {
         float d = nav.moveTo(world, this, CityMap.cellCenter(tCellX), CityMap.cellCenter(tCellZ), walkSpeed * 1.15f, 0.8f, dt);
         if (d < 1.5f || stateTimer <= 0) {
             cellX = CityMap.cellOf(pos.x); cellZ = CityMap.cellOf(pos.z);
-            if (!pedTile(world.city.tile(cellX, cellZ))) { cellX = tCellX; cellZ = tCellZ; }
+            if (!world.city.fusswege.erlaubt(cellX, cellZ)) { enterReturn(); return; }
             dir = world.rnd.nextInt(4);
             decideNextNoIdle();
         }

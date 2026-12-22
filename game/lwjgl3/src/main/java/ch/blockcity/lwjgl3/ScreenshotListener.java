@@ -61,14 +61,42 @@ public class ScreenshotListener implements ApplicationListener {
         delegate.resize(width, height);
     }
 
+    // Ich lese pro Bild die Zelle, die Blickrichtung in Grad und optional Höhe und Neigung.
+    private final String[] tour = System.getenv("BLOCKCITY_TOUR") == null ? null
+            : System.getenv("BLOCKCITY_TOUR").split(";");
+    private int stand = -1;
+    private int bilder;
+
+    private void aufstellen() {
+        if (next == stand || ch.blockcity.GameScreen.current == null) return;
+        stand = next;
+        bilder = 0;
+        String[] f = tour[next].split(",");
+        float x = (Float.parseFloat(f[0]) + .5f) * 8;
+        float z = (Float.parseFloat(f[1]) + .5f) * 8;
+        float a = Float.parseFloat(f[2]) * com.badlogic.gdx.math.MathUtils.degreesToRadians;
+        float h = f.length > 3 ? Float.parseFloat(f[3]) : 1.72f;
+        float neigung = f.length > 4 ? Float.parseFloat(f[4]) : -1;
+        float dx = (float)Math.sin(a), dz = (float)Math.cos(a);
+        var w = ch.blockcity.GameScreen.current.world;
+        w.player.pos.set(x - 1.5f*dx,0,z - 1.5f*dz);
+        w.player.vel.setZero();
+        w.camera.orbit = false;
+        w.camera.override = true;
+        w.camera.overridePos.set(x,h,z);
+        w.camera.overrideLook.set(x+dx,h+(float)Math.tan(Math.toRadians(neigung)),z+dz);
+        w.camera.update(w,1);
+    }
+
     @Override
     public void render() {
+        if (tour != null && !exiting) aufstellen();
         delegate.render();
         frames++;
         if (exiting || next >= times.length) return;
         float elapsed = (System.nanoTime() - startNanos) / 1e9f;
         // always render at least a few frames before the first shot
-        if (elapsed >= times[next] && frames >= 3) {
+        if (elapsed >= times[next] && frames >= 3 && (tour == null || ++bilder >= 26)) {
             String out = times.length == 1 ? path : numbered(path, next + 1);
             write(out, elapsed);
             next++;

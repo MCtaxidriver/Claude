@@ -15,6 +15,7 @@ import com.badlogic.gdx.ScreenAdapter;
 /** Hauptbildschirm: Eingabe -> Welt-Update -> 3D-Render -> HUD. */
 public class GameScreen extends ScreenAdapter {
     public static GameScreen current;
+    private final boolean bilderreihe = "rundfahrt".equals(ch.blockcity.debug.TestScenario.env());
     public final BlockCityGame game;
     public final Controls controls = new Controls();
     public final TouchControls touch;
@@ -75,7 +76,7 @@ public class GameScreen extends ScreenAdapter {
         renderer.render(world);
         ch.blockcity.debug.Profiler.addRender(p0);
         p0 = ch.blockcity.debug.Profiler.t();
-        hud.render(world);
+        if (!bilderreihe) hud.render(world);
         ch.blockcity.debug.Profiler.addHud(p0);
         controls.endFrame();
         ch.blockcity.debug.Profiler.frameEnd(delta);

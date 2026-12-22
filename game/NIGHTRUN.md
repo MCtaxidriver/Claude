@@ -209,3 +209,6 @@ Auf dem ersten Startbild verdeckte die Hauswand die Figur. Ich starte jetzt auf 
 
 ## Ich veröffentliche die signierte Version 2.0
 Ich habe die beiden JUnit-Tests erneut ausgeführt, die aktuelle APK gebaut und die Kennung, den Provider, den Signaturschlüssel sowie die Inhalte der fertigen APK geprüft. Alle 24 Töne und vier nativen Bibliotheken stimmen mit der alten APK überein. Ich habe den Leistungsvergleich, die Bilder, meine Entscheidungen und die offenen Handytests in VERSION2.md festgehalten.
+
+## Ich begrenze die Fussgänger auf bewohnte Gebiete
+Ich nutze Trottoirs, Plätze und die markierten Übergänge. Ich prüfe das Kamerabild auch beim Platzieren an Bänken und Haltestellen. Ich habe die Dichte für fünf Karten geprüft. Im Desktopspiel erschienen zwei Beamte und zwei Polizeiautos sowie im Bandentest fünf Gegner. Die Taxi-Mission nahm Fahrgäste mit. Ich habe die Desktop-Bildserie für die Inselprüfung eingerichtet und den Android-Versionscode auf 2 erhöht.
