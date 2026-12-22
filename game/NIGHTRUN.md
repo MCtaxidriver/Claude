@@ -227,3 +227,7 @@ Ich habe unterschiedlich grosse Felder, Feldwege, Baumreihen und Hecken angelegt
 ### Tannfels
 
 Ich habe einen Bach mit zwei Holzbrücken, Waldgruppen, Hütten, eine Sägerei, Seilbahnstationen und eine offene Galerie am Pass gebaut. Ich habe die Kontur der Felsen und die Anschlüsse der Strassen in Kurven überarbeitet. Bei der Bildkontrolle habe ich die Laternen unter der Galerie entfernt und die Sicht auf die Gondel freigehalten. Ich habe zehn Bodenansichten, ein Nahbild der Seilbahn, zwei Luftbilder und die Tests für Wege und Fuhrpark verwendet. Die Strasse steigt in diesem Stand noch nicht.
+
+### Seeburg
+
+Ich habe die Uferstrasse um Vororte, Villen auf Sockeln, Aussichtspunkte, Camping, Reben, einen Strand und einen Leuchtturm ergänzt. Nach den ersten Bildern habe ich den Strand bis zum Wasser geführt und die leere Promenade mit kleinen Kiosken und Holzstegen ausgestattet. Ich habe zehn Bodenbilder und zwei Luftbilder geprüft. Im Inseltest prüfe ich für fünf Startwerte zusätzlich den Wasserweg von allen drei Bootsplätzen zum Meer und die Strasse vor allen fünf Garageneinfahrten.

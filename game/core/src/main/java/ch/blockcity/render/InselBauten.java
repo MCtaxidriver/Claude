@@ -22,7 +22,7 @@ final class InselBauten {
     boolean eigen(Building h) {
         if (h.name==null || h.x0<512 && h.z0<512) return false;
         return switch(h.name) {
-            case "Scheune","Windrad","Getreidesilo","Berghütte","Sägerei","Holzlager","Seilbahnstation","Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
+            case "Scheune","Windrad","Getreidesilo","Berghütte","Sägerei","Holzlager","Seilbahnstation","Leuchtturm","Villa","Rebberg","Camping","Uferkiosk","Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
             default -> false;
         };
     }
@@ -115,6 +115,59 @@ final class InselBauten {
                     b(GLAS,x+s*3,7.6f,z+s*10,4.2f,1.8f,4.2f);
                 }
             }
+            case "Leuchtturm" -> {
+                for(int k=0;k<5;k++) b(k%2==0?WEISS:ROT,x,2.6f+k*5.2f,z,12-k,5.21f,12-k);
+                b(DUNKEL,x,26,z,12,1,12);
+                b(0xffe983,x,28.6f,z,7,4.3f,7);
+                for(int i:new int[]{-1,1}) for(int j:new int[]{-1,1})
+                    b(DUNKEL,x+3.6f*i,28.5f,z+3.6f*j,.4f,4,.4f);
+                b(ROT,x,31,z,10,1,10);
+                b(ROT,x,32,z,6,1,6);
+                b(DUNKEL,x-6,2,z,.4f,4,2.5f);
+            }
+            case "Villa" -> {
+                for(int k=0;k<3;k++) b(k==2?0x648345:0xa9947a,x,k*1.6f+.8f,z-k*1.7f,w,1.6f,d-k*3.4f);
+                b(WEISS,x,8,z-4,26,7,14);
+                b(GLAS,x,8,z-4,26.4f,4,14.4f);
+                b(0xf1bc78,x+4,13,z-5,19,4,12);
+                b(GLAS,x+4,13,z-5,19.3f,2.3f,12.3f);
+                b(WEISS,x,11.5f,z-3,30,.85f,18);
+                b(WEISS,x+4,15,z-5,21,.8f,14);
+                for (int i=-3;i<=3;i++) b(WEISS,x+i*4,7.9f,z+5,.42f,6.4f,.42f);
+                for (int i=0;i<8;i++) b(0xdfcfac,x,2.4f-i*.3f,z+9+i,5,4.8f-i*.6f,1);
+                b(HOLZ,x,2,z-16,6,4,.5f);
+                for(int k=-2;k<=2;k++) {
+                    b(WEISS,x+5*k,8,z-11,.45f,7,.5f);
+                    if(k!=0) b(0x396a2d,x+7*k,1.1f,z-16,6.7f,2.2f,1.9f);
+                }
+                b(0x208a96,x-10,4.8f,z+6,10,.18f,5);
+            }
+            case "Rebberg" -> {
+                for (int i=0;i<6;i++) {
+                    float y=(i+1)*.72f;
+                    b(0xa07949,x,y/2,z+20-i*8,48-i*1.4f,y,8);
+                    for(int k=-1;k<=1;k+=2) {
+                        b(0x658d28,x,y+.79f,z+20-i*8+k*1.9f,46-i*1.4f,1.5f,1.35f);
+                        for(int j=-1;j<=1;j++) b(HOLZ,x+j*(22-i*.7f),y+.97f,z+20-i*8+k*1.9f,.25f,2,.3f);
+                    }
+                }
+            }
+            case "Camping" -> {
+                for(int s:new int[]{-1,1}) {
+                    b(WEISS,x+s*8,1.6f,z+4,8,2.6f,3.3f);
+                    b(0x479b93,x+s*8,1.9f,z+4,8.1f,1.1f,3.45f);
+                    for(int k:new int[]{-1,1}) b(DUNKEL,x+s*8+k*2,.45f,z+4,.9f,.9f,3.6f);
+                    for(int k=0;k<4;k++) b(s>0?GELB:ROT,x+s*7,k*.66f+.34f,z-5,6-k*1.5f,.68f,5);
+                    b(DUNKEL,x+s*7,.8f,z-7.5f,1.5f,1.6f,.12f);
+                }
+                b(HOLZ,x,.6f,z,3.6f,1.2f,1.3f);
+            }
+            case "Uferkiosk" -> {
+                b(0x238c8a,x,1.5f,z,w,3,d);
+                b(GLAS,x,1.9f,z,w+.1f,1.5f,d+.1f);
+                b(WEISS,x,1.1f,z,w+1,.16f,d+1);
+                for(int k=0;k<8;k++) b(k%2==0?ROT:WEISS,x-7.45f+k*2.12f,3.2f,z,2.12f,.5f,d+3);
+            }
             case "Funkfeuer" -> {
                 b(STAHL,x,2,z,12,4,10);
                 for (int i=0;i<8;i++) b(i%2==0?WEISS:ROT,x,5+i*2,z,1.3f,2,1.3f);
@@ -188,6 +241,24 @@ final class InselBauten {
             b(0xa4a291,x,3.7f,z+6.9f,1,7.4f,1);
             b(WEISS,x,6.4f,z,1.4f,.3f,3);
             b(GELB,x,1,z+6.9f,1.1f,.55f,1.1f);
+        }
+        if (t==BADESTRAND && i%3==0 && j%2==0 && !nah) {
+            b(HOLZ,x,1.3f,z,.12f,2.6f,.12f);
+            b((i+j)%3==0?ROT:0x0b98a6,x,2.5f,z,4,.26f,4);
+            b(WEISS,x,2.78f,z,2.7f,.3f,2.7f);
+            b(0x438bcc,x+1,.065f,z,1.3f,.12f,3);
+        }
+        if (t==AUSSICHT && i%2==0 && m.tile(i,j-1)!=AUSSICHT && !m.isRoad(i,j-1) && !nah) {
+            b(HOLZ,x,.55f,z,4,.25f,1.2f);
+            b(HOLZ,x,1,z+.6f,4,1,.2f);
+            b(STAHL,x,.28f,z,3.6f,.5f,.45f);
+            b(STAHL,x+2.6f,1,z,.2f,2,.2f);
+            b(GLAS,x+2.6f,2,z,.5f,.45f,1.3f);
+        }
+        if (t==PLAZA && j>=239 && j<=248 && i>=622 && i<=669 && !nah) {
+            linie(0xaf8051,x,z,8,8,.071f);
+            int s=(i-622)%23==0?-1:1;
+            if(j%2==0) b(DUNKEL,x+3.6f*s,.47f,z,.46f,.94f,.46f);
         }
         if (i<=300 && j>=520) flugplatz(i,j,x,z,t,nah);
     }

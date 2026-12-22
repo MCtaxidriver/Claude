@@ -254,6 +254,41 @@ final class Erweiterung {
         } else m.district[k]=(byte)(D_ACKER+id%5);
     }
 
+    private void seeburg() {
+        platz("Leuchtturm",729,207,2,2,33);
+        platz("Wärterhaus",726,211,3,2,6);
+        platz("Wärterhaus",733,210,2,3,6);
+        for (int i=0;i<3;i++) {
+            platz("Villa",616+i*6,125+i*3,5,4,15);
+            platz("Villa",590+i*6,128+i*2,5,4,15);
+        }
+        for (int i:new int[]{618,630,650,675}) {
+            if(m.tile(i,236)==PLAZA && m.tile(i+1,236)==PLAZA)
+                haus(i,236,2,1,3,D_SUBURB,0x69a29cff).name="Uferkiosk";
+        }
+        for (int i=0;i<8;i++) {
+            platz("Villa",578+i*6,104-(int)(Math.sin(i*.42)*9),5,4,15);
+            platz("Villa",656+i*6,87-(int)(Math.cos(i*.52)*7),5,4,15);
+        }
+        for (int[] p:new int[][]{{555,137},{573,163},{601,142},{685,162},{693,197},{568,214},{705,128},{682,52},{685,182},{685,210},{586,199},{634,136},{660,133},{562,79},{645,53}})
+            weiler(p[0],p[1],D_SUBURB);
+        for (int i=0;i<4;i++) {
+            platz("Rebberg",635+i*7,107,6,6,8);
+            platz("Rebberg",635+i*7,114,6,6,8);
+        }
+        for (int i=0;i<3;i++) {
+            platz("Camping",597+i*6,61,4,3,4);
+            platz("Camping",597+i*6,68,4,3,4);
+        }
+        for (int j=129;j<165;j++) for(int i=726+(j-147)*(j-147)/35;i<754;i++)
+            if (m.tile(i,j)==GRASS || m.tile(i,j)==BEACH) m.tiles[idx(i,j)]=BADESTRAND;
+        for (int[] p:new int[][]{{555,101},{623,49},{701,72},{716,141},{719,202}}) {
+            int x=p[0],z=p[1];
+            for (int i=x-2;i<=x+2;i++) for (int j=z-2;j<=z+2;j++)
+                if (m.tile(i,j)==GRASS || m.tile(i,j)==BEACH) m.tiles[idx(i,j)]=AUSSICHT;
+        }
+    }
+
     private void westfeld() {
         for (int x:new int[]{90,117,125,172,203,222}) {
             if (frei(x,554,7,5)) haus(x,554,7,5,12,D_AIRPORT,0).name="Flughalle";
@@ -329,6 +364,7 @@ final class Erweiterung {
         platz("Holzlager",577,372,3,3,5);
         platz("Seilbahnstation",712,363,5,3,13);
         platz("Seilbahnstation",640,393,5,3,13);
+        seeburg();
         westfeld();
         for (int[] ort:new int[][]{{112,681},{70,678},{51,637},{138,639},{205,634},{225,664},{223,709},{159,704},{128,657},{261,606},{51,568}})
             weiler(ort[0],ort[1],D_SUBURB);

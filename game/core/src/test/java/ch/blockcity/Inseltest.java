@@ -33,21 +33,34 @@ class Inseltest {
             }
             var start = karte.playerSpawn;
             int[] weg = new int[1536];
-            boolean[] erreichbar = fusswege(karte, cellOf(start.x), cellOf(start.z));
+            boolean[] erreichbar = erreichbar(karte, cellOf(start.x), cellOf(start.z),false);
+            boolean[] meer = erreichbar(karte,0,0,true);
+            int stege=0,garagen=0;
             int anzahl = 0;
             for (var ort : karte.pois) {
                 float x = ort.pos.x, z = ort.pos.z;
                 if (x < 512 * CELL && z < 512 * CELL) continue;
                 anzahl++;
                 assertTrue(netz.routeBetween(start.x, start.z, x, z, weg) > 0, ort.name);
-                if (ort.type.equals("boat_slot")) assertEquals(WATER, karte.tileAt(x, z));
+                if (ort.type.equals("garage")) {
+                    assertEquals(EINFAHRT,karte.tileAt(x,z));
+                    assertTrue(karte.isRoad(cellOf(x),cellOf(z)+1));
+                    garagen++;
+                }
+                if (ort.type.equals("boat_slot")) {
+                    assertEquals(WATER, karte.tileAt(x, z));
+                    assertTrue(meer[idx(cellOf(x),cellOf(z))]);
+                    stege++;
+                }
                 else assertTrue(erreichbar[idx(cellOf(x), cellOf(z))], ort.name);
             }
+            assertEquals(3,stege);
+            assertEquals(5,garagen);
             assertTrue(anzahl >= 59);
         }
     }
 
-    private boolean[] fusswege(CityMap karte, int sx, int sz) {
+    private boolean[] erreichbar(CityMap karte, int sx, int sz, boolean boot) {
         int[] offen = new int[SIZE * SIZE];
         boolean[] besucht = new boolean[offen.length];
         int[] richtungen = {-1, 1, -SIZE, SIZE};
@@ -57,7 +70,9 @@ class Inseltest {
         for (int i = 0; i < n; i++) for (int d : richtungen) {
             int k = offen[i] + d;
             if (k < 0 || k >= offen.length || besucht[k]) continue;
-            if (Math.abs(k % SIZE - offen[i] % SIZE) > 1 || !karte.isWalkable(k % SIZE, k / SIZE)) continue;
+            if (Math.abs(k % SIZE - offen[i] % SIZE) > 1) continue;
+            byte t=karte.tiles[k];
+            if (boot ? t!=WATER && t!=BRIDGE : !karte.isWalkable(k % SIZE,k / SIZE)) continue;
             besucht[k] = true;
             offen[n++] = k;
         }

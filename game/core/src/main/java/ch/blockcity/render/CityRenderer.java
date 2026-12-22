@@ -347,9 +347,10 @@ public class CityRenderer implements Disposable {
             case PLAZA: c.set(0.66f + n, 0.6f + n, 0.5f + n, 1); break;
             case PARK: c.set(0.3f + n, 0.6f + n, 0.25f, 1); if (city.district[idx(x, z)] == D_FOREST) c.set(0.28f + n, 0.52f + n, 0.2f, 1); break;
             case TREE: grassColor(x, z, n); if (city.district[idx(x, z)] == D_FOREST || city.district[idx(x, z)] == D_SUBURB) c.set(0.22f + n, 0.5f + n, 0.2f, 1); break;
-            case BEACH: c.set(0.93f + n, 0.85f + n, 0.6f, 1); break;
+            case BADESTRAND: case BEACH: c.set(0.93f + n, 0.85f + n, 0.6f, 1); break;
             case FELDWEG: case SCHLEPPER: c.set(0xc9ac7cff); break;
             case HECKE: c.set(0x607e35ff); break;
+            case AUSSICHT: c.set(0xb8946bff); break;
             case VORFELD: c.set(.38f+n,.41f+n,.45f+n,1); break;
             case PARKPLATZ: case ROLLWEG: c.set(.29f+n,.31f+n,.35f+n,1); break;
             case RUNWAY: c.set(0.14f + n, 0.15f + n, 0.18f, 1); break;
