@@ -39,6 +39,7 @@ final class Erweiterung {
                 }
                 tiefe=Math.min(tiefe,Math.min(Math.min(x,z),SIZE-Math.max(x,z))-13+rand*32);
                 if (tiefe<=0) continue;
+                if (tiefe<3.2f && m.tile(x,z)==GRASS) continue;
                 m.tiles[idx(x,z)] = tiefe<3.2f ? BEACH : GRASS;
                 m.district[idx(x,z)] = art;
             }
@@ -191,6 +192,61 @@ final class Erweiterung {
         }
     }
 
+    private Building platz(String name,int x,int z,int w,int d,int h) {
+        for (int r=0;r<=10;r++) for(int i=-r;i<=r;i++) for(int j=-r;j<=r;j++) {
+            if (Math.max(Math.abs(i),Math.abs(j))!=r || !frei(x+i-1,z+j-1,w+2,d+2)) continue;
+            Building b=haus(x+i,z+j,w,d,h,D_SUBURB,0xb88353ff);
+            b.name=name;
+            return b;
+        }
+        return null;
+    }
+
+    private void kornried() {
+        for (int z=525;z<753;z++) for(int x=540;x<755;x++) {
+            if (m.tile(x,z)!=BEACH) continue;
+            boolean ufer=false;
+            for(int i=-4;i<=4;i++) for(int j=-4;j<=4;j++) if(m.tile(x+i,z+j)==WATER) ufer=true;
+            if (!ufer) m.tiles[idx(x,z)]=GRASS;
+        }
+        for (int[] p:new int[][]{{563,554},{595,571},{641,556},{672,584},{569,628},{588,656},{697,630},{653,707},{601,716},{636,601},{704,670}}) {
+            int x=p[0], z=p[1];
+            Building b=platz("Scheune",x,z,4,3,11);
+            if (b==null) continue;
+            platz("Getreidesilo",b.x0+6,b.z0,2,2,19);
+            if (frei(b.x0,b.z0-2,4,2)) {
+                boden(b.x0,b.z0-2,4,2,FELDWEG);
+                m.tiles[idx(b.x0+1,b.z0-2)]=SCHLEPPER;
+            }
+        }
+        for (int[] p:new int[][]{{610,562},{623,567},{630,579},{697,604},{709,617},{670,706},{683,713}})
+            platz("Windrad",p[0],p[1],2,2,44);
+        for (int z=614;z<686;z+=18) for (int x=596;x<686;x+=18) {
+            if ((x+z)%5==0) continue;
+            for (int i=x+7;i<x+16;i+=2) for (int j=z+4;j<z+12;j+=3)
+                if (m.tile(i,j)==GRASS) m.tiles[idx(i,j)]=TREE;
+            if ((x+z)%4!=0 && frei(x+3,z+12,4,3)) haus(x+3,z+12,4,3,12,D_SUBURB,0xb67035ff).name="Scheune";
+        }
+        for (int[] p:new int[][]{{611,610},{680,610},{691,668},{648,692},{589,640}})
+            weiler(p[0],p[1],D_SUBURB);
+    }
+
+    // Ich verwende den Abstand zu zwei benachbarten Saatpunkten für die Feldränder.
+    private void feld(int x,int z,int k) {
+        int a=99999,b=a,id=0;
+        for (int i=x/29-1;i<=x/29+1;i++) for (int j=z/23-1;j<=z/23+1;j++) {
+            int n=(i*7417+j*349+i*j*9817);
+            int dx=x-i*29-4-(n%21), dz=z-j*23-3-((n/29)%17);
+            int d=dx*dx+dz*dz;
+            if (d<a) { b=a; a=d; id=n; } else if (d<b) b=d;
+        }
+        if (b-a<42) {
+            if (id%3==0) m.tiles[k]=FELDWEG;
+            else if ((x+z*3)%7==0) m.tiles[k]=TREE;
+            else m.tiles[k]=HECKE;
+        } else m.district[k]=(byte)(D_ACKER+id%5);
+    }
+
     private void westfeld() {
         for (int x:new int[]{90,117,125,172,203,222}) {
             if (frei(x,554,7,5)) haus(x,554,7,5,12,D_AIRPORT,0).name="Flughalle";
@@ -257,6 +313,7 @@ final class Erweiterung {
         ort("boat_shop",laden.name,638,234);
         ort("landmark","Seepromenade",662,236);
 
+        kornried();
         westfeld();
         for (int[] ort:new int[][]{{112,681},{70,678},{51,637},{138,639},{205,634},{225,664},{223,709},{159,704},{128,657},{261,606},{51,568}})
             weiler(ort[0],ort[1],D_SUBURB);
@@ -286,6 +343,8 @@ final class Erweiterung {
         // Ich lasse schroffe Abschnitte mit sandigen Buchten abwechseln.
         for (int z=10;z<SIZE-10;z++) for (int x=10;x<SIZE-10;x++) {
             if (x<512 && z<512 || m.tile(x,z)!=BEACH || (x>=611 && x<=689 && z>=228 && z<264)) continue;
+            if (m.tile(x+1,z+1)!=BEACH || (m.tile(x-3,z)!=WATER && m.tile(x+4,z)!=WATER
+                    && m.tile(x,z-3)!=WATER && m.tile(x,z+4)!=WATER)) continue;
             if (gen.fbm(x*.019f,z*.019f,724)<.52f || (x+3*z)%4!=0) continue;
             if (m.tile(x+1,z)!=BEACH || m.tile(x,z+1)!=BEACH || m.tile(x+1,z+1)!=BEACH) continue;
             haus(x,z,2,2,6+(x+z)%9,D_FOREST,0x73777fff).name="Rock";
@@ -305,6 +364,10 @@ final class Erweiterung {
                 if (m.district[idx(x,z)]==D_AIRPORT || x>=153 && x<=170 && z>=620 && z<=655) continue;
                 float hain = gen.fbm(x*.056f,z*.056f,39);
                 if (hain>.47f && zufall.nextInt(5)==0) m.tiles[idx(x,z)]=TREE;
+                continue;
+            }
+            if (x>=535 && z>=523 && (x<593 || x>689 || z<611 || z>689)) {
+                feld(x,z,idx(x,z));
                 continue;
             }
             boolean feld = z>530 && x>320 && (x<387 || x>506 || z>659 || z<573) && (x<592 || x>690 || z<610 || z>690);

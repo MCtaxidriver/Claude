@@ -79,6 +79,8 @@ public class Hud implements Disposable {
             case CityMap.WATER: return 0x2a6ab0ff;
             case CityMap.BEACH: return 0xe8d8a0ff;
             case CityMap.PARK: case CityMap.TREE: { byte d = w.city.district[CityMap.idx(x, z)]; return d == CityMap.D_FOREST ? 0x2f6a30ff : d == CityMap.D_DESERT ? 0xc8a060ff : 0x4a9a40ff; }
+            case CityMap.FELDWEG: case CityMap.SCHLEPPER: return 0xcfb283ff;
+            case CityMap.HECKE: return 0x42642dff;
             case CityMap.RUNWAY: return 0x282d39ff;
             case CityMap.ROLLWEG: case CityMap.VORFELD: return 0x768696ff;
             case CityMap.PARKPLATZ: return 0x9a9eacff;
@@ -88,7 +90,7 @@ public class Hud implements Disposable {
             case CityMap.LOT: return 0x7aa062ff;
             default: {
                 byte dd = w.city.district[CityMap.idx(x, z)];
-                if (dd == CityMap.D_ACKER) return ((x/30 + z/22) % 2 == 0) ? 0xdcb753ff : 0x90a858ff;
+                if (dd >= CityMap.D_ACKER && dd<=CityMap.D_BRACHE) return CityMap.ackerfarbe(dd);
                 return dd == CityMap.D_DESERT ? 0xd8b070ff : dd == CityMap.D_FOREST ? 0x3a7a3aff : dd == CityMap.D_RESORT ? 0x80b858ff : 0x6a9a58ff;
             }
         }

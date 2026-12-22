@@ -22,7 +22,7 @@ final class InselBauten {
     boolean eigen(Building h) {
         if (h.name==null || h.x0<512 && h.z0<512) return false;
         return switch(h.name) {
-            case "Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
+            case "Scheune","Windrad","Getreidesilo","Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
             default -> false;
         };
     }
@@ -30,6 +30,33 @@ final class InselBauten {
     void bau(Building h) {
         float x=(h.x0+h.x1)*4, z=(h.z0+h.z1)*4, w=(h.x1-h.x0)*8, d=(h.z1-h.z0)*8;
         switch (h.name) {
+            case "Scheune" -> {
+                b(0xba4933,x,3.5f,z,w,7,d);
+                for(int k=0;k<5;k++) b(0x444457,x,7+k,z,w+1-6*k,1.02f,d+1);
+                tor(x,z-d/2,10,6);
+                for(int s:new int[]{-1,1}) {
+                    for(int k=-2;k<=2;k++) b(WEISS,x+s*w/2,3,z+4*k,.33f,6,.45f);
+                    b(WEISS,x+s*11,4,z-d/2,5,2,.25f);
+                }
+            }
+            case "Getreidesilo" -> {
+                b(0xe6d4ac,x,8,z,10,16,10);
+                for(int k=1;k<5;k++) b(STAHL,x,4*k,z,10.4f,.52f,10.4f);
+                b(ROT,x,17,z,9,2,9);
+                b(ROT,x,18.4f,z,5,1,5);
+                b(STAHL,x+6,8,z,.7f,16,.7f);
+                b(STAHL,x+3,16,z,6,.64f,.6f);
+            }
+            case "Windrad" -> {
+                b(WEISS,x,15,z,2.5f,30,2.5f);
+                b(STAHL,x,30,z,3,3,6);
+                for (int k=0;k<3;k++) {
+                    float a=k*2.0944f;
+                    float dx=(float)Math.sin(a),dy=(float)Math.cos(a);
+                    r.rotor(x,30,z-3.5f,dx,dy);
+                }
+                b(ROT,x,30,z-4,2.1f,2.1f,1.5f);
+            }
             case "Funkfeuer" -> {
                 b(STAHL,x,2,z,12,4,10);
                 for (int i=0;i<8;i++) b(i%2==0?WEISS:ROT,x,5+i*2,z,1.3f,2,1.3f);
@@ -80,6 +107,22 @@ final class InselBauten {
     void boden(CityMap m,int i,int j,boolean nah) {
         float x=cellCenter(i),z=cellCenter(j);
         byte t=m.tile(i,j);
+        if (i>=535 && j>=523) {
+            if (t==HECKE && !nah) b(0x466d29,x,.56f,z,m.tile(i+1,j)==HECKE||m.tile(i-1,j)==HECKE?7.95f:2,1.12f,m.tile(i,j+1)==HECKE||m.tile(i,j-1)==HECKE?7.95f:2);
+            if (t==SCHLEPPER && !nah) {
+                b(0x389447,x,1,z,2.4f,1.5f,4.8f);
+                b(GLAS,x,2.2f,z+1,2.25f,1.5f,2);
+                b(0x58bf40,x,3,z+1,2.6f,.28f,2.4f);
+                b(DUNKEL,x+.85f,2,z-1.5f,.25f,2,.24f);
+                for(int s=-1;s<=1;s+=2) {
+                    b(DUNKEL,x+s*1.3f,1,z+1,.78f,2,2);
+                    b(GELB,x+s*1.3f,1,z+1,.84f,1.2f,1.2f);
+                    b(DUNKEL,x+s*1.23f,.65f,z-1.44f,.5f,1.3f,1.3f);
+                }
+            }
+            if (nah && t==GRASS && m.district[idx(i,j)]==D_ACKER && (i*71+j*139)%43==0)
+                for (int k=-1;k<=1;k++) b(0xffd468,x+k*2,.72f,z+Math.abs(k)*2,1.7f,1.44f,1.4f);
+        }
         if (i<=300 && j>=520) flugplatz(i,j,x,z,t,nah);
     }
 

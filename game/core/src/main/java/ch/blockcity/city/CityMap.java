@@ -32,6 +32,7 @@ public class CityMap {
     public static boolean roadTile(byte t) { return t == ROAD || t == BRIDGE; }
 
     public static final byte VORFELD = 14, ROLLWEG = 15, PARKPLATZ = 16;
+    public static final byte FELDWEG=17, HECKE=18, SCHLEPPER=19;
     public static final byte HOF = 12;
     public static final byte EINFAHRT = 13;
 
@@ -47,6 +48,17 @@ public class CityMap {
     public static final byte D_DESERT = 8;
     public static final byte D_RESORT = 9;
     public static final byte D_ACKER = 10;
+
+    public static final byte D_RAPS=11, D_MAIS=12, D_KLEE=13, D_BRACHE=14;
+    public static int ackerfarbe(byte art) {
+        return switch (art) {
+            case D_RAPS -> 0xe8bf39ff;
+            case D_MAIS -> 0x98ad42ff;
+            case D_KLEE -> 0x679844ff;
+            case D_BRACHE -> 0xb78255ff;
+            default -> 0xd9a756ff;
+        };
+    }
 
     public final byte[] tiles = new byte[SIZE * SIZE];
     public final byte[] district = new byte[SIZE * SIZE];

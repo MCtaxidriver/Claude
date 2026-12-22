@@ -278,6 +278,16 @@ public class CityRenderer implements Disposable {
 
     void col(float r, float g, float b) { p.setColor(r, g, b, 1); }
 
+    void rotor(float x,float y,float z,float dx,float dy) {
+        for (int i=0;i<2;i++) {
+            float a=i==0?0:12,b=i==0?12:14;
+            col(1,i==0?.97f:.24f,i==0?.89f:.12f);
+            for (int s=-1;s<=1;s+=2)
+                p.rect(x+a*dx-s*dy,y+a*dy+s*dx,z,x+a*dx+s*dy,y+a*dy-s*dx,z,
+                        x+b*dx+s*dy*.55f,y+b*dy-s*dx*.55f,z,x+b*dx-s*dy*.55f,y+b*dy+s*dx*.55f,z,0,0,s);
+        }
+    }
+
     void box(float cx, float cy, float cz, float w, float h, float d) {
         BoxShapeBuilder.build(p, cx, cy, cz, w, h, d);
     }
@@ -317,7 +327,7 @@ public class CityRenderer implements Disposable {
 
     private void grassColor(int x, int z, float n) {
         switch (city.district[idx(x, z)]) {
-            case D_ACKER: c.set((x/30+z/22)%2==0 ? 0xe6bd58ff : 0x92ad48ff); c.mul(1f-(x%2)*0.08f,1f-(x%2)*0.08f,1f,1f); break;
+            case D_ACKER: case D_RAPS: case D_MAIS: case D_KLEE: case D_BRACHE: c.set(ackerfarbe(city.district[idx(x,z)])); c.mul(1f-(x%2)*0.08f,1f-(x%2)*0.08f,1f,1f); break;
             case D_DESERT: c.set(0.84f + n, 0.7f + n, 0.46f, 1); break;
             case D_FOREST: c.set(0.19f + n, 0.4f + n * 1.5f, 0.2f, 1); break;
             case D_RESORT: c.set(0.38f + n, 0.7f + n, 0.3f, 1); break;
@@ -338,6 +348,8 @@ public class CityRenderer implements Disposable {
             case PARK: c.set(0.3f + n, 0.6f + n, 0.25f, 1); if (city.district[idx(x, z)] == D_FOREST) c.set(0.28f + n, 0.52f + n, 0.2f, 1); break;
             case TREE: grassColor(x, z, n); if (city.district[idx(x, z)] == D_FOREST || city.district[idx(x, z)] == D_SUBURB) c.set(0.22f + n, 0.5f + n, 0.2f, 1); break;
             case BEACH: c.set(0.93f + n, 0.85f + n, 0.6f, 1); break;
+            case FELDWEG: case SCHLEPPER: c.set(0xc9ac7cff); break;
+            case HECKE: c.set(0x607e35ff); break;
             case VORFELD: c.set(.38f+n,.41f+n,.45f+n,1); break;
             case PARKPLATZ: case ROLLWEG: c.set(.29f+n,.31f+n,.35f+n,1); break;
             case RUNWAY: c.set(0.14f + n, 0.15f + n, 0.18f, 1); break;

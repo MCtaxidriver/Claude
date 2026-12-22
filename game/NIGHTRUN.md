@@ -219,3 +219,7 @@ Ich habe die neuen Küsten aus überlappenden Landzungen mit dem Geländerausche
 ### Runde 2, Westfeld
 
 Ich habe das Vorfeld von 3915 auf 840 Zellen verkleinert, den Rollweg mit der Piste verbunden und sechs Stände mit zwei benutzbaren Maschinen gebaut. Ich habe den Tiefenfehler im Luftbild und einen Fehler beim Aufsetzen behoben. Im Desktoptest westflug habe ich die Propellermaschine vom Stand auf die Piste gesetzt, bin mit Gas und Höhenruder auf 12 m gestiegen, auf derselben Piste gelandet und bis zum Stillstand gebremst. Ich habe die Zufahrt mit der neuen Fuhrparkprüfung und die Insel im Desktopspiel kontrolliert.
+
+### Kornried
+
+Ich habe unterschiedlich grosse Felder, Feldwege, Baumreihen und Hecken angelegt. Ich habe Scheunen, Silos, Windräder, Strohballen und Traktoren in Hofgruppen gesetzt. Beim Blick von der Oststrasse habe ich zwei falsch gesetzte Felsen gefunden und die Uferprüfung korrigiert. Ich habe die acht Ansichten auf Augenhöhe und die Luftbilder nach der Korrektur kontrolliert und beide Testklassen ausgeführt.
