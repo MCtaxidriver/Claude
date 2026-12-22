@@ -235,3 +235,9 @@ Ich habe die Uferstrasse um Vororte, Villen auf Sockeln, Aussichtspunkte, Campin
 ### Eisenau
 
 Ich habe einen Güterhof mit drei Gleisen, Wagen und Portalkranen, Containerplätze, Kieswerke, Tanks und Hochkamine gebaut. In der ersten Bildserie sah ich einen blauen Spalt neben dem Trottoir. Ich schliesse nun die Höhenunterschiede am Rand jeder erhöhten Bodenzelle der neuen Inseln. Eine Kamera lag in der Kieshalde. Ich habe sie vor die Halde versetzt und neun Bodenbilder und zwei Luftbilder erneut geprüft. Beide Testklassen sind durchgelaufen.
+
+### Höhenversuch und Abschluss der zweiten Runde
+
+Ich habe auf dem lokalen Zweig codex/block-city-2-hoehen zwei Kuppen erprobt. Die erste Variante hob Wasserzellen an. In der zweiten bin ich mit Verkehr über die Kuppe durch die Galerie gefahren. Bei 599,351 sah ich unter einem Felsen hindurch. Ich habe rechnerisch bis zu 1,57 m Abstand an der Unterkante und Missionspunkte bis zu 13,28 m unter dem Boden gefunden. Ich habe den Versuch nicht übernommen.
+
+Ich habe auf codex/block-city-2 die 52 Nahaufnahmen wiederholt und die Gesamtkarte neu aufgenommen. Ich habe in Westfeld Start, Landung und Stillstand bestätigt. Ich habe Polizei, fünf Bandenmitglieder und die Aufnahme des Fahrgasts im Taxi geprüft. Für fünf Startwerte fand ich jeweils 59 erreichbare Ziele und keine Brückenlücken. Beide Testklassen liefen erneut durch. Ich habe die APK mit Versionscode 2 gebaut, den Signaturschlüssel mit der alten APK verglichen und alle 24 Töne, vier Varianten der nativen Bibliothek und die neuen Ortsmodelle im Paket geprüft. Ich habe kein Android-Gerät zum Testen verwendet.
