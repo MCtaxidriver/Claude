@@ -44,8 +44,8 @@ public class AircraftSystem implements GameSystem {
         float hx = (x0 + 54f) * CityMap.CELL, hz = (CityGenerator.AP_Z0 + 39f) * CityMap.CELL;
         addSlot(K_HELI, hx, 0, hz, 0f);
         addPad(hx, 0, hz);
-        addSlot(K_PROP, CityMap.cellCenter(115), 0, CityMap.cellCenter(603), half);
-        addSlot(K_JET, CityMap.cellCenter(168), 0, CityMap.cellCenter(603), half);
+        addSlot(K_PROP, CityMap.cellCenter(144), 0, CityMap.cellCenter(599), MathUtils.PI);
+        addSlot(K_JET, CityMap.cellCenter(162), 0, CityMap.cellCenter(599), MathUtils.PI);
         // Hubschrauber auf hohen Dächern der Innenstadt
         int found = 0;
         Array<CityMap.Building> bs = w.city.buildings;
@@ -63,9 +63,10 @@ public class AircraftSystem implements GameSystem {
                 found++;
             }
         }
-        // Keine Gratis-Flugzeuge mehr: Flugzeuge und Helis gibt es nur noch gekauft (Flugzeughändler / App). Nur Tests parkieren welche.
-        if (debugAircraft()) for (Slot s : slots) spawn(w, s);
+        for (Slot s : slots) if (westfeld(s) || debugAircraft()) spawn(w,s);
     }
+
+    private boolean westfeld(Slot s) { return s.z == CityMap.cellCenter(599); }
 
     private static boolean debugAircraft() { return System.getenv("BLOCKCITY_SCENARIO") != null; }
 
@@ -122,10 +123,10 @@ public class AircraftSystem implements GameSystem {
                 float homeD2 = hx * hx + hz * hz;
                 Aircraft a = s.ac;
                 if (a == null || a.removed) {
-                    if (homeD2 > 120f * 120f && debugAircraft()) spawn(w, s);
+                    if (westfeld(s) || homeD2 > 120f * 120f && debugAircraft()) spawn(w, s);
                 } else if (a.driver == null && !a.exploded) {
                     float dx = p.pos.x - a.pos.x, dz = p.pos.z - a.pos.z;
-                    if (dx * dx + dz * dz > 320f * 320f && homeD2 > 160f * 160f) a.removed = true;
+                    if ((!westfeld(s) || a.pos.dst2(s.x,a.pos.y,s.z)>400f) && dx*dx+dz*dz>320f*320f && homeD2>160f*160f) a.removed = true;
                 }
             }
         }

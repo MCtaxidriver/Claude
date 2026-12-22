@@ -116,7 +116,15 @@ public class WorldRenderer implements Disposable {
         Gdx.gl.glClearColor(sky.r, sky.g, sky.b, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         ctx.cam = w.camera.cam;
+        boolean luftbild=w.camera.override && ctx.cam.position.y>500;
+        if (luftbild) {
+            ctx.viewDistance=ctx.cam.position.y*1.8f;
+            env.remove(ColorAttribute.Fog);
+        }
         ctx.cam.far = ctx.viewDistance + 40f;
+        float vorher=ctx.cam.near;
+        // Ich erhöhe im Flug die Tiefengenauigkeit für Wasser und Pistenmarkierungen.
+        ctx.cam.near=Math.max(vorher, Math.min(luftbild?500f:4f, (ctx.cam.position.y-45f)*.025f));
         ctx.cam.update();
         batch.begin(ctx.cam);
         long tc = ch.blockcity.debug.Profiler.t();
@@ -126,7 +134,7 @@ public class WorldRenderer implements Disposable {
         city.lodDistance = ch.blockcity.ui.Settings.detailDistance();
         for (Vehicle v : w.vehicles) {
             if (v.instance == null || H_VEH) continue;
-            float vm = v.length > 9f ? ctx.viewDistance : vehMax;
+            float vm = v.length > 9f || v instanceof ch.blockcity.aircraft.Airplane ? ctx.viewDistance : vehMax;
             if (v.pos.dst2(ctx.cam.position) > vm * vm) continue;
             v.syncInstance();
             ctx.draw(v.instance, v.pos, Math.max(v.length, 4f));
@@ -159,6 +167,8 @@ public class WorldRenderer implements Disposable {
         }
         if (!H_SYS) for (int i = 0; i < w.systems.size; i++) w.systems.get(i).render3d(w, ctx);
         batch.end();
+        ctx.cam.near=vorher;
+        if (luftbild) env.set(fog);
     }
 
     /** Fahrer sitzt sichtbar auf Motorrad/Boot: Figur an der Sitzposition, Beine/Arme nach vorn. */

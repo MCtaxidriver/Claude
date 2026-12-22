@@ -80,7 +80,7 @@ public class Airplane extends Aircraft {
         engineOn = driven || throttle > 0.02f;
 
         float groundY = w.groundHeight(pos.x, pos.z, pos.y - gearH);
-        grounded = pos.y - gearH <= groundY + 0.05f;
+        grounded = pos.y - gearH <= groundY + 0.0001f;
         boolean wasAir = !grounded;
 
         // Geschwindigkeit
@@ -90,7 +90,7 @@ public class Airplane extends Aircraft {
         speed += (thrust - 9.8f * MathUtils.sin(pitch) * 0.6f) * dt;
         if (grounded) {
             byte t = w.city.tileAt(pos.x, pos.z);
-            boolean paved = t == CityMap.RUNWAY || t == CityMap.PLAZA || CityMap.roadTile(t);
+            boolean paved = t == CityMap.RUNWAY || t==CityMap.ROLLWEG || t==CityMap.VORFELD || t == CityMap.PLAZA || CityMap.roadTile(t);
             speed -= (paved ? 0.8f : 3.5f) * dt;
             if (down && speed > 0) speed -= 14f * dt;
         }
@@ -139,7 +139,8 @@ public class Airplane extends Aircraft {
         float cp = MathUtils.cos(pitch), sp = MathUtils.sin(pitch);
         float vh = speed * cp, vy = speed * sp;
         if (stalled) vy -= (s.vStall - speed) * 0.7f + 2f;
-        if (grounded && vy < 0) vy = 0;
+        // Ich lasse die Räder auch bei kleinen Zeitschritten ganz aufsetzen.
+        if (pos.y - gearH <= groundY && vy < 0) vy = 0;
         float fx = forwardX(), fz = forwardZ();
         pos.x += fx * vh * dt;
         pos.z += fz * vh * dt;

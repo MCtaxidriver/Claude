@@ -417,7 +417,7 @@ public class EconomySystem implements GameSystem {
                 boolean ok = true;
                 for (int dx = -1; dx <= 1 && ok; dx++) for (int dz = -1; dz <= 1 && ok; dz++) {
                     byte t = world.city.tileAt(px + dx * clear * 0.5f, pz + dz * clear * 0.5f);
-                    if (water ? t != CityMap.WATER : (t != CityMap.PLAZA && t != CityMap.RUNWAY && t != CityMap.GRASS && t != CityMap.LOT)) ok = false;
+                    if (water ? t != CityMap.WATER : (t != CityMap.PLAZA && t != CityMap.VORFELD && t != CityMap.RUNWAY && t != CityMap.GRASS && t != CityMap.LOT)) ok = false;
                 }
                 if (!ok) continue;
                 for (int i = 0; i < world.vehicles.size && ok; i++) {

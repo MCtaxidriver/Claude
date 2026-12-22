@@ -31,6 +31,7 @@ public class CityMap {
     /** Strasse oder Brücke (befahrbar). */
     public static boolean roadTile(byte t) { return t == ROAD || t == BRIDGE; }
 
+    public static final byte VORFELD = 14, ROLLWEG = 15, PARKPLATZ = 16;
     public static final byte HOF = 12;
     public static final byte EINFAHRT = 13;
 

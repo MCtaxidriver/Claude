@@ -215,3 +215,7 @@ Ich nutze Trottoirs, Plätze und die markierten Übergänge. Ich prüfe das Kame
 
 ## Ich zeichne die Küsten der fünf neuen Inseln neu
 Ich habe die neuen Küsten aus überlappenden Landzungen mit dem Geländerauschen der Hauptinsel geformt. Zwischen Eisenau und Kornried verläuft jetzt ein Meeresarm. Ich habe die Gesamtkarte angesehen, Küstenfelsen und Strände angelegt und die Routen, Gebäude, Liegeplätze und Brücken auf fünf Karten geprüft.
+
+### Runde 2, Westfeld
+
+Ich habe das Vorfeld von 3915 auf 840 Zellen verkleinert, den Rollweg mit der Piste verbunden und sechs Stände mit zwei benutzbaren Maschinen gebaut. Ich habe den Tiefenfehler im Luftbild und einen Fehler beim Aufsetzen behoben. Im Desktoptest westflug habe ich die Propellermaschine vom Stand auf die Piste gesetzt, bin mit Gas und Höhenruder auf 12 m gestiegen, auf derselben Piste gelandet und bis zum Stillstand gebremst. Ich habe die Zufahrt mit der neuen Fuhrparkprüfung und die Insel im Desktopspiel kontrolliert.

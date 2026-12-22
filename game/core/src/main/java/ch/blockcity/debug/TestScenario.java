@@ -200,6 +200,7 @@ public class TestScenario implements GameSystem {
             case "shoot": shoot(c); break;
             case "newweap": newWeap(c); break;
             case "wanted5": wanted5(c); break;
+            case "westflug": westflug(c); break;
             case "fly": fly(c); break;
             case "heli": heli(c); break;
             case "mission": mission(c); break;
@@ -389,6 +390,31 @@ public class TestScenario implements GameSystem {
     }
 
     private final int flyArg = argInt();
+    private void westflug(Controls c) {
+        if (step==0) {
+            tp(CityMap.cellCenter(144),CityMap.cellCenter(599)+4);
+            for (Vehicle v:w.vehicles) if (v instanceof Airplane a && a.spec==Airplane.PROP && a.pos.dst2(w.player.pos)<100) {
+                w.player.enterVehicle(w,a);
+                a.pos.set(CityMap.cellCenter(82),a.gearH,CityMap.cellCenter(581));
+                a.yaw=MathUtils.HALF_PI;
+                w.camera.snapTo(w);
+                next();
+                return;
+            }
+            return;
+        }
+        if (!(w.player.vehicle instanceof Airplane a) || a.exploded) throw new IllegalStateException("Ich habe die Maschine verloren");
+        c.up=step==1;
+        c.down=step==2 && a.throttle>.61f || step>=3;
+        float ziel=step==1?.17f:step==2?-.085f:0;
+        c.moveY=MathUtils.clamp((a.pitch-ziel)*6,-.7f,.7f);
+        if (step==1 && a.altAgl>=12 && !a.grounded || step==2 && a.grounded || step==3 && a.speed<.05f) {
+            if (w.city.tileAt(a.pos.x,a.pos.z)!=CityMap.RUNWAY) throw new IllegalStateException("Ich bin neben der Piste");
+            System.out.println("[Westfeld] "+step+" Ort "+a.pos+" Höhe "+a.altAgl+" Tempo "+a.speed);
+            next();
+        }
+    }
+
     private void fly(Controls c) {
         if (step == 0) {
             CityMap.PointOfInterest ap = w.city.nearestPoi("airport", w.player.pos);

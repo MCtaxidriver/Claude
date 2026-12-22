@@ -61,6 +61,7 @@ public class CityRenderer implements Disposable {
     public float lodDistance = 190f;
     public long lastBuildNanos, maxBuildNanos;
     private MeshPartBuilder p;
+    private final InselBauten inseln = new InselBauten(this);
     private final int[] segBuf = new int[2048];
     private Model seaModel;
     private ModelInstance seaInst;
@@ -216,7 +217,7 @@ public class CityRenderer implements Disposable {
                     (x0 + CHUNK) * CELL, -0.6f, z0 * CELL, x0 * CELL, -0.6f, z0 * CELL, 0, 1, 0);
         }
         for (int z = z0; z < z0 + CHUNK; z++)
-            for (int x = x0; x < x0 + CHUNK; x++) ground(x, z);
+            for (int x = x0; x < x0 + CHUNK; x++) { ground(x,z); if (x>=512 || z>=512) inseln.boden(city,x,z,false); }
         if (city.roads != null) roadRibbons(x0, z0);
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
         if (bl != null) for (int k = 0; k < bl.size(); k++) shell(bl.get(k));
@@ -275,13 +276,13 @@ public class CityRenderer implements Disposable {
 
     private float noise(int x, int z) { return hash(x, z, 1) * 0.04f * 6.38f; }
 
-    private void col(float r, float g, float b) { p.setColor(r, g, b, 1); }
+    void col(float r, float g, float b) { p.setColor(r, g, b, 1); }
 
-    private void box(float cx, float cy, float cz, float w, float h, float d) {
+    void box(float cx, float cy, float cz, float w, float h, float d) {
         BoxShapeBuilder.build(p, cx, cy, cz, w, h, d);
     }
 
-    private void box(float cx, float cy, float cz, float w, float h, float d, float r, float g, float b) {
+    void box(float cx, float cy, float cz, float w, float h, float d, float r, float g, float b) {
         p.setColor(r, g, b, 1);
         BoxShapeBuilder.build(p, cx, cy, cz, w, h, d);
     }
@@ -296,7 +297,7 @@ public class CityRenderer implements Disposable {
         }
     }
 
-    private void flat(float x0, float z0, float x1, float z1, float y) {
+    void flat(float x0, float z0, float x1, float z1, float y) {
         p.rect(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0, 0, 1, 0);
     }
 
@@ -337,7 +338,9 @@ public class CityRenderer implements Disposable {
             case PARK: c.set(0.3f + n, 0.6f + n, 0.25f, 1); if (city.district[idx(x, z)] == D_FOREST) c.set(0.28f + n, 0.52f + n, 0.2f, 1); break;
             case TREE: grassColor(x, z, n); if (city.district[idx(x, z)] == D_FOREST || city.district[idx(x, z)] == D_SUBURB) c.set(0.22f + n, 0.5f + n, 0.2f, 1); break;
             case BEACH: c.set(0.93f + n, 0.85f + n, 0.6f, 1); break;
-            case RUNWAY: c.set(0.18f + n, 0.18f + n, 0.2f, 1); break;
+            case VORFELD: c.set(.38f+n,.41f+n,.45f+n,1); break;
+            case PARKPLATZ: case ROLLWEG: c.set(.29f+n,.31f+n,.35f+n,1); break;
+            case RUNWAY: c.set(0.14f + n, 0.15f + n, 0.18f, 1); break;
             case LOT: c.set(0.45f + n, 0.55f + n, 0.38f, 1); break;
             case BUILDING: c.set(0.4f, 0.4f, 0.4f, 1); break;
             default: grassColor(x, z, n); // GRASS und ROAD (Asphalt kommt aus den Band-Meshes)
@@ -611,6 +614,7 @@ public class CityRenderer implements Disposable {
     private static final int SIGN_NONE = 0;
 
     private void shell(CityMap.Building bd) {
+        if (inseln.eigen(bd)) { inseln.bau(bd); return; }
         Color.rgba8888ToColor(c, bd.color);
         float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
         float cx = bd.x0 * CELL + w / 2, cz = bd.z0 * CELL + d / 2;
@@ -797,11 +801,7 @@ public class CityRenderer implements Disposable {
         if (t==PARK && x>520 && city.tile(x-1,z)==GRASS && city.tile(x,z-1)==GRASS) {
             box(wx+4,.62f,wz+.44f,7.9f,1.24f,.82f,.18f,.43f,.17f);
         }
-        if (t==PLAZA && z==613 && x>=94 && x<212 && x%6==0) {
-            col(1,.72f,.1f);
-            flat(wx,wz-72,wx+.26f,wz,.072f);
-            flat(wx-5,wz-72,wx+5,wz-71.6f,.073f);
-        }
+        if (x>=512 || z>=512) inseln.boden(city,x,z,true);
         if (t==PLAZA && z==238 && x>=615 && x<684) {
             if (x%4==0 && city.tile(x,z+1)==WATER) {
                 bench(wx+4,wz+4,true);
@@ -824,10 +824,6 @@ public class CityRenderer implements Disposable {
         if (t==PLAZA && z>520 && city.district[idx(x,z)]==D_INDUSTRIAL && city.tile(x,z+1)==SIDEWALK) {
             col(.94f,.91f,.73f);
             for (int i=0;i<2;i++) flat(wx+4*i,wz+1,wx+4*i+.15f,wz+6,.076f);
-        }
-        if (t==RUNWAY && z>=578 && z<=584) {
-            col(1,1,1);
-            if (z==581 && x%3!=0 || z==578 || z==584) flat(wx,wz+3.7f,wx+8,wz+4.3f,.09f);
         }
         switch (t) {
             case HOF: {
@@ -994,6 +990,7 @@ public class CityRenderer implements Disposable {
     }
 
     private void extraRoof(CityMap.Building bd) {
+        if (inseln.eigen(bd)) { return; }
         if (altstadt(bd)) return;
         if (ch.blockcity.ui.Settings.quality <= 0 || bd.name != null || bd.kind == D_SUBURB || bd.height < 9) return;
         if (bd.kind != D_DOWNTOWN && bd.kind != D_RESIDENTIAL && bd.kind != D_INDUSTRIAL) return;
@@ -1073,6 +1070,7 @@ public class CityRenderer implements Disposable {
     // ------------------------------------------------------------------ detail: Gebaeude-Props
 
     private void buildingProps(CityMap.Building bd) {
+        if (inseln.eigen(bd)) { return; }
         String nm = bd.name;
         float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
         float cx = bd.x0 * CELL + w / 2, cz = bd.z0 * CELL + d / 2;
@@ -1224,6 +1222,7 @@ public class CityRenderer implements Disposable {
     // ------------------------------------------------------------------ detail: Fenster (gemeinsames Material)
 
     private void windows(CityMap.Building bd) {
+        if (inseln.eigen(bd)) { return; }
         String nm = bd.name;
         float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
         float cx = bd.x0 * CELL + w / 2, cz = bd.z0 * CELL + d / 2;
@@ -1315,6 +1314,7 @@ public class CityRenderer implements Disposable {
     }
 
     private void glow(CityMap.Building bd) {
+        if (inseln.eigen(bd)) { return; }
         String nm = bd.name;
         float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
         float cx = bd.x0 * CELL + w / 2, cz = bd.z0 * CELL + d / 2;

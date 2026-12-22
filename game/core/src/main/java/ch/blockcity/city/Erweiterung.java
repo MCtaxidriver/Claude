@@ -102,6 +102,8 @@ final class Erweiterung {
         weg(werk[7][0],feld[5][0],526,550,568,540,664,551,686,576);
         weg(werk[4][5],feld[3][4],470,709,524,727,617,727);
         weg(flug[2][0],punkt(160,621));
+        weg(flug[1][0],punkt(145,622),144,631);
+        weg(flug[5][0],punkt(169,617),193,640,174,622);
         weg(flug[6][1],werk[0][4],260,650,310,636);
         weg(flug[6][4],werk[0][5],252,716,345,701);
         weg(flug[0][2],flug[6][0],74,681,51,645,51,571,85,550,235,550,260,570,260,621);
@@ -145,8 +147,8 @@ final class Erweiterung {
             }
             int farbe = alt ? KALK[zufall.nextInt(KALK.length)] : fabrik ? 0x668692ff :
                     art==D_FOREST ? 0xb8784cff : 0xe2cfadff;
-            int breite = fabrik ? 9 : alt ? 3 : 4;
-            int hoehe = alt ? 12+3*zufall.nextInt(4) : fabrik ? 12 : 9;
+            int breite = fabrik ? 9 : alt ? 3 : nr<8 ? 4 : 3+(i+j*2)%3;
+            int hoehe = alt ? 12+3*zufall.nextInt(4) : fabrik ? 12 : 6+3*((i*3+j*7+i*j)%4);
             Building b = haus(x+2,z+2,breite,fabrik ? 8 : 3,hoehe,art,farbe);
             if (nr<DIENST.length) {
                 b.name=NAME[nr]+" "+name;
@@ -162,7 +164,7 @@ final class Erweiterung {
                 haus(x+12,z+3,2,2,21,D_INDUSTRIAL,0xe5d3b4ff).name="Silo";
                 haus(x+12,z+6,2,2,18,D_INDUSTRIAL,0xe5d3b4ff).name="Silo";
             } else {
-                haus(x+s-5,z+s-5,3,3,6+zufall.nextInt(3)*3,art,farbe);
+                haus(x+s-5,z+s-5,3,3,6+zufall.nextInt(3)*3,art,KALK[(i*3+j)%KALK.length]);
                 boden(x+2,z+6,3,3,PARK);
             }
         }
@@ -172,6 +174,58 @@ final class Erweiterung {
         boden(x-1,z-1,3,2,HOF);
         boden(x-1,z+1,3,1,EINFAHRT);
         ort("garage","Spritzwerk",x,z+1);
+    }
+
+    // Ich suche vom Ortsrand aus freie Parzellen nahe der Strasse.
+    private void weiler(int x,int z,byte art) {
+        for (int j=z-11;j<=z+11;j+=5) for (int i=x-10;i<=x+10;i+=5) {
+            int k=Math.abs(i*277+j*911+i*j*7);
+            if (k%4==0 || !frei(i,j,5,5)) continue;
+            boolean amWeg=false;
+            for(int d=-9;d<=9;d++)
+                if (m.isRoad(i+2+d,j+2)||m.isRoad(i+2,j+2+d)) amWeg=true;
+            if (!amWeg) continue;
+            Building h=haus(i+1,j+1,2+k%2,3,6+(k%3)*3,art,KALK[k%KALK.length]);
+            if (art==D_FOREST) h.name="Berghütte";
+            m.tiles[idx(i+4,j+3)]=TREE;
+        }
+    }
+
+    private void westfeld() {
+        for (int x:new int[]{90,117,125,172,203,222}) {
+            if (frei(x,554,7,5)) haus(x,554,7,5,12,D_AIRPORT,0).name="Flughalle";
+        }
+        for (int x:new int[]{61,247}) for (int z:new int[]{563,595,618})
+            if (frei(x,z,3,3)) haus(x,z,3,3,22,D_AIRPORT,0).name="Funkfeuer";
+        for (int z=570;z<624;z++) for (int x=68;x<=242;x++) {
+            if (m.tile(x,z)==GRASS) m.district[idx(x,z)]=D_AIRPORT;
+        }
+        boden(74,578,162,7,RUNWAY);
+        boden(125,592,56,15,VORFELD);
+        boden(92,589,123,3,ROLLWEG);
+        for (int x:new int[]{92,152,212}) boden(x,585,3,7,ROLLWEG);
+        boden(134,612,34,10,PARKPLATZ);
+        boden(158,622,5,33,PARKPLATZ);
+        haus(141,607,12,5,12,D_AIRPORT,0).name="Empfang";
+        haus(134,608,2,2,39,D_AIRPORT,0).name="Flugleitung";
+        for (int x:new int[]{125,173}) haus(x,607,7,5,12,D_AIRPORT,0).name="Flughalle";
+        Building flug=haus(156,607,5,4,6,D_AIRPORT,0x58a2b9ff);
+        flug.name="Flugschule Westfeld";
+        flug.sign=gen.signFor("plane_shop");
+        ort("plane_shop",flug.name,158,606);
+        ort("airport","Flughafen Westfeld",151,613);
+        haus(151,626,6,4,24,D_SUBURB,0xeaba80ff).name="Flughafenhotel";
+        haus(164,632,5,3,6,D_INDUSTRIAL,0x388e99ff).name="Mietwagen";
+        boden(163,635,8,4,PARKPLATZ);
+        for (int x : new int[]{135,147,154,166,174}) {
+            if (x==160) continue;
+            haus(x,643,4,3,9,D_SUBURB,0xf4e1aaff);
+        }
+        for (int x:new int[]{138,150,156,168}) {
+            float a=cellCenter(x), b=cellCenter(599);
+            m.addBox(a-1.5f,b-7,a+1.5f,b+7,4);
+            m.addBox(a-9,b-1,a+9,b+1,3);
+        }
     }
 
     void bauen() {
@@ -203,16 +257,9 @@ final class Erweiterung {
         ort("boat_shop",laden.name,638,234);
         ort("landmark","Seepromenade",662,236);
 
-        boden(74,578,162,7,RUNWAY);
-        boden(84,585,135,29,PLAZA);
-        boden(150,614,16,43,PLAZA);
-        haus(107,614,28,6,15,D_AIRPORT,0x9eb6caff).name="Terminal";
-        haus(184,614,11,7,12,D_AIRPORT,0x607993ff).name="Hangar";
-        Building flug=haus(142,614,6,4,9,D_AIRPORT,0x58a2b9ff);
-        flug.name="Flugschule Westfeld";
-        flug.sign=gen.signFor("plane_shop");
-        ort("plane_shop",flug.name,145,613);
-        ort("airport","Flughafen Westfeld",154,617);
+        westfeld();
+        for (int[] ort:new int[][]{{112,681},{70,678},{51,637},{138,639},{205,634},{225,664},{223,709},{159,704},{128,657},{261,606},{51,568}})
+            weiler(ort[0],ort[1],D_SUBURB);
         ort("landmark","Felsenblick",727,367);
         boden(726,363,7,9,PLAZA);
         for (int z=12; z<757; z++) for (int x=12; x<757; x++) {
@@ -254,7 +301,12 @@ final class Erweiterung {
         }
         for (int z=20; z<751; z++) for (int x=20; x<751; x++) {
             if (x<522 && z<515 || m.tile(x,z)!=GRASS) continue;
-            if (x>=60 && x<=249 && z>=560 && z<=643) continue;
+            if (x<310 && z>518) {
+                if (m.district[idx(x,z)]==D_AIRPORT || x>=153 && x<=170 && z>=620 && z<=655) continue;
+                float hain = gen.fbm(x*.056f,z*.056f,39);
+                if (hain>.47f && zufall.nextInt(5)==0) m.tiles[idx(x,z)]=TREE;
+                continue;
+            }
             boolean feld = z>530 && x>320 && (x<387 || x>506 || z>659 || z<573) && (x<592 || x>690 || z<610 || z>690);
             if (feld && x%30>1 && z%22>1) m.district[idx(x,z)]=D_ACKER;
             else if (zufall.nextInt(z>270 && z<509 ? 8 : 19)==0) m.tiles[idx(x,z)]=TREE;

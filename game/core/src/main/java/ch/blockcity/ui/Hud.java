@@ -79,7 +79,9 @@ public class Hud implements Disposable {
             case CityMap.WATER: return 0x2a6ab0ff;
             case CityMap.BEACH: return 0xe8d8a0ff;
             case CityMap.PARK: case CityMap.TREE: { byte d = w.city.district[CityMap.idx(x, z)]; return d == CityMap.D_FOREST ? 0x2f6a30ff : d == CityMap.D_DESERT ? 0xc8a060ff : 0x4a9a40ff; }
-            case CityMap.RUNWAY: return 0x55555cff;
+            case CityMap.RUNWAY: return 0x282d39ff;
+            case CityMap.ROLLWEG: case CityMap.VORFELD: return 0x768696ff;
+            case CityMap.PARKPLATZ: return 0x9a9eacff;
             case CityMap.HOF: case CityMap.EINFAHRT: return 0x767989ff;
             case CityMap.PLAZA: return 0xc4bca8ff;
             case CityMap.BRIDGE: return 0xf0b050ff;

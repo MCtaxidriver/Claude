@@ -1,0 +1,181 @@
+package ch.blockcity.render;
+
+import ch.blockcity.city.CityMap;
+import static ch.blockcity.city.CityMap.*;
+
+/** Ich zeichne die Silhouetten in den Grundmesh und Kleinteile nur in den nahen Chunks. */
+final class InselBauten {
+    private final CityRenderer r;
+    private static final int WEISS=0xf4f0df, STAHL=0x4a6272, GLAS=0x195579,
+            DUNKEL=0x263443, ROT=0xd94232, GELB=0xffbf20, HOLZ=0x965430;
+
+    InselBauten(CityRenderer r) { this.r=r; }
+    private void farbe(int c) { r.col((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f); }
+    private void b(int c,float x,float y,float z,float w,float h,float d) {
+        farbe(c);
+        r.box(x,y,z,w,h,d);
+    }
+    private void linie(int c,float x,float z,float w,float d,float y) {
+        farbe(c);
+        r.flat(x-w*.5f,z-d*.5f,x+w*.5f,z+d*.5f,y);
+    }
+    boolean eigen(Building h) {
+        if (h.name==null || h.x0<512 && h.z0<512) return false;
+        return switch(h.name) {
+            case "Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
+            default -> false;
+        };
+    }
+
+    void bau(Building h) {
+        float x=(h.x0+h.x1)*4, z=(h.z0+h.z1)*4, w=(h.x1-h.x0)*8, d=(h.z1-h.z0)*8;
+        switch (h.name) {
+            case "Funkfeuer" -> {
+                b(STAHL,x,2,z,12,4,10);
+                for (int i=0;i<8;i++) b(i%2==0?WEISS:ROT,x,5+i*2,z,1.3f,2,1.3f);
+                b(WEISS,x,20,z,9,1,2);
+                b(ROT,x,21,z,1,1,1);
+            }
+            case "Flugleitung" -> {
+                b(WEISS,x,14,z,8,28,8);
+                b(ROT,x,18,z,8.2f,3,8.2f);
+                b(STAHL,x,28,z,14,2,14);
+                b(GLAS,x,31,z,13,4,13);
+                b(DUNKEL,x,33.5f,z,15,1,15);
+                b(WEISS,x,35,z,5,2,5);
+                for(int k=-1;k<=1;k+=2) {
+                    b(STAHL,x+4*k,36,z,.35f,5,.35f);
+                    b(ROT,x+4*k,38.6f,z,.54f,.5f,.54f);
+                }
+            }
+            case "Empfang" -> {
+                b(WEISS,x,5,z,w,10,d);
+                b(GLAS,x,5.5f,z,w+.2f,7.8f,d+.2f);
+                b(DUNKEL,x,10,z,w+3,1,d+3);
+                b(0x56c1d3,x,11,z,w+1,1,d+1);
+                for (int s=-1;s<=1;s+=2) {
+                    float a=z+s*d/2;
+                    for (int i=-44;i<=44;i+=4) b(WEISS,x+i,5,a,.36f,10,.5f);
+                    b(DUNKEL,x,2.3f,a+s*.3f,12,4.6f,.34f);
+                    b(0x68bce0,x,2,a+s*.52f,9,4,.18f);
+                    b(WEISS,x,2,a+s*.65f,.2f,4,.15f);
+                    b(GELB,x,4.85f,a+s*4,30,.6f,8);
+                    for (int i=-12;i<=12;i+=8) b(STAHL,x+i,2.3f,a+s*7,.44f,4.6f,.44f);
+                }
+            }
+            case "Flughalle" -> {
+                b(0xb8c9d4,x,5,z,w,10,d);
+                for(int i=0;i<3;i++) b(STAHL,x,10+i,z,w+1-i*12,1.05f,d+1);
+                tor(x,z-d/2,w-6,8);
+            }
+        }
+    }
+
+    private void tor(float x,float z,float w,float h) {
+        b(DUNKEL,x,h/2,z-.12f,w,h,.28f);
+        for(int i=0;i<6;i++) b(STAHL,x-w/2+w*(i+.5f)/6,h*.48f,z-.32f,w/6-.25f,h*.96f,.15f);
+        b(GELB,x,h,z-.45f,w,.42f,.9f);
+    }
+
+    void boden(CityMap m,int i,int j,boolean nah) {
+        float x=cellCenter(i),z=cellCenter(j);
+        byte t=m.tile(i,j);
+        if (i<=300 && j>=520) flugplatz(i,j,x,z,t,nah);
+    }
+
+    private void flugplatz(int i,int j,float x,float z,byte t,boolean nah) {
+        if (!nah) {
+            if (t==RUNWAY) {
+                if (j==581 && i%3!=0 && i>82 && i<227) linie(WEISS,x,z,8,1,.065f);
+                if (j==578 || j==584) {
+                    linie(WEISS,x,z,8,.5f,.06f);
+                    if (i%3==0) b(0xffed94,x,.24f,z+(j==578?-1:1),.52f,.5f,.52f);
+                }
+                if ((i==75 || i==234) && j==581)
+                    for(int k=-5;k<=5;k++) if (k!=0) linie(WEISS,x,z+k*4,14,2,.08f);
+                if ((i==80 || i==229) && j==581) {
+                    int s=i==80?1:-1;
+                    ziffer(x,z-s*6,s,s==1?0:2);
+                    ziffer(x,z+s*6,s,s==1?9:7);
+                }
+            }
+            if (t==ROLLWEG && j==590) linie(GELB,x,z,8,.36f,.06f);
+            if (t==ROLLWEG && (i==93 || i==153 || i==213)) linie(GELB,x,z,.4f,8,.07f);
+            if (t==VORFELD && j==594) linie(GELB,x,z,8,.46f,.06f);
+            if (t==VORFELD && i>=138 && i<=168 && i%6==0 && j==599) {
+                linie(GELB,x,z-18,.4f,44,.07f);
+                linie(GELB,x,z-4,8,.42f,.08f);
+                for (int s=-1;s<=1;s+=2) linie(WEISS,x+s*14,z,.32f,26,.07f);
+                linie(WEISS,x,z+13,28,.32f,.07f);
+                if (i!=144 && i!=162) flieger(x,z,i%4==0?ROT:0x1689b0);
+            }
+            if (j==603 && (i==130 || i==147 || i==159 || i==176)) mast(x,z);
+            if (j==587 && (i==84 || i==222)) {
+                b(WEISS,x,4,z,.22f,8,.22f);
+                for (int k=0;k<6;k++) b(k%2==0?ROT:WEISS,x+k*.7f,8-k*.16f,z,.71f,1.3f-.14f*k,1.3f-.14f*k);
+            }
+            return;
+        }
+        if (t==PARKPLATZ && (j==618 || j==620 || j==637) && i!=160) {
+            for(int k=-1;k<=1;k+=2) {
+                linie(WEISS,x+k*2-1.92f,z,.14f,5,.065f);
+                if ((i+j+k)%3==0) autoAttrappe(x+k*2,z,(i+j)%2==0?ROT:GLAS);
+            }
+        }
+        if (j==602 && (i==141 || i==158 || i==165)) wagen(x,z,i==158);
+        if (j==573 && i>=75 && i<=232 || j==606 && (i>=78 && i<125 || i>180 && i<=233)) zaun(x,z);
+    }
+
+    private void ziffer(float x,float z,int s,int n) {
+        int maske=switch(n) {case 0->63;case 9->111;case 2->91;default->7;};
+        if ((maske&1)!=0) linie(WEISS,x+s*7,z,2,9,.08f);
+        if ((maske&8)!=0) linie(WEISS,x-s*7,z,2,9,.08f);
+        if ((maske&64)!=0) linie(WEISS,x,z,2,9,.08f);
+        for(int k=0;k<4;k++) if ((maske&(2<<k+(k>=2?1:0)))!=0)
+            linie(WEISS,x+s*(k==0||k==3?3.5f:-3.5f),z+s*(k<2?3.5f:-3.5f),2+4.99f,2,.075f);
+    }
+
+    private void flieger(float x,float z,int c) {
+        b(WEISS,x,2.4f,z,2.8f,2.7f,13);
+        b(GLAS,x,2.9f,z-6.45f,2.5f,1,1);
+        b(WEISS,x,1.95f,z-6.6f,2.3f,1,1.4f);
+        b(c,x,2.35f,z,2.85f,.35f,12.98f);
+        b(WEISS,x,2,z,19,.36f,2.9f);
+        b(c,x,3.3f,z+5.6f,7,.34f,1.5f);
+        b(c,x,4.5f,z+5.6f,.38f,3.6f,1.9f);
+        for(int s=-1;s<=1;s+=2) {
+            b(c,x+s*9,2.18f,z,.95f,.6f,2.96f);
+            b(STAHL,x+s*4,1.54f,z-.6f,1.3f,1.1f,2.6f);
+            b(DUNKEL,x+s*4,1.54f,z-1.94f,.9f,.8f,.14f);
+            b(DUNKEL,x+s*2,.47f,z+1,.55f,.94f,.98f);
+            b(STAHL,x+s*2,1.3f,z+1,.22f,1.2f,.24f);
+        }
+        b(DUNKEL,x,.54f,z-5,.45f,1.1f,.9f);
+    }
+
+    private void mast(float x,float z) {
+        b(STAHL,x,8,z,.4f,16,.4f);
+        b(DUNKEL,x,16,z,5,1.4f,.6f);
+        b(WEISS,x,16,z,4.7f,1,.68f);
+    }
+
+    private void zaun(float x,float z) {
+        b(STAHL,x,1.2f,z,.14f,2.4f,.14f);
+        for(int i=0;i<3;i++) b(STAHL,x,.4f+.9f*i,z,8,.09f,.08f);
+    }
+
+    private void wagen(float x,float z,boolean tank) {
+        b(0xf09b18,x,.8f,z,3,.8f,6);
+        b(WEISS,x,1.7f,z-2,2.8f,1.45f,1.9f);
+        b(GLAS,x,2,z-2.4f,2.84f,.72f,1.2f);
+        if (tank) b(WEISS,x,2,z+1,2.5f,1.8f,3.8f);
+        else for(int i=0;i<3;i++) b(i%2==0?ROT:STAHL,x,1.6f,z+i*1.2f,2.2f,.9f,1);
+        for(int s=-1;s<=1;s+=2) for(int t=-1;t<=1;t+=2) b(DUNKEL,x+1.4f*s,.48f,z+t*1.9f,.42f,.96f,.96f);
+    }
+    private void autoAttrappe(float x,float z,int c) {
+        b(c,x,.66f,z,1.9f,.78f,4.1f);
+        b(GLAS,x,1.26f,z,1.65f,.6f,2.1f);
+        b(c,x,1.6f,z,1.68f,.13f,2.1f);
+        for(int s=-1;s<=1;s+=2) for(int t=-1;t<=1;t+=2) b(DUNKEL,x+s*.88f,.34f,z+t*1.28f,.3f,.68f,.72f);
+    }
+}
