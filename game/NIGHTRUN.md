@@ -212,3 +212,6 @@ Ich habe die beiden JUnit-Tests erneut ausgeführt, die aktuelle APK gebaut und 
 
 ## Ich begrenze die Fussgänger auf bewohnte Gebiete
 Ich nutze Trottoirs, Plätze und die markierten Übergänge. Ich prüfe das Kamerabild auch beim Platzieren an Bänken und Haltestellen. Ich habe die Dichte für fünf Karten geprüft. Im Desktopspiel erschienen zwei Beamte und zwei Polizeiautos sowie im Bandentest fünf Gegner. Die Taxi-Mission nahm Fahrgäste mit. Ich habe die Desktop-Bildserie für die Inselprüfung eingerichtet und den Android-Versionscode auf 2 erhöht.
+
+## Ich zeichne die Küsten der fünf neuen Inseln neu
+Ich habe die neuen Küsten aus überlappenden Landzungen mit dem Geländerauschen der Hauptinsel geformt. Zwischen Eisenau und Kornried verläuft jetzt ein Meeresarm. Ich habe die Gesamtkarte angesehen, Küstenfelsen und Strände angelegt und die Routen, Gebäude, Liegeplätze und Brücken auf fünf Karten geprüft.

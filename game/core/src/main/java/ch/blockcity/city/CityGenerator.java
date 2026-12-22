@@ -104,7 +104,7 @@ public class CityGenerator {
         return MathUtils.lerp(MathUtils.lerp(a, b, fx), MathUtils.lerp(c, d, fx), fz);
     }
 
-    private float fbm(float x, float z, int s) {
+    float fbm(float x, float z, int s) {
         return (vnoise(x, z, s) * 0.55f + vnoise(x * 2.1f, z * 2.1f, s + 7) * 0.3f + vnoise(x * 4.3f, z * 4.3f, s + 13) * 0.15f);
     }
 

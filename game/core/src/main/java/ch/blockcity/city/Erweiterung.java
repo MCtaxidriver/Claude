@@ -17,16 +17,31 @@ final class Erweiterung {
         zufall = new Random(m.seed ^ 32017);
     }
 
-    private void insel(int x0, int z0, int x1, int z1, byte art) {
-        for (int z=z0; z<=z1; z++) for (int x=x0; x<=x1; x++) {
-            float dx = Math.max(0, 38 - Math.min(x-x0,x1-x));
-            float dz = Math.max(0, 38 - Math.min(z-z0,z1-z));
-            double rand = 30 + 3*Math.sin(x*.12+z*.07) + 4*Math.cos(z*.13-x*.06);
-            double r = Math.sqrt(dx*dx+dz*dz);
-            if (r > rand) continue;
-            m.tiles[idx(x,z)] = r > rand-3 ? BEACH : GRASS;
-            m.district[idx(x,z)] = art;
+    // Ich kombiniere Landzungen und schütze den Ortskern vor dem Küstenrauschen.
+    private void insel(byte art, int salt, int... teile) {
+        int links=SIZE, rechts=0, oben=SIZE, unten=0;
+        for (int i=0; i<teile.length; i+=4) {
+            links=Math.min(links,teile[i]-teile[i+2]-17);
+            rechts=Math.max(rechts,teile[i]+teile[i+2]+17);
+            oben=Math.min(oben,teile[i+1]-teile[i+3]-17);
+            unten=Math.max(unten,teile[i+1]+teile[i+3]+17);
         }
+        for (int z=Math.max(6,oben); z<=Math.min(SIZE-7,unten); z++)
+            for (int x=Math.max(6,links); x<=Math.min(SIZE-7,rechts); x++) {
+                if (x<512 && z<512) continue;
+                float rand = gen.fbm(x*.047f,z*.047f,salt)-.5f;
+                float tiefe = -100;
+                for (int i=0; i<teile.length; i+=4) {
+                    float rx=teile[i+2], rz=teile[i+3];
+                    float dx=(x-teile[i])/rx, dz=(z-teile[i+1])/rz;
+                    float d=(1f-(float)Math.sqrt(dx*dx+dz*dz))*Math.min(rx,rz);
+                    tiefe=Math.max(tiefe,d + rand*(i==0 ? 9 : 32));
+                }
+                tiefe=Math.min(tiefe,Math.min(Math.min(x,z),SIZE-Math.max(x,z))-13+rand*32);
+                if (tiefe<=0) continue;
+                m.tiles[idx(x,z)] = tiefe<3.2f ? BEACH : GRASS;
+                m.district[idx(x,z)] = art;
+            }
     }
 
     private int punkt(int x, int z) { return net.addNode(cellCenter(x), cellCenter(z)); }
@@ -61,10 +76,16 @@ final class Erweiterung {
     }
 
     void strassen(int ost, int sued) {
-        insel(524,10,761,253,D_RESIDENTIAL);
-        insel(522,266,760,508,D_FOREST);
-        insel(314,512,759,761,D_INDUSTRIAL);
-        insel(12,519,303,757,D_SUBURB);
+        insel(D_RESIDENTIAL,902, 635,186,86,69, 573,140,39,70, 605,69,57,36,
+                679,89,54,68, 718,156,31,67, 707,216,38,23, 565,202,43,27, 682,40,33,28);
+        insel(D_FOREST,338, 635,400,79,91, 603,340,62,60, 696,324,55,49,
+                710,367,39,42, 590,439,50,48, 582,294,28,41, 669,461,42,35, 721,281,24,28);
+        insel(D_INDUSTRIAL,654, 447,619,93,76, 382,576,47,49, 414,542,32,37,
+                367,659,43,56, 465,685,58,38, 491,721,45,31, 512,571,29,32, 351,618,38,25);
+        insel(D_SUBURB,998, 642,651,86,79, 585,584,42,66, 658,566,60,34,
+                707,641,40,52, 603,707,56,43, 553,627,21,31, 680,726,29,25);
+        insel(D_SUBURB,19, 154,608,124,66, 109,648,75,64, 177,685,73,52,
+                241,622,39,48, 253,692,40,44, 58,592,29,50, 112,549,56,23, 208,557,50,29);
         int[][] kai = gitter(586,151,12,10,9);
         int[][] alp = gitter(566,411,6,5,12);
         int[][] werk = gitter(390,576,8,6,16);
@@ -166,7 +187,11 @@ final class Erweiterung {
         garage(608,612);
         garage(144,655);
         // Ich öffne die Bucht nach Süden und führe drei Stege ins Wasser.
-        boden(615,239,69,16,WATER);
+        for (int x=615; x<684; x++) {
+            int kante=239+(int)(Math.pow((x-648)/34f,2)*7);
+            if (x<627 || x>=667) kante=Math.min(242,kante);
+            boden(x,kante,1,18,WATER);
+        }
         boden(615,233,69,6,PLAZA);
         for (int x=622; x<680; x+=23) {
             boden(x,239,2,10,PLAZA);
@@ -177,7 +202,7 @@ final class Erweiterung {
         laden.sign=gen.signFor("boat_shop");
         ort("boat_shop",laden.name,638,234);
         ort("landmark","Seepromenade",662,236);
-        boden(67,568,174,72,GRASS);
+
         boden(74,578,162,7,RUNWAY);
         boden(84,585,135,29,PLAZA);
         boden(150,614,16,43,PLAZA);
@@ -210,6 +235,13 @@ final class Erweiterung {
                 int h=(int)(w*3+25*grat+zufall.nextInt(26));
                 haus(x,z,w,d,Math.max(12,h),D_FOREST,0x85899aff).name="Rock";
             }
+        }
+        // Ich lasse schroffe Abschnitte mit sandigen Buchten abwechseln.
+        for (int z=10;z<SIZE-10;z++) for (int x=10;x<SIZE-10;x++) {
+            if (x<512 && z<512 || m.tile(x,z)!=BEACH || (x>=611 && x<=689 && z>=228 && z<264)) continue;
+            if (gen.fbm(x*.019f,z*.019f,724)<.52f || (x+3*z)%4!=0) continue;
+            if (m.tile(x+1,z)!=BEACH || m.tile(x,z+1)!=BEACH || m.tile(x+1,z+1)!=BEACH) continue;
+            haus(x,z,2,2,6+(x+z)%9,D_FOREST,0x73777fff).name="Rock";
         }
         // Ich setze Höfe in die Felder und kleine Siedlungen an die Küstenstrassen.
         for (int z=30; z<738; z+=6) for (int x=30; x<740; x+=6) {
