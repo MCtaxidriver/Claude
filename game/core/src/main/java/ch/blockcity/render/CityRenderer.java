@@ -351,6 +351,7 @@ public class CityRenderer implements Disposable {
             case FELDWEG: case SCHLEPPER: c.set(0xc9ac7cff); break;
             case HECKE: c.set(0x607e35ff); break;
             case AUSSICHT: c.set(0xb8946bff); break;
+            case WERKHOF: case GLEIS: c.set(.47f+n,.45f+n,.43f+n,1); break;
             case VORFELD: c.set(.38f+n,.41f+n,.45f+n,1); break;
             case PARKPLATZ: case ROLLWEG: c.set(.29f+n,.31f+n,.35f+n,1); break;
             case RUNWAY: c.set(0.14f + n, 0.15f + n, 0.18f, 1); break;
@@ -364,6 +365,17 @@ public class CityRenderer implements Disposable {
         p.setColor(c);
         float wx = x * CELL, wz = z * CELL;
         p.rect(wx, y, wz + CELL, wx + CELL, y, wz + CELL, wx + CELL, y, wz, wx, y, wz, 0, 1, 0);
+        if ((x>=512 || z>=512) && y>0) {
+            p.setColor(.55f,.53f,.48f,1);
+            for (int seite=0;seite<4;seite++) {
+                int dx=seite<2?0:seite==2?1:-1, dz=seite>=2?0:seite==0?1:-1;
+                byte neben=city.tile(x+dx,z+dz);
+                float tief=tileY(neben);
+                if (neben==WATER || tief>=y) continue;
+                float a=seite<2?wx:wz;
+                vface(seite,(seite<2?wz:wx)+((seite&1)==0?CELL:0),a,a+CELL,tief,y);
+            }
+        }
         p.setColor(0.42f, 0.4f, 0.38f, 1); // Uferkante
         if (city.tile(x, z + 1) == WATER) vface(0, wz + CELL, wx, wx + CELL, -0.6f, y);
         if (city.tile(x, z - 1) == WATER) vface(1, wz, wx, wx + CELL, -0.6f, y);
@@ -904,11 +916,13 @@ public class CityRenderer implements Disposable {
                 break;
             }
             case SIDEWALK: {
-                p.setColor(0.8f, 0.8f, 0.78f, 1); // Randstein-Streifen zur Strasse
-                if (city.tile(x, z + 1) == ROAD) vface(0, wz + CELL, wx, wx + CELL, 0, 0.12f);
-                if (city.tile(x, z - 1) == ROAD) vface(1, wz, wx, wx + CELL, 0, 0.12f);
-                if (city.tile(x + 1, z) == ROAD) vface(2, wx + CELL, wz, wz + CELL, 0, 0.12f);
-                if (city.tile(x - 1, z) == ROAD) vface(3, wx, wz, wz + CELL, 0, 0.12f);
+                if (x<512 && z<512) {
+                    p.setColor(0.8f, 0.8f, 0.78f, 1); // Randstein-Streifen zur Strasse
+                    if (city.tile(x, z + 1) == ROAD) vface(0, wz + CELL, wx, wx + CELL, 0, 0.12f);
+                    if (city.tile(x, z - 1) == ROAD) vface(1, wz, wx, wx + CELL, 0, 0.12f);
+                    if (city.tile(x + 1, z) == ROAD) vface(2, wx + CELL, wz, wz + CELL, 0, 0.12f);
+                    if (city.tile(x - 1, z) == ROAD) vface(3, wx, wz, wz + CELL, 0, 0.12f);
+                }
                 if (x >= BO + 1 && z >= BO + 1) {
                     int lx = (x - BO - 1) % BL, lz = (z - BO - 1) % BL;
                     if (lx < 8 && lz < 8 && (lz == 0 || lz == 7) && lx == 3 && hash(x, z, 3) > 0.55f)

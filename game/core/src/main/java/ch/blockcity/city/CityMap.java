@@ -34,6 +34,7 @@ public class CityMap {
     public static final byte VORFELD = 14, ROLLWEG = 15, PARKPLATZ = 16;
     public static final byte FELDWEG=17, HECKE=18, SCHLEPPER=19;
     public static final byte BADESTRAND=20, AUSSICHT=21;
+    public static final byte GLEIS=22, WERKHOF=23;
     public static final byte HOF = 12;
     public static final byte EINFAHRT = 13;
 

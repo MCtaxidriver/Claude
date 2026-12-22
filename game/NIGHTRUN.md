@@ -231,3 +231,7 @@ Ich habe einen Bach mit zwei Holzbrücken, Waldgruppen, Hütten, eine Sägerei, 
 ### Seeburg
 
 Ich habe die Uferstrasse um Vororte, Villen auf Sockeln, Aussichtspunkte, Camping, Reben, einen Strand und einen Leuchtturm ergänzt. Nach den ersten Bildern habe ich den Strand bis zum Wasser geführt und die leere Promenade mit kleinen Kiosken und Holzstegen ausgestattet. Ich habe zehn Bodenbilder und zwei Luftbilder geprüft. Im Inseltest prüfe ich für fünf Startwerte zusätzlich den Wasserweg von allen drei Bootsplätzen zum Meer und die Strasse vor allen fünf Garageneinfahrten.
+
+### Eisenau
+
+Ich habe einen Güterhof mit drei Gleisen, Wagen und Portalkranen, Containerplätze, Kieswerke, Tanks und Hochkamine gebaut. In der ersten Bildserie sah ich einen blauen Spalt neben dem Trottoir. Ich schliesse nun die Höhenunterschiede am Rand jeder erhöhten Bodenzelle der neuen Inseln. Eine Kamera lag in der Kieshalde. Ich habe sie vor die Halde versetzt und neun Bodenbilder und zwei Luftbilder erneut geprüft. Beide Testklassen sind durchgelaufen.

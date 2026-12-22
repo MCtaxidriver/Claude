@@ -22,7 +22,7 @@ final class InselBauten {
     boolean eigen(Building h) {
         if (h.name==null || h.x0<512 && h.z0<512) return false;
         return switch(h.name) {
-            case "Scheune","Windrad","Getreidesilo","Berghütte","Sägerei","Holzlager","Seilbahnstation","Leuchtturm","Villa","Rebberg","Camping","Uferkiosk","Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
+            case "Scheune","Windrad","Getreidesilo","Berghütte","Sägerei","Holzlager","Seilbahnstation","Leuchtturm","Villa","Rebberg","Camping","Uferkiosk","Hochkamin","Öltank","Brecher","Kieshalde","Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
             default -> false;
         };
     }
@@ -168,6 +168,43 @@ final class InselBauten {
                 b(WEISS,x,1.1f,z,w+1,.16f,d+1);
                 for(int k=0;k<8;k++) b(k%2==0?ROT:WEISS,x-7.45f+k*2.12f,3.2f,z,2.12f,.5f,d+3);
             }
+            case "Hochkamin" -> {
+                b(0x613b36,x,6,z,11,12,11);
+                for(int k=0;k<7;k++) {
+                    float stufe=(h.height-12)/7;
+                    b(k%2==0?ROT:WEISS,x,12+stufe*(k+.5f),z,7-k*.46f,stufe,7-k*.46f);
+                }
+                b(DUNKEL,x,h.height,z,5,.76f,5);
+            }
+            case "Öltank" -> {
+                for(int s:new int[]{-1,1}) {
+                    b(0xbfcdd1,x,7,z+s*6,24,14,12);
+                    b(STAHL,x,12,z+s*6,24.5f,1,12.25f);
+                    b(ROT,x,4,z+s*6,24.5f,1,12.25f);
+                    b(0xbfcdd1,x+s*13.5f,7,z,3,14,15);
+                    b(0xbfcdd1,x,7,z+s*13.5f,15,14,3);
+                }
+                b(WEISS,x,14.5f,z,15,1,15);
+                for (int s:new int[]{-1,1}) {
+                    b(ROT,x+s*13.5f,4,z,3.4f,1,15.1f);
+                    b(ROT,x,4,z+s*13.5f,15.1f,1,3.4f);
+                    b(STAHL,x+s*13.5f,12,z,3.4f,.6f,15.1f);
+                    b(STAHL,x,12,z+s*13.5f,15.1f,.6f,3.4f);
+                }
+                b(GELB,x,6,z-15,1,12,.8f);
+            }
+            case "Brecher" -> {
+                for(int i:new int[]{-1,1}) for(int j:new int[]{-1,1})
+                    b(STAHL,x+8*i,8,z+8*j,1.4f,16,1.4f);
+                for(int k=0;k<5;k++) b(k==4?GELB:0xa86632,x,8+k*2,z,8+k*4,2,8+k*4);
+                b(DUNKEL,x,17,z,21,.3f,21);
+                b(STAHL,x,4,z,4,7,4);
+                b(GELB,x,1,z,30,1.3f,4);
+                b(GLAS,x-9,18,z,5,3,5);
+            }
+            case "Kieshalde" -> {
+                for(int k=0;k<6;k++) b(k%2==0?0xc7aa85:0xb99f80,x,1+k*2,z,31-k*5,2,30-k*5);
+            }
             case "Funkfeuer" -> {
                 b(STAHL,x,2,z,12,4,10);
                 for (int i=0;i<8;i++) b(i%2==0?WEISS:ROT,x,5+i*2,z,1.3f,2,1.3f);
@@ -259,6 +296,26 @@ final class InselBauten {
             linie(0xaf8051,x,z,8,8,.071f);
             int s=(i-622)%23==0?-1:1;
             if(j%2==0) b(DUNKEL,x+3.6f*s,.47f,z,.46f,.94f,.46f);
+        }
+        if (t==GLEIS && !nah) {
+            if (j==567 && (i==425 || i==443 || i==456)) {
+                for (int s:new int[]{-1,1}) {
+                    b(0xda8219,x,9,z+s*34,3,18,3);
+                    b(DUNKEL,x,1,z+s*34,5,2,5);
+                }
+                b(GELB,x,18,z,4,3,71);
+                b(0xe36615,x,18,z+11,5,4,7);
+                b(GLAS,x,15,z+11,4,3,4);
+                b(STAHL,x,13,z-8,.29f,8,.29f);
+                b(GELB,x,9,z-8,6,1,2);
+            }
+            for(int k=-3;k<=3;k++) linie(HOLZ,x+k*1.14f,z,.33f,3,.05f);
+            for(int s=-1;s<=1;s+=2) b(DUNKEL,x,.18f,z+s*.9f,8,.22f,.17f);
+            if ((j==564 && i>=417 && i<449 || j==570 && i>=446 && i<=460) && i%2==0) {
+                b(STAHL,x,.99f,z,15.9f,.65f,3);
+                b(i%4==0?ROT:0x167582,x,2.92f,z,15.4f,3.3f,3.25f);
+                for(int k=-1;k<=1;k+=2) b(DUNKEL,x+k*5,.65f,z,2.3f,.8f,2.2f);
+            }
         }
         if (i<=300 && j>=520) flugplatz(i,j,x,z,t,nah);
     }

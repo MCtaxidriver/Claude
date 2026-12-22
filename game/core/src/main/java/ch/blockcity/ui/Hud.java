@@ -83,6 +83,8 @@ public class Hud implements Disposable {
             case CityMap.HECKE: return 0x42642dff;
             case CityMap.BADESTRAND: return 0xedd599ff;
             case CityMap.AUSSICHT: return 0xbd936bff;
+            case CityMap.GLEIS: return 0x685b52ff;
+            case CityMap.WERKHOF: return 0x908982ff;
             case CityMap.RUNWAY: return 0x282d39ff;
             case CityMap.ROLLWEG: case CityMap.VORFELD: return 0x768696ff;
             case CityMap.PARKPLATZ: return 0x9a9eacff;

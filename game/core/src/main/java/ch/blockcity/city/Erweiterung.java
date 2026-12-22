@@ -153,10 +153,10 @@ final class Erweiterung {
                 ort("landmark",name+" Markt",x+2,z+2);
                 continue;
             }
-            int farbe = alt ? KALK[zufall.nextInt(KALK.length)] : fabrik ? 0x668692ff :
+            int farbe = alt ? KALK[zufall.nextInt(KALK.length)] : fabrik ? (nr%3==0?0x668692ff:nr%3==1?0x926a50ff:0x547570ff) :
                     art==D_FOREST ? 0xb8784cff : 0xe2cfadff;
             int breite = fabrik ? 9 : alt ? 3 : nr<8 ? 4 : 3+(i+j*2)%3;
-            int hoehe = alt ? 12+3*zufall.nextInt(4) : fabrik ? 12 : 6+3*((i*3+j*7+i*j)%4);
+            int hoehe = alt ? 12+3*zufall.nextInt(4) : fabrik ? 9+3*((i+2*j)%4) : 6+3*((i*3+j*7+i*j)%4);
             Building b = haus(x+2,z+2,breite,fabrik ? 8 : 3,hoehe,art,farbe);
             if (nr<DIENST.length) {
                 b.name=NAME[nr]+" "+name;
@@ -169,7 +169,8 @@ final class Erweiterung {
                 boden(x+1,z+1,s-1,s-1,PLAZA);
             } else if (fabrik) {
                 boden(x+2,z+10,12,5,PLAZA);
-                haus(x+12,z+3,2,2,21,D_INDUSTRIAL,0xe5d3b4ff).name="Silo";
+                if(nr%3==0) haus(x+12,z+3,2,2,39,D_INDUSTRIAL,0xe5d3b4ff).name="Hochkamin";
+                else haus(x+12,z+3,2,2,21,D_INDUSTRIAL,0xe5d3b4ff).name="Silo";
                 haus(x+12,z+6,2,2,18,D_INDUSTRIAL,0xe5d3b4ff).name="Silo";
             } else {
                 haus(x+s-5,z+s-5,3,3,6+zufall.nextInt(3)*3,art,KALK[(i*3+j)%KALK.length]);
@@ -289,6 +290,32 @@ final class Erweiterung {
         }
     }
 
+    private void eisenau() {
+        for(int z=561;z<=573;z++) for(int x=409;x<468;x++) {
+            if (m.tile(x,z)!=GRASS) continue;
+            m.tiles[idx(x,z)]=z==564 || z==567 || z==570 ? GLEIS : WERKHOF;
+        }
+        for(int[] p:new int[][]{{414,555},{429,555},{451,555},{382,586},{509,631},{492,671},{383,671},{517,567}}) {
+            int x=p[0], z=p[1];
+            for(int i=0;i<3;i++) for(int j=0;j<3;j++) {
+                Building h=platz("Container",x+i*4,z+j*3,3,2,3+3*((i+j)%3));
+                if(h!=null) h.kind=D_INDUSTRIAL;
+            }
+        }
+        for(int[] p:new int[][]{{385,624},{507,592},{434,668},{369,682},{471,566},{451,714}}) {
+            int x=p[0],z=p[1];
+            platz("Hochkamin",x,z,2,2,57);
+            platz("Hochkamin",x,z+4,2,2,42);
+            for (int i=0;i<3;i++) platz("Öltank",x+4,z+i*5,4,4,15);
+        }
+        for (int[] p:new int[][]{{457,685},{372,603},{477,710}}) {
+            platz("Brecher",p[0],p[1],4,4,21);
+            for(int i=0;i<3;i++) platz("Kieshalde",p[0]+6,p[1]-6+i*5,4,4,12);
+        }
+        for(int[] p:new int[][]{{401,550},{371,637},{426,674},{508,657},{480,561}})
+            weiler(p[0],p[1],D_SUBURB);
+    }
+
     private void westfeld() {
         for (int x:new int[]{90,117,125,172,203,222}) {
             if (frei(x,554,7,5)) haus(x,554,7,5,12,D_AIRPORT,0).name="Flughalle";
@@ -365,6 +392,7 @@ final class Erweiterung {
         platz("Seilbahnstation",712,363,5,3,13);
         platz("Seilbahnstation",640,393,5,3,13);
         seeburg();
+        eisenau();
         westfeld();
         for (int[] ort:new int[][]{{112,681},{70,678},{51,637},{138,639},{205,634},{225,664},{223,709},{159,704},{128,657},{261,606},{51,568}})
             weiler(ort[0],ort[1],D_SUBURB);
@@ -402,7 +430,7 @@ final class Erweiterung {
         }
         // Ich setze Höfe in die Felder und kleine Siedlungen an die Küstenstrassen.
         for (int z=30; z<738; z+=6) for (int x=30; x<740; x+=6) {
-            if (x<525 && z<516 || z>550 && z<651 && x<251 || z>266 && z<511) continue;
+            if (x>=360 && x<=530 && z>520 || x<525 && z<516 || z>550 && z<651 && x<251 || z>266 && z<511) continue;
             if (zufall.nextInt(3)==0 || !frei(x,z,5,5)) continue;
             if (m.tile(x+2,z-1)==SIDEWALK || m.tile(x-1,z+2)==SIDEWALK ||
                     m.tile(x+5,z+2)==SIDEWALK || m.tile(x+2,z+5)==SIDEWALK) {
@@ -430,9 +458,11 @@ final class Erweiterung {
                 if (hain>.39f && (x*13+z*11+x*z)%23 < (hain>.51f?11:4)) m.tiles[idx(x,z)]=TREE;
                 continue;
             }
-            boolean feld = z>530 && x>320 && (x<387 || x>506 || z>659 || z<573) && (x<592 || x>690 || z<610 || z>690);
-            if (feld && x%30>1 && z%22>1) m.district[idx(x,z)]=D_ACKER;
-            else if (zufall.nextInt(z>270 && z<509 ? 8 : 19)==0) m.tiles[idx(x,z)]=TREE;
+            if (x>=320 && z>510 && x<535) {
+                float hain=gen.fbm(x*.055f,z*.055f,295);
+                if (hain>.49f && (x*17+z*5)%7==0) m.tiles[idx(x,z)]=TREE;
+                else if (hain<.42f && m.district[idx(x,z)]==D_INDUSTRIAL) m.tiles[idx(x,z)]=WERKHOF;
+            } else if (zufall.nextInt(19)==0) m.tiles[idx(x,z)]=TREE;
         }
     }
 
