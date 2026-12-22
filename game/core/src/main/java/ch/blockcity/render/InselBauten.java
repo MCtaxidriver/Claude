@@ -22,7 +22,7 @@ final class InselBauten {
     boolean eigen(Building h) {
         if (h.name==null || h.x0<512 && h.z0<512) return false;
         return switch(h.name) {
-            case "Scheune","Windrad","Getreidesilo","Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
+            case "Scheune","Windrad","Getreidesilo","Berghütte","Sägerei","Holzlager","Seilbahnstation","Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
             default -> false;
         };
     }
@@ -56,6 +56,64 @@ final class InselBauten {
                     r.rotor(x,30,z-3.5f,dx,dy);
                 }
                 b(ROT,x,30,z-4,2.1f,2.1f,1.5f);
+            }
+            case "Berghütte" -> {
+                b(HOLZ,x,3,z,w,6,d);
+                for (int k=0;k<4;k++) b(0x593338,x,6+k,z,w+2-k*4,1.02f,d+2);
+                b(STAHL,x+4,8,z+4,1.4f,5,1.4f);
+                for (int s:new int[]{-1,1}) {
+                    b(DUNKEL,x,1.7f,z+s*d/2,2.5f,3.4f,.3f);
+                    for(int k=-1;k<=1;k+=2) {
+                        b(WEISS,x+k*w*.32f,3,z+s*d/2,3,2.7f,.32f);
+                        b(GLAS,x+k*w*.32f,3,z+s*d/2,2.6f,2.3f,.38f);
+                    }
+                    b(0xd18640,x,5.5f,z+s*d/2,w+1,.5f,2);
+                    b(GLAS,x+s*w/2,3,z,.43f,2.7f,6);
+                }
+            }
+            case "Sägerei" -> {
+                b(HOLZ,x,4,z,w,8,d);
+                for (int k=-1;k<=1;k++) {
+                    b(0x693126,x+k*13,9,z,13,2,d+1);
+                    b(0xa94828,x+k*13,10.6f,z,9,1.4f,d+1);
+                    tor(x+k*13,z-d/2,10,6);
+                    for (int j:new int[]{-1,1}) b(GLAS,x+j*w/2,4,z+k*9,.3f,4,7);
+                }
+                b(STAHL,x-12,8,z+9,2,16,2);
+            }
+            case "Holzlager" -> {
+                for(int k=-1;k<=1;k++) for (int i=0;i<4;i++)
+                    for (int j=i;j<5;j++) b((i+j)%2==0?HOLZ:0xe09442,x+k*7,.5f+i,z+j*1.1f-i*.55f,6.6f,1,1);
+            }
+            case "Seilbahnstation" -> {
+                b(STAHL,x,2,z,w,4,d);
+                for (int s:new int[]{-1,1}) {
+                    b(ROT,x+s*13,8,z,12,8,d);
+                    b(GLAS,x+s*13,8,z,12.3f,5,d+.25f);
+                }
+                b(DUNKEL,x,12,z,w+1,1,d+1);
+                for (int s:new int[]{-1,1}) {
+                    b(WEISS,x+s*w/2,6,z,.7f,12,1);
+                    b(WEISS,x+s*w/2,6,z-9,.7f,12,1);
+                    b(WEISS,x+s*w/2,6,z+9,.7f,12,1);
+                    b(ROT,x+s*w/2,3,z,7,.6f,13);
+                    b(GLAS,x+s*w/2,1.35f,z,.5f,2.7f,6);
+                }
+                if (h.x0==712) {
+                    b(STAHL,x,6,z-59,1.25f,12,1.25f);
+                    b(STAHL,x,12,z-59,11,1,1);
+                    for(int s:new int[]{-1,1}) b(DUNKEL,x+s*3,11,z-38,.16f,.16f,43);
+                    b(STAHL,x+3,10,z-37,.4f,2,.4f);
+                    b(ROT,x+3,7,z-37,4,4,4);
+                    b(GLAS,x+3,7.6f,z-37,4.2f,1.8f,4.2f);
+                }
+                b(WEISS,x,12.8f,z,w+1,.6f,d+1);
+                for (int s:new int[]{-1,1}) {
+                    b(DUNKEL,x+s*3,11,z,.18f,.18f,d+10);
+                    b(STAHL,x+s*3,10,z+s*10,.4f,2,.4f);
+                    b(ROT,x+s*3,7,z+s*10,4,4,4);
+                    b(GLAS,x+s*3,7.6f,z+s*10,4.2f,1.8f,4.2f);
+                }
             }
             case "Funkfeuer" -> {
                 b(STAHL,x,2,z,12,4,10);
@@ -122,6 +180,14 @@ final class InselBauten {
             }
             if (nah && t==GRASS && m.district[idx(i,j)]==D_ACKER && (i*71+j*139)%43==0)
                 for (int k=-1;k<=1;k++) b(0xffd468,x+k*2,.72f,z+Math.abs(k)*2,1.7f,1.44f,1.4f);
+        }
+        if (j==325 && i>=664 && i<=680 && !nah) {
+            b(0x858679,x,8,z,8,1.5f,15);
+            b(STAHL,x,7,z,1,1,15);
+            b(0x737070,x,3.7f,z-6.9f,8,7.4f,1.2f);
+            b(0xa4a291,x,3.7f,z+6.9f,1,7.4f,1);
+            b(WEISS,x,6.4f,z,1.4f,.3f,3);
+            b(GELB,x,1,z+6.9f,1.1f,.55f,1.1f);
         }
         if (i<=300 && j>=520) flugplatz(i,j,x,z,t,nah);
     }

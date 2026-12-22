@@ -87,6 +87,13 @@ final class Erweiterung {
                 707,641,40,52, 603,707,56,43, 553,627,21,31, 680,726,29,25);
         insel(D_SUBURB,19, 154,608,124,66, 109,648,75,64, 177,685,73,52,
                 241,622,39,48, 253,692,40,44, 58,592,29,50, 112,549,56,23, 208,557,50,29);
+        // Ich grabe das Bachbett vor der Erkennung der Brücken.
+        for (int z=278;z<=355;z++) {
+            int x=692+(int)(4*Math.sin(z*.15)+3*Math.cos(z*.24));
+            boden(x,z,4,1,WATER);
+        }
+        for (int x=703;x<752;x++)
+            boden(x,353+(int)(2*Math.sin(x*.22)),1,4,WATER);
         int[][] kai = gitter(586,151,12,10,9);
         int[][] alp = gitter(566,411,6,5,12);
         int[][] werk = gitter(390,576,8,6,16);
@@ -96,7 +103,7 @@ final class Erweiterung {
         weg(sued,werk[1][0],406,514);
         weg(kai[2][9],alp[2][0],604,270,574,302,565,330,590,370);
         int blick = punkt(724,367);
-        weg(kai[11][7],blick,718,214,719,273,662,300,648,314,655,325,710,327,724,340);
+        weg(kai[11][7],blick,718,214,719,273,662,300,648,314,655,325,710,325,724,340);
         weg(blick,alp[5][1],710,381,652,388,640,402);
         weg(alp[4][4],feld[1][0],614,516,586,560);
         weg(werk[7][3],feld[0][1],550,624);
@@ -314,6 +321,14 @@ final class Erweiterung {
         ort("landmark","Seepromenade",662,236);
 
         kornried();
+        for (int[] p:new int[][]{{585,300},{564,344},{597,364},{613,391},{638,307},{705,331},{702,385},{647,413},{603,466},{714,371}})
+            platz("Berghütte",p[0],p[1],2,2,9);
+        for (int[] p:new int[][]{{570,393},{632,412},{572,469},{614,399}})
+            weiler(p[0],p[1],D_FOREST);
+        platz("Sägerei",581,371,5,4,13);
+        platz("Holzlager",577,372,3,3,5);
+        platz("Seilbahnstation",712,363,5,3,13);
+        platz("Seilbahnstation",640,393,5,3,13);
         westfeld();
         for (int[] ort:new int[][]{{112,681},{70,678},{51,637},{138,639},{205,634},{225,664},{223,709},{159,704},{128,657},{261,606},{51,568}})
             weiler(ort[0],ort[1],D_SUBURB);
@@ -335,7 +350,7 @@ final class Erweiterung {
             if (x<631 && z>397 && z<470 || x>713 && z>350 && z<383) continue;
             int w=3+zufall.nextInt(9), d=3+zufall.nextInt(9);
             double grat=Math.sin(x*.036+z*.065)+Math.cos(z*.09-x*.04);
-            if (grat>-.55 && frei(x-1,z-1,w+2,d+2)) {
+            if (grat>-.34 && frei(x-2,z-2,w+4,d+4)) {
                 int h=(int)(w*3+25*grat+zufall.nextInt(26));
                 haus(x,z,w,d,Math.max(12,h),D_FOREST,0x85899aff).name="Rock";
             }
@@ -358,6 +373,8 @@ final class Erweiterung {
                 haus(x+1,z+1,3,3,6+3*zufall.nextInt(3),D_SUBURB,KALK[zufall.nextInt(KALK.length)]);
             }
         }
+        for (int z=267;z<509;z++) for(int x=530;x<757;x++)
+            if (m.tile(x,z)==SIDEWALK && !m.fusswege.erlaubt(x,z)) m.tiles[idx(x,z)]=GRASS;
         for (int z=20; z<751; z++) for (int x=20; x<751; x++) {
             if (x<522 && z<515 || m.tile(x,z)!=GRASS) continue;
             if (x<310 && z>518) {
@@ -368,6 +385,13 @@ final class Erweiterung {
             }
             if (x>=535 && z>=523 && (x<593 || x>689 || z<611 || z>689)) {
                 feld(x,z,idx(x,z));
+                continue;
+            }
+            if (x>=711 && x<=719 && z>=356 && z<=362) continue;
+            if (z>=266 && z<510 && x>=535) {
+                if(m.isRoad(x-1,z)||m.isRoad(x+1,z)||m.isRoad(x,z-1)||m.isRoad(x,z+1)) continue;
+                float hain=gen.fbm(x*.049f,z*.049f,18);
+                if (hain>.39f && (x*13+z*11+x*z)%23 < (hain>.51f?11:4)) m.tiles[idx(x,z)]=TREE;
                 continue;
             }
             boolean feld = z>530 && x>320 && (x<387 || x>506 || z>659 || z<573) && (x<592 || x>690 || z<610 || z>690);

@@ -124,7 +124,7 @@ public class WorldRenderer implements Disposable {
         ctx.cam.far = ctx.viewDistance + 40f;
         float vorher=ctx.cam.near;
         // Ich erhöhe im Flug die Tiefengenauigkeit für Wasser und Pistenmarkierungen.
-        ctx.cam.near=Math.max(vorher, Math.min(luftbild?500f:4f, (ctx.cam.position.y-45f)*.025f));
+        ctx.cam.near=luftbild ? ctx.cam.position.y*.62f : Math.max(vorher, Math.min(4f, (ctx.cam.position.y-45f)*.025f));
         ctx.cam.update();
         batch.begin(ctx.cam);
         long tc = ch.blockcity.debug.Profiler.t();

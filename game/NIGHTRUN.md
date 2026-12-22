@@ -223,3 +223,7 @@ Ich habe das Vorfeld von 3915 auf 840 Zellen verkleinert, den Rollweg mit der Pi
 ### Kornried
 
 Ich habe unterschiedlich grosse Felder, Feldwege, Baumreihen und Hecken angelegt. Ich habe Scheunen, Silos, Windräder, Strohballen und Traktoren in Hofgruppen gesetzt. Beim Blick von der Oststrasse habe ich zwei falsch gesetzte Felsen gefunden und die Uferprüfung korrigiert. Ich habe die acht Ansichten auf Augenhöhe und die Luftbilder nach der Korrektur kontrolliert und beide Testklassen ausgeführt.
+
+### Tannfels
+
+Ich habe einen Bach mit zwei Holzbrücken, Waldgruppen, Hütten, eine Sägerei, Seilbahnstationen und eine offene Galerie am Pass gebaut. Ich habe die Kontur der Felsen und die Anschlüsse der Strassen in Kurven überarbeitet. Bei der Bildkontrolle habe ich die Laternen unter der Galerie entfernt und die Sicht auf die Gondel freigehalten. Ich habe zehn Bodenansichten, ein Nahbild der Seilbahn, zwei Luftbilder und die Tests für Wege und Fuhrpark verwendet. Die Strasse steigt in diesem Stand noch nicht.

@@ -467,6 +467,15 @@ public class CityRenderer implements Disposable {
     private void ptTangent(RoadNetwork n, int e, int j) {
         int p0 = n.ePt0[e], pe = p0 + n.ePtN[e] - 1;
         int a = Math.max(p0, j - 1), b = Math.min(pe, j + 1);
+        // Ich verbinde beide Strassenbänder an der Kurve mit derselben Querkante.
+        if ((j==p0 || j==pe) && (n.ptX[j]>=512*CELL || n.ptZ[j]>=512*CELL)) {
+            int k=j==p0 ? n.eFrom[e] : n.eTo[e];
+            if (n.degree(k)==2) {
+                int f=n.edgeAt(k,0)==e ? n.edgeAt(k,1) : n.edgeAt(k,0);
+                int nachbar=n.ePt0[f]+(n.eFrom[f]==k ? 1 : n.ePtN[f]-2);
+                if (j==p0) a=nachbar; else b=nachbar;
+            }
+        }
         float tx = n.ptX[b] - n.ptX[a], tz = n.ptZ[b] - n.ptZ[a];
         float l = (float) Math.sqrt(tx * tx + tz * tz);
         if (l < 1e-5f) { tx = 0; tz = 1; l = 1; }
@@ -510,15 +519,25 @@ public class CityRenderer implements Disposable {
             float g = 0.22f + hash(i, 3, 2) * 0.02f;
             if (bridge) g = 0.3f;
             p.setColor(g, g, g + 0.02f, 1);
+            if (!bridge && ax>530*CELL && az>266*CELL && az<509*CELL && !n.eGrid[e]) {
+                p.setColor(.45f,.42f,.34f,1);
+                quadXZ(l0x-t0z,l0z+t0x,l1x-t1z,l1z+t1x,r1x+t1z,r1z-t1x,r0x+t0z,r0z-t0x,.024f);
+                p.setColor(g,g,g+.02f,1);
+            }
+            boolean holz=bridge && ax>675*CELL && ax<728*CELL && az>319*CELL && az<363*CELL;
+            if (holz) p.setColor(.52f,.32f,.17f,1);
             quadXZ(l0x, l0z, l1x, l1z, r1x, r1z, r0x, r0z, RY);
             if (bridge) {
                 p.setColor(0.58f, 0.58f, 0.6f, 1);
+                if (holz) p.setColor(.45f,.25f,.12f,1);
                 vquad(l0x, l0z, l1x, l1z, -0.55f, RY);
                 vquad(r1x, r1z, r0x, r0z, -0.55f, RY);
                 p.setColor(0.78f, 0.78f, 0.8f, 1);
+                if (holz) p.setColor(.45f,.25f,.12f,1);
                 vquad(l0x - t0z * 0.1f, l0z + t0x * 0.1f, l1x - t1z * 0.1f, l1z + t1x * 0.1f, RY, 1.0f);
                 vquad(r1x + t1z * 0.1f, r1z - t1x * 0.1f, r0x + t0z * 0.1f, r0z - t0x * 0.1f, RY, 1.0f);
                 p.setColor(0.4f, 0.4f, 0.42f, 1);
+                if (holz) p.setColor(.45f,.25f,.12f,1);
                 float ox = -t0z * 0.1f, oz = t0x * 0.1f;
                 quadXZ(l0x + ox, l0z + oz, l1x + ox, l1z + oz, l1x - ox, l1z - oz, l0x - ox, l0z - oz, 1.0f);
                 quadXZ(r0x + ox, r0z + oz, r1x + ox, r1z + oz, r1x - ox, r1z - oz, r0x - ox, r0z - oz, 1.0f);
@@ -567,6 +586,7 @@ public class CityRenderer implements Disposable {
         int cnt = n.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segBuf);
         for (int k = 0; k < cnt; k++) {
             int i = segBuf[k];
+            if (n.ptX[i]>663*CELL && n.ptX[i]<682*CELL && Math.abs(n.ptZ[i]-cellCenter(325))<6) continue;
             int e = n.edgeOfSegment(i);
             int p0 = n.ePt0[e];
             float len = n.eLen[e];
@@ -606,6 +626,7 @@ public class CityRenderer implements Disposable {
         int cnt = n.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segBuf);
         for (int k = 0; k < cnt; k++) {
             int i = segBuf[k];
+            if (n.ptX[i]>663*CELL && n.ptX[i]<682*CELL && Math.abs(n.ptZ[i]-cellCenter(325))<6) continue;
             int e = n.edgeOfSegment(i);
             if (n.eGrid[e]) continue;
             int p0 = n.ePt0[e];
@@ -695,6 +716,24 @@ public class CityRenderer implements Disposable {
         float h = bd.height;
         float j = hash(bd.x0, bd.z0, 21);
         p.setColor(c.r, c.g, c.b, 1);
+        if (bd.x0>=535 && bd.z0>265 && bd.z0<510 && h>=12) {
+            float u=cx,v=cz,a=w*.5f,b=d*.5f,y=0;
+            for (int k=1;k<=5;k++) {
+                float f=k*.2f, ny=h*f;
+                float na=w*(.5f-.45f*f*f), nb=d*(.5f-.46f*f*f);
+                float nx=cx+(j-.5f)*w*.54f*f, nz=cz+(hash(bd.z0,bd.x0,k)-.5f)*d*.19f*f;
+                float grau=.34f+k*.052f;
+                if (h>54 && k>=4) p.setColor(.91f,.94f,.98f,1);
+                else p.setColor(grau*.93f,grau,grau*1.05f,1);
+                p.rect(u-a,y,v+b,u+a,y,v+b,nx+na,ny,nz+nb,nx-na,ny,nz+nb,0,.4f,.92f);
+                p.rect(u+a,y,v-b,u-a,y,v-b,nx-na,ny,nz-nb,nx+na,ny,nz-nb,0,.4f,-.92f);
+                p.rect(u+a,y,v+b,u+a,y,v-b,nx+na,ny,nz-nb,nx+na,ny,nz+nb,.92f,.4f,0);
+                p.rect(u-a,y,v-b,u-a,y,v+b,nx-na,ny,nz+nb,nx-na,ny,nz-nb,-.92f,.4f,0);
+                u=nx; v=nz; a=na; b=nb; y=ny;
+            }
+            flat(u-a,v-b,u+a,v+b,h);
+            return;
+        }
         BoxShapeBuilder.build(p, cx, h * 0.3f, cz, w - 0.5f - j, h * 0.6f, d - 0.5f);
         if (bd.x0>520 && h>=12) {
             for (int k=0; k<4; k++) {
