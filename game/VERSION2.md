@@ -1,3 +1,23 @@
+# Block City 2 · Version 2.7: Leben auf allen Inseln
+
+[APK](dist/BlockCity2.apk) · [Bilder](docs/version2/inseln)
+
+Der Versionscode steigt von 8 auf 9. Kennung und Signaturschlüssel bleiben gleich.
+
+## Was neu ist
+
+| Bereich | Inhalt |
+|---|---|
+| Häuser | Neun neue Häuser zum Kaufen, je eines auf jeder grösseren Insel ausser Wehrau. Vom Backsteinhaus in Eisenau (CHF 38'000) bis zur Rennfahrervilla an der Strecke (CHF 380'000), jedes mit Garage. |
+| Geschäfte | Zwölf neue Betriebe mit Tageseinnahmen, zum Beispiel ein Weingut, ein Kino und eine Brauerei. Dazu kommen sechs Mietobjekte am Handy. |
+| Läden | 73 neue Läden, Restaurants und Spritzwerke auf den äusseren Inseln. Alle haben einen Raum zum Hineingehen und ein Symbol auf der Karte. |
+| Minigames | Sechs weitere Basketballplätze, vier Bowlinghallen, zwei Casinos und drei Schiessstände ausserhalb der alten Stadt. |
+| Handy | IMMOBILIEN und AUTOS blättern durch lange Listen. |
+
+## Was ich an Version 2.7 getestet habe
+
+Alles am PC, nichts auf einem echten Handy. Die 123 Tests sind grün, und der Testspieler hat alle 21 Missionen beendet. Die Häuser und einen Teil der Läden habe ich auf Bildern angeschaut.
+
 # Block City 2 · Version 2.6: Neues Land, Armee und Kombos
 
 [APK](dist/BlockCity2.apk) · [Bilder](docs/version2/neuland)
