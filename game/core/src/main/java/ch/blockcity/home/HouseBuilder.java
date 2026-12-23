@@ -89,7 +89,6 @@ final class HouseBuilder {
         col(0x6a6a6e); box(s.garX(), 0f, (zf + 7f - L / 2f) / 2f, s.gw, 0.06f, zf + 7f + L / 2f);
         // Boden innen
         col(s.floor); box(cx, 0.04f, cz, W - 0.4f, 0.06f, D - 0.4f);
-        col(0x8a2a3a); box(cx + W * 0.1f, 0.1f, zf + D * 0.38f, W * 0.4f, 0.02f, D * 0.3f); // Teppich
         // Wände (Tür in der Mitte vorne)
         col(s.wall);
         float dl = s.doorX() - 0.9f, dr = s.doorX() + 0.9f;
@@ -107,25 +106,6 @@ final class HouseBuilder {
         box(cx, H - 0.15f, zf, W + 0.2f, 0.3f, 0.4f);
         box(s.doorX() - 1f, 0f, zf - 0.05f, 0.2f, 2.6f, 0.16f); box(s.doorX() + 1f, 0f, zf - 0.05f, 0.2f, 2.6f, 0.16f); // Türrahmen
         box(s.doorX(), 2.4f, zf - 0.05f, 2.2f, 0.2f, 0.16f);
-        // Möbel: Bett, Schrank, Sofa, TV, Tisch, Lampe, Pflanze
-        float bx = s.bedX() + 0.6f, bz = s.bedZ();
-        col(0x5a3a24); box(bx, 0.1f, bz, 2f, 0.45f, 2.6f); box(bx, 0.1f, bz + 1.25f, 2f, 1.1f, 0.15f);
-        col(0xf4f4f0); box(bx, 0.55f, bz, 1.8f, 0.2f, 2.4f);
-        col(0x3a6ab0); box(bx, 0.6f, bz - 0.4f, 1.85f, 0.2f, 1.5f);
-        col(0xffffff); box(bx, 0.75f, bz + 0.9f, 1.4f, 0.18f, 0.4f);
-        col(0x6a4a30); box(s.wardX(), 0.1f, s.wardZ(), 1.2f, 2.3f, 0.8f);
-        col(0xc8a070); box(s.wardX() - 0.31f, 1.1f, s.wardZ() - 0.41f, 0.05f, 0.25f, 0.05f); box(s.wardX() + 0.31f, 1.1f, s.wardZ() - 0.41f, 0.05f, 0.25f, 0.05f);
-        float sx = x0 + W * 0.68f, sz = zf + D * 0.32f;
-        col(0x4a4a58); box(sx, 0.1f, sz, 2.4f, 0.45f, 0.9f); box(sx, 0.1f, sz + 0.4f, 2.4f, 0.9f, 0.2f); box(sx - 1.15f, 0.1f, sz, 0.2f, 0.7f, 0.9f); box(sx + 1.15f, 0.1f, sz, 0.2f, 0.7f, 0.9f);
-        col(0x6a4a30); box(sx, 0.1f, sz - 1.3f, 1.2f, 0.4f, 0.7f);
-        col(0x15151a); box(sx, 0.1f, zf + 0.6f, 1.6f, 0.5f, 0.45f); box(sx, 0.75f, zf + 0.55f, 1.9f, 1.05f, 0.1f);
-        col(0x5ab0ff, 0.6f); box(sx, 0.8f, zf + 0.62f, 1.75f, 0.95f, 0.02f);
-        col(0x3a8a3a); box(x0 + 0.7f, 0.1f, zf + 0.8f, 0.6f, 1.1f, 0.6f);
-        col(0xfff0c0, 0.8f); box(x0 + W - 0.6f, 0.1f, zf + D * 0.5f, 0.35f, 1.6f, 0.35f);
-        if (s.cells >= 3) { // Küche
-            col(0xdcdcdc); box(x0 + 0.65f, 0.1f, zf + D * 0.45f, 0.9f, 0.9f, 3f);
-            col(0x303030); box(x0 + 0.65f, 1f, zf + D * 0.45f, 0.92f, 0.05f, 3.02f);
-        }
         // Garage: Seiten, Rückwand, Dach, offenes Tor vorne
         float gx = s.garX(), gd = 7f, gz = zf + gd / 2f;
         col(s.wall);
@@ -182,6 +162,7 @@ final class HouseBuilder {
         m.addBox(x0 + W - 0.3f, zf, x0 + W, zf + D, top);
         m.addBox(x0, zf + D - 0.3f, x0 + W, zf + D, top);
         m.addBox(ox + s.wardX() - 0.6f, oz + s.wardZ() - 0.4f, ox + s.wardX() + 0.6f, oz + s.wardZ() + 0.4f, oy + 2.4f);
+        Einrichtung.koerper(m, s, ox, oy, oz);
         float gx = ox + s.garX(), gw = s.gw;
         m.addBox(gx - gw / 2f, zf, gx - gw / 2f + 0.3f, zf + 7f, oy + 3f);
         m.addBox(gx + gw / 2f - 0.3f, zf, gx + gw / 2f, zf + 7f, oy + 3f);

@@ -465,6 +465,14 @@ public final class Icons {
                 tri(0.2f, 0.24f, 0.36f, 0.24f, 0.36f, 0.5f, 1f, 0.3f, 0.25f); tri(0.8f, 0.24f, 0.64f, 0.24f, 0.64f, 0.5f, 1f, 0.3f, 0.25f);
                 tri(0.4f, 0.28f, 0.6f, 0.28f, 0.5f, 0.06f, 1f, 0.75f, 0.2f); r(0.44f, 0.52f, 0.12f, 0.12f, 0.2f, 0.5f, 0.8f);
                 break;
+            case MAP + 29: // Minigolf: Fahne im Loch und Ball
+                r(0.46f, 0.18f, 0.06f, 0.72f, 1f, 1f, 1f); tri(0.52f, 0.9f, 0.52f, 0.58f, 0.86f, 0.74f, 1f, 0.35f, 0.3f);
+                r(0.25f, 0.12f, 0.5f, 0.08f, 0.1f, 0.3f, 0.15f); r(0.18f, 0.2f, 0.14f, 0.14f, 1f, 1f, 1f);
+                break;
+            case MAP + 30: // Angelplatz: Fisch
+                tri(0.12f, 0.5f, 0.46f, 0.76f, 0.46f, 0.24f, 1f, 1f, 1f); tri(0.46f, 0.76f, 0.74f, 0.5f, 0.46f, 0.24f, 1f, 1f, 1f);
+                tri(0.66f, 0.5f, 0.92f, 0.72f, 0.92f, 0.28f, 1f, 1f, 1f); r(0.28f, 0.52f, 0.07f, 0.07f, 0.1f, 0.2f, 0.4f);
+                break;
             case MAP + 23: // Strassenrennen: Zielflagge (Schachbrett) an Stange
                 r(0.2f, 0.1f, 0.08f, 0.8f, 1f, 1f, 1f);
                 for (int yy = 0; yy < 3; yy++) for (int xx = 0; xx < 4; xx++) {

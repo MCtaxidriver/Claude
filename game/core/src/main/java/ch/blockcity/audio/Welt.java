@@ -80,6 +80,18 @@ final class Welt {
     static float[] platsch(Synth s) { float[] o = s.neu(1.1f); s.bumm(o, 0, 130, 55, 16, 0.8f); s.stoss(o, 0, 0.9f, 2600, 500, 0.7f, 6, 1.2f, 'b'); for (int i = 0; i < 12; i++) { float f = s.z(350, 900); s.ton(o, s.z(0.12f, 0.9f), 0.09f, f, f * 1.9f, 14, 32, 0.2f); } return s.fertig(o, 0.65f); }
 
     // ---------- Innenräume ----------
+    /** Billardkugeln, Dartpfeil, Ringglocke und reissende Leine. */
+    static float[] spiel(Synth s, String art) {
+        float[] o;
+        switch (art) {
+            case "klack" -> { o = s.neu(0.12f); s.klick(o, 0, s.z(2300, 2700), 1); s.ton(o, 0, 0.05f, 3100, 2900, 3, 90, 0.5f); }
+            case "versenkt" -> { o = s.neu(0.7f); s.klick(o, 0, 900, 0.8f); s.bumm(o, 0.03f, 190, 110, 22, 0.6f); for (int i = 0; i < 6; i++) s.klick(o, 0.12f + i * 0.07f, 620 - i * 40, 0.3f); }
+            case "dart" -> { o = s.neu(0.2f); s.klick(o, 0, 1500, 0.8f); s.bumm(o, 0, 240, 130, 45, 0.9f); }
+            case "gong" -> { o = s.neu(1.8f); for (int i = 0; i < 2; i++) { s.metall(o, i * 0.32f, 830, 4, 0.8f); s.klick(o, i * 0.32f, 2400, 0.5f); } }
+            default -> { o = s.neu(0.3f); s.klick(o, 0, 3200, 1); s.stoss(o, 0, 0.2f, 5000, 1200, 1, 22, 0.8f, 'b'); }
+        }
+        return s.fertig(o, 0.5f);
+    }
     static float[] ding(Synth s, String art) {
         float[] o;
         switch (art) {

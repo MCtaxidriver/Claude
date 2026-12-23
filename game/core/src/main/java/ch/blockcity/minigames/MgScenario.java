@@ -1,6 +1,7 @@
 package ch.blockcity.minigames;
 
 import ch.blockcity.GameWorld;
+import ch.blockcity.city.CityMap;
 import ch.blockcity.entity.Car;
 import ch.blockcity.ui.Hud;
 import ch.blockcity.vehicles.VehicleFactory;
@@ -26,6 +27,46 @@ final class MgScenario implements Hud.Overlay {
 
     MgScenario(Minigames mg, String n) { this.mg = mg; this.name = n; System.out.println("[MG] scenario " + n); }
 
+    private float st, letzt;
+    /** Autopilot für die Freizeitspiele: BLOCKCITY_SPIEL=billard|darts|boxen|golf|angeln, BLOCKCITY_STUFE=Gegner oder Bahn. */
+    private void spiel(GameWorld w, float dt) {
+        String n = System.getenv("BLOCKCITY_SPIEL"), stufe = System.getenv("BLOCKCITY_STUFE");
+        if (stufe != null && stufe.isEmpty()) stufe = null;
+        Freizeit f = mg.freizeit;
+        mg.mainDown = mg.altDown = false; st += dt;
+        if (step == 0 && t > 1.5f) {
+            step = 1;
+            if (n.equals("golf") || n.equals("angeln")) {
+                float[] o = n.equals("golf") ? f.golf[0] : f.ufer[stufe == null ? 0 : Integer.parseInt(stufe)];
+                tp(o[0], o[1]); System.out.println("[SPIEL] Ort " + CityMap.cellOf(o[0]) + "," + CityMap.cellOf(o[1])); w.controls.actionPressed = true; if (System.getenv("BLOCKCITY_NUR_ORT") != null) step = 9; return;
+            }
+            if (n.equals("boxen") && stufe != null) Freizeit.boxStufe = Integer.parseInt(stufe);
+            f.starte(n.equals("billard") ? 0 : n.equals("darts") ? 1 : 2);
+        }
+        if (step == 1 && (n.equals("golf") || n.equals("angeln")) && mg.active == null) { w.controls.actionPressed = true; f.update(0); w.controls.actionPressed = false; }
+        if (mg.active == null) return;
+        if (step == 1) { step = 2; if (n.equals("golf") && stufe != null) f.minigolf.bahn = Integer.parseInt(stufe); }
+        if (t - letzt > 2) { letzt = t; System.out.println("[SPIEL] " + zustand(f, n) + " chf=" + w.money); }
+        switch (n) {
+            case "billard" -> { Billard b = f.billard; if (b.phase == Billard.ZIEL) { if (st > 1) { mg.mainPressed = mg.mainDown = true; st = 0; } } else if (b.phase == Billard.KRAFT) { mg.mainDown = b.kraft < .5f; st = 0; } else st = 0; }
+            case "darts" -> { Darts d = f.darts; if (d.phase == Darts.ZIEL) { int p = d.punkteIch; int i = 0; float r = .145f; if (p < 60) { int z = p <= 20 ? p : p <= 40 && p % 2 == 0 ? p / 2 : Math.min(20, p - 1); while (Darts.ZAHLEN[i] != z) i++; r = p <= 20 || p > 40 || p % 2 == 1 ? .19f : .232f; }
+                d.zx = (float) Math.sin(i * Math.PI / 10) * r; d.zy = (float) Math.cos(i * Math.PI / 10) * r; if (d.ruhe > 1.4f) mg.mainPressed = true; } }
+            case "boxen" -> { Boxen b = f.boxen; if (b.zustand == Boxen.AUSHOLEN && b.zt < .2f && !b.finte) { if (b.seite > 0) mg.rightDown = true; else mg.leftDown = true; } if (b.zustand == Boxen.OFFEN && b.schlagT <= 0) mg.mainPressed = true; }
+            case "golf" -> { Minigolf g = f.minigolf; if (g.phase == Minigolf.ZIEL) { if (st > .6f) { g.winkel += (w.rnd.nextFloat() - .5f) * (g.bahn == 0 || g.bahn == 1 ? .5f : .12f); mg.mainPressed = mg.mainDown = true; st = 0; } } else if (g.phase == Minigolf.KRAFT) { float d = Vector2dist(g); mg.mainDown = g.kraft < Math.min(.85f, .05f + d * .075f + (g.bahn == 3 && g.z < 4 ? .15f : 0)); st = 0; } else st = 0; }
+            default -> { Angeln a = f.angeln; switch (a.phase) { case Angeln.BEREIT -> { if (st > .6f) { mg.mainPressed = mg.mainDown = true; st = 0; } } case Angeln.KRAFT -> { mg.mainDown = a.kraft < .7f; st = 0; } case Angeln.BISS -> { mg.mainPressed = st > .3f; mg.mainDown = true; } case Angeln.DRILL -> { mg.mainDown = a.spannung < .6f && a.ruck < .3f || a.spannung < .2f; st = 0; } case Angeln.FANG -> { if (st > 3) { mg.mainPressed = mg.mainDown = true; st = 0; } } default -> st = 0; } }
+        }
+    }
+    private static float Vector2dist(Minigolf g) { return (float) Math.hypot(g.x - Minigolf.ZIELE[g.bahn][0], g.z - Minigolf.ZIELE[g.bahn][1]); }
+    private static String zustand(Freizeit f, String n) {
+        return switch (n) {
+            case "billard" -> "phase=" + f.billard.phase + " ich=" + f.billard.ich + " rot=" + f.billard.rest(true) + " blau=" + f.billard.rest(false) + " weiss=" + f.billard.x[0] + "," + f.billard.z[0];
+            case "darts" -> "phase=" + f.darts.phase + " " + f.darts.punkteIch + ":" + f.darts.punkteEr + " runde=" + f.darts.runde;
+            case "boxen" -> "zustand=" + f.boxen.zustand + " ich=" + f.boxen.ich + " er=" + f.boxen.er + " fertig=" + f.boxen.fertig;
+            case "golf" -> "bahn=" + f.minigolf.bahn + " phase=" + f.minigolf.phase + " schlaege=" + f.minigolf.schlaege + " x=" + f.minigolf.x + " z=" + f.minigolf.z + " " + java.util.Arrays.toString(f.minigolf.karte);
+            default -> "phase=" + f.angeln.phase + " faenge=" + f.angeln.faenge + " art=" + f.angeln.art + " kg=" + f.angeln.kg + " spannung=" + f.angeln.spannung + " ab=" + f.angeln.ab;
+        };
+    }
+
     private void tp(float x, float z) { GameWorld w = mg.w; w.player.pos.set(x, 0, z); w.camera.snapTo(w); }
 
     @Override
@@ -34,6 +75,7 @@ final class MgScenario implements Hud.Overlay {
         t += dt;
         if (mg.active != null) { mg.scripted = true; mg.mainPressed = mg.mainReleased = mg.altPressed = mg.exitPressed = false; mg.leftDown = mg.rightDown = false; }
         switch (name) {
+            case "mg_spiel": spiel(w, dt); break;
             case "mg_bb": bb(w); break;
             case "mg_bowl": bowl(w); break;
             case "mg_zombie": zombie(w); break;

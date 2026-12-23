@@ -56,10 +56,14 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     // Fortschritt, SaveSystem schreibt ihn mit dem Spielstand
     public int kristalle, stationRekord, kraterMs, golfRekord;
     public boolean ufoMein;
+    private static Weltraum jetzt;
+    /** War ich schon einmal im All unterwegs und habe etwas mitgebracht? */
+    public static boolean warOben() { Weltraum a = jetzt; return a != null && (a.kristalle != 0 || a.kraterMs > 0 || a.golfRekord > 0 || a.stationRekord > 0 || a.ufoMein); }
 
     public Weltraum(GameWorld w) {
         this.w = w;
         ch.blockcity.economy.SaveSystem s = ch.blockcity.economy.SaveSystem.get(w);
+        jetzt = this;
         if (s != null) s.ladeWeltraum(this);
         float y = w.city.boden(KAP_X, KAP_Z);
         w.city.fest(KAP_X - 1.7f, y, KAP_Z - 1.7f, KAP_X + 1.7f, y + 18, KAP_Z + 1.7f);

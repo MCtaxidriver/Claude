@@ -70,6 +70,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     public String rennstand() { return "aktiv " + race.active + ", Checkpoint " + race.cp + "/" + Race.N + ", Platz " + race.place + ", Medaille " + race.medal; }
     final Pizza pizza;
     final Range range;
+    public final Freizeit freizeit;
     final Color tmpC = new Color();
 
     // Standorte (Mitte in Weltmetern); site*Ok = gefunden
@@ -107,11 +108,11 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     private final boolean[] pd = new boolean[MAXP], pdPrev = new boolean[MAXP];
     /** Rechtecke {x0,y0,x1,y1} in Pixeln (y oben = gross), vom Spiel in layout() gesetzt. */
     final float[] rMain = new float[4], rAlt = new float[4], rLeft = new float[4], rRight = new float[4], rExit = new float[4];
-    boolean mainDown, mainPressed, mainReleased, altPressed, leftDown, rightDown, exitPressed;
+    boolean mainDown, mainPressed, mainReleased, altPressed, altDown, leftDown, rightDown, exitPressed;
     private boolean mainWasDown;
     /** Horizontale Wischbewegung (Pixel) ausserhalb der Knoepfe seit dem letzten Poll. */
-    float dragDx;
-    private final float[] ptxPrev = new float[MAXP];
+    float dragDx, dragDy;
+    private final float[] ptxPrev = new float[MAXP], ptyPrev = new float[MAXP];
 
     float settleDummy;
     private final TouchControls.MenuTouchHandler handler = (x, y) -> active != null;
@@ -127,6 +128,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             bestRundeMs = prefs.getInteger("runde", 0);
             bestPizza = prefs.getInteger("pizza", 0);
             bestRange = prefs.getInteger("range", 0);
+            Freizeit.laden(prefs);
         }
         zombieActive = false;
         Sites.build();
@@ -176,6 +178,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             if ("basketball bowling casino range lab".contains(q.type)) System.out.println("[ORT] " + q.type + " " + CityMap.cellOf(q.pos.x) + "," + CityMap.cellOf(q.pos.z));
         basketball = new Basketball(this);
         bowling = new Bowling(this);
+        freizeit = new Freizeit(this);
     }
 
     private void platzBauen(CityMap city, float[] o) {
@@ -273,6 +276,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         prefs.putInteger("runde", bestRundeMs);
         prefs.putInteger("pizza", bestPizza);
         prefs.putInteger("range", bestRange);
+        Freizeit.sichern(prefs);
         prefs.flush();
     }
 
@@ -343,6 +347,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         chop.update(dt);
         if (active == null) pickNearest();
         if (w.player.dead || w.player.vehicle != null || zombies.active || active != null) { checkTaxi(); return; }
+        if (freizeit.update(dt)) return;
         float px = w.player.pos.x, pz = w.player.pos.z;
         if (courtOk) {
             float dx = px - courtPos[0], dz = pz - courtPos[1];
@@ -404,7 +409,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     }
 
     // ---------------- Für die Handy-App AUFTRÄGE ----------------
-    public static final int A_TAXI = 0, A_CHOP = 1, A_BASKET = 2, A_BOWL = 3, A_ZOMBIE = 4, A_RENNEN = 5, A_PIZZA = 6, A_STAND = 7;
+    public static final int A_TAXI = 0, A_CHOP = 1, A_BASKET = 2, A_BOWL = 3, A_ZOMBIE = 4, A_RENNEN = 5, A_PIZZA = 6, A_STAND = 7, A_GOLF = 8, A_ANGELN = 9;
 
     /** Taste M: Die Aktivitäten stehen jetzt in der Handy-App AUFTRÄGE. */
     public void openMenu() {
@@ -421,6 +426,8 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             case A_BOWL: xz[0] = lanePos[0]; xz[1] = lanePos[1]; return laneOk;
             case A_ZOMBIE: xz[0] = labX; xz[1] = labZ - Sites.LAB_S / 2f - 2f; return labOk;
             case A_STAND: xz[0] = range.x; xz[1] = range.z; return range.ok;
+            case A_GOLF: { int i = freizeit.golfNah(); if (i < 0) return false; xz[0] = freizeit.golf[i][0]; xz[1] = freizeit.golf[i][1] - 10; return true; }
+            case A_ANGELN: { int i = freizeit.uferNah(); if (i < 0) return false; xz[0] = freizeit.ufer[i][0]; xz[1] = freizeit.ufer[i][1]; return true; }
             default: return false;
         }
     }
@@ -516,8 +523,8 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     private static boolean inRect(float[] r, float x, float y) { return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; }
 
     private void poll(float H) {
-        boolean anyMain = false, pressMain = false, anyLeft = false, anyRight = false;
-        altPressed = false; exitPressed = false; dragDx = 0f;
+        boolean anyAlt = false, anyMain = false, pressMain = false, anyLeft = false, anyRight = false;
+        altPressed = false; exitPressed = false; dragDx = dragDy = 0f;
         for (int i = 0; i < MAXP; i++) {
             pdPrev[i] = pd[i];
             pd[i] = Gdx.input.isTouched(i);
@@ -526,9 +533,10 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             boolean fresh = !pdPrev[i];
             float x = ptx[i], y = pty[i];
             if (!pdPrev[i] || inRect(rMain, x, y) || inRect(rLeft, x, y) || inRect(rRight, x, y) || inRect(rAlt, x, y) || inRect(rExit, x, y)) { /* kein Wischen */ }
-            else dragDx += x - ptxPrev[i];
-            ptxPrev[i] = x;
+            else { dragDx += x - ptxPrev[i]; dragDy += y - ptyPrev[i]; }
+            ptxPrev[i] = x; ptyPrev[i] = y;
             if (inRect(rMain, x, y)) { anyMain = true; if (fresh) pressMain = true; }
+            if (inRect(rAlt, x, y)) anyAlt = true;
             if (inRect(rLeft, x, y)) anyLeft = true;
             if (inRect(rRight, x, y)) anyRight = true;
             if (fresh && inRect(rAlt, x, y)) altPressed = true;
@@ -539,6 +547,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (in.isKeyJustPressed(Input.Keys.TAB) || in.isKeyJustPressed(Input.Keys.O)) altPressed = true;
         if (in.isKeyPressed(Input.Keys.LEFT) || in.isKeyPressed(Input.Keys.A)) anyLeft = true;
         if (in.isKeyPressed(Input.Keys.RIGHT) || in.isKeyPressed(Input.Keys.D)) anyRight = true;
+        altDown = anyAlt || in.isKeyPressed(Input.Keys.TAB) || in.isKeyPressed(Input.Keys.O);
         mainPressed = pressMain;
         mainReleased = mainWasDown && !anyMain;
         mainWasDown = anyMain;
@@ -601,6 +610,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             ctx.draw(hallI[i], tmp3(hallX[i], hallZ[i] + Sites.HALL_D / 2f), 18f);
             marker(hud, laneXs[i], laneZs[i], 0.9f, 0.3f, 0.5f);
         }
+        freizeit.render3d(ctx);
         chop.render3d(ctx, hud);
         if (active != null) active.render3d(ctx);
         zombies.render3d(ctx);

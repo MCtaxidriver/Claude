@@ -18,11 +18,11 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     public static MapScreen instance;
 
     // Legende: Typ-Index -> Name, Symbol, Farbe, Gruppe (0 Shop, 1 Aktivitaet, 2 Wichtig)
-    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Mein Haus", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler", "Wahrzeichen", "Sprungschanze", "Haus zu kaufen", "Geschäft (Einnahmen)", "Spritzwerk", "Strassenrennen", "Casino", "Zombie-Labor", "Stunt-Rampe", "Essen und Trinken", "Raketenplatz"};
-    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH", "WZ", "SC", "HK", "G", "SW", "RE", "CA", "ZL", "ST", "ES", "RA"};
+    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Mein Haus", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler", "Wahrzeichen", "Sprungschanze", "Haus zu kaufen", "Geschäft (Einnahmen)", "Spritzwerk", "Strassenrennen", "Casino", "Zombie-Labor", "Stunt-Rampe", "Essen und Trinken", "Raketenplatz", "Minigolf", "Angelplatz"};
+    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH", "WZ", "SC", "HK", "G", "SW", "RE", "CA", "ZL", "ST", "ES", "RA", "MG", "AN"};
     public static final float[][] COL = {{1f, .3f, .2f}, {.2f, .6f, 1f}, {.9f, .15f, .3f}, {.15f, .25f, .9f}, {.9f, .3f, .7f}, {.8f, .62f, .1f},
             {.95f, .8f, .1f}, {.1f, .75f, .8f}, {.3f, .72f, .35f}, {.62f, .42f, .22f}, {1f, .5f, .12f}, {.65f, .3f, .9f}, {.95f, .45f, .05f}, {.45f, .5f, .55f},
-            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}, {.6f, .62f, .66f}, {.95f, .8f, .1f}, {.62f, .64f, .6f}, {.85f, .7f, .15f}, {.55f, .3f, .8f}, {.85f, .2f, .2f}, {.1f, .5f, .28f}, {.3f, .55f, .15f}, {.95f, .5f, .1f}, {.3f, .65f, .25f}, {.25f, .35f, .75f}};
+            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}, {.6f, .62f, .66f}, {.95f, .8f, .1f}, {.62f, .64f, .6f}, {.85f, .7f, .15f}, {.55f, .3f, .8f}, {.85f, .2f, .2f}, {.1f, .5f, .28f}, {.3f, .55f, .15f}, {.95f, .5f, .1f}, {.3f, .65f, .25f}, {.25f, .35f, .75f}, {.25f, .75f, .4f}, {.2f, .55f, .85f}};
     static final int[] GRP = {0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 2, 0, 2, 1, 1, 1, 1, 0, 1};
     static final String[] FILTERS = {"ALLE", "SHOPS", "AKTIVITÄTEN", "WICHTIG"};
     static final String[] GROUP_NAMES = {"SHOPS", "AKTIVITÄTEN", "WICHTIG"};
@@ -60,6 +60,8 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case "stunt": return 26;
             case "food": return 27;
             case "rocket": return 28;
+            case "minigolf": return 29;
+            case "angeln": return 30;
             case "race": return 23;
             default: return -1;
         }

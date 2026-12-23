@@ -347,12 +347,21 @@ class Einrichter {
         fest(0, 0.9f, 0, 0.88f, 1.95f);
         ding(Art.SPIELEN, 0, 0, 0.7f, 1.2f, 0.8f, 1f, 0.5f, 1.35f);
     }
+    void dartscheibe() {
+        if (!wand(1.2f, 2.2f, 1.2f, ALLE)) return;
+        q(0, 0.95f, 0, 0.05f, 1.2f, 2.15f, 0x3a2416); q(0, 0.6f, 0.05f, 0.08f, 1.38f, 1.98f, 0x141414);
+        q(0, 0.46f, 0.08f, 0.085f, 1.45f, 1.91f, 0xe8dcb8); q(0, 0.42f, 0.085f, 0.09f, 1.6f, 1.76f, 0x1f8a48); q(0, 0.16f, 0.086f, 0.092f, 1.47f, 1.89f, 0xb82a22); q(0, 0.08f, 0.09f, 0.1f, 1.64f, 1.72f, 0xf0d040);
+        q(0.08f, 0.02f, 0.09f, 0.2f, 1.78f, 1.8f, 0xd8d8e0); q(-0.1f, 0.02f, 0.09f, 0.2f, 1.6f, 1.62f, 0xd8d8e0);
+        q(0, 0.9f, 2.05f, 2.1f, 0.075f, 0.08f, 0xf0f0e0);
+        ding(Art.SPIELTISCH, 1, 0, 0.1f, 1.65f, 1f, 1f, 0.3f, 1.7f);
+    }
     void billard() {
         if (!insel(1.4f, 2.4f)) return;
         q(0, 1.4f, 0, 2.4f, 0.6f, 0.84f, 0x6a3f24); q(0, 1.2f, 0.1f, 2.3f, 0.84f, 0.86f, 0x2f8a55);
         for (int s = -1; s <= 1; s += 2) for (int e = 0; e < 2; e++) q(s * 0.55f, 0.14f, 0.15f + e * 1.95f, 0.3f + e * 1.95f, 0, 0.6f, 0x4a2c18);
         for (int i = 0; i < 7; i++) { float a = -0.4f + z.nextFloat() * 0.8f, b = 0.4f + z.nextFloat() * 1.6f; q(a, 0.08f, b, b + 0.08f, 0.86f, 0.94f, WAREN[i]); }
         fest(0, 1.4f, 0, 2.4f, 0.86f);
+        ding(Art.SPIELTISCH, 0, 0, 1.2f, 0.9f, 1.3f, 0.3f, 2.2f, -0.6f);
     }
     boolean krankenbett(boolean heilen) {
         if (!wand(1.3f, 2.2f, 0.7f, HINTEN | SEITEN)) return false;
@@ -575,8 +584,8 @@ class Einrichter {
             case LOBBY -> { theke(3, false, false, 0x6a5040); sofa(); sofa(); bank2(0x486078); automat(); pflanze(); pflanze(); pflanze(); bild(); gaeste(1); }
             case SCHULZIMMER -> { tafel(0x2f5f48); for (int i = 0; i < 6; i++) tisch(2, mal(0.5f), HOLZ); buecher(); schrank(); }
             case WASCHKUECHE -> { for (int i = 0; i < 6; i++) maschine(wahl(0x5088b8, 0x78a8c8)); bank2(0xc07838); automat(); }
-            case BAR -> { theke(4.5f, true, true, 0x5a3420); billard(); for (int i = 0; i < 3; i++) tisch(2, mal(0.7f), 0x5a3420); spielkasten(); bild(); gaeste(1); }
-            case SPIELSALON -> { for (int i = 0; i < 8; i++) spielkasten(); billard(); automat(); gaeste(2); }
+            case BAR -> { theke(4.5f, true, true, 0x5a3420); billard(); dartscheibe(); for (int i = 0; i < 3; i++) tisch(2, mal(0.7f), 0x5a3420); spielkasten(); bild(); gaeste(1); }
+            case SPIELSALON -> { dartscheibe(); for (int i = 0; i < 8; i++) spielkasten(); billard(); automat(); gaeste(2); }
             case PRAXIS -> { theke(2.4f, false, false, 0xb8d0d4); krankenbett(true); medikamente(); bank2(0x68a8a8); bank2(0x68a8a8); pflanze(); }
             case LAGER -> { schreibtisch(true, VORNE | SEITEN); for (int i = 0; i < (gross ? 6 : 2); i++) hochregal(); for (int i = 0; i < 4; i++) kisten(); werkbank(); }
             case WERKSTATT -> { werkbank(); werkbank(); kisten(); hebebuehne(gross); hochregal(); kisten(); automat(); gaeste(1); }

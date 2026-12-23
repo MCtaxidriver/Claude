@@ -53,6 +53,10 @@ public class HomeSystem implements GameSystem {
         com.badlogic.gdx.graphics.g3d.Model model;
         com.badlogic.gdx.graphics.g3d.ModelInstance inst, roofInst;
         final Vector3 center = new Vector3();
+        /** Gewählter Einrichtungsstil und das Modell dazu, das ich erst in der Nähe baue. */
+        int stil;
+        com.badlogic.gdx.graphics.g3d.Model moebel;
+        com.badlogic.gdx.graphics.g3d.ModelInstance moebelInst;
         Home(String id, String name, String desc, int price, int cap, float fx, float fz, int side) {
             this.id = id; this.name = name; this.desc = desc; this.price = price; this.cap = cap; this.fx = fx; this.fz = fz; this.side = side;
         }
@@ -182,6 +186,9 @@ public class HomeSystem implements GameSystem {
         for (Home h : homes) if (h.owned) { if (sb.length() > 0) sb.append(','); sb.append(h.id); }
         p.putString("home_owned", sb.toString());
         p.putInteger("home_last", lastHome);
+        StringBuilder st = new StringBuilder();
+        for (Home h : homes) st.append(h.stil).append(',');
+        p.putString("home_stil", st.toString());
         for (int i = 0; i < homes.length; i++) {
             Home h = homes[i];
             sb.setLength(0);
@@ -206,6 +213,9 @@ public class HomeSystem implements GameSystem {
         Preferences p = prefs();
         if (p == null) return;
         lastHome = p.getInteger("home_last", 0);
+        int[] st = new int[homes.length];
+        String gewaehlt = p.getString("home_stil", "");
+        if (!gewaehlt.isEmpty()) { parseInts(gewaehlt, st); for (int i = 0; i < homes.length; i++) homes[i].stil = MathUtils.clamp(st[i], 0, Einrichtung.NAMEN.length - 1); }
         String own = p.getString("home_owned", "");
         if (!own.isEmpty()) for (String s : own.split(",")) for (Home h : homes) if (h.id.equals(s)) h.owned = true;
         for (int i = 0; i < homes.length; i++) {
@@ -262,7 +272,7 @@ public class HomeSystem implements GameSystem {
             if (lx < sp.x0() || lx > sp.x0() + sp.w || lz < sp.zf() || lz > sp.zf() + sp.d) continue;
             if (h.owned && lastHome != i) { lastHome = i; persist(); }
             float bdx = lx - (sp.bedX() + 0.6f), bdz = lz - sp.bedZ(), wdx = lx - sp.wardX(), wdz = lz - (sp.wardZ() - 0.9f);
-            if (bdx * bdx + bdz * bdz < 2.6f * 2.6f) {
+            if (bdx * bdx + bdz * bdz < 1.95f * 1.95f) {
                 w.player.claimAction("SCHLAFEN");
                 hint = h.owned ? "Tippe: Schlafen (6 Stunden)" : "Das Haus gehört dir noch nicht";
                 if (w.controls.actionPressed) { w.controls.actionPressed = false; if (h.owned) sleep(); else openHome(h); }
@@ -274,6 +284,7 @@ public class HomeSystem implements GameSystem {
                 if (w.controls.actionPressed) { w.controls.actionPressed = false; if (h.owned) openWardrobe(h); else openHome(h); }
                 return;
             }
+            if (spieltisch(w, h, lx, lz)) return;
             float tdx = lx - sp.doorX(), tdz = lz - (sp.zf() + INNEN_Z);
             if (tdx * tdx + tdz * tdz < 2.2f * 2.2f) { // Kaufen und Verwalten geht im Eingang, nicht mehr vor dem Haus
                 w.player.claimAction("HAUS");
@@ -299,6 +310,19 @@ public class HomeSystem implements GameSystem {
             w.controls.actionPressed = false;
             if (garage) openGarage(best); else openHome(best);
         }
+    }
+
+    /** Dartscheibe in jedem Haus, Billardtisch in den grossen. */
+    private boolean spieltisch(GameWorld w, Home h, float x, float z) {
+        HouseBuilder.Spec s = h.spec;
+        float dx = x - Einrichtung.dartX(s), dz = Einrichtung.dartZ(s) - z;
+        int was = Math.abs(dx) < 0.7f && dz < 2.6f ? 1 : -1;
+        if (Einrichtung.gross(s) && Math.abs(x - Einrichtung.tischX(s)) < 1.7f && Math.abs(z - Einrichtung.tischZ(s)) < 2.3f) was = 0;
+        if (was < 0) return false;
+        w.player.claimAction(was == 0 ? "BILLARD" : "DARTS");
+        hint = was == 0 ? "Tippe: Billard" : "Tippe: Darts";
+        if (w.controls.actionPressed) { w.controls.actionPressed = false; if (h.owned) ch.blockcity.minigames.Minigames.get(w).freizeit.starte(was); else openHome(h); }
+        return true;
     }
 
     private static boolean has(int[] a, int n, int v) {
@@ -471,6 +495,28 @@ public class HomeSystem implements GameSystem {
 
     // ---------- Debug (Testszenario "home") ----------
     private int dbgStep; private float dbgT;
+    /** BLOCKCITY_SCENARIO=heim BLOCKCITY_HEIM=haus,stil,blick (0 Stube, 1 Schlafen, 2 Übersicht, sonst Figur an der Tür). */
+    public void debugHeim(GameWorld w) {
+        String[] a = System.getenv("BLOCKCITY_HEIM").split(",");
+        int haus = Integer.parseInt(a[0]), stil = Integer.parseInt(a[1]), blick = Integer.parseInt(a[2]);
+        Home h = homes[haus]; HouseBuilder.Spec s = h.spec;
+        if (!h.owned || h.stil != stil) {
+            debugStil(haus, stil);
+            regalFuellen(); w.player.pos.set(h.ox + s.doorX(), h.oy + 0.1f, h.oz + s.zf() + 1.6f); w.player.yaw = 0; w.camera.yaw = 0; w.camera.snapTo(w);
+        }
+        if (blick > 2) return;
+        w.camera.override = true;
+        float l = s.x0() + 0.7f, r = s.x0() + s.w - 0.7f, v = s.zf() + 0.7f, k = s.zf() + s.d - 0.7f;
+        if (blick == 0) { w.camera.overridePos.set(l, 2.6f, k); w.camera.overrideLook.set(r - 1.5f, 0.6f, v + 1); }
+        else if (blick == 1) { w.camera.overridePos.set(r, 2.6f, v); w.camera.overrideLook.set(l + 1.5f, 0.6f, k - 1); }
+        else { w.camera.overridePos.set((l + r) / 2, s.d * 1.15f, s.zf() - s.d * 0.12f); w.camera.overrideLook.set((l + r) / 2, 0, s.zf() + s.d * 0.5f); }
+        w.camera.overridePos.add(h.ox, h.oy, h.oz); w.camera.overrideLook.add(h.ox, h.oy, h.oz); w.camera.overrideFov = 68;
+    }
+    private static void regalFuellen() {
+        ch.blockcity.minigames.Freizeit.golfRekord = 15; ch.blockcity.minigames.Freizeit.billardSiege = ch.blockcity.minigames.Freizeit.dartSiege = ch.blockcity.minigames.Freizeit.fische = 1; ch.blockcity.minigames.Freizeit.boxStufe = 2;
+        ch.blockcity.minigames.Minigames.bestRaceMs = 60000;
+    }
+
     public void debugRun(GameWorld w, float dt) {
         dbgT += dt;
         Home h = homes[1];
@@ -516,10 +562,26 @@ public class HomeSystem implements GameSystem {
         }
         m.text = h.desc + "\nDein Zuhause. Garage: " + h.count + "/" + h.cap + " Autos. Speichern: Handy-App SPEICHERN.";
         m.add("Schlafen", "6 Stunden", pp -> sleep());
+        m.add("Einrichtung", Einrichtung.NAMEN[h.stil], pp -> openStil(h));
         m.add("Garderobe", null, pp -> openWardrobe(h));
         m.add("Garage", h.count + "/" + h.cap, pp -> openGarage(h));
         MenuUi.open(m);
     }
+
+    /** Einrichtungsstil wählen. Das Haus wechselt sofort, kostenlos und so oft ich will. */
+    private void openStil(Home h) {
+        MenuPanel m = new MenuPanel("Einrichtung");
+        m.text = "Tippe einen Stil an, das Haus wird sofort umgebaut. Gratis.\n" + Einrichtung.NAMEN[h.stil] + ": " + Einrichtung.INFO[h.stil];
+        for (int i = 0; i < Einrichtung.NAMEN.length; i++) {
+            final int nr = i;
+            m.add(Einrichtung.NAMEN[i], i == h.stil ? "gewählt" : null, pp -> { h.stil = nr; umbauen(h); AudioSystem.play(world, "pickup", 0.8f); persist(); openStil(h); });
+        }
+        m.add("Zurück", null, pp -> openHome(h));
+        MenuUi.open(m);
+    }
+    private static void umbauen(Home h) { if (h.moebel != null) h.moebel.dispose(); h.moebel = null; h.moebelInst = null; }
+    /** Nur für Screenshots und Tests. */
+    public void debugStil(int haus, int stil) { homes[haus].owned = true; homes[haus].stil = stil; umbauen(homes[haus]); }
 
     private void sleep() {
         if (world.wantedLevel > 0) {
@@ -676,12 +738,32 @@ public class HomeSystem implements GameSystem {
     }
 
     // ---------- 3D ----------
+    /** Drinnen brennt immer Licht, auch nachts. */
+    private final com.badlogic.gdx.graphics.g3d.Environment stubenlicht = new com.badlogic.gdx.graphics.g3d.Environment();
+    {
+        stubenlicht.set(new com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.AmbientLight, 0.74f, 0.72f, 0.68f, 1));
+        stubenlicht.add(new com.badlogic.gdx.graphics.g3d.environment.DirectionalLight().set(0.45f, 0.43f, 0.4f, -0.35f, -0.85f, 0.4f));
+    }
+    /** Möbel baue ich in der Nähe und räume sie weit weg wieder ab. So stimmt auch das Regal mit den Andenken. */
+    private void moebel(RenderContext ctx, Home h) {
+        float d = h.center.dst2(ctx.cam.position);
+        if (d > 80 * 80) { if (h.moebel != null) umbauen(h); return; }
+        if (d > 45 * 45) return;
+        if (h.moebel == null) {
+            h.moebel = Einrichtung.bauen(h.spec, h.stil);
+            h.moebelInst = new com.badlogic.gdx.graphics.g3d.ModelInstance(h.moebel);
+            h.moebelInst.transform.setToTranslation(h.ox, h.oy, h.oz);
+        }
+        ctx.batch.render(h.moebelInst, stubenlicht);
+    }
+
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
         MarkerRenderer mr = MarkerRenderer.get();
         Vector3 pp = w.player.pos;
         for (Home h : homes) {
             if (h.inst != null) ctx.draw(h.inst, h.center, 16f);
+            if (h.inst != null) moebel(ctx, h);
             if (h.roofInst != null && !inside(h, pp)) ctx.draw(h.roofInst, h.center, 16f);
             float dx = h.poi.pos.x - pp.x, dz = h.poi.pos.z - pp.z;
             if (dx * dx + dz * dz > 220f * 220f) continue;

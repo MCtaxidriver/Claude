@@ -104,6 +104,7 @@ public final class Ueberfall {
             case ZIMMER -> { titel = "Hotelzimmer"; detail = "Ausschlafen: volle Gesundheit, 8 Stunden später"; preis = 120; knopf = "SCHLAFEN"; raub = false; if (laeuft) return; }
             case TUNING -> { titel = "Tuning"; detail = "Fahr mit dem Auto vor die Werkstatt, zur orangen Säule"; knopf = "INFO"; raub = false; }
             case SPIELEN -> { titel = "Spielautomat"; preis = 10; knopf = "SPIELEN"; raub = false; }
+            case SPIELTISCH -> { titel = d.wert == 0 ? "Billardtisch" : d.wert == 1 ? "Dartscheibe" : "Boxring"; detail = d.wert == 2 ? "Kampf gegen den nächsten Gegner" : "Gratis gegen einen Gast"; knopf = d.wert == 2 ? "BOXEN" : "SPIELEN"; raub = false; if (laeuft) return; }
             case TRAINIEREN -> { titel = d.wert == 0 ? "Laufband" : d.wert == 1 ? "Hantelbank" : d.wert == 2 ? "Bett" : "Sandsack"; boolean bett = d.wert == 2; detail = bett ? "Halten zum Ausruhen" : "Halten zum Trainieren"; knopf = bett ? "AUSRUHEN" : "TRAINIEREN"; halten = 4; raub = false; }
             case DURCHSUCHEN -> { titel = new String[]{"Schrank", "Kommode", "Kühlschrank", "Kiste", "Werkzeugschublade", "Medikamentenschrank", "Wandtresor", "Badezimmerschrank", "Aktenschrank", "Paketregal"}[d.wert]; knopf = d.wert == 6 ? "KNACKEN" : "DURCHSUCHEN"; halten = d.wert == 6 ? 5 : 1.2f; raub = false; }
             case KASSE -> {
@@ -201,6 +202,7 @@ public final class Ueberfall {
             case LIFT -> { if (Stockwerke.anzahl(haus.raum.t) == 1) haus.fahre(haus.raum.t, 1); else haus.liftMenu(haus.raum.t, 0); }
             case ANGEBOT -> angebot(w, d.wert);
             case TUNING -> w.toast("Fahr mit deinem Auto zur orangen Säule vor der Werkstatt und tippe dann TUNING.", 4f, new Color(1f, 0.75f, 0.3f, 1));
+            case SPIELTISCH -> { ch.blockcity.minigames.Minigames m = ch.blockcity.minigames.Minigames.get(w); if (w.wantedLevel > 0) w.toast("Nicht mit der Polizei im Nacken.", 2f, ROT); else if (m != null) m.freizeit.starte(d.wert); }
             case SPIELEN -> {
                 if (!w.spendMoney(10, null)) return;
                 float x = MathUtils.random();

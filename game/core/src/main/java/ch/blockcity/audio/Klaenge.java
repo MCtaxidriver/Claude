@@ -74,6 +74,7 @@ final class Klaenge {
         mehr("donner", 2, Welt::donner).wie(2, 1, 800, 0, 0.9f); eins("kirche", 1, Welt::kirche).wie(0, 3, 500, 0, 0.35f).fest(); mehr("platsch", 2, (s, v) -> Welt.platsch(s)).wie(2, 1, 400, 50, 0.9f);
         kreis("rotor", Synth.SR, Motoren::rotor); kreis("propeller", Synth.SR, Motoren::propeller); kreis("duese", Synth.SR, Motoren::duese);
         kreis("ufo", Synth.SR, Motoren::ufo); eins("laser", 1, Waffen::laser).wie(2, 3, 70, 60, 0.7f);
+        mehr("klack", 3, (s, v) -> Welt.spiel(s, "klack")).wie(1, 4, 25, 25, 0.8f); for (String n : new String[]{"versenkt", "dart", "gong", "peitsche"}) eins(n, 1, s -> Welt.spiel(s, n)).wie(2, 2, 60, 30, 0.9f);
         // Innenräume und Meldungen
         for (String n : new String[]{"tuer_auf", "tuer_zu", "treppe", "lift_tuer", "lift_fahrt", "lift_gong", "kasse", "geld", "tresor", "gitter", "schloss_ok", "schloss_falsch", "schloss_auf", "bohren", "rascheln", "essen", "heilen"})
             eins(n, 1, s -> Welt.ding(s, n)).wie(n.startsWith("ra") || n.equals("bohren") ? 1 : 2, 1, n.equals("kasse") || n.equals("geld") ? 350 : 140, 35, 0.8f);

@@ -119,7 +119,7 @@ public class CameraController {
             cam.position.set(overridePos);
             cam.direction.set(overrideLook).sub(overridePos).nor();
             cam.up.set(Vector3.Y);
-            cam.fieldOfView = overrideFov;
+            cam.fieldOfView = overrideFov; cam.near = 0.15f;
             hasSmooth = false;
             cam.update();
             return;

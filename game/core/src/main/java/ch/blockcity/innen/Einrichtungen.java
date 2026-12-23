@@ -287,6 +287,7 @@ class Einrichtungen extends Einrichter {
         for (int s = -1; s <= 1; s += 2) { for (int e = 0; e < 2; e++) q(s * (b - 0.1f), 0.12f, e * (2 * b - 0.2f) + 0.04f, e * (2 * b - 0.2f) + 0.16f, 0.35f, 1.6f, s > 0 ^ e > 0 ? 0xd03030 : 0x3060d0); for (int k = 0; k < 3; k++) q(s * (b - 0.1f), 0.04f, 0.1f, 2 * b - 0.1f, 0.75f + k * 0.35f, 0.79f + k * 0.35f, k == 1 ? WEISS : 0xd03030); }
         for (int e = 0; e < 2; e++) for (int k = 0; k < 3; k++) q(0, 2 * b - 0.2f, e * (2 * b - 0.2f) + 0.08f, e * (2 * b - 0.2f) + 0.12f, 0.75f + k * 0.35f, 0.79f + k * 0.35f, k == 1 ? WEISS : 0xd03030);
         fest(0, 2 * b, 0, 2 * b, 1.5f);
+        ding(Art.SPIELTISCH, 2, 0, b, 1f, 2 * b, 1.6f, 2 * b, -0.6f);
     }
     void sandsack() {
         if (!insel(0.7f, 0.7f)) return;
@@ -467,7 +468,7 @@ class Einrichtungen extends Einrichter {
             case BRAUEREI -> { theke(2.8f, true, true, 0x8a5a30); for (int i = 0; i < 5; i++) braukessel(); fass(); fass(); fass(); konsole(); tisch(2, true, HOLZ); gaeste(1); }
             case KITA -> { teppich(4, 3); spielzeugregal(); spielzeugregal(); kajuete(); kajuete(); tisch(2, false, 0xf0c030); tisch(2, false, 0x58c0c8); kueche(); tafel(0x2f5f48); gaeste(2); }
             case BROCKENHAUS -> { theke(2.2f, true, false, 0x7a6a50); sofa(); klavier(); buecher(); schrank(); kommode(); gitarren(); spielzeugregal(); vitrine(2); fernseher(); stehlampe(); stehlampe(); kisten(); gemaelde(2); gaeste(2); }
-            case VEREIN -> { theke(3f, true, true, 0x5a4030); konferenz(3); billard(); vitrine(2); schrank(); bilder(3); tisch(2, true, HOLZ); gaeste(1); }
+            case VEREIN -> { theke(3f, true, true, 0x5a4030); konferenz(3); billard(); dartscheibe(); vitrine(2); schrank(); bilder(3); tisch(2, true, HOLZ); gaeste(1); }
 
             case VERSTECK -> { wandtresor(); wandtresor(); sofainsel(); billard(); fass(); fass(); kisten(); kisten(); kisten(); spielkasten(); int vor = r.plaetze.size; gaeste(5); for (int i = vor; i < r.plaetze.size; i++) { r.plaetze.get(i).wache = true; r.plaetze.get(i).personal = false; } }
             case GROSSRAUM -> { for (int i = 0; i < 4; i++) pultinsel(true); whiteboard(); automat(); aktenschrank(); kueche(); pflanze(); pflanze(); pflanze(); gaeste(2); }

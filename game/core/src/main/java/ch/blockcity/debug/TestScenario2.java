@@ -171,6 +171,7 @@ final class TestScenario2 {
         }
         else if (name.equals("tasks")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.Challenges.get(w).debugComplete(0); ch.blockcity.activities.PhoneHud.openAuftraege(); ((ch.blockcity.activities.AuftraegeApp) ch.blockcity.activities.PhoneHud.debugNach("AUFTRÄGE")).debugReiter(3); } }
         else if (name.equals("saveload")) { if (step == 0 && t > 2f) { step = 1; saveload(w); } }
+        else if (name.equals("heim")) ch.blockcity.home.HomeSystem.get(w).debugHeim(w);
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
     }
 
