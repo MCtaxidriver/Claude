@@ -92,6 +92,17 @@ public class Player extends Character {
         super.damage(amount, source);
     }
 
+    /** Ein Sturz geht direkt auf die Gesundheit, die Weste hilft nicht. */
+    @Override
+    protected void aufprall(GameWorld world, float hoehe) {
+        if (ch.blockcity.activities.Cheats.god) return;
+        float weste = armor;
+        armor = 0;
+        super.aufprall(world, hoehe);
+        armor = weste;
+        if (hoehe > STURZ_FREI) world.camera.shake(Math.min(0.7f, hoehe * 0.04f));
+    }
+
     @Override
     protected void onDeath(Actor source) {
         respawnTimer = 4f;
@@ -120,6 +131,11 @@ public class Player extends Character {
                 else world.toast("Zu schnell zum Aussteigen!", 1.2f);
             }
             if (vehicle != null && vehicle.dead) exitVehicle(world);
+            return;
+        }
+        if (knockdownTimer > 0) { // Nach einem harten Sturz liege ich kurz am Boden
+            knockdownTimer -= dt;
+            moveWithVelocity(world, 0, 0, dt);
             return;
         }
         boolean drin = world.city.innen != null && world.city.innen.drin(pos);

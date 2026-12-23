@@ -51,7 +51,7 @@ final class HandyScenario {
             return;
         }
         if (schritt == 1) { if (zeit < 0.4f) return; pruef("Handy offen", PhoneHud.debugOffen()); foto("home"); weiter(); return; }
-        if (arg == 30) rundgang(); else if (arg == 31) garage(w); else if (arg >= 20) auftraege(w); else spiel(w, (SpieleApp) PhoneHud.debugNach("SPIELE"), arg);
+        if (arg == 30) rundgang(); else if (arg == 31) garage(w); else if (arg == 22) startknoepfe(w); else if (arg >= 20) auftraege(w); else spiel(w, (SpieleApp) PhoneHud.debugNach("SPIELE"), arg);
         if (zeit > 60) { pruef("Schritt " + schritt + " dauert zu lange", false); ende(); }
     }
 
@@ -127,6 +127,41 @@ final class HandyScenario {
             case 2 -> { if (app >= ALLE.length) { ende(); return; } pruef(ALLE[app], tippHandy(ALLE[app])); schritt = 3; }
             case 3 -> { foto("app" + (char) ('a' + app)); schritt = 4; }
             default -> { pruef("ZURÜCK", tippHandy("ZURÜCK")); app++; schritt = 2; }
+        }
+    }
+
+    private static final String[] WAGEN = {null, "sedan", "taxi", "ambulance", "van"};
+    private static int wagen, zeile;
+    private static String gestartet;
+    /** Jeden Startknopf unter AKTIVITÄTEN einmal drücken: zu Fuss, im Auto, im Taxi, in der Ambulanz und im Lieferwagen. */
+    private static void startknoepfe(GameWorld w) {
+        AuftraegeApp a = (AuftraegeApp) PhoneHud.debugNach("AUFTRÄGE");
+        var ms = ch.blockcity.missions.MissionSystem.get(w); var mg = ch.blockcity.minigames.Minigames.get(w);
+        switch (schritt) {
+            case 2 -> { // einsteigen
+                if (PhoneHud.debugOffen()) tippHandy("X");
+                if (w.player.vehicle != null) { w.player.vehicle.removed = true; w.player.exitVehicle(w); }
+                if (WAGEN[wagen] != null) { var v = ch.blockcity.vehicles.VehicleFactory.create(w, WAGEN[wagen], w.player.pos.x + 3, w.player.pos.z, 0); w.player.enterVehicle(w, v); }
+                zeile = 0; schritt = 3; zeit = 0;
+            }
+            case 3 -> { if (zeit < 0.3f) return;
+                PhoneHud.openAuftraege(); a.debugReiter(AuftraegeApp.D_AKTIV);
+                while (zeile < a.debugZeilen() && !a.debugStartbar(zeile)) zeile++;
+                if (zeile >= a.debugZeilen()) { if (++wagen >= WAGEN.length) ende(); else schritt = 2; return; }
+                gestartet = (WAGEN[wagen] == null ? "zu Fuss" : WAGEN[wagen]) + ": " + a.debugTitel(zeile);
+                a.debugStart(zeile); schritt = 4; zeit = 0;
+            }
+            case 4 -> { if (zeit < 0.7f) return;
+                pruef(gestartet + " läuft" + (ms.active != null ? " als Auftrag " + ms.active.getClass().getSimpleName() : ""), ms.active != null || mg.isBusy());
+                if (ms.active != null) ms.cancelActive();
+                if (mg.isBusy()) { var b = touch.get("zombieEnd"); if (b.visible) { xy[0] = b.x; xy[1] = b.y; tipp(); } }
+                schritt = 5; zeit = 0;
+            }
+            case 5 -> { if (zeit < 0.7f) return;
+                pruef(gestartet + " beendet", ms.active == null && !mg.isBusy());
+                zeile++; schritt = 3; zeit = 0;
+            }
+            default -> { }
         }
     }
 

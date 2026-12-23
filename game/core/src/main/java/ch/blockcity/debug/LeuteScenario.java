@@ -120,6 +120,51 @@ final class LeuteScenario {
         }
     }
 
+    /** Alle Zweiräder in allen Lackfarben nebeneinander. */
+    private static void toeffs(GameWorld w) {
+        if (schritt == 0) {
+            platz(w); schritt = 1; int n = 0;
+            for (String art : new String[]{"motorbike", "scooter", "sportbike"}) {
+                var typ = ch.blockcity.vehicles.VehicleType.get(art);
+                for (int i = 0; i < typ.paints.length; i++, n++) {
+                    var v = ch.blockcity.vehicles.VehicleFactory.create(w, art, ox, oz, 0.9f, typ.paints[i]);
+                    v.pos.set(ox + (i - 3.5f) * 1.7f, w.groundHeight(ox, oz, 1), oz - n / 8 * 2.6f);
+                }
+            }
+        }
+        float y = w.groundHeight(ox, oz, 1);
+        if (System.getenv("BLOCKCITY_NAH") != null) { // Fahren von hinten, wie im Spiel
+            if (schritt == 1) { schritt = 2; w.player.pos.y = y; w.player.enterVehicle(w, w.vehicles.get(w.vehicles.size - 8 * Integer.parseInt(System.getenv("BLOCKCITY_NAH")) + 2)); }
+            var v = w.player.vehicle; w.camera.yaw = v.yaw;
+            kamera(w, v.pos.x - v.forwardX() * 4f, y + 2f, v.pos.z - v.forwardZ() * 4f, v.pos.x, y + 0.9f, v.pos.z, 45); return;
+        }
+        w.player.pos.set(ox, w.player.pos.y, oz - 20);
+        kamera(w, ox, y + 4.2f, oz + 7f, ox, y + 0.3f, oz - 2.5f, 55);
+    }
+
+    private static final float[] TIEFEN = {3, 6, 10, 15, 30};
+    /** Aus verschiedenen Höhen auf die Strasse und zuletzt aufs Dach eines Hochhauses fallen. */
+    private static void sturz(GameWorld w) {
+        var ich = w.player;
+        if (schritt >= 2 * TIEFEN.length + 2) { System.setProperty("blockcity.fertig", "1"); return; }
+        int n = schritt / 2;
+        if (schritt % 2 == 0) {
+            if (ich.dead) return;
+            if (seit - sprungZeit < 1.5f) return;
+            w.city.randomRoadCell(sp, new java.util.Random(7));
+            if (n == TIEFEN.length) { // 60 m über ein Dach: Ich muss auf dem Dach landen, nicht im Haus
+                for (var b : w.city.buildings) if (b.height > 40 && b.x1 - b.x0 > 2 && !b.weg) { sp.set((b.x0 + b.x1) * 4, 0, (b.z0 + b.z1) * 4); System.out.println("[LEUTE] Dach auf " + b.height); break; }
+            }
+            ich.health = ich.maxHealth; ich.armor = 50; ich.vel.setZero(); ich.onGround = false; ich.knockdownTimer = 0;
+            float grund = w.groundHeight(sp.x, sp.z, 500);
+            ich.pos.set(sp.x, grund + (n == TIEFEN.length ? 60 : TIEFEN[n]), sp.z); w.camera.snapTo(w);
+            abX = grund; hoechste = 0; sprungZeit = seit; schritt++;
+        } else if (ich.dead || ich.onGround && seit - sprungZeit > 0.3f) {
+            sag("Sturz " + (n == TIEFEN.length ? 60 : TIEFEN[n]) + " m: Leben " + ich.health + "/" + ich.maxHealth + " Weste " + ich.armor + " liegt=" + ich.knockdownTimer + " tot=" + ich.dead + " y über Grund=" + (ich.pos.y - abX));
+            System.setProperty("blockcity.foto", "sturz" + n); schritt++; sprungZeit = seit;
+        }
+    }
+
     private static float sprungZeit, hoechste, abX, abZ;
     private static float sx, sz; private static final com.badlogic.gdx.math.Vector3 sp = new com.badlogic.gdx.math.Vector3();
     private static boolean unterwegs;
@@ -159,7 +204,7 @@ final class LeuteScenario {
     /** arg 0 zielen, 1 kleine Tat mit Anruf, 2 Blechschaden, 3 Kind unter Beschuss und Auto, 4 REDEN, 5 anrempeln, 6 Auto klauen. */
     private static void probe(GameWorld w, Controls c, int arg) {
         float x = w.player.pos.x, z = w.player.pos.z;
-        if (arg != 9) { w.camera.yaw = 0; w.player.yaw = 0; }
+        if (arg < 9) { w.camera.yaw = 0; w.player.yaw = 0; }
         switch (arg) {
             case 0 -> {
                 if (schritt == 0) { schritt = 1; p = vor(w, 6, Rolle.PASSANT); p.brave = false; ch.blockcity.combat.WeaponSystem.get(w).select(2); }
@@ -175,6 +220,8 @@ final class LeuteScenario {
                 protokoll("zielt=" + w.player.aiming + " Modus=" + ws.aimMode + " Ziel=" + (ws.target == p) + " Abstand=" + w.player.pos.dst(p.pos) + " Leben=" + p.health + " Boden=" + (p.knockdownTimer > 0));
             }
             case 9 -> sprung(w);
+            case 10 -> sturz(w);
+            case 11 -> toeffs(w);
             case 1 -> {
                 if (schritt == 0) { schritt = 1; p = vor(w, 9, Rolle.PASSANT); p.startIdleDebug(); w.reportCrime("carjack", w.player.pos, 1); }
                 protokoll("Sterne=" + w.wantedLevel + " Zeuge=" + (ps(w).zeuge() == null ? "-" : ps(w).zeuge().state + " " + ps(w).zeuge().stateTimer));

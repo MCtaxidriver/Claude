@@ -240,6 +240,13 @@ final class Erweiterung {
     }
 
     // Ich verwende den Abstand zu zwei benachbarten Saatpunkten für die Feldränder.
+    /** Zufallszahl zu einer Zelle, immer dieselbe. Mit einer Formel wie x+3z stünden die Bäume in Reih und Glied. */
+    private static int streu(int x,int z,int s) {
+        int h=x*374761393+z*668265263+s*1442695041;
+        h=(h^h>>>13)*1274126177;
+        return (h^h>>>16)&0x7fffffff;
+    }
+
     private void feld(int x,int z,int k) {
         int a=99999,b=a,id=0;
         for (int i=x/29-1;i<=x/29+1;i++) for (int j=z/23-1;j<=z/23+1;j++) {
@@ -250,7 +257,7 @@ final class Erweiterung {
         }
         if (b-a<42) {
             if (id%3==0) m.tiles[k]=FELDWEG;
-            else if ((x+z*3)%7==0) m.tiles[k]=TREE;
+            else if (streu(x,z,41)%7==0) m.tiles[k]=TREE;
             else m.tiles[k]=HECKE;
         } else m.district[k]=(byte)(D_ACKER+id%5);
     }
@@ -455,12 +462,12 @@ final class Erweiterung {
             if (z>=266 && z<510 && x>=535) {
                 if(m.isRoad(x-1,z)||m.isRoad(x+1,z)||m.isRoad(x,z-1)||m.isRoad(x,z+1)) continue;
                 float hain=gen.fbm(x*.049f,z*.049f,18);
-                if (hain>.39f && (x*13+z*11+x*z)%23 < (hain>.51f?11:4)) m.tiles[idx(x,z)]=TREE;
+                if (hain>.39f && streu(x,z,43)%23 < (hain>.51f?11:4)) m.tiles[idx(x,z)]=TREE;
                 continue;
             }
             if (x>=320 && z>510 && x<535) {
                 float hain=gen.fbm(x*.055f,z*.055f,295);
-                if (hain>.49f && (x*17+z*5)%7==0) m.tiles[idx(x,z)]=TREE;
+                if (hain>.49f && streu(x,z,47)%7==0) m.tiles[idx(x,z)]=TREE;
                 else if (hain<.42f && m.district[idx(x,z)]==D_INDUSTRIAL) m.tiles[idx(x,z)]=WERKHOF;
             } else if (zufall.nextInt(19)==0) m.tiles[idx(x,z)]=TREE;
         }

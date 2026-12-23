@@ -368,7 +368,10 @@ public class AuftraegeApp extends PhoneApp {
     /** Debug: gewählter Reiter. */
     public void debugReiter(int i) { reiter = i; baue(); }
     public int debugZeilen() { return liste.size; }
+    /** Debug: Eintrag i lässt sich hier starten. */
+    public boolean debugStartbar(int i) { return liste.get(i).start != 0; }
+    public void debugStart(int i) { press(B_START + i); }
     public String debugTitel(int i) { return liste.get(i).titel; }
-    public static final int D_GPS = B_GPS, D_START = B_START, D_REITER = B_REITER, D_ABBRUCH = B_ABBRUCH;
+    public static final int D_GPS = B_GPS, D_START = B_START, D_REITER = B_REITER, D_ABBRUCH = B_ABBRUCH, D_AKTIV = AKTIV;
     public float debugRolle() { return rolle; }
 }

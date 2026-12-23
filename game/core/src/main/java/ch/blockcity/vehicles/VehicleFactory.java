@@ -118,6 +118,24 @@ public final class VehicleFactory {
         return m;
     }
 
+    /** Rundes Rad mit Felge in Lackfarbe, dreht um die Querachse. */
+    private static void toeffrad(ModelBuilder mb, String id, Material reifen, Material felge, Material nabe, float r, float z, float breit) {
+        com.badlogic.gdx.graphics.g3d.model.Node n = mb.node();
+        n.id = id;
+        n.translation.set(0, r, z);
+        scheibe(mb.part(id, GL20.GL_TRIANGLES, Models.ATTR, reifen), r, breit);
+        scheibe(mb.part(id + "_felge", GL20.GL_TRIANGLES, Models.ATTR, felge), r * 0.66f, breit + 0.02f);
+        scheibe(mb.part(id + "_innen", GL20.GL_TRIANGLES, Models.ATTR, reifen), r * 0.5f, breit + 0.03f);
+        MeshPartBuilder b = mb.part(id + "_nabe", GL20.GL_TRIANGLES, Models.ATTR, nabe);
+        BoxShapeBuilder.build(b, 0, 0, 0, breit + 0.05f, r * 1.1f, r * 0.14f);
+        BoxShapeBuilder.build(b, 0, 0, 0, breit + 0.05f, r * 0.14f, r * 1.1f);
+    }
+    private static void scheibe(MeshPartBuilder b, float r, float breit) {
+        b.setVertexTransform(new com.badlogic.gdx.math.Matrix4().rotate(com.badlogic.gdx.math.Vector3.Z, 90));
+        com.badlogic.gdx.graphics.g3d.utils.shapebuilders.CylinderShapeBuilder.build(b, r * 2, breit, r * 2, 12);
+        b.setVertexTransform(null);
+    }
+
     private static Model build(Models M, VehicleType t) {
         ModelBuilder mb = M.builder();
         Material paint = mat("paint", 0.8f, 0.1f, 0.1f);
@@ -148,8 +166,8 @@ public final class VehicleFactory {
         if (t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS) { wf = L * 0.34f; wr = -L * 0.3f; }
         float ww = bike ? 0.16f : Math.max(0.3f, R * 0.7f);
         if (bike) {
-            box(mb, "wheel0", tire, 0, R, L * 0.36f, ww, R * 2, R * 2);
-            box(mb, "wheel2", tire, 0, R, -L * 0.36f, ww, R * 2, R * 2);
+            toeffrad(mb, "wheel0", tire, paint, chrome, R, L * 0.36f, ww);
+            toeffrad(mb, "wheel2", tire, paint, chrome, R, -L * 0.36f, ww);
         } else {
             box(mb, "wheel0", tire, -wxo, R, wf, ww, R * 2, R * 2);
             box(mb, "wheel1", tire, wxo, R, wf, ww, R * 2, R * 2);
@@ -296,6 +314,10 @@ public final class VehicleFactory {
                     s.box(dark, 0, y0 + 0.43f, -0.25f, 0.3f, 0.1f, 0.5f);       // Sitz
                     s.box(dark, 0, y0 + 0.78f, L * 0.3f, 0.6f, 0.06f, 0.06f);   // Lenker
                     s.box(glass, 0, y0 + 0.72f, L * 0.38f, 0.2f, 0.12f, 0.05f);
+                    s.box(paint, 0, y0 + 0.3f, -L * 0.34f, 0.42f, 0.34f, 0.5f);   // runde Backen am Heck
+                    s.box(paint, 0, R * 2 + 0.03f, L * 0.37f, 0.22f, 0.08f, 0.42f); // Schutzblech
+                    s.box(accent, 0, y0 + 0.45f, L * 0.3f + 0.105f, 0.08f, 0.44f, 0.02f);
+                    s.paar(accent, 0.215f, y0 + 0.34f, -L * 0.34f, 0.01f, 0.06f, 0.46f);
                     break;
                 }
                 s.box(paint, 0, y0 + 0.3f, 0.1f, 0.3f, 0.3f, L * 0.45f);
@@ -307,6 +329,18 @@ public final class VehicleFactory {
                 s.box(dark, 0, y0 + 0.15f, 0.1f, 0.3f, 0.25f, 0.35f);      // Motor
                 s.box(chrome, 0.22f, y0 + 0.12f, -0.35f, 0.08f, 0.1f, 0.8f); // Auspuff
                 s.box(paint, 0, y0 + 0.5f, -L * 0.4f, 0.2f, 0.06f, 0.5f);  // Schutzblech
+                boolean sport = t.id.equals("sportbike");
+                s.box(paint, 0, R * 2 + 0.04f, L * 0.36f, 0.22f, 0.06f, 0.5f);                 // Schutzblech vorn
+                s.box(paint, 0, y0 + (sport ? 0.6f : 0.5f), -L * 0.38f, 0.32f, 0.16f, 0.46f);  // Höcker, von hinten gut zu sehen
+                s.paar(paint, 0.18f, y0 + 0.36f, -0.28f, 0.05f, 0.24f, 0.56f);                 // Seitendeckel
+                s.box(accent, 0, y0 + 0.665f, 0.3f, 0.1f, 0.02f, 0.5f);                        // Streifen über Tank und Höcker
+                s.box(accent, 0, y0 + (sport ? 0.685f : 0.585f), -L * 0.38f, 0.1f, 0.02f, 0.46f);
+                s.paar(chrome, 0.06f, y0 + 0.22f, L * 0.35f, 0.035f, 0.55f, 0.05f);            // Gabelholme
+                if (sport) { // Verschalung
+                    s.box(paint, 0, y0 + 0.46f, L * 0.32f, 0.38f, 0.36f, 0.3f);
+                    s.paar(paint, 0.17f, y0 + 0.2f, 0.22f, 0.05f, 0.42f, 0.72f);
+                    s.paar(accent, 0.2f, y0 + 0.26f, 0.22f, 0.015f, 0.07f, 0.66f);
+                }
                 s.box(dark, -0.38f, y0 + 0.78f, L * 0.34f, 0.1f, 0.1f, 0.06f);
                 s.box(dark, 0.38f, y0 + 0.78f, L * 0.34f, 0.1f, 0.1f, 0.06f);
                 break;

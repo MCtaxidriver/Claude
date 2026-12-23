@@ -55,6 +55,7 @@ public class Officer extends Character {
         if (p.dead) { moveWithVelocity(w, 0, 0, dt); return false; }
         WantedSystem ws = WantedSystem.get(w);
         boolean contact = ws == null || ws.contact;
+        abstand(w);
         float tx = p.pos.x, tz = p.pos.z;
         // Im Treppenhaus gehe ich den Schritten nach und bleibe nicht direkt unter dem Spieler stehen
         boolean treppe = w.city.innen != null && w.city.innen.aufTreppe(pos) && w.city.innen.drin(p.pos);
@@ -87,7 +88,7 @@ public class Officer extends Character {
         }
         arrestTimer = 0;
         float hold = standGuard ? 0f : contact ? 14f + (variant % 4) * 3f : 2f;
-        if (!standGuard && w.city.innen != null && w.city.innen.drin(p.pos)) hold = los ? 3.5f : 1.5f; // ins Haus folgen
+        if (!standGuard && w.city.innen != null && w.city.innen.drin(p.pos)) hold = treppe && w.city.innen.aufStufen(pos) ? 0.9f : los ? 3.5f : 1.5f; // ins Haus folgen, auf den Stufen nicht stehen bleiben
         if (!standGuard && (d > hold || treppe && Math.abs(p.pos.y - pos.y) > 0.8f)) nav.moveTo(w, this, tx, tz, 6.8f, hold, dt);
         else {
             moveWithVelocity(w, 0, 0, dt);
@@ -103,6 +104,21 @@ public class Officer extends Character {
             CombatUtil.shootAt(w, this, p, 2f + stars * 0.9f, spread);
         }
         return false;
+    }
+
+    /** Polizisten stehen nicht ineinander, sie schieben sich auseinander. */
+    private void abstand(GameWorld w) {
+        boolean geschoben = false;
+        for (int i = 0, n = w.npcs.size; i < n; i++) {
+            if (!(w.npcs.get(i) instanceof Officer o) || o == this || o.dead || o.vehicle != null || Math.abs(o.pos.y - pos.y) > 0.9f) continue;
+            float dx = pos.x - o.pos.x, dz = pos.z - o.pos.z, d2 = dx * dx + dz * dz;
+            if (d2 > 0.75f * 0.75f) continue;
+            float d = (float) Math.sqrt(d2);
+            if (d < 0.01f) { float a = variant * 2.399f; dx = MathUtils.cos(a); dz = MathUtils.sin(a); d = 1f; }
+            float s = Math.min(0.03f, (0.75f - Math.min(d, 0.75f)) * 0.3f + 0.004f);
+            pos.x += dx / d * s; pos.z += dz / d * s; geschoben = true;
+        }
+        if (geschoben) w.city.resolveCircle(pos, radius, null);
     }
 
     /** Ground y an der aktuellen Stelle (für Spawns). */

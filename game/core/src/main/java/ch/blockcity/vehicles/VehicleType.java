@@ -81,6 +81,11 @@ public final class VehicleType {
             c(0.9f, 0.1f, 0.08f), c(0.95f, 0.75f, 0.05f), c(0.1f, 0.55f, 0.95f), c(0.95f, 0.45f, 0.05f),
             c(0.2f, 0.75f, 0.25f), c(0.08f, 0.08f, 0.1f), c(0.95f, 0.95f, 0.95f), c(0.6f, 0.1f, 0.7f)
     };
+    /** Lacke für Zweiräder. Schwarz fehlt hier, sonst sieht man neben Rädern und Sitz gar keine Farbe mehr. */
+    static final Color[] TOEFF = {
+            c(0.9f, 0.1f, 0.08f), c(0.97f, 0.78f, 0.05f), c(0.1f, 0.5f, 0.95f), c(0.97f, 0.45f, 0.05f),
+            c(0.2f, 0.75f, 0.25f), c(0.1f, 0.72f, 0.72f), c(0.95f, 0.95f, 0.95f), c(0.6f, 0.15f, 0.75f)
+    };
     static final Color[] WORK = {
             c(0.92f, 0.92f, 0.92f), c(0.85f, 0.8f, 0.2f), c(0.3f, 0.4f, 0.55f), c(0.55f, 0.15f, 0.1f),
             c(0.25f, 0.4f, 0.25f), c(0.6f, 0.62f, 0.64f)
@@ -153,15 +158,15 @@ public final class VehicleType {
 
         t = add(new VehicleType("motorbike", "Föhn Töff 600", 8000, 170, 6.1f, 2.1f, 0.7f, 0.55f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 220; t.health = 60; t.grip = 26; t.turnRate = 2.6f;
-        t.paints = BRIGHT; t.trafficWeight = 0.6f;
+        t.paints = TOEFF; t.trafficWeight = 0.6f;
 
         t = add(new VehicleType("scooter", "Vespina", 1200, 70, 3.0f, 1.8f, 0.6f, 0.5f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.26f; t.mass = 120; t.health = 45; t.grip = 20; t.turnRate = 2.7f;
-        t.paints = BRIGHT; t.trafficWeight = 0.5f;
+        t.paints = TOEFF; t.trafficWeight = 0.5f;
 
         t = add(new VehicleType("sportbike", "Blitzrad", 15000, 230, 9.0f, 2.1f, 0.7f, 0.55f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 200; t.health = 55; t.grip = 30; t.turnRate = 2.7f;
-        t.paints = BRIGHT; t.trafficWeight = 0.3f;
+        t.paints = TOEFF; t.trafficWeight = 0.3f;
 
         // Der Schlitten steht nur im Register, nicht in der Liste der kaufbaren Fahrzeuge
         t = new VehicleType("schlitten", "Davoser Schlitten", 120, 105, 1.6f, 1.5f, 0.6f, 0.3f, 0f);

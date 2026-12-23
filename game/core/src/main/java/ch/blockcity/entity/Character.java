@@ -63,13 +63,16 @@ public class Character extends Actor {
         vel.x = MathUtils.lerp(vel.x, wx, Math.min(1f, accel * dt));
         vel.z = MathUtils.lerp(vel.z, wz, Math.min(1f, accel * dt));
         vel.y -= 25f * dt;
+        float vorY = pos.y;
         pos.mulAdd(vel, dt);
-        float ground = world.groundHeight(pos.x, pos.z, pos.y);
+        // Im schnellen Fall suche ich den Boden ab der alten Höhe, sonst falle ich in einem Schritt durch ein Dach
+        float ground = world.groundHeight(pos.x, pos.z, vel.y < -10f ? vorY : pos.y);
         // Treppab bleibe ich auf den Stufen, statt von Kante zu Kante zu fallen
         if (vel.y <= 0 && pos.y < ground + 0.35f && onGround && world.city.innen != null && world.city.innen.aufTreppe(pos)) pos.y = ground;
         // Bergab gehe ich dem Hang nach
         if (vel.y <= 0 && onGround && pos.y > ground && pos.y < ground + 0.6f && world.city.boden(pos.x, pos.z) == ground && ground > 0) pos.y = ground;
-        if (pos.y <= ground) { pos.y = ground; vel.y = 0; onGround = true; } else onGround = pos.y - ground < 0.05f;
+        float wucht = -vel.y;
+        if (pos.y <= ground) { pos.y = ground; vel.y = 0; onGround = true; if (wucht > 15f) aufprall(world, wucht * wucht / 50f); } else onGround = pos.y - ground < 0.05f;
         world.city.resolveCircle(pos, radius, null);
         if (this != world.player) world.city.resolveNpcZones(pos, radius); // NPCs bleiben aus den Wohnhäusern
         float sp = (float) Math.sqrt(vel.x * vel.x + vel.z * vel.z);
@@ -81,6 +84,22 @@ public class Character extends Actor {
         } else {
             walkPhase = MathUtils.lerp(walkPhase, MathUtils.round(walkPhase / MathUtils.PI) * MathUtils.PI, Math.min(1, 10 * dt));
         }
+    }
+
+    /** Bis hier tut ein Sturz nicht weh, und ab hier ist er tödlich (Meter). */
+    public static final float STURZ_FREI = 4.5f, STURZ_TOD = 20f;
+    /** Anteil der vollen Gesundheit, den ein Sturz aus dieser Höhe kostet. */
+    public static float sturzSchaden(float hoehe) {
+        float k = MathUtils.clamp((hoehe - STURZ_FREI) / (STURZ_TOD - STURZ_FREI), 0f, 1f);
+        return hoehe <= STURZ_FREI ? 0f : 0.08f + 0.92f * k * (0.5f + 0.5f * k);
+    }
+
+    /** Landung nach einem freien Fall. Wasser fängt mich auf. */
+    protected void aufprall(GameWorld world, float hoehe) {
+        if (hoehe <= STURZ_FREI || dead || world.city.tileAt(pos.x, pos.z) == ch.blockcity.city.CityMap.WATER && pos.y < 0.5f) return;
+        faelltVor = true;
+        if (hoehe > 7f) knockdownTimer = Math.max(knockdownTimer, 0.7f + 0.05f * hoehe);
+        damage(sturzSchaden(hoehe) * maxHealth, null);
     }
 
     public static float lerpAngle(float a, float b, float t) {

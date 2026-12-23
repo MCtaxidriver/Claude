@@ -406,6 +406,8 @@ public final class Raum {
         if (hier(y) && imHaus(x, zz)) { float p = podest(t.u(x, zz), t.v(x, zz)); if (t.stock > 0 || p > 0) return t.basis + p; }
         return -1;
     }
+    /** Auf einem Treppenlauf oder Zwischenpodest, also nicht vor einer Tür. */
+    public boolean aufStufen(Vector3 p) { return aufTreppe(p) && treppe.e(p.x, p.z) > Treppenhaus.F0 - 0.2f; }
     public boolean aufTreppe(Vector3 p) { return treppe != null && treppe.drin(p); }
     public float oben() { return t.basis + dach; }
     /** Untergrund für den Schrittklang, Nummern wie in audio/Klaenge: 0 Beton, 4 Holz, 5 Teppich, 6 Fliesen. */
