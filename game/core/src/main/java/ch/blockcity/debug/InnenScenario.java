@@ -387,7 +387,7 @@ final class InnenScenario {
     }
     private static void bericht(GameWorld w, InnenSystem in, String was) {
         int n = 0, d = 0; StringBuilder h = new StringBuilder();
-        for (var q : w.npcs) if (q instanceof ch.blockcity.police.Officer && !q.dead) { n++; if (in.raum() != null && in.raum().drin(q.pos)) { d++; h.append(String.format(" %.1f", q.pos.y)); } }
+        for (var q : w.npcs) if (q instanceof ch.blockcity.police.Officer && !q.dead) { n++; if (in.raum() != null && in.raum().drin(q.pos)) { d++; h.append(String.format(" [y %.1f u %.2f v %.2f tempo %.1f]", q.pos.y, tuer.u(q.pos.x, q.pos.z), tuer.v(q.pos.x, q.pos.z), Math.hypot(q.vel.x, q.vel.z))); } }
         System.out.printf("[TREPPE] %s t=%.1f y=%.2f raum=%s drin=%b leben=%.0f Polizei im Haus %d/%d%s%n", was, seit, w.player.pos.y, in.raum() == null ? "-" : in.raum().t.vorlage + "/" + in.raum().t.stock, in.spielerDrin(), w.player.health, d, n, h);
     }
     /** Zu Fuss bis zuoberst, wieder hinunter, noch einmal hinauf mit der Polizei im Rücken, danach im Treppenhaus sterben. */
@@ -399,8 +399,8 @@ final class InnenScenario {
         if (schritt == 1) { if (seit < 1) return; if (r.treppe == null) { System.out.println("[TREPPE] !!! kein Treppenhaus"); naechster(9); return; } stelle(w, 0, 0.8f, 0, 0.15f); naechster(2); }
         else if (schritt == 2) { if (gehe(w, c, r, oben)) { bericht(w, in, "oben angekommen"); naechster(3); } else if (seit > 60) { System.out.println("[TREPPE] !!! komme nicht hinauf"); naechster(9); } }
         else if (schritt == 3) { if (seit > 1 && gehe(w, c, r, 0)) { bericht(w, in, "unten angekommen"); ch.blockcity.activities.Cheats.noPolice = false; ch.blockcity.police.WantedSystem.addHeat(w, 5f);
-            for (int i = 0; i < 3; i++) { var o = new ch.blockcity.police.Officer().init(w); o.placeAt(w, tuer.weltX(i - 1, -4), tuer.weltZ(i - 1, -4)); w.npcs.add(o); } naechster(4); } else if (seit > 60) { System.out.println("[TREPPE] !!! komme nicht hinunter"); naechster(9); } }
-        else if (schritt == 4) { ch.blockcity.police.WantedSystem.addHeat(w, 0.05f); if (gehe(w, c, r, oben) && seit > 25) { bericht(w, in, "warte oben"); naechster(5); } }
+            naechster(4); } else if (seit > 60) { System.out.println("[TREPPE] !!! komme nicht hinunter"); naechster(9); } }
+        else if (schritt == 4) { ch.blockcity.police.WantedSystem.addHeat(w, 0.05f); if (seit > 8 && gehe(w, c, r, oben) && seit > 42) { bericht(w, in, "warte oben"); naechster(5); } }
         else if (schritt == 5 && seit > 1) { w.player.damage(9999, null); naechster(6); }
         else if (schritt == 6 && seit > 12) { bericht(w, in, "nach dem Tod"); naechster(9); com.badlogic.gdx.Gdx.app.exit(); }
     }
