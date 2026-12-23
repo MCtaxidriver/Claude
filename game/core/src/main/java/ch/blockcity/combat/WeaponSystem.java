@@ -253,16 +253,16 @@ public class WeaponSystem implements GameSystem, GameListener {
         effects.update(w, dt);
     }
 
-    /** AIM-Knopf schaltet den Zielmodus um; Nahkampf/Faeuste kennen keinen Zielmodus. */
+    /** AIM-Knopf schaltet den Zielmodus um. Mit Fäusten und Schlagwaffen gehe ich dabei in Deckung und fasse einen Gegner ins Auge. */
     private void updateAimMode(Controls c) {
         Weapon wpn = weapon();
-        if (wpn.isMelee() || shopOpen != null) { aimMode = false; return; }
+        if (shopOpen != null) { aimMode = false; return; }
         if (c.aimPressed) aimMode = !aimMode;
         if (DBG_AIM) aimMode = true;
     }
 
     /** Zoomfaktor fuers Sichtfeld im Zielmodus (Scharfschuetzengewehr zoomt staerker). */
-    private float aimZoom(Weapon wpn) { return wpn.id == Weapon.SNIPER ? 0.3f : 0.68f; }
+    private float aimZoom(Weapon wpn) { return wpn.id == Weapon.SNIPER ? 0.3f : wpn.isMelee() ? 0.86f : 0.68f; }
 
     private boolean handlersInstalled;
 
@@ -365,20 +365,23 @@ public class WeaponSystem implements GameSystem, GameListener {
         boolean gun = !wpn.isMelee();
         if (!gun) {
             // Nahkampf: trifft, was vor dem Spieler (in Blickrichtung) ist
-            target = findTarget(w, v1, fx, fz, wpn.range + 0.8f, 0.5f, null, false);
+            // Beim Zielen zählt genauer, was im Fadenkreuz steht, und ich komme mit einem Satz etwas weiter
+            target = aimMode ? findTarget(w, v1, fx, fz, wpn.range + 0.8f + SATZ, 0.86f, null, true) : findTarget(w, v1, fx, fz, wpn.range + 0.8f, 0.5f, null, false);
+            satz(w, p, dt);
         }
         lastTarget = target;
         if (wantFire) aimTimer = wpn.isMelee() ? 0.25f : 0.9f;
         else aimTimer -= dt;
-        p.aiming = (gun && aimMode) || aimTimer > 0;
-        if (gun && aimMode) w.camera.requestAim(aimZoom(wpn));
+        p.aiming = aimMode || aimTimer > 0;
+        p.nahkampf = gun ? 0 : wpn.id == Weapon.FISTS ? 1 : 2;
+        if (aimMode) w.camera.requestAim(aimZoom(wpn));
         p.twoHanded = wpn.id == Weapon.SMG || wpn.id == Weapon.SHOTGUN || wpn.id == Weapon.RIFLE || wpn.id == Weapon.SNIPER || wpn.id == Weapon.ROCKET_LAUNCHER || wpn.id == Weapon.MINIGUN;
         firing = wantFire;
         if (!gun && target != null && p.aiming) p.yaw = MathUtils.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z);
 
         // Zielrichtung bestimmen
         computeAim(w, p, wpn);
-        crosshair = gun && (aimMode || w.camera.firstPerson(w)); // Ego-Perspektive: Fadenkreuz immer
+        crosshair = aimMode || gun && w.camera.firstPerson(w); // Ego-Perspektive: Fadenkreuz immer
 
         if (wantFire && cooldown <= 0) {
             if (wpn.isMelee()) melee(w, p, wpn);
@@ -486,23 +489,48 @@ public class WeaponSystem implements GameSystem, GameListener {
         return (1f - cos) * 80f + d * 0.12f;
     }
 
+    /** So weit springe ich beim Zielen auf den Gegner zu, in Metern. */
+    private static final float SATZ = 1.7f;
+    private float satzZeit, serieZeit;
+    private int serie;
+    private Actor satzZiel;
+
+    private void satz(GameWorld w, Player p, float dt) {
+        serieZeit -= dt;
+        if (satzZeit <= 0) return;
+        satzZeit -= dt;
+        float dx = satzZiel.pos.x - p.pos.x, dz = satzZiel.pos.z - p.pos.z, d = (float) Math.sqrt(dx * dx + dz * dz), nah = satzZiel instanceof Vehicle ? 2.2f : 1.15f;
+        if (d <= nah || satzZiel.removed) { satzZeit = 0; return; }
+        float s = Math.min(d - nah, 13f * dt);
+        p.pos.x += dx / d * s; p.pos.z += dz / d * s;
+        w.city.resolveCircle(p.pos, p.radius, null);
+    }
+
     private void melee(GameWorld w, Player p, Weapon wpn) {
         cooldown = wpn.interval;
         aimTimer = 0.25f;
         p.punchTimer = 0.28f;
+        boolean faust = wpn.id == Weapon.FISTS;
+        p.schlagLinks = faust && !p.schlagLinks; // links und rechts abwechselnd
         ch.blockcity.audio.AudioSystem.play(w, wpn.id == Weapon.BAT ? "schwung_schwer" : "schwung", 0.8f);
         Actor t = target;
         if (t == null) return;
-        if (t.pos.dst2(p.pos) > (wpn.range + 0.8f) * (wpn.range + 0.8f)) return;
+        float weit = wpn.range + 0.8f + (aimMode ? SATZ : 0);
+        if (t.pos.dst2(p.pos) > weit * weit) return;
+        if (aimMode) { satzZiel = t; satzZeit = 0.15f; }
+        // Jeder dritte Treffer in Folge sitzt richtig
+        serie = serieZeit > 0 ? serie + 1 : 1; serieZeit = 1.3f;
+        boolean voll = faust && serie % 3 == 0 && t instanceof Character;
+        if (voll) p.schlagLinks = false;
         aimCenter(t, v3);
         ch.blockcity.audio.AudioSystem.playAt(wpn.id == Weapon.KATANA ? "klinge" : wpn.id == Weapon.BAT ? "knueppel" : "faust", v3, 1.2f);
         dir.set(v3).sub(p.pos.x, p.pos.y + 1.3f, p.pos.z).nor();
         if (t instanceof Character) {
             Character ch = (Character) t;
-            boolean killed = CombatUtil.applyDamage(w, ch, wpn.damage * MathUtils.random(0.85f, 1.15f), p);
-            float push = wpn.id == Weapon.KATANA ? 4.5f : wpn.id == Weapon.BAT ? 6f : 3.5f;
+            boolean killed = CombatUtil.applyDamage(w, ch, wpn.damage * (voll ? 2f : 1f) * MathUtils.random(0.85f, 1.15f), p);
+            float push = voll ? 6f : wpn.id == Weapon.KATANA ? 4.5f : wpn.id == Weapon.BAT ? 6f : 3.5f;
             ch.vel.x += dir.x * push; ch.vel.z += dir.z * push;
-            if (!ch.dead && (wpn.id == Weapon.BAT || wpn.id == Weapon.KATANA || MathUtils.randomBoolean(0.25f))) ch.knockdownTimer = Math.max(ch.knockdownTimer, wpn.id == Weapon.BAT ? 1.4f : wpn.id == Weapon.KATANA ? 1.0f : 0.8f);
+            if (!ch.dead && (wpn.id == Weapon.BAT || wpn.id == Weapon.KATANA || voll || !aimMode && MathUtils.randomBoolean(0.25f))) ch.knockdownTimer = Math.max(ch.knockdownTimer, wpn.id == Weapon.BAT ? 1.4f : wpn.id == Weapon.KATANA ? 1.0f : voll ? 1.3f : 0.8f);
             v3.set(ch.pos).add(0, 1.3f, 0);
             effects.blood(v3, dir, killed ? 8 : 3);
             onPlayerHit(ch, killed);

@@ -154,7 +154,8 @@ public class TouchControls extends InputAdapter {
     /** Pro Frame: Button-Zustände in Controls übertragen. */
     public void update() {
         if (w != Gdx.graphics.getWidth() || h != Gdx.graphics.getHeight()) layout();
-        controls.fire |= held("fire");
+        // Auch ein ganz kurzer Tipp zählt, bei dem der Finger im selben Bild wieder oben ist
+        controls.fire |= held("fire") || pressed("fire");
         controls.reloadPressed |= pressed("wammo");
         controls.aimPressed |= pressed("aim");
         controls.weaponPrevPressed |= pressed("wprev");
@@ -164,7 +165,7 @@ public class TouchControls extends InputAdapter {
         if (held("gas")) controls.moveY += 1f;
         if (held("pedalBrake")) controls.moveY -= 1f;
         controls.brake |= held("handbrake");
-        controls.jump |= held("jump");
+        controls.jump |= held("jump") || pressed("jump");
         controls.up |= held("up");
         controls.down |= held("down");
         controls.actionPressed |= pressed("action");

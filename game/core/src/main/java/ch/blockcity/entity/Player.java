@@ -153,7 +153,10 @@ public class Player extends Character {
         jumpHeld = c.jump;
         if (onGround) coyote = 0.12f; else coyote -= dt;
         if (jumpBuffer > 0f) jumpBuffer -= dt;
-        if (jumpBuffer > 0f && coyote > 0f && !swimming && vel.y <= 0.5f) { vel.y = 7.5f; onGround = false; jumpBuffer = 0f; coyote = 0f; }
+        if (jumpBuffer > 0f && coyote > 0f && !swimming && vel.y <= 0.5f) { 
+            vel.y = 7.5f; onGround = false; jumpBuffer = 0f; coyote = 0f;
+            if (len > 0.05f) { vel.x = wx * 1.12f; vel.z = wz * 1.12f; } // Schwung aus dem Lauf mitnehmen
+        }
         moveWithVelocity(world, wx, wz, dt);
         if (aiming || world.camera.firstPerson(world)) yaw = cy; // beim Zielen und in der Ego-Perspektive in Blickrichtung drehen
         // Im Wasser: schwimmen (langsam), erst nach ~30 s Erschöpfung gibt es Schaden

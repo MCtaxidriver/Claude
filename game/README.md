@@ -32,7 +32,7 @@ Ich erkunde in Block City 2 eine Inselwelt von 6,144 × 6,144 km. Die [Versionsn
 ## Steuerung (Touch)
 - Links: Joystick zum Laufen. Am Rand des Joysticks rennt die Figur
 - Rechts wischen: Kamera drehen
-- FEUER schiesst zur Bildschirmmitte, AIM schaltet den Zielmodus ein (Schulterkamera, Zoom, Fadenkreuz). Mit Fäusten gibt es kein AIM
+- FEUER schiesst zur Bildschirmmitte, AIM schaltet den Zielmodus ein (Schulterkamera, Zoom, Fadenkreuz). Mit Fäusten und Schlagwaffen gehe ich dabei in Deckung, springe auf den Gegner zu und jeder dritte Treffer in Folge haut ihn um
 - Oben rechts: Waffenfeld mit ◀ ▶ zum Wechseln. Antippen lädt nach, bei leerem Magazin lädt das Spiel selbst
 - SPRUNG unten rechts. Der Türknopf rechts in der Mitte steigt ein und aus, öffnet Haustüren und bedient im Haus, was gelb eingerahmt ist. Bei Kasse, Tresor und Schränken halte ich ihn gedrückt
 - Im Auto: Pfeile links, GAS und BREMSE rechts, die Bremsscheibe ist die Handbremse. Tacho oben rechts, Auto-Leben (orange) unter der Minikarte. Schiessen aus dem Auto geht nicht

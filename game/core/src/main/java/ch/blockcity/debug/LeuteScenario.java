@@ -120,12 +120,46 @@ final class LeuteScenario {
         }
     }
 
+    private static float sprungZeit, hoechste, abX, abZ;
+    private static float sx, sz; private static final com.badlogic.gdx.math.Vector3 sp = new com.badlogic.gdx.math.Vector3();
+    private static boolean unterwegs;
+    /** Joystick mit dem einen Finger halten, mit dem anderen Sprung antippen: stehend, gehend, rennend, zielend, je kurz und lang. */
+    private static void sprung(GameWorld w) {
+        var tc = TestScenario.touchRef; var j = tc.get("jump");
+        int hoehe = com.badlogic.gdx.Gdx.graphics.getHeight(), n = schritt / 3, art = n / 2;
+        boolean kurz = n % 2 == 0;
+        var ich = w.player;
+        if (n >= 8) { System.setProperty("blockcity.fertig", "1"); return; }
+        hoechste = Math.max(hoechste, ich.pos.y - w.groundHeight(ich.pos.x, ich.pos.z, ich.pos.y));
+        if (schritt % 3 == 0) {
+            if (!unterwegs) {
+                unterwegs = true; if (sx == 0) { w.city.randomRoadCell(sp, new java.util.Random(7)); sx = sp.x; sz = sp.z; }
+                ich.pos.set(sx, 0, sz); ich.pos.y = w.groundHeight(sx, sz, 1); w.camera.yaw = ch.blockcity.missions.Places.roadYaw(w.city, sx, sz); ich.yaw = w.camera.yaw; ich.vel.setZero(); w.camera.snapTo(w);
+                tc.loslassen();
+                if (art == 3 && kurz) tc.get("aim").pressed = true;
+                if (art > 0) { tc.touchDown(200, hoehe - 150, 1, 0); tc.touchDragged(200, hoehe - 150 - (int) (tc.joyRadius * (art == 1 ? 0.6f : 1.5f)), 1); }
+            }
+            if (seit - sprungZeit > 1.2f) { // Sprung antippen
+                hoechste = 0; abX = ich.pos.x; abZ = ich.pos.z;
+                tc.touchDown((int) j.x, hoehe - (int) j.y, 2, 0);
+                if (kurz) tc.touchUp((int) j.x, hoehe - (int) j.y, 2, 0); // Finger ist im selben Bild wieder oben
+                schritt++; sprungZeit = seit;
+            }
+        } else if (schritt % 3 == 1 && seit - sprungZeit > 0.3f) {
+            if (!kurz) tc.touchUp((int) j.x, hoehe - (int) j.y, 2, 0);
+            System.setProperty("blockcity.foto", "sprung" + n); schritt++;
+        } else if (schritt % 3 == 2 && seit - sprungZeit > 1) {
+            sag("Sprung " + new String[]{"stehend", "gehend", "rennend", "zielend"}[art] + (kurz ? " kurz" : " lang") + ": Höhe " + hoechste + ", Weg in 1 s " + Math.hypot(ich.pos.x - abX, ich.pos.z - abZ));
+            schritt++; unterwegs = false; sprungZeit = seit;
+        }
+    }
+
     private static void sag(String s) { System.out.println("[LEUTE] " + s); }
 
     /** arg 0 zielen, 1 kleine Tat mit Anruf, 2 Blechschaden, 3 Kind unter Beschuss und Auto, 4 REDEN, 5 anrempeln, 6 Auto klauen. */
     private static void probe(GameWorld w, Controls c, int arg) {
         float x = w.player.pos.x, z = w.player.pos.z;
-        w.camera.yaw = 0; w.player.yaw = 0;
+        if (arg != 9) { w.camera.yaw = 0; w.player.yaw = 0; }
         switch (arg) {
             case 0 -> {
                 if (schritt == 0) { schritt = 1; p = vor(w, 6, Rolle.PASSANT); p.brave = false; ch.blockcity.combat.WeaponSystem.get(w).select(2); }
@@ -133,6 +167,14 @@ final class LeuteScenario {
                 if (seit < 6) { p.pos.x = x; }
                 protokoll("zielt=" + w.player.aiming + " Zustand=" + p.state);
             }
+            case 7, 8 -> { // 7 mit Fäusten zielen und boxen, 8 dasselbe mit dem Schläger
+                var ws = ch.blockcity.combat.WeaponSystem.get(w);
+                if (schritt == 0) { schritt = 1; p = vor(w, 3.6f, Rolle.PASSANT); p.setScripted(true); if (arg == 8) ws.giveWeapon(1, 0); ws.select(arg == 8 ? 1 : 0); }
+                if (schritt == 1 && seit > 1) { schritt = 2; c.aimPressed = true; }
+                if (seit > 4) { c.fire = true; w.camera.yaw = MathUtils.atan2(p.pos.x - x, p.pos.z - z); }
+                protokoll("zielt=" + w.player.aiming + " Modus=" + ws.aimMode + " Ziel=" + (ws.target == p) + " Abstand=" + w.player.pos.dst(p.pos) + " Leben=" + p.health + " Boden=" + (p.knockdownTimer > 0));
+            }
+            case 9 -> sprung(w);
             case 1 -> {
                 if (schritt == 0) { schritt = 1; p = vor(w, 9, Rolle.PASSANT); p.startIdleDebug(); w.reportCrime("carjack", w.player.pos, 1); }
                 protokoll("Sterne=" + w.wantedLevel + " Zeuge=" + (ps(w).zeuge() == null ? "-" : ps(w).zeuge().state + " " + ps(w).zeuge().stateTimer));

@@ -20,6 +20,9 @@ public class Character extends Actor {
     // --- Animation (von Systemen gesetzt) ---
     /** Läuft ab (s), solange der Schlag-Arm vorschnellt. */
     public float punchTimer;
+    /** Nahkampf beim Zielen: 1 = Fäuste, 2 = Schlagwaffe. */
+    public int nahkampf;
+    public boolean schlagLinks;
     /** Läuft ab (s), Rückstoss des Zielarms nach einem Schuss. */
     public float recoilTimer;
     /** Langwaffe: beide Hände. */
@@ -168,7 +171,9 @@ public class Character extends Actor {
         }
         if (punchTimer > 0f) { // Schlag: Oberkörper dreht mit
             float k = MathUtils.sin(MathUtils.PI * (1f - punchTimer / 0.28f));
-            pose[ARM_R] = -20f - 70f * k; pose[ELL_R] = -70f * (1f - k); pose[DREH] = 22f * k;
+            if (nahkampf == 2) { pose[ARM_R] = -150f + 95f * k; pose[ELL_R] = -45f * (1f - k); pose[DREH] = 34f - 60f * k; }
+            else if (schlagLinks) { pose[ARM_L] = -20f - 70f * k; pose[ELL_L] = -70f * (1f - k); pose[DREH] = -22f * k; }
+            else { pose[ARM_R] = -20f - 70f * k; pose[ELL_R] = -70f * (1f - k); pose[DREH] = 22f * k; }
         }
         blickIst += (blickZiel - blickIst) * Math.min(1f, 7f * dt); nickIst += (nickZiel - nickIst) * Math.min(1f, 7f * dt);
         float ease = fallT * fallT * (3f - 2f * fallT);
@@ -221,9 +226,25 @@ public class Character extends Actor {
             }
             case LUFT -> {
                 float hoch = vel.y > 0 ? -150f : -105f;
+                if (sp > 2.5f) { // Sprung aus dem Lauf: grosser Schritt statt beide Arme hoch
+                    pose[ARM_L] = -75f; pose[ARM_R] = 40f; pose[ELL_L] = -60f; pose[ELL_R] = -50f; pose[SEIT_L] = pose[SEIT_R] = 10f;
+                    pose[BEIN_L] = 38f; pose[BEIN_R] = -68f; pose[KNIE_L] = 55f; pose[KNIE_R] = 48f; pose[HOCH] = 0f; pose[KIPP] = 8f; pose[DREH] = 0f;
+                    return;
+                }
                 pose[ARM_L] = hoch; pose[ARM_R] = hoch; pose[SEIT_L] = pose[SEIT_R] = 18f; pose[BEIN_L] = 14f; pose[BEIN_R] = -34f; pose[KNIE_L] = 30f; pose[KNIE_R] = 40f; pose[HOCH] = 0f; pose[KIPP] = 0f;
             }
             case ZIELT -> {
+                if (nahkampf == 1) { // Deckung: Fäuste vor dem Kinn, leicht federnd
+                    float f = MathUtils.sin(animT * 7f) * 3f;
+                    pose[ARM_L] = -62f + f; pose[ELL_L] = -82f; pose[SEIT_L] = -8f; pose[ARM_R] = -48f - f; pose[ELL_R] = -98f; pose[SEIT_R] = -8f;
+                    pose[DREH] = 14f; pose[BEUGE] += 6f; pose[KNIE_L] += 12f * idle; pose[KNIE_R] += 12f * idle; pose[BEIN_L] -= 14f * idle; pose[BEIN_R] += 4f * idle;
+                    pose[HOCH] += 0.02f * Math.abs(MathUtils.sin(animT * 3.5f)) - 0.03f;
+                    return;
+                }
+                if (nahkampf == 2) { // Schlagwaffe über der Schulter
+                    pose[ARM_R] = -120f; pose[ELL_R] = -60f; pose[SEIT_R] = 6f; pose[ARM_L] = -45f; pose[ELL_L] = -60f; pose[SEIT_L] = -14f; pose[DREH] = 18f; pose[BEUGE] += 5f;
+                    return;
+                }
                 pose[ARM_R] = -85f + (recoilTimer > 0 ? 14f * (recoilTimer / 0.14f) : 0f); pose[ELL_R] = 0f; pose[SEIT_R] = 0f; pose[DREH] = 0f;
                 if (twoHanded) { pose[ARM_L] = -78f + (recoilTimer > 0 ? 10f * (recoilTimer / 0.14f) : 0f); pose[ELL_L] = 0f; pose[SEIT_L] = -22f; }
             }

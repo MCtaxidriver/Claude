@@ -238,6 +238,7 @@ public class GameMenu implements Hud.Overlay {
             {"STEUERUNG",
                     "LINKS: JOYSTICK (RAND = RENNEN). WISCHEN: KAMERA",
                     "FEUER SCHIESST, AIM: ZIELMODUS MIT ZOOM",
+                    "AIM MIT FÄUSTEN: DECKUNG, JEDER DRITTE TREFFER SITZT",
                     "PFEILE OBEN RECHTS: WAFFE WECHSELN, FELD TIPPEN: LADEN",
                     "AUTO: PFEILE, GAS, BREMSE, HANDBREMSE-SCHEIBE",
                     "AUTORADIO: TACHO ANTIPPEN WECHSELT DEN SENDER",

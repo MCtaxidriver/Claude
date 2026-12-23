@@ -55,7 +55,7 @@ final class Basketball implements Minigames.Game {
         p.pos.set(stand);
         p.vel.setZero();
         p.yaw = MathUtils.atan2(ringX - stand.x, ringZ - stand.z);
-        p.aiming = phase != FLIGHT;
+        p.aiming = phase != FLIGHT; p.nahkampf = 0;
     }
 
     private void newThrow() {

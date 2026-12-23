@@ -65,7 +65,7 @@ final class Bowling implements Minigames.Game {
         gutter = false;
         var p = w.player;
         p.pos.set(lx - 1.5f, Sites.ground(w, lx, lz) + 0.1f, lz - 0.5f);
-        p.yaw = 0; p.vel.setZero(); p.aiming = true;
+        p.yaw = 0; p.vel.setZero(); p.aiming = true; p.nahkampf = 0;
         camera();
     }
 

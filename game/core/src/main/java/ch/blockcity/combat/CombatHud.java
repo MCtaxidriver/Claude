@@ -92,7 +92,7 @@ public class CombatHud implements Hud.Overlay {
         // Zielmodus endet bei Pause/Handy/Karte/Shop
         if (w.paused || hud.showBigMap || ws.shopOpen != null || hud.hideHud) ws.aimMode = false;
         ch.blockcity.input.TouchControls.TouchButton ab = touch.get("aim");
-        if (ab != null) ab.visible = !wpn.isMelee() && !hud.hideHud && ws.shopOpen == null && !w.player.dead;
+        if (ab != null) ab.visible = !hud.hideHud && ws.shopOpen == null && !w.player.dead;
         ch.blockcity.input.TouchControls.TouchButton fb = touch.get("fire");
         if (fb != null) fb.visible = !hud.hideHud && ws.shopOpen == null;
         boolean panel = !hud.hideHud && ws.shopOpen == null && !w.player.dead && !w.paused && w.player.vehicle == null;
