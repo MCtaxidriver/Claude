@@ -5,12 +5,10 @@ import ch.blockcity.activities.Gangster;
 import ch.blockcity.combat.CombatUtil;
 import ch.blockcity.entity.Actor;
 import ch.blockcity.entity.Character;
-import ch.blockcity.entity.HumanLook;
 import ch.blockcity.entity.Player;
 import ch.blockcity.innen.Insasse;
 import ch.blockcity.npc.NpcNav;
 import ch.blockcity.police.Officer;
-import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.math.MathUtils;
 
 /** Figur aus der Story. Sie wartet an einem Ort oder begleitet mich, steigt mit ins Auto und schiesst zurück. */
@@ -25,9 +23,7 @@ public final class Figur extends Character {
 
     Figur(GameWorld w, Person p, float x, float y, float z) {
         wer = p;
-        initModel(w, p.hemd, p.hose, p.haut);
-        HumanLook.apply(instance, p.haarart, p.bart, p.brille, HumanLook.HAT_NONE, 1f, p.frau);
-        if (instance.getMaterial("hair") != null) instance.getMaterial("hair").set(ColorAttribute.createDiffuse(p.haar));
+        anziehen(ch.blockcity.npc.Aussehen.figur(w, p.name(), p.hemd, p.hose, p.haut, p.haar, p.haarart, p.bart, p.brille, p.frau));
         pos.set(x, y, z);
         maxHealth = health = 500;
     }

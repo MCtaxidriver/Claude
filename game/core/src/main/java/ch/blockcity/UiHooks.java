@@ -9,6 +9,7 @@ public final class UiHooks {
 
     public static void install(GameScreen s) {
         // [UI]
+        s.hud.overlays.insert(0, new ch.blockcity.npc.Sprechblasen()); // unter allen anderen Anzeigen
         // [MISSIONS]
         ch.blockcity.missions.MissionHud.install(s);
         // [ECONOMY]

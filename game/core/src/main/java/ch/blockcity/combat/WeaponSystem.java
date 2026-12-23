@@ -449,7 +449,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             float r2 = range * range;
             for (int i = 0, n = w.npcs.size; i < n; i++) {
                 Character c = w.npcs.get(i);
-                if (c.dead || c.removed || c.vehicle != null || c == excl0 || c == excl1) continue;
+                if (c.kind || c.dead || c.removed || c.vehicle != null || c == excl0 || c == excl1) continue;
                 float score = score(eye, c.pos, fx, fz, r2, cosCone);
                 if (score == Float.MAX_VALUE) continue;
                 if (c == lastTarget) score -= 3f;
@@ -730,7 +730,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         if (src == w.player) w.reportCrime("explosion", v1.set(x, y, z), 4);
         for (int i = 0, n = w.npcs.size; i <= n; i++) {
             Character c = i < n ? w.npcs.get(i) : w.player;
-            if (c.dead || c.removed || c.vehicle != null) continue;
+            if (c.kind || c.dead || c.removed || c.vehicle != null) continue;
             float dx = c.pos.x - x, dy = (c.pos.y + 0.9f) - y, dz = c.pos.z - z;
             float d2 = dx * dx + dy * dy + dz * dz;
             if (d2 > r2) continue;

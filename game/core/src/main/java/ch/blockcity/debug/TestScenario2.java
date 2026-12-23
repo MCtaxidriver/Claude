@@ -129,6 +129,7 @@ final class TestScenario2 {
         else if (name.equals("missions")) missions(w);
         else if (name.equals("apps")) apps(w);
         else if (name.equals("storyapp")) { if (step == 0 && t > 1.5f) { step = 1; ch.blockcity.activities.PhoneHud.debugApp(ch.blockcity.activities.PhoneHud.debugAppCount() - 1); } }
+        else if (name.startsWith("leute_")) LeuteScenario.lauf(w, c, name.substring(6), t, dt, arg());
         else if (name.equals("leute")) { // Nach zehn Sekunden vor die nächste laufende Person stellen
             if (step == 0 && t > 10) { step = 1;
                 ch.blockcity.npc.Pedestrian n = null; int viele = -1;
@@ -756,7 +757,7 @@ final class TestScenario2 {
     private static void spawnSpecial(GameWorld w, boolean dog) {
         ch.blockcity.npc.Pedestrian p;
         int n = 0;
-        do { p = new ch.blockcity.npc.Pedestrian(w); } while (++n < 2000 && (dog ? p.dogType < 0 : !p.jogger));
+        do { p = new ch.blockcity.npc.Pedestrian(w, dog ? null : ch.blockcity.npc.Rolle.JOGGER); } while (++n < 2000 && (dog ? p.dogType < 0 : !p.jogger));
         float px = w.player.pos.x, pz = w.player.pos.z;
         float fx = (float) Math.sin(w.player.yaw), fz = (float) Math.cos(w.player.yaw);
         p.placeAt(px + fx * 6f, pz + fz * 6f);

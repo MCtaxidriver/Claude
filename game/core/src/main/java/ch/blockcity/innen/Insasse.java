@@ -4,10 +4,10 @@ import ch.blockcity.GameWorld;
 import ch.blockcity.combat.CombatUtil;
 import ch.blockcity.entity.Actor;
 import ch.blockcity.entity.Character;
-import ch.blockcity.entity.HumanLook;
+import ch.blockcity.npc.Aussehen;
 import ch.blockcity.npc.NpcNav;
+import ch.blockcity.npc.Rolle;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 
@@ -20,28 +20,46 @@ public final class Insasse extends Character {
     private final GameWorld world;
     private final NpcNav nav = new NpcNav();
     Zustand zustand = Zustand.RUHT;
-    private float zeit, schuss, zappeln;
+    private float zeit, schuss;
 
     Insasse(GameWorld w, Raum r, Raum.Platz p) {
         world = w; raum = r; platz = p;
-        Vorlage v = r.t.vorlage;
-        Color hemd = HEMDEN[MathUtils.random(HEMDEN.length - 1)], hose = new Color(0.2f, 0.22f, 0.3f, 1);
-        if (p.haeftling) { hemd = new Color(0.95f, 0.45f, 0.08f, 1); hose = hemd; }
-        else if (p.wache && v == Vorlage.VERSTECK) { // Farben der Bande, der das Quartier gehört
-            int g = ch.blockcity.activities.Gangs.gangOfDistrict(w.city.districtAt(r.t.x, r.t.z));
-            hemd = farbe(g < 0 ? 0x802020 : ch.blockcity.activities.Gangs.MAP_COLORS[g]); hose = new Color(0.1f, 0.1f, 0.12f, 1);
-        } else if (p.wache) { hemd = v == Vorlage.POLIZEI ? new Color(0.15f, 0.25f, 0.6f, 1) : new Color(0.16f, 0.17f, 0.2f, 1); hose = new Color(0.08f, 0.09f, 0.14f, 1); }
-        else if (p.personal) hemd = v == Vorlage.SPITAL || v == Vorlage.PRAXIS ? new Color(0.92f, 0.96f, 0.98f, 1) : farbe(Tueren.farbe(v));
-        initModel(w, hemd, hose, HAUT[MathUtils.random(HAUT.length - 1)]);
-        HumanLook.randomize(instance, w.rnd);
+        anziehen(kleidung(w, r.t.vorlage, r, p));
         maxHealth = health = p.wache ? 90 : 60;
         setzen();
     }
 
     private static Color farbe(int rgb) { return new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1); }
-    private static final Color[] HEMDEN = {new Color(0.8f, 0.25f, 0.2f, 1), new Color(0.25f, 0.45f, 0.75f, 1), new Color(0.3f, 0.6f, 0.4f, 1),
-            new Color(0.9f, 0.8f, 0.4f, 1), new Color(0.6f, 0.35f, 0.65f, 1), new Color(0.85f, 0.85f, 0.88f, 1)};
-    private static final Color[] HAUT = {new Color(0.97f, 0.82f, 0.68f, 1), new Color(0.85f, 0.65f, 0.48f, 1), new Color(0.6f, 0.42f, 0.28f, 1), new Color(0.4f, 0.27f, 0.18f, 1)};
+    /** Wer hier arbeitet, sieht auch danach aus. Gäste tragen, was sie draussen tragen. */
+    private static Aussehen kleidung(GameWorld w, Vorlage v, Raum r, Raum.Platz p) {
+        int nr = w.rnd.nextInt(1000);
+        if (p.haeftling) return Aussehen.fuer(w, Rolle.HAEFTLING, nr);
+        if (p.wache && v == Vorlage.VERSTECK) { // Farben der Bande, der das Quartier gehört
+            int g = ch.blockcity.activities.Gangs.gangOfDistrict(w.city.districtAt(r.t.x, r.t.z));
+            Color f = farbe(g < 0 ? 0x802020 : ch.blockcity.activities.Gangs.MAP_COLORS[g]);
+            return Aussehen.bande(w, "versteck" + g, f, new Color(0.1f, 0.1f, 0.12f, 1), f, nr);
+        }
+        if (p.wache) return Aussehen.fuer(w, v == Vorlage.POLIZEI ? Rolle.POLIZIST : Rolle.WACHE, nr);
+        if (p.personal) return switch (v) {
+            case SPITAL, PRAXIS, STATION, OP, LABOR, APOTHEKE -> Aussehen.fuer(w, Rolle.PFLEGE, nr);
+            case RESTAURANT, PIZZERIA, KANTINE, BAECKEREI -> Aussehen.fuer(w, Rolle.KOCH, nr);
+            case BANK, BUERO, GROSSRAUM, SITZUNG, CHEFBUERO, LOBBY, HOTEL, AUTOS, FLUGZEUGE, KONTROLLRAUM -> Aussehen.fuer(w, Rolle.BUERO, nr);
+            case LAGER, WERKSTATT, TUNING, EINSTELLHALLE, SCHREINEREI, HANGAR -> Aussehen.fuer(w, Rolle.BAU, nr);
+            case BLUMEN -> Aussehen.fuer(w, Rolle.GAERTNER, nr);
+            case STALL -> Aussehen.fuer(w, Rolle.BAUER, nr);
+            case POST -> Aussehen.fuer(w, Rolle.POST, nr);
+            default -> Aussehen.personal(w, farbe(Tueren.farbe(v)), nr);
+        };
+        return switch (v) {
+            case BUERO, GROSSRAUM, SITZUNG, CHEFBUERO, SERVER -> Aussehen.fuer(w, Rolle.BUERO, nr);
+            case FITNESS, BOXCLUB -> Aussehen.fuer(w, Rolle.JOGGER, nr);
+            case WELLNESS -> Aussehen.fuer(w, Rolle.STRAND, nr);
+            case SCHULZIMMER, SPIELSALON, STUDIO -> Aussehen.fuer(w, Rolle.JUGEND, nr);
+            case LAGER, WERKSTATT, SCHREINEREI, BRAUEREI -> Aussehen.fuer(w, Rolle.BAU, nr);
+            case STATION, KAPELLE -> Aussehen.fuer(w, nr % 2 == 0 ? Rolle.SENIOR : Rolle.PASSANT, nr);
+            default -> Aussehen.fuer(w, nr % 9 == 0 ? Rolle.SENIOR : nr % 7 == 0 ? Rolle.JUGEND : Rolle.PASSANT, nr);
+        };
+    }
 
     private void setzen() {
         pos.set(raum.t.weltX(platz.u, platz.v), raum.t.basis + raum.podest(platz.u, platz.v), raum.t.weltZ(platz.u, platz.v));
@@ -77,6 +95,9 @@ public final class Insasse extends Character {
                 // Personal schaut mich an, wenn ich nahe bin
                 float ziel = !platz.sitzt && d < 5.5f && raum.drin(p) ? MathUtils.atan2(dx, dz) : platz.yaw;
                 yaw = lerpAngle(yaw, ziel, Math.min(1f, 5f * dt));
+                // Wer sitzt, dreht nur den Kopf zu mir
+                float kopf = (lerpAngle(yaw, MathUtils.atan2(dx, dz), 1f) - yaw) * MathUtils.radiansToDegrees;
+                blickZiel = platz.sitzt && d < 4.5f && Math.abs(kopf) < 100 && raum.drin(p) ? MathUtils.clamp(kopf, -65, 65) : 0;
             }
             case HAENDE_HOCH -> { moveWithVelocity(w, 0, 0, dt); yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 8f * dt)); }
             case FLIEHT -> {
@@ -106,15 +127,11 @@ public final class Insasse extends Character {
         if (quelle == world.player && s != null) s.panik(this);
     }
 
-    @Override
-    public void syncInstance() {
-        super.syncInstance();
-        if (dead || knockdownTimer > 0 || instance == null) return;
+    @Override protected int haltung() { return zustand == Zustand.HAENDE_HOCH && !dead ? EIGENE : super.haltung(); }
+    @Override protected void stellen(float t, float tempo) {
         if (zustand == Zustand.HAENDE_HOCH) {
-            zappeln += 0.1f;
-            arm("armL", -168f + 5f * MathUtils.sin(zappeln)); arm("armR", -168f - 5f * MathUtils.sin(zappeln));
-            instance.calculateTransforms();
-        }
+            float z = 5f * MathUtils.sin(t * 6f);
+            pose[ARM_L] = -168f + z; pose[ARM_R] = -168f - z; pose[ELL_L] = pose[ELL_R] = -14f; pose[SEIT_L] = pose[SEIT_R] = 12f;
+        } else if (zustand == Zustand.RUHT && !platz.sitzt && platz.personal) { pose[ELL_L] = -48f; pose[ELL_R] = -52f; pose[ARM_L] -= 14f; pose[ARM_R] -= 12f; } // Hände auf der Theke
     }
-    private void arm(String n, float grad) { Node k = instance.getNode(n); if (k != null) k.rotation.set(Vector3.X, grad); }
 }

@@ -27,12 +27,13 @@ public final class Staende implements GameSystem {
     private static final String[] NAME = {"Marroni", "Bratwurst", "Glace", "Kaffee"};
     private static final int[] PREIS = {5, 8, 4, 5};
     private static final float[] GUT = {0.15f, 0.3f, 0.12f, 0.15f};
+    private static final int[] ESSEN = {Handsachen.BECHER, Handsachen.WURST, Handsachen.GLACE, Handsachen.BECHER};
     private static final int[] DACH = {0xb03a2a, 0xe0a030, 0x58b0d8, 0x4a7a4a}, THEKE = {0x5a3a24, 0xb8342c, 0xf0ece0, 0x3a2c24};
     private static final float TIEF = 1.1f, BREIT = 2.2f;
 
     public static final class Stand {
-        public int art; public float x, z, yaw;
-        Pedestrian wirt, gast;
+        public int art; public float x, z, yaw; float y = Float.NaN;
+        Pedestrian wirt; final Pedestrian[] gaeste = new Pedestrian[3];
         ModelInstance bild;
     }
     public final Array<Stand> alle = new Array<>();
@@ -82,7 +83,7 @@ public final class Staende implements GameSystem {
         Player p = w.player;
         satt -= dt;
         if ((suche -= dt) <= 0) { suche = 0.5f; personal(w); }
-        if (nah == null || p.vehicle != null || p.dead || p.pos.y > 2) return;
+        if (nah == null || p.vehicle != null || p.dead || p.pos.y > w.groundHeight(nah.x, nah.z, 0.5f) + 2) return;
         float dx = p.pos.x - nah.x, dz = p.pos.z - nah.z;
         if (dx * dx + dz * dz > 2.6f * 2.6f || nah.wirt == null || nah.wirt.dead || nah.wirt.state != Pedestrian.State.SCRIPTED) return;
         if (p.reachVehicle != null) return;
@@ -106,17 +107,24 @@ public final class Staende implements GameSystem {
             if (d < best) { best = d; nah = s; }
             if (d < 75) {
                 if (s.wirt == null) {
-                    s.wirt = ps.spawnAt(w, px(s, -0.95f, 0), pz(s, -0.95f, 0));
-                    s.wirt.setScripted(true); s.wirt.accessory = 5; s.wirt.dogType = -1; s.wirt.yaw = s.yaw;
+                    s.wirt = ps.spawnAt(w, px(s, -0.95f, 0), pz(s, -0.95f, 0), s.art == 1 ? Rolle.KOCH : Rolle.VERKAUF);
+                    s.wirt.setScripted(true); s.wirt.accessory = 0; s.wirt.dogType = -1; s.wirt.yaw = s.yaw;
                 }
-                if (s.gast == null || s.gast.removed || s.gast.dead) {
-                    s.gast = null;
-                    if (d > 30 && w.rnd.nextFloat() < 0.04f) {
-                        s.gast = ps.spawnAt(w, px(s, 1.2f, 0.3f), pz(s, 1.2f, 0.3f));
-                        s.gast.dogType = -1; s.gast.startBusWait(s.gast.pos.x, s.gast.pos.z, s.yaw + MathUtils.PI, 20 + w.rnd.nextFloat() * 30);
-                    }
-                } else if (s.gast.pos.dst2(v) > 25) s.gast = null; // bedient und weitergegangen
-            } else if (d > 95 && s.wirt != null) { s.wirt.removed = true; s.wirt = null; s.gast = null; }
+                // Über Mittag und am Feierabend steht eine kleine Schlange davor, sonst kommt ab und zu jemand
+                float h = w.dayTime;
+                boolean stoss = h > 11.4f && h < 13.6f || h > 17.5f && h < 19f;
+                for (int i = 0; i < s.gaeste.length; i++) {
+                    Pedestrian g = s.gaeste[i];
+                    if (g != null && !g.removed && !g.dead && g.state == Pedestrian.State.ANSTEHEN) continue;
+                    s.gaeste[i] = null;
+                    if (d < 26 || w.rnd.nextFloat() > (stoss ? 0.3f : i == 0 && Tageslauf.menge(h, false) > 0.5f ? 0.04f : 0f)) continue;
+                    float vor = 1.2f + i * 0.35f, seite = 0.35f - i * 0.85f;
+                    if (ps.sichtbar(w, px(s, vor, seite), pz(s, vor, seite))) continue;
+                    Rolle r = Tageslauf.rolle(w.city.districtAt(s.x, s.z), CityMap.SIDEWALK, h, false, w.rnd);
+                    g = s.gaeste[i] = ps.spawnAt(w, px(s, vor, seite), pz(s, vor, seite), r == Rolle.KIND || r == Rolle.JOGGER ? Rolle.PASSANT : r);
+                    g.anstehen(g.pos.x, g.pos.z, s.yaw + MathUtils.PI + i * 0.25f, ESSEN[s.art], 25 + w.rnd.nextFloat() * 30);
+                }
+            } else if (d > 95 && s.wirt != null) { s.wirt.removed = true; s.wirt = null; java.util.Arrays.fill(s.gaeste, null); }
         }
     }
 
@@ -155,9 +163,10 @@ public final class Staende implements GameSystem {
         if (alle.size == 0) return;
         if (modelle == null) bauen(w);
         for (Stand s : alle) {
-            v.set(s.x, 1.2f, s.z);
+            if (Float.isNaN(s.y)) s.y = w.groundHeight(s.x, s.z, 0.5f);
+            v.set(s.x, s.y + 1.2f, s.z);
             if (v.dst2(ctx.cam.position) > 130f * 130f) continue;
-            if (s.bild == null) { s.bild = new ModelInstance(modelle.get(s.art)); s.bild.transform.setToRotationRad(Vector3.Y, s.yaw).setTranslation(s.x, 0.02f, s.z); }
+            if (s.bild == null) { s.bild = new ModelInstance(modelle.get(s.art)); s.bild.transform.setToRotationRad(Vector3.Y, s.yaw).setTranslation(s.x, s.y + 0.02f, s.z); }
             ctx.draw(s.bild, v, 2f);
         }
     }

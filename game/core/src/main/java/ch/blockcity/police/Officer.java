@@ -7,19 +7,10 @@ import ch.blockcity.entity.Actor;
 import ch.blockcity.entity.Character;
 import ch.blockcity.entity.Player;
 import ch.blockcity.npc.NpcNav;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.math.MathUtils;
 
 /** Polizist zu Fuss: verhaftet bei 1 Stern, schiesst ab 2 Sternen. */
 public class Officer extends Character {
-    private static final Color[] SKINS = {
-            new Color(0.96f, 0.80f, 0.66f, 1), new Color(0.85f, 0.64f, 0.48f, 1), new Color(0.62f, 0.43f, 0.30f, 1),
-            new Color(0.42f, 0.28f, 0.2f, 1)};
-    private static final Color SHIRT = new Color(0.10f, 0.16f, 0.40f, 1);
-    private static final Color PANTS = new Color(0.07f, 0.09f, 0.20f, 1);
-    private static final Color CAP = new Color(0.06f, 0.08f, 0.2f, 1);
-
     public final NpcNav nav = new NpcNav();
     public float fireTimer, arrestTimer, losTimer, deadTimer, aimTimer, age;
     public boolean los;
@@ -36,10 +27,7 @@ public class Officer extends Character {
 
     public Officer init(GameWorld w) {
         variant = w.rnd.nextInt(1000);
-        initModel(w, SHIRT, PANTS, SKINS[variant % SKINS.length]);
-        if (instance != null && instance.getMaterial("hair") != null)
-            instance.getMaterial("hair").set(ColorAttribute.createDiffuse(CAP));
-        ch.blockcity.entity.HumanLook.apply(instance, ch.blockcity.entity.HumanLook.CAP, false, false, 0, 1f, false);
+        anziehen(ch.blockcity.npc.Aussehen.fuer(w, ch.blockcity.npc.Rolle.POLIZIST, variant));
         return this;
     }
 

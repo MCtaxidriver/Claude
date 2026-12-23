@@ -51,7 +51,7 @@ public final class CombatUtil {
         // Figuren
         for (int i = 0, n = w.npcs.size; i <= n; i++) {
             Character c = i < n ? w.npcs.get(i) : w.player;
-            if (c == ignoreA || c == ignoreB || c.dead || c.removed || c.vehicle != null) continue;
+            if (c == ignoreA || c == ignoreB || c.kind || c.dead || c.removed || c.vehicle != null) continue;
             float cy = c.pos.y + 0.9f;
             if (!nearRay(ox, oy, oz, dx, dy, dz, c.pos.x, cy, c.pos.z, 1.3f, best)) continue;
             float tt;

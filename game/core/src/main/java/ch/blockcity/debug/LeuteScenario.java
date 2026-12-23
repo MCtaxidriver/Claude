@@ -1,0 +1,168 @@
+package ch.blockcity.debug;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.input.Controls;
+import ch.blockcity.city.CityMap;
+import ch.blockcity.npc.Aussehen;
+import ch.blockcity.npc.Pedestrian;
+import ch.blockcity.npc.PedestrianSystem;
+import ch.blockcity.npc.Rolle;
+import com.badlogic.gdx.math.MathUtils;
+
+/** Prüfläufe für die Leute: Musterbogen der Kleider (leute_bogen), Haltungen (leute_pose) und Reaktionen (leute_probe). */
+final class LeuteScenario {
+    private LeuteScenario() {}
+    private static int schritt;
+    private static float seit;
+    private static Pedestrian p;
+    private static Pedestrian[] reihe;
+
+    static void lauf(GameWorld w, Controls c, String name, float t, float dt, int arg) {
+        seit += dt;
+        switch (name) {
+            case "bogen" -> bogen(w, arg);
+            case "pose" -> pose(w, arg);
+            case "nah" -> nah(w, t);
+            case "probe" -> probe(w, c, arg);
+            default -> { }
+        }
+    }
+
+    private static PedestrianSystem ps(GameWorld w) { return w.system(PedestrianSystem.class); }
+
+    private static void kamera(GameWorld w, float x, float y, float z, float tx, float ty, float tz, float fov) {
+        w.toasts.clear(); ch.blockcity.GameScreen.current.hud.hideHud = true;
+        w.camera.override = true; w.camera.overrideFov = fov;
+        w.camera.overridePos.set(x, y, z); w.camera.overrideLook.set(tx, ty, tz);
+    }
+
+    private static float ox, oz;
+    /** Freie Wiese ohne Häuser und Bäume in der Nähe. */
+    private static void platz(GameWorld w) {
+        if (ox != 0) return;
+        for (int r = 5; r < 300; r++) for (int i = -r; i <= r; i++) for (int s = 0; s < 4; s++) {
+            int cx = CityMap.cellOf(w.player.pos.x) + (s < 2 ? i : s == 2 ? r : -r), cz = CityMap.cellOf(w.player.pos.z) + (s < 2 ? (s == 0 ? r : -r) : i);
+            boolean frei = true;
+            for (int a = -2; a <= 2 && frei; a++) for (int b = -2; b <= 3; b++) if (w.city.tile(cx + a, cz + b) != CityMap.GRASS) { frei = false; break; }
+            if (frei) { ox = CityMap.cellCenter(cx); oz = CityMap.cellCenter(cz); return; }
+        }
+    }
+
+    /** Zwölf Leute in zwei Reihen. arg / 10 = Rolle, arg % 10 = Seite, ab 1000 von hinten. */
+    private static void bogen(GameWorld w, int arg) {
+        platz(w); float x = ox, z = oz, y = w.groundHeight(x, z, 0.5f);
+        if (schritt == 0) {
+            schritt = 1;
+            Rolle r = Rolle.values()[arg % 1000 / 10 % Rolle.values().length];
+            for (int i = 0; i < 12; i++) {
+                Pedestrian q = ps(w).spawnAt(w, x + (i % 6 - 2.5f) * 1.25f, z - (i / 6) * 2.2f, r);
+                q.setScripted(true); q.umziehen(r, arg % 10 * 12 + i); q.yaw = arg >= 1000 ? MathUtils.PI + 0.4f : (i % 3 - 1) * 0.35f;
+            }
+            w.player.pos.set(x, y, z - 28);
+        }
+        kamera(w, x, y + 2.3f, z + 5.4f, x, y + 0.8f, z - 1f, 40);
+    }
+
+    /** Alle Haltungen nebeneinander. */
+    private static void pose(GameWorld w, int arg) {
+        platz(w); float x = ox, z = oz, y = w.groundHeight(x, z, 0.5f);
+        if (schritt == 0) {
+            schritt = 1; reihe = new Pedestrian[12];
+            for (int i = 0; i < 12; i++) {
+                Pedestrian q = reihe[i] = ps(w).spawnAt(w, x + (i % 6 - 2.5f) * 1.3f, z - (i / 6) * 2.4f, i == 9 && arg == 0 ? Rolle.STRAND : Rolle.PASSANT);
+                q.persistent = true; q.dogType = -1; q.accessory = 0;
+            }
+        }
+        for (int i = 0; i < 12; i++) reihe[i].debugPose(arg * 12 + i, x + (i % 6 - 2.5f) * 1.3f, z - (i / 6) * 2.4f, 0.5f);
+        w.player.pos.set(x, y, z - 25);
+        kamera(w, x, y + 2.3f, z + 5.8f, x, y + 0.8f, z - 1f, 42);
+    }
+
+    /** Stellt sich dorthin, wo gerade am meisten Leute sind, und schaut sie an. */
+    private static void nah(GameWorld w, float t) {
+        if (schritt == 0 && t > 14) {
+            schritt = 1;
+            Pedestrian n = null; int viele = -1;
+            for (Pedestrian q : ps(w).peds) { int k = 0; for (Pedestrian r : ps(w).peds) if (r.pos.dst2(q.pos) < 250) k++; if (k > viele && q.state == Pedestrian.State.WALK) { viele = k; n = q; } }
+            if (n == null && ps(w).peds.size > 0) n = ps(w).peds.first();
+            System.out.println("[LEUTE] Zahl " + ps(w).peds.size + " beisammen " + viele);
+            StringBuilder s = new StringBuilder();
+            for (Pedestrian q : ps(w).peds) s.append(q.rolle).append(':').append(q.state).append(' ');
+            System.out.println("[LEUTE] " + s);
+            if (n == null) return;
+            float x = n.pos.x + MathUtils.sin(n.yaw) * 8, z = n.pos.z + MathUtils.cos(n.yaw) * 8;
+            w.player.pos.set(x, w.groundHeight(x, z, n.pos.y + 0.5f), z); w.player.yaw = n.yaw + MathUtils.PI; w.camera.yaw = w.player.yaw; w.camera.snapTo(w);
+        }
+    }
+
+    private static void sag(String s) { System.out.println("[LEUTE] " + s); }
+
+    /** arg 0 zielen, 1 kleine Tat mit Anruf, 2 Blechschaden, 3 Kind unter Beschuss und Auto, 4 REDEN, 5 anrempeln, 6 Auto klauen. */
+    private static void probe(GameWorld w, Controls c, int arg) {
+        float x = w.player.pos.x, z = w.player.pos.z;
+        w.camera.yaw = 0; w.player.yaw = 0;
+        switch (arg) {
+            case 0 -> {
+                if (schritt == 0) { schritt = 1; p = vor(w, 6, Rolle.PASSANT); p.brave = false; ch.blockcity.combat.WeaponSystem.get(w).select(2); }
+                if (seit > 1 && schritt == 1 || seit > 6 && schritt == 2) { schritt++; c.aimPressed = true; }
+                if (seit < 6) { p.pos.x = x; }
+                protokoll("zielt=" + w.player.aiming + " Zustand=" + p.state);
+            }
+            case 1 -> {
+                if (schritt == 0) { schritt = 1; p = vor(w, 9, Rolle.PASSANT); p.startIdleDebug(); w.reportCrime("carjack", w.player.pos, 1); }
+                protokoll("Sterne=" + w.wantedLevel + " Zeuge=" + (ps(w).zeuge() == null ? "-" : ps(w).zeuge().state + " " + ps(w).zeuge().stateTimer));
+            }
+            case 2 -> {
+                var ts = w.system(ch.blockcity.vehicles.TrafficSystem.class);
+                if (schritt == 0) for (var v : w.vehicles) if (v instanceof ch.blockcity.entity.Car a && a.ai != null && v.pos.dst2(w.player.pos) < 90 * 90) {
+                    schritt = 1; auto = a; x = a.pos.x - a.forwardX() * 9; z = a.pos.z - a.forwardZ() * 9;
+                    w.player.pos.set(x, w.groundHeight(x, z, a.pos.y + 0.5f), z); w.camera.yaw = a.yaw; w.camera.snapTo(w); ts.debugRammen(w, a); break;
+                }
+                if (auto != null) {
+                    w.camera.yaw = MathUtils.atan2(auto.pos.x - w.player.pos.x, auto.pos.z - w.player.pos.z);
+                    Pedestrian q = null; for (Pedestrian r : ps(w).peds) if (r.state == Pedestrian.State.AERGER || r.state == Pedestrian.State.ZUM_AUTO) q = r;
+                    protokoll("Fahrer=" + (q == null ? "-" : q.state + " " + (int) q.pos.dst(w.player.pos) + "m") + " Auto fährt=" + (auto.ai != null) + " v=" + (int) auto.speed + " Spruch=" + ch.blockcity.npc.Sprechblasen.letzter);
+                }
+            }
+            case 3 -> {
+                if (schritt == 0) { schritt = 1; p = vor(w, 6, Rolle.KIND); }
+                if (seit > 1 && schritt == 1) {
+                    schritt = 2;
+                    var v = new com.badlogic.gdx.math.Vector3(p.pos).sub(w.player.pos).nor(); var o = new com.badlogic.gdx.math.Vector3(w.player.pos).add(0, 0.9f, 0);
+                    sag("Strahl trifft Kind: " + (ch.blockcity.combat.CombatUtil.raycast(w, o, v, 20, w.player, null).actor == p));
+                    p.damage(500, w.player); sag("nach Schaden Leben=" + p.health + " tot=" + p.dead);
+                    var a = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", p.pos.x, p.pos.z - 3, 0); a.speed = 14; auto = a;
+                }
+                if (schritt == 2) protokoll("Kind " + p.state + " liegt=" + (p.knockdownTimer > 0) + " tot=" + p.dead + " Abstand Auto=" + auto.pos.dst(p.pos));
+            }
+            case 4 -> {
+                if (schritt == 0) { schritt = 1; p = vor(w, 1.8f, Rolle.PASSANT); p.anliegen = 1 + (int) (w.time * 10) % 3; p.startIdleDebug(); }
+                if (seit > 2 && schritt == 1 || seit > 5 && schritt == 2) { schritt++; sag("Knopf " + w.player.actionContextLabel); c.actionPressed = true; }
+                protokoll("Zustand=" + p.state + " Anliegen=" + p.anliegen + " Spruch=" + ch.blockcity.npc.Sprechblasen.letzter + " Geld=" + w.money);
+            }
+            case 5 -> {
+                if (schritt == 0) { schritt = 1; p = vor(w, 7, Rolle.PASSANT); p.startIdleDebug(); }
+                c.moveY = seit > 1 && seit < 3 ? 1 : 0; c.sprint = true;
+                protokoll("Zustand=" + p.state + " liegt=" + p.knockdownTimer + " stolpert=" + p.stolperTimer + " Spruch=" + ch.blockcity.npc.Sprechblasen.letzter);
+            }
+            case 6 -> {
+                if (schritt == 0) for (var v : w.vehicles) if (v instanceof ch.blockcity.entity.Car a && a.ai != null && v.pos.dst2(w.player.pos) < 90 * 90) {
+                    schritt = 1; auto = a; a.speed = 0; seit = 0; a.exitPosition(w.player.pos); w.camera.snapTo(w); w.player.enterVehicle(w, a); break;
+                }
+                Pedestrian q = null; for (Pedestrian r : ps(w).peds) if (auto != null && r.pos.dst2(auto.pos) < 400 && (r.state == Pedestrian.State.AERGER || r.knockdownTimer > 0 || r.state == Pedestrian.State.ANRUF)) q = r;
+                protokoll("Beklauter=" + (q == null ? "-" : q.state + " liegt=" + (q.knockdownTimer > 0)) + " Sterne=" + w.wantedLevel + " Spruch=" + ch.blockcity.npc.Sprechblasen.letzter);
+            }
+            default -> { }
+        }
+    }
+
+    private static ch.blockcity.entity.Car auto;
+    private static float zuletzt = -1;
+    private static void protokoll(String s) { if (seit - zuletzt > 0.7f) { zuletzt = seit; sag(String.format("%.1f ", seit) + s); } }
+
+    private static Pedestrian vor(GameWorld w, float d, Rolle r) {
+        Pedestrian q = ps(w).spawnAt(w, w.player.pos.x, w.player.pos.z + d, r);
+        q.dogType = -1; q.yaw = MathUtils.PI;
+        return q;
+    }
+}

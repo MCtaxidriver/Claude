@@ -21,7 +21,7 @@ public class WorldRenderer implements Disposable {
     /** Nur 1 Richtungslicht, keine Punkt-/Spotlichter/Bones: schlankerer Shader. */
     private static com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config lowLightConfig() {
         com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config c = new com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config();
-        c.numDirectionalLights = 1; c.numPointLights = 0; c.numSpotLights = 0; c.numBones = 0;
+        c.numDirectionalLights = 1; c.numPointLights = 0; c.numSpotLights = 0; c.numBones = 10; c.numBoneWeights = 1; // zehn Knochen für die Leute
         return c;
     }
     public final Environment env = new Environment();
@@ -149,6 +149,13 @@ public class WorldRenderer implements Disposable {
             if (c.instance == null || c.vehicle != null || H_NPC || innen.nurDurchTuer(c) || vorDerLinse(w, c, cp)) continue;
             float d2 = c.pos.dst2(cp);
             if (d2 > npcMax * npcMax) continue;
+            if (c.look != null) { // Aus einem Guss: ein Zeichenaufruf, fern nur der grobe Umriss
+                if (!ctx.cam.frustum.sphereInFrustum(c.pos, 2.2f)) continue;
+                c.fernmodell(d2 > 30f * 30f);
+                c.syncInstance();
+                batch.render(c.instance, innen.lichtFuer(c, env));
+                continue;
+            }
             if (d2 > 18f * 18f && c.instance.model == w.models.get("human")) { // Fern-LOD: 4 bzw. 2 statt ~12 Draw Calls
                 boolean far = d2 > 50f * 50f;
                 if (far ? c.lod2 == null : c.lod == null) makeLod(c, w, far);

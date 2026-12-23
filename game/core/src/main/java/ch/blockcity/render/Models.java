@@ -86,8 +86,9 @@ public class Models implements Disposable {
         mb.begin();
         for (int i = 0; i < 2; i++) {
             float x = i == 0 ? -0.13f : 0.13f;
-            boxNode(mb, i == 0 ? "legL" : "legR", pants, x, 0.9f, 0, 0, -0.39f, 0, 0.22f, 0.78f, 0.26f);
-            boxes("shoe" + i, dark, new float[]{0, -0.84f, 0.04f, 0.24f, 0.12f, 0.34f});
+            boxNode(mb, i == 0 ? "legL" : "legR", pants, x, 0.9f, 0, 0, -0.225f, 0, 0.22f, 0.47f, 0.26f);
+            boxNode(mb, i == 0 ? "kneeL" : "kneeR", pants, 0, -0.45f, 0, 0, -0.165f, 0, 0.215f, 0.33f, 0.25f);
+            boxes("shoe" + i, dark, new float[]{0, -0.39f, 0.04f, 0.24f, 0.12f, 0.34f});
         }
         boxNode(mb, "torso", shirt, 0, 0.9f, 0, 0, 0.35f, 0, 0.56f, 0.7f, 0.3f);
         for (int i = 0; i < 2; i++) {
@@ -96,6 +97,7 @@ public class Models implements Disposable {
             boxes("hand" + i, skin, new float[]{0, -0.56f, 0, 0.14f, 0.28f, 0.16f});
         }
         boxNode(mb, "head", skin, 0, 1.6f, 0, 0, 0.2f, 0, 0.36f, 0.4f, 0.36f);
+        boxes("augen", dark, new float[]{-0.08f, 0.22f, 0.18f, 0.05f, 0.06f, 0.02f}, new float[]{0.08f, 0.22f, 0.18f, 0.05f, 0.06f, 0.02f});
         boxNode(mb, "hair", hair, 0, 1.6f, 0, 0, 0.42f, -0.02f, 0.38f, 0.1f, 0.4f); // Part 0 = Oberseite
         boxes("h_short_b", hair, new float[]{0, 0.25f, -0.17f, 0.38f, 0.3f, 0.06f});
         boxes("h_long", hair, new float[]{0, 0.1f, -0.2f, 0.4f, 0.6f, 0.08f},
@@ -121,6 +123,13 @@ public class Models implements Disposable {
                 new float[]{0, 0.26f, 0.19f, 0.04f, 0.03f, 0.02f});
         boxes("x_ski", xo, new float[]{0, 0.25f, 0.2f, 0.4f, 0.16f, 0.03f}, new float[]{0, 0.25f, 0, 0.4f, 0.04f, 0.4f});
         Model m = mb.end();
+        // Knie hängen am Oberschenkel
+        for (int i = 0; i < 2; i++) {
+            Node bein = m.getNode(i == 0 ? "legL" : "legR"), knie = m.getNode(i == 0 ? "kneeL" : "kneeR");
+            m.nodes.removeValue(knie, true);
+            bein.addChild(knie);
+        }
+        m.calculateTransforms();
         // Standard: nur kurze Haare (Part 0 + 1)
         for (Node n : m.nodes) if (n.id.equals("hair"))
             for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = i < 2;
