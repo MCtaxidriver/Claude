@@ -314,7 +314,7 @@ public class Car extends Vehicle {
         if (!w.player.dead && w.player.vehicle != this) blast(w.player, r);
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
-            if (c.vehicle == null && !c.dead && !(w.city.innen != null && w.city.innen.drin(c.pos))) blast(c, r);
+            if (c.vehicle == null && !c.dead && !c.kind && !(w.city.innen != null && w.city.innen.drin(c.pos))) blast(c, r);
         }
         for (int i = 0; i < w.vehicles.size; i++) {
             Vehicle v = w.vehicles.get(i);
@@ -488,7 +488,7 @@ public class Car extends Vehicle {
         for (Node n : smoke) vis(n);
         for (Node n : flame) vis(n);
         updateLooks();
-        instance.calculateTransforms();
+        ch.blockcity.npc.Leib.rechne(instance);
     }
 
     @Override

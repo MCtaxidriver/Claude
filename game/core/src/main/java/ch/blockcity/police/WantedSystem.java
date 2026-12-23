@@ -161,7 +161,7 @@ public class WantedSystem implements GameSystem, GameListener {
         float r2 = 40f * 40f;
         for (int i = 0, n = w.npcs.size; i < n; i++) {
             Character c = w.npcs.get(i);
-            if (c.dead || c.removed) continue;
+            if (c.dead || c.removed || c.kind) continue;
             float dx = c.pos.x - where.x, dz = c.pos.z - where.z;
             if (dx * dx + dz * dz < r2) return true;
         }
@@ -181,6 +181,11 @@ public class WantedSystem implements GameSystem, GameListener {
         float amt = severity == 1 ? 0.6f : severity == 2 ? 1.0f : severity == 3 ? 1.6f : severity == 4 ? 2.2f : 3f;
         if (type.equals(lastType) && w.time - lastCrimeTime < 6f) amt *= 0.15f;
         lastType = type; lastCrimeTime = w.time;
+        // Kleinigkeiten muss erst jemand melden, ausser eine Streife schaut zu
+        if (severity == 1 && w.wantedLevel == 0 && !(w.city.innen != null && w.city.innen.drin(where)) && !polizeiDa(w, where)) {
+            ch.blockcity.npc.PedestrianSystem ps = w.system(ch.blockcity.npc.PedestrianSystem.class);
+            if (ps != null && ps.polizeiRufen(w, where, amt, type.equals("carjack"))) return;
+        }
         float cap = severity <= 2 ? 2f : severity == 3 ? 3f : 5f;
         add(amt, cap);
     }
@@ -286,6 +291,13 @@ public class WantedSystem implements GameSystem, GameListener {
             return;
         }
         imSpritzwerk = null;
+    }
+
+    /** Steht oder fährt Polizei in der Nähe des Tatorts? */
+    private boolean polizeiDa(GameWorld w, Vector3 wo) {
+        for (int i = 0; i < w.npcs.size; i++) { Character c = w.npcs.get(i); if (c instanceof Officer && !c.dead && c.pos.dst2(wo) < 1600f) return true; }
+        for (int i = 0; i < w.vehicles.size; i++) { Vehicle v = w.vehicles.get(i); if (v.police && !v.removed && v.driver instanceof Officer && v.pos.dst2(wo) < 2500f) return true; }
+        return false;
     }
 
     private boolean policeSees(GameWorld w) {

@@ -9,8 +9,11 @@ import ch.blockcity.entity.Car;
 import ch.blockcity.entity.Character;
 import ch.blockcity.entity.Player;
 import ch.blockcity.entity.Vehicle;
+import ch.blockcity.npc.PedestrianSystem;
+import ch.blockcity.npc.Aussehen;
+import ch.blockcity.npc.Rolle;
+import ch.blockcity.audio.AudioSystem;
 import ch.blockcity.systems.GameSystem;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
 
@@ -33,6 +36,10 @@ public class TrafficSystem implements GameSystem {
         float cruise, reattachT;
         float blockedT, ghostT, honkCd, stuckT, revT, revSteer;
         int stuckCount;
+        /** Läuft nach einem Blechschaden mit mir: danach steigt der Fahrer aus. */
+        float wut = -1f;
+        /** So lange rast er davon. */
+        float eile;
     }
 
     private float spawnT, cullT, time;
@@ -74,6 +81,8 @@ public class TrafficSystem implements GameSystem {
             Ai ai = (Ai) car.ai;
             Character d = ai.driverChar;
             if (car.driver != d || d == null || d.dead || d.removed || car.dead) { eject(w, car, ai); continue; }
+            if (ai.wut > 0 && blechschaden(w, car, ai, dt)) continue;
+            if (ai.eile > 0) ai.eile -= dt;
             aiDrive(w, car, ai, dt);
             d.pos.set(car.pos);
         }
@@ -115,8 +124,13 @@ public class TrafficSystem implements GameSystem {
         ai.fol.attachAt(net, hit, dir);
         ai.cruise = Math.min(t.maxSpeed * 0.6f, 9f + w.rnd.nextFloat() * 6f);
         car.speed = Math.min(ai.cruise, net.eSpeed[hit.edge]) * 0.7f;
+        setzeFahrer(w, car, ai);
+        return true;
+    }
+
+    /** Der Fahrer ist im Auto nicht zu sehen und braucht darum noch kein Aussehen. */
+    private void setzeFahrer(GameWorld w, Car car, Ai ai) {
         Character drv = new Character();
-        drv.initModel(w, randomColor(w), randomColor(w), null);
         drv.vehicle = car;
         drv.pos.set(car.pos);
         car.driver = drv;
@@ -124,6 +138,36 @@ public class TrafficSystem implements GameSystem {
         car.ai = ai;
         w.npcs.add(drv);
         moving++;
+    }
+
+    /** Ein ausgestiegener Fahrer kommt zurück und fährt weiter. */
+    public boolean einsteigen(GameWorld w, Car car) {
+        RoadNetwork net = w.city.roads;
+        Ai ai = new Ai();
+        if (net == null || car.dead || car.driver != null || !ai.fol.attach(net, car.pos.x, car.pos.z, car.forwardX(), car.forwardZ(), 60f)) return false;
+        ai.cruise = 10f + w.rnd.nextFloat() * 3f; ai.eile = 3f;
+        setzeFahrer(w, car, ai);
+        AudioSystem.playAt("door", car.pos, 0.6f);
+        return true;
+    }
+
+    /** Ich habe ihn gerammt: er bremst, hupt und steigt dann aus. Manche fahren lieber davon. */
+    private boolean blechschaden(GameWorld w, Car car, Ai ai, float dt) {
+        ai.wut -= dt;
+        car.drive(w, 0f, 0f, true, dt);
+        ai.driverChar.pos.set(car.pos);
+        if (ai.wut > 0) return true;
+        ai.wut = -1f;
+        PedestrianSystem ps = w.system(PedestrianSystem.class);
+        float dx = car.pos.x - w.player.pos.x, dz = car.pos.z - w.player.pos.z;
+        if (ps == null || w.wantedLevel > 0 || dx * dx + dz * dz > 60f * 60f || w.rnd.nextFloat() < 0.35f) { ai.eile = 9f; return false; }
+        Character d = ai.driverChar;
+        car.ai = null; car.driver = null; d.vehicle = null;
+        car.exitPosition(d.pos);
+        car.lastUsedTime = w.time;
+        ps.aussteigen(w, d, car).aergern(car);
+        AudioSystem.playAt("door", car.pos, 0.7f);
+        ps.vorfall(car.pos.x, car.pos.z);
         return true;
     }
 
@@ -149,10 +193,6 @@ public class TrafficSystem implements GameSystem {
         car.trafficOwned = true;
         parked++;
         return true;
-    }
-
-    private Color randomColor(GameWorld w) {
-        return new Color(0.2f + w.rnd.nextFloat() * 0.7f, 0.2f + w.rnd.nextFloat() * 0.6f, 0.2f + w.rnd.nextFloat() * 0.7f, 1f);
     }
 
     // ---------------- Despawn ----------------
@@ -196,6 +236,14 @@ public class TrafficSystem implements GameSystem {
             d.pos.y = car.pos.y;
         }
         if (car.driver instanceof Player) car.trafficOwned = false;
+        PedestrianSystem ps = w.system(PedestrianSystem.class);
+        if (!d.dead && ps != null) {
+            boolean geklaut = car.driver == w.player;
+            ch.blockcity.npc.Pedestrian p = ps.aussteigen(w, d, car);
+            if (geklaut) p.beklaut(); else p.startFlee(car.pos.x, car.pos.z, 8f);
+            return;
+        }
+        d.anziehen(Aussehen.fuer(w, Rolle.PASSANT, w.rnd));
         if (ejN < ej.length) { ej[ejN] = d; ejT[ejN] = 0; ejN++; } else d.removed = true;
     }
 
@@ -253,7 +301,7 @@ public class TrafficSystem implements GameSystem {
         float steer = MathUtils.clamp(-err * 1.8f, -1f, 1f);
 
         // Zielgeschwindigkeit
-        float vT = Math.min(ai.cruise, net.eSpeed[f.edge]);
+        float vT = Math.min(ai.cruise, net.eSpeed[f.edge]) * (ai.eile > 0 ? 1.5f : 1f);
         vT /= 1f + f.curve * 2.0f;
         vT = Math.max(vT, Math.min(ai.cruise, 4.5f));
         if (rem < 14f) vT = Math.min(vT, f.curve > 0.4f ? 6f : 9f);
@@ -370,10 +418,24 @@ public class TrafficSystem implements GameSystem {
                 float dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
                 float rr = (a.length + b.length) * 0.5f + 0.5f;
                 if (dx * dx + dz * dz > rr * rr || Math.abs(a.pos.y - b.pos.y) > 2.5f) continue;
-                Car.collide(ca, (Car) b);
+                float wucht = Car.collide(ca, (Car) b);
+                if (wucht > 3f && (ca.driver == pl || ((Car) b).driver == pl)) gerammt(w, ca.driver == pl ? (Car) b : ca);
             }
             if (Math.abs(ca.speed) > 2.5f && !ca.dead) hitCharacters(w, ca, pl);
         }
+    }
+
+    private float unfallPause;
+    /** Für die Prüfläufe: tut so, als hätte ich dieses Auto gerammt. */
+    public void debugRammen(GameWorld w, Car opfer) { unfallPause = 0; gerammt(w, opfer); }
+
+    private void gerammt(GameWorld w, Car opfer) {
+        if (opfer.ai == null || opfer.dead || opfer.police || time < unfallPause) return;
+        Ai ai = (Ai) opfer.ai;
+        if (ai.wut > 0 || ai.eile > 0) return;
+        unfallPause = time + 6f;
+        ai.wut = 1.4f;
+        opfer.honk(true);
     }
 
     private void hitCharacters(GameWorld w, Car car, Player pl) {

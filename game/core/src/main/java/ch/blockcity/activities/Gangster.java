@@ -6,16 +6,10 @@ import ch.blockcity.entity.Actor;
 import ch.blockcity.entity.Character;
 import ch.blockcity.entity.Player;
 import ch.blockcity.npc.NpcNav;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.math.MathUtils;
 
 /** Bandenmitglied: steht in der Gruppe herum, wird bei Provokation feindlich (schiesst oder schlägt zu). */
 public class Gangster extends Character {
-    private static final Color[] SKINS = {
-            new Color(0.96f, 0.80f, 0.66f, 1), new Color(0.85f, 0.64f, 0.48f, 1), new Color(0.62f, 0.43f, 0.30f, 1),
-            new Color(0.42f, 0.28f, 0.2f, 1)};
-
     public Gangs.Group group;
     public boolean armed;
     public final NpcNav nav = new NpcNav();
@@ -26,10 +20,7 @@ public class Gangster extends Character {
     public Gangster() { maxHealth = health = 60f; radius = 0.35f; }
 
     public Gangster init(GameWorld w, Gangs.Def def) {
-        initModel(w, def.shirt, def.pants, SKINS[w.rnd.nextInt(SKINS.length)]);
-        if (instance != null && instance.getMaterial("hair") != null)
-            instance.getMaterial("hair").set(ColorAttribute.createDiffuse(def.bandana));
-        ch.blockcity.entity.HumanLook.apply(instance, ch.blockcity.entity.HumanLook.CAP, false, false, 0, 1f, false);
+        anziehen(ch.blockcity.npc.Aussehen.bande(w, def.name, def.shirt, def.pants, def.bandana, w.rnd.nextInt(5)));
         armed = w.rnd.nextFloat() < 0.65f;
         fireTimer = 0.5f + w.rnd.nextFloat();
         idleYaw = w.rnd.nextFloat() * MathUtils.PI2;
