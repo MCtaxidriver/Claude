@@ -19,6 +19,7 @@ final class HitboxScenario {
         seit += dt;
         if (name.equals("hitdach")) dach(w, c, arg);
         else if (name.equals("hitbruecke")) bruecke(w, c, arg);
+        else if (name.equals("hitlm")) wahrzeichen(w, arg);
         else verkehr(w);
     }
 
@@ -78,6 +79,46 @@ final class HitboxScenario {
             }
             if (seit > 2) { System.out.printf("[HIT] Winkel %.0f Grad, Seite %d: ragt höchstens %.2f m, Tempo %.1f, Zelle %d,%d%n", winkel[schritt / 4 % 4] * 57.3f, seite, weit, auto.speed, (int) (auto.pos.x / 8), (int) (auto.pos.z / 8)); schritt++; seit = 0; }
         }
+    }
+
+    /** Blick auf ein Wahrzeichen und zu Fuss vom Rand her zu jedem Fund: Kommt eine Figur überall hin? */
+    private static void wahrzeichen(GameWorld w, int arg) {
+        if (seit < 1) return;
+        ch.blockcity.world.Landmarks lm = null;
+        for (var s : w.systems) if (s instanceof ch.blockcity.world.Landmarks l) lm = l;
+        if (schritt == 0) {
+            schritt = 1;
+            Vector3 q = new Vector3();
+            int fest = 0, zu = 0;
+            for (int i = 0; i < 60; i++) if (lm.debugKofferNear(i, q)) {
+                q.x -= 4; q.y += .3f; fest++;
+                if (w.city.resolveCircle(q, .35f, null) || !erreichbar(w, q)) { zu++; System.out.println("[HIT] Koffer " + i + " unerreichbar bei " + q); }
+            }
+            System.out.println("[HIT] Koffer " + fest + ", unerreichbar " + zu);
+        }
+        float[] yaw = new float[1];
+        if (seit > 2 && schritt == 1 && lm.debugViewpoint(arg, w.player.pos, yaw)) { schritt = 2; w.camera.yaw = yaw[0]; w.camera.snapTo(w); }
+    }
+
+    /** Suche in Halbmeterschritten mit derselben Kollision wie die Figur, bis ich 40 m weit draussen bin. */
+    private static boolean erreichbar(GameWorld w, Vector3 von) {
+        int n = 201; boolean[] war = new boolean[n * n]; int[] offen = new int[n * n]; int a = 0, b = 0;
+        Vector3 p = new Vector3();
+        offen[b++] = 100 * n + 100; war[100 * n + 100] = true;
+        while (a < b) {
+            int k = offen[a++], i = k % n, j = k / n;
+            if (Math.abs(i - 100) > 78 || Math.abs(j - 100) > 78) return true;
+            for (int d = 0; d < 4; d++) {
+                int x = i + (d == 0 ? 1 : d == 1 ? -1 : 0), z = j + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                if (war[z * n + x]) continue;
+                war[z * n + x] = true;
+                p.set(von.x + (x - 100) * .5f, von.y, von.z + (z - 100) * .5f);
+                p.y = w.groundHeight(p.x, p.z, von.y + 1) + 1.06f; // mit Sprung
+                if (p.y > von.y + 3 || w.city.resolveCircle(p, .3f, null)) continue;
+                offen[b++] = z * n + x;
+            }
+        }
+        return false;
     }
 
     /** Verkehr auf den Brücken zählen und schauen, ob jemand stehen bleibt. */

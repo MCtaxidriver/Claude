@@ -91,7 +91,18 @@ public class Landmarks implements GameSystem {
         m.setToTranslation(x, y0 + sy * 0.5f, z);
         p.setVertexTransform(m);
         BoxShapeBuilder.build(p, sx, sy, sz);
+        fest(x, y0 + sy * .5f, z, sx, sy, sz);
     }
+    /** Wahrzeichen, das ich gerade baue. Jede gezeichnete Kiste wird an derselben Stelle fest, ausser Waren und Zierleisten. */
+    private Lm bau; private CityMap karte;
+    private void fest(float x, float yc, float z, float sx, float sy, float sz) {
+        if (bau == null || yc + sy * .5f <= .2f || Math.max(sx, sz) < .6f && sy < .85f || Math.min(sx, sz) <= .1f && sy < 1) return;
+        toWorld(bau, x, z, eck);
+        boolean quer = Math.abs(MathUtils.sin(bau.yaw)) > .7f;
+        float w = (quer ? sz : sx) * .5f, d = (quer ? sx : sz) * .5f, y = bau.y + yc;
+        karte.fest(eck.x - w, y - sy * .5f, eck.z - d, eck.x + w, y + sy * .5f, eck.z + d);
+    }
+    private final Vector3 eck = new Vector3();
     /** Gedrehte Box um Achse (ax,ay,az) mit Mittelpunkt (x,yc,z). */
     private void rbox(float x, float yc, float z, float sx, float sy, float sz, float ax, float ay, float az, float deg, int rgb) {
         Color.rgba8888ToColor(col, (rgb << 8) | 0xff);
@@ -99,6 +110,12 @@ public class Landmarks implements GameSystem {
         m.setToTranslation(x, yc, z).rotate(ax, ay, az, deg);
         p.setVertexTransform(m);
         BoxShapeBuilder.build(p, sx, sy, sz);
+        if (bau == null) return;
+        // Schräge Balken und Dachflächen lege ich als Treppe aus kurzen Stücken an
+        float s = az == 1 ? MathUtils.sinDeg(deg) : 0, c = az == 1 ? MathUtils.cosDeg(deg) : 1;
+        int n = Math.abs(s) < .01f ? 1 : Math.max(1, (int) Math.ceil(sy / .6f));
+        float l = sy / n, bx = Math.abs(sx * c) + Math.abs(l * s), by = Math.abs(sx * s) + Math.abs(l * c);
+        for (int i = 0; i < n; i++) { float o = (i + .5f) * l - sy * .5f; fest(x - s * o, yc + c * o, z, bx, by, sz); }
     }
     /** Pyramide aus Stufen (quadratisch). */
     private void pyramid(float x, float y0, float z, float base, float h, int steps, int rgb) {
@@ -119,15 +136,15 @@ public class Landmarks implements GameSystem {
         begin(false);
         switch (type) {
             case WHEEL: {
-                box(0, 0, 0, 22, 0.4f, 7, 0x8a8a8a);
+                box(0, 0, 0, 22, 0.3f, 7, 0x8a8a8a);
                 float ang = MathUtils.atan2(7f, 15.5f) * MathUtils.radDeg;
                 for (int s = -1; s <= 1; s += 2) {
                     rbox(-3.5f, 7.75f, s * 2.6f, 0.9f, 16.9f, 0.9f, 0, 0, 1, -ang, 0xd8d8e0);
                     rbox(3.5f, 7.75f, s * 2.6f, 0.9f, 16.9f, 0.9f, 0, 0, 1, ang, 0xd8d8e0);
-                    box(-7f, 0.4f, s * 2.6f, 1.6f, 0.5f, 1.6f, 0x555555); box(7f, 0.4f, s * 2.6f, 1.6f, 0.5f, 1.6f, 0x555555);
+                    box(-7f, 0.3f, s * 2.6f, 1.6f, 0.6f, 1.6f, 0x555555); box(7f, 0.3f, s * 2.6f, 1.6f, 0.6f, 1.6f, 0x555555);
                 }
                 box(0, 15f, 0, 1.2f, 1.2f, 6.4f, 0xc03030);
-                box(-9f, 0.4f, 0, 3f, 3f, 3f, 0xe8c040); box(-9f, 3.4f, 0, 3.4f, 0.4f, 3.4f, 0xc03030);
+                box(-9f, 0.3f, 0, 3f, 3.1f, 3f, 0xe8c040); box(-9f, 3.4f, 0, 3.4f, 0.4f, 3.4f, 0xc03030);
                 break;
             }
             case LIGHTHOUSE: {
@@ -148,7 +165,7 @@ public class Landmarks implements GameSystem {
                 box(-20f, 0.16f, 0, 0.3f, 0.03f, 28.3f, 0xf0f0f0); box(20f, 0.16f, 0, 0.3f, 0.03f, 28.3f, 0xf0f0f0);
                 // Tribünen (3 Stufen) auf allen vier Seiten, in den Ecken Ovalecken
                 for (int t = 0; t < 4; t++) {
-                    float h = 1.6f + t * 1.5f, off = 17f + t * 2.2f, offX = 23f + t * 2.2f;
+                    float h = 1.1f + t * 1.2f, off = 17f + t * 2.2f, offX = 23f + t * 2.2f;
                     int c = t % 2 == 0 ? 0xb83030 : 0xe0e0e0;
                     box(0, 0, -off, 2 * offX, h, 2.2f, c); box(-offX / 2f - 3f, 0, off, offX - 6f, h, 2.2f, c); box(offX / 2f + 3f, 0, off, offX - 6f, h, 2.2f, c);
                     box(-offX, 0, 0, 2.2f, h, 2 * off, c); box(offX, 0, 0, 2.2f, h, 2 * off, c);
@@ -167,7 +184,13 @@ public class Landmarks implements GameSystem {
             }
             case CHURCH: {
                 box(0, 0, 0, 12, 0.3f, 22, 0xa8a49a);
-                box(0, 0.3f, 2f, 9f, 9f, 16f, 0xe6dccb);
+                // Schiff mit offenem Portal, innen Bänke und Altar
+                box(-4.25f, 0.3f, 2f, .5f, 9f, 16f, 0xe6dccb); box(4.25f, 0.3f, 2f, .5f, 9f, 16f, 0xe6dccb);
+                box(0, 0.3f, -5.75f, 8f, 9f, .5f, 0xe6dccb); box(0, 4.3f, 9.75f, 2.6f, 5f, .5f, 0xe6dccb);
+                box(-2.65f, 0.3f, 9.75f, 2.7f, 9f, .5f, 0xe6dccb); box(2.65f, 0.3f, 9.75f, 2.7f, 9f, .5f, 0xe6dccb);
+                box(0, 9.1f, 2f, 9f, .2f, 16f, 0x8a6a4a);
+                for (int i = 0; i < 4; i++) for (int s = -1; s <= 1; s += 2) { box(s * 2.4f, 0.3f, -1f + i * 2.2f, 2.4f, .5f, .5f, 0x6a4426); box(s * 2.4f, 0.8f, -.8f + i * 2.2f, 2.4f, .5f, .12f, 0x6a4426); }
+                box(0, 0.3f, -4f, 2.2f, 1f, .9f, 0xc8c0b0);
                 // Satteldach
                 rbox(-2.4f, 11.2f, 2f, 0.5f, 6f, 17f, 0, 0, 1, -40, 0x9a3a2a); rbox(2.4f, 11.2f, 2f, 0.5f, 6f, 17f, 0, 0, 1, 40, 0x9a3a2a);
                 // Turm mit Uhr
@@ -179,7 +202,7 @@ public class Landmarks implements GameSystem {
                 box(2.55f, 24f, -8f, 0.2f, 3f, 3f, 0xf6f6f0); box(-2.55f, 24f, -8f, 0.2f, 3f, 3f, 0xf6f6f0);
                 // Fenster, Portal (offen, +Z)
                 for (int i = 0; i < 3; i++) { box(4.55f, 3f, -1f + i * 5f, 0.1f, 4f, 1.4f, 0x5a78b8); box(-4.55f, 3f, -1f + i * 5f, 0.1f, 4f, 1.4f, 0x5a78b8); }
-                box(0, 0.3f, 10.05f, 2.6f, 4f, 0.2f, 0x5a3a20);
+                box(-1.95f, 0.3f, 10.1f, 1.3f, 4f, 0.2f, 0x5a3a20); box(1.95f, 0.3f, 10.1f, 1.3f, 4f, 0.2f, 0x5a3a20);
                 box(0, 0.3f, 12f, 3.5f, 0.3f, 3f, 0x9a948a);
                 // Kreuz
                 box(0, 29.8f, -8f, 0.3f, 2.4f, 0.3f, 0xe8c040); box(0, 30.8f, -8f, 1.4f, 0.3f, 0.3f, 0xe8c040);
@@ -407,7 +430,9 @@ public class Landmarks implements GameSystem {
                 l.radius = (rad + 1) * CityMap.CELL;
                 if (type >= CLUB) { l.radius = 14f; l.yaw = MathUtils.atan2(DX[fd], DZ[fd]); }
                 if (type == STADIUM) l.yaw = (fd % 2 == 0) ? 0f : MathUtils.PI * 0.5f;
+                bau = l; karte = c;
                 l.body = buildBody(type);
+                bau = null;
                 l.bodyI = new ModelInstance(l.body);
                 l.bodyI.transform.setToTranslation(l.x, l.y, l.z).rotate(Vector3.Y, l.yaw * MathUtils.radDeg);
                 l.anim = buildAnim(type);
@@ -423,12 +448,12 @@ public class Landmarks implements GameSystem {
         }
     }
 
-    /** Box in lokalen Koordinaten (x0,z0)-(x1,z1) als Weltkollider (Yaw ist Vielfaches von 90 Grad). */
+    /** Box in lokalen Koordinaten (x0,z0)-(x1,z1) als Platzhalter für die Planung. Fest sind die gezeichneten Kisten. */
     private void lbox(CityMap c, Lm l, float x0, float z0, float x1, float z1, float h) {
         float s = MathUtils.sin(l.yaw), co = MathUtils.cos(l.yaw);
         float ax = l.x + x0 * co + z0 * s, az = l.z - x0 * s + z0 * co;
         float bx = l.x + x1 * co + z1 * s, bz = l.z - x1 * s + z1 * co;
-        c.addBox(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), l.y + h);
+        c.addBox(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), CityMap.PLAN);
     }
 
     private void addColliders(CityMap c, Lm l) {
@@ -504,7 +529,7 @@ public class Landmarks implements GameSystem {
         // Innenräume
         float[][] lagerhalle = {{-8f, -2f}, {8f, -8f}, {-2f, 4f}};
         float[][] garage = {{4f, 2f}, {-3.5f, -4f}};
-        float[][] stadion = {{0f, 0f}, {-15f, 8f}, {15f, -8f}, {-24.5f, -10f}};
+        float[][] stadion = {{0f, 0f}, {-15f, 8f}, {15f, -8f}, {-19.5f, -10f}};
         float[][] kirche = {{0f, 6f}, {0f, -8f}};
         for (Lm l : list) {
             if (l.type >= CLUB) continue; // neue Gebäude erst ab Index KOFFER_BASE
@@ -640,9 +665,22 @@ public class Landmarks implements GameSystem {
 
     private boolean avail(int i) { return kgot[i] == 0 || (kgot[i] != Long.MAX_VALUE && false); }
 
+    private boolean geprueft;
+    /** Liegt ein Fund in einem festen Teil, schiebe ich ihn daneben, damit ich ihn erreiche. */
+    private void ausKisten(CityMap c) {
+        for (int i = 0; i < KOFFER + BUN; i++) {
+            boolean k = i < KOFFER; int j = k ? i : i - KOFFER;
+            float[] x = k ? kx : bx, y = k ? ky : by, z = k ? kz : bz;
+            if (y[j] < -900) continue;
+            tmpV.set(x[j], y[j] + .3f, z[j]);
+            for (int n = 0; n < 4 && c.resolveCircle(tmpV, .5f, null); n++) { x[j] = tmpV.x; z[j] = tmpV.z; }
+        }
+    }
+
     @Override
     public void update(GameWorld w, float dt) {
         Player p = w.player;
+        if (!geprueft) { geprueft = true; ausKisten(w.city); }
         if (p.dead) return;
         float r = p.vehicle != null ? 2.8f : 1.6f;
         for (int i = 0; i < KOFFER; i++) {

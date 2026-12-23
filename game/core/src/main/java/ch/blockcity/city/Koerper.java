@@ -51,6 +51,8 @@ public final class Koerper {
             }
         }
         von[m.buildings.size] = k.size / N;
+        float[] f = m.festeTeile.items;
+        for (int i = 0; i < m.festeTeile.size; i += 6) add(f[i], f[i + 1], f[i + 2], f[i + 3], f[i + 4], f[i + 5], 0);
         frei = new Freisammler();
         bild = new Strassenbild(m, frei);
         for (int i = 0; i < m.buildings.size; i++) {

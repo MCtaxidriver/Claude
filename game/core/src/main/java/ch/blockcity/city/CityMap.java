@@ -133,6 +133,10 @@ public class CityMap {
 
     private Koerper koerper;
     /** Alle festen Körper der Karte. Kommen Häuser dazu, baue ich sie neu. */
+    /** Feste Teile, die nicht aus dem Stadtplan kommen, etwa die Wahrzeichen: x0, y0, z0, x1, y1, z1. */
+    final com.badlogic.gdx.utils.FloatArray festeTeile = new com.badlogic.gdx.utils.FloatArray();
+    public void fest(float x0, float y0, float z0, float x1, float y1, float z1) { festeTeile.addAll(x0, y0, z0, x1); festeTeile.addAll(y1, z1); koerper = null; }
+
     public Koerper koerper() {
         if (koerper == null || koerper.haeuser() != buildings.size || koerper.tueren != tueren) koerper = new Koerper(this);
         return koerper;
