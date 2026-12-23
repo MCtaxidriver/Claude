@@ -290,12 +290,13 @@ class Einrichter {
         q(0, 0.56f, 0.04f, 0.56f, 0.75f, 1.2f, 0x3f8a48); q(0.05f, 0.36f, 0.12f, 0.46f, 1.2f, 1.55f, 0x55a458);
         fest(0, 0.5f, 0.05f, 0.55f, 1.2f);
     }
-    void kisten() {
+    void kisten() { kisten(true); }
+    void kisten(boolean durchsuchbar) {
         if (!wand(2f, 1.1f, 0.9f, ALLE)) return;
         q(0, 2f, 0.05f, 1.05f, 0, 0.14f, 0xa07848);
         float a = -0.5f;
         for (int i = 0; i < 2; i++, a += 1f) { int e = 1 + z.nextInt(2); for (int k = 0; k < e; k++) { q(a, 0.86f, 0.12f, 0.98f, 0.14f + k * 0.8f, 0.92f + k * 0.8f, wahl(0xc09058, 0xb08048, 0x587898)); q(a, 0.88f, 0.5f, 0.6f, 0.14f + k * 0.8f, 0.93f + k * 0.8f, 0xe0c890); } fest(a, 0.9f, 0.1f, 1f, 0.14f + e * 0.8f); }
-        if (mal(0.35f)) ding(Art.DURCHSUCHEN, 3, 0.5f, 0.6f, 0.8f, 0.9f, 1f, 0.8f, 1.5f);
+        if (mal(0.35f) && durchsuchbar) ding(Art.DURCHSUCHEN, 3, 0.5f, 0.6f, 0.8f, 0.9f, 1f, 0.8f, 1.5f);
     }
     void hochregal() {
         if (!wand(3f, 0.9f, 1.2f, SEITEN | HINTEN)) return;
@@ -651,8 +652,8 @@ class Einrichter {
             fest(0, 1.4f, 0, 0.42f, 0.95f);
             ding(Art.VERBAND, 0, -0.35f, 0.25f, 1.05f, 0.55f, 0.45f, 0.4f, 1f);
         }
-        kisten();
         schirmregal();
+        kisten(false); // sonst nimmt mir die Kiste das Zielen auf die Ware weg
     }
 
     void autos() {

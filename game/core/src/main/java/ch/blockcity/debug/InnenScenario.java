@@ -48,6 +48,7 @@ final class InnenScenario {
                 else if (schritt == 5) c.lookDX = 60 * dt;
             }
             case "innen_schau" -> {
+                if (!ch.blockcity.npc.Sprechblasen.letzter.equals(gehoert)) System.out.println("[INNEN] Spruch: " + (gehoert = ch.blockcity.npc.Sprechblasen.letzter));
                 String e = System.getenv("BLOCKCITY_SCHAU");
                 String[] p = (e == null ? "0,1,0,0.15" : e).split(";");
                 if (seit > (schritt == 1 ? 1 : 3) && nr < p.length) {
@@ -107,6 +108,7 @@ final class InnenScenario {
         if (k % 3 == 1 && in.raum() != null && in.raum().t == tuer) in.raum().tuerRuf = true;
     }
 
+    private static String gehoert = "";
     private static Tuer suche(GameWorld w, String e) {
         int skip = 0;
         if (e.contains("+")) { skip = Integer.parseInt(e.substring(e.indexOf('+') + 1)); e = e.substring(0, e.indexOf('+')); }
