@@ -13,6 +13,9 @@ public class Player extends Character {
     public float konterZeit;
     /** So viele Fallschirme trage ich bei mir. */
     public int fallschirme;
+    /** Jetpack gekauft, umgeschnallt und gerade am Schieben. */
+    public boolean jetpack, jetpackAn = true, duese;
+    private float luftzeit;
     private boolean jumpHeld;
     private float jumpBuffer, coyote;
     public float walkSpeed = 4.5f, runSpeed = 8.5f;
@@ -127,6 +130,7 @@ public class Player extends Character {
         actionContext = claimed; actionContextLabel = actionLabel;
         actionClaimed = false; actionLabel = null;
         reachVehicle = null;
+        duese = false;
         if (verreist) {
             steuerX = c.moveX; steuerY = c.moveY; steuerFeuer = c.fire;
             c.fire = c.aimPressed = c.weaponNextPressed = c.weaponPrevPressed = c.reloadPressed = c.jump = false;
@@ -193,6 +197,16 @@ public class Player extends Character {
             vel.y = 7.5f; onGround = false; jumpBuffer = 0f; coyote = 0f;
             if (len > 0.05f) { vel.x = wx * 1.12f; vel.z = wz * 1.12f; } // Schwung aus dem Lauf mitnehmen
         }
+        // Jetpack: antippen heisst springen, halten heisst fliegen
+        luftzeit = onGround || swimming ? 0 : luftzeit + dt;
+        duese = false;
+        if (jetpack && jetpackAn && !drin && world.city.fremd == null && !swimming) {
+            if (c.jump && luftzeit > .22f) {
+                duese = true;
+                vel.y = Math.min(vel.y + 48 * dt, pos.y > 170 ? 0 : 9);
+            }
+            if (!onGround && luftzeit > .22f) { wx *= 2.1f; wz *= 2.1f; if (vel.y < -9) vel.y = Math.min(-9, vel.y + 60 * dt); }
+        }
         moveWithVelocity(world, wx, wz, dt);
         if (aiming || world.camera.firstPerson(world)) yaw = cy; // beim Zielen und in der Ego-Perspektive in Blickrichtung drehen
         // Im Wasser: schwimmen (langsam), erst nach ~30 s Erschöpfung gibt es Schaden
@@ -206,14 +220,15 @@ public class Player extends Character {
     /** Schwerelos: Der Joystick schiebt mich in Blickrichtung, SPRUNG hebt mich an. */
     private void schweben(GameWorld world, Controls c, float dt) {
         c.fire = c.aimPressed = c.weaponNextPressed = c.weaponPrevPressed = false;
+        boolean nass = world.city.fremd.wasser();
         float cy = world.camera.yaw, cp = -world.camera.pitch + (world.camera.firstPerson(world) ? 0 : .3f);
-        float fx = MathUtils.sin(cy), fz = MathUtils.cos(cy), schub = 9 * dt, vor = MathUtils.cos(cp) * c.moveY;
+        float fx = MathUtils.sin(cy), fz = MathUtils.cos(cy), schub = (nass ? 15 : 9) * dt, vor = MathUtils.cos(cp) * c.moveY;
         vel.add((fx * vor - fz * c.moveX) * schub, MathUtils.sin(cp) * c.moveY * schub + (c.jump ? schub * .8f : 0), (fz * vor + fx * c.moveX) * schub);
         vel.scl(1 - Math.min(1, 1.1f * dt));
-        vel.limit(7);
+        vel.limit(nass ? 11 : 7);
         pos.mulAdd(vel, dt);
         world.city.fremd.schweben(pos, vel, .55f);
-        onGround = false; swimming = false; swimPose = false;
+        onGround = false; swimming = false; swimPose = nass && vel.len2() > 4;
         yaw = lerpAngle(yaw, cy, Math.min(1, 5 * dt));
     }
 

@@ -89,7 +89,7 @@ abstract class Buehne implements Minigames.Game {
         Ui.setRect(mg.rAlt, W * .51f, H * .12f, W * .73f, H * .26f);
     }
     void leer() { Ui.clearRect(mg.rMain); Ui.clearRect(mg.rAlt); Ui.clearRect(mg.rLeft); Ui.clearRect(mg.rRight); Ui.clearRect(mg.rExit); }
-    void ende(float W, float H) { Ui.setRect(mg.rExit, W * .03f, H * .84f, W * .2f, H * .96f); }
+    void ende(float W, float H) { Ui.setRect(mg.rExit, W * .03f, H * .85f, W * .165f, H * .96f); }
 
     void tafel(Hud hud, String titel, Color farbe, String a, String b, String c, String nochmal) {
         float W = hud.W(), H = hud.H(), pw = W * .6f, ph = H * .62f, py = H * .1f;

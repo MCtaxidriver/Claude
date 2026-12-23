@@ -23,6 +23,8 @@ public abstract class Fremdwelt {
     public abstract float boden(float x, float z);
     /** Fallbeschleunigung in m/s², 0 heisst: ich schwebe. */
     public abstract float schwerkraft();
+    /** Unter Wasser schwimme ich, statt zu schweben. */
+    public boolean wasser() { return false; }
     /** Hält die Figur im Gebiet. */
     protected abstract boolean rand(Vector3 p);
     /** Läuft gerade ein Flug mit eigener Kamera und Steuerung? Dann stehen Figur und Waffen still. */

@@ -70,11 +70,12 @@ public class SaveSystem implements GameSystem {
         p.putInteger("mgBowl", ch.blockcity.minigames.Minigames.bestBowl);
         p.putInteger("mgWave", ch.blockcity.minigames.Minigames.bestWave);
         ch.blockcity.weltraum.Weltraum all = ch.blockcity.weltraum.Weltraum.get(w);
-        if (all != null) { p.putInteger("mondKristalle", all.kristalle); p.putBoolean("ufo", all.ufoMein); p.putInteger("mondRennen", all.kraterMs); p.putInteger("mondGolf", all.golfRekord); p.putInteger("schoggi", all.stationRekord); }
+        if (all != null) { p.putInteger("mondKristalle", all.kristalle); p.putBoolean("ufo", all.ufoMein); p.putInteger("mondRennen", all.kraterMs); p.putInteger("mondGolf", all.golfRekord); p.putInteger("schoggi", all.stationRekord); p.putInteger("perlen", all.perlen); p.putBoolean("kraken", all.krakenBesiegt); }
         p.putInteger("jobsDone", ch.blockcity.activities.MissionenApp.done);
         p.putInteger("haare", w.player.haarfarbe);
         WeaponSystem ws = WeaponSystem.get(w);
         p.putInteger("schirme", w.player.fallschirme);
+        p.putBoolean("jetpack", w.player.jetpack); p.putBoolean("jetpackAn", w.player.jetpackAn);
         if (ws != null) {
             sb.setLength(0);
             for (int i = 0; i < WeaponSystem.N; i++) {
@@ -92,7 +93,7 @@ public class SaveSystem implements GameSystem {
         Preferences p = prefs();
         if (p == null || !p.contains("version")) return;
         all.kristalle = p.getInteger("mondKristalle", 0); all.ufoMein = p.getBoolean("ufo", false); all.kraterMs = p.getInteger("mondRennen", 0);
-        all.golfRekord = p.getInteger("mondGolf", 0); all.stationRekord = p.getInteger("schoggi", 0);
+        all.golfRekord = p.getInteger("mondGolf", 0); all.stationRekord = p.getInteger("schoggi", 0); all.perlen = p.getInteger("perlen", 0); all.krakenBesiegt = p.getBoolean("kraken", false);
     }
 
     public void load() {
@@ -111,6 +112,7 @@ public class SaveSystem implements GameSystem {
         ch.blockcity.activities.MissionenApp.done = Math.max(ch.blockcity.activities.MissionenApp.done, p.getInteger("jobsDone", 0));
         ch.blockcity.minigames.Minigames.bestWave = Math.max(ch.blockcity.minigames.Minigames.bestWave, p.getInteger("mgWave", 0));
         w.player.fallschirme = p.getInteger("schirme", 0);
+        w.player.jetpack = p.getBoolean("jetpack", false); w.player.jetpackAn = p.getBoolean("jetpackAn", true);
         w.player.haare(p.getInteger("haare", -1));
         w.player.armor = 0f; // Schutzweste gibt es nicht mehr, alte Spielstände starten ohne
         WeaponSystem ws = WeaponSystem.get(w);

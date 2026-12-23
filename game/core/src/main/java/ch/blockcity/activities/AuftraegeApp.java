@@ -117,6 +117,10 @@ public class AuftraegeApp extends PhoneApp {
         mini(mg, Minigames.A_ANGELN, Icons.MAP + 30, 0x2a68a8, "Angeln", "Auswerfen, auf den Biss warten und den Fisch einholen. Acht Arten leben im Wasser.", "NACH GEWICHT", "ARTEN " + Integer.bitCount(ch.blockcity.minigames.Freizeit.arten) + "/8");
         lokal(Vorlage.BAR, Icons.AIM, 0x1f6b3a, "Billard und Darts", "In jeder Bar gegen einen Gast. Geh an den Tisch oder an die Scheibe.", "CHF 120 BIS 150");
         lokal(Vorlage.BOXCLUB, Icons.MISSION, 0xa82828, "Boxkampf", "Vier Gegner im Ring des Boxclubs. Weich aus und schlag zurück.", "BIS CHF 1200");
+        CityMap.PointOfInterest tp = world.city.nearestPoi("tauchen", world.player.pos);
+        if (tp != null) ort(neu(AKTIV, Icons.MAP + 31, 0x1a5a78, "Tauchgang", "Mit dem gelben U-Boot auf den Meeresgrund. Dort liegen Perlen und Truhen, und im Graben schläft ein Kraken.", "ABENTEUER"), tp.pos.x, tp.pos.z);
+        CityMap.PointOfInterest sp = world.city.nearestPoi("ski", world.player.pos);
+        if (sp != null) { Eintrag e = neu(AKTIV, Icons.MAP + 32, 0x3a78b0, "Skirennen", "Abfahrt am Schneehorn durch 24 Tore und über drei Schanzen.", "BIS CHF 800"); e.meta = ch.blockcity.minigames.Freizeit.skiMs > 0 ? String.format(java.util.Locale.ROOT, "BESTZEIT %.2f S", ch.blockcity.minigames.Freizeit.skiMs / 1000f) : "NEU"; ort(e, sp.pos.x, sp.pos.z); }
         CityMap.PointOfInterest rp = world.city.nearestPoi("rocket", world.player.pos);
         if (rp != null) ort(neu(AKTIV, Icons.MAP + 28, 0x30345a, "Flug zum Mond", "Am Raketenplatz Kap ganz im Südosten einsteigen. Oben warten Rover, Kristalle und eine Raumstation.", "ABENTEUER"), rp.pos.x, rp.pos.z);
         var v = world.player.vehicle;

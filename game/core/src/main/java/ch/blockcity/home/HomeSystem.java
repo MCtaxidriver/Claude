@@ -564,6 +564,7 @@ public class HomeSystem implements GameSystem {
         m.add("Schlafen", "6 Stunden", pp -> sleep());
         m.add("Einrichtung", Einrichtung.NAMEN[h.stil], pp -> openStil(h));
         m.add("Garderobe", null, pp -> openWardrobe(h));
+        if (world.player.jetpack) m.add(world.player.jetpackAn ? "Jetpack ablegen" : "Jetpack umschnallen", null, pp -> { world.player.jetpackAn = !world.player.jetpackAn; openHome(h); });
         m.add("Garage", h.count + "/" + h.cap, pp -> openGarage(h));
         MenuUi.open(m);
     }

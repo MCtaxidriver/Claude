@@ -473,6 +473,15 @@ public final class Icons {
                 tri(0.12f, 0.5f, 0.46f, 0.76f, 0.46f, 0.24f, 1f, 1f, 1f); tri(0.46f, 0.76f, 0.74f, 0.5f, 0.46f, 0.24f, 1f, 1f, 1f);
                 tri(0.66f, 0.5f, 0.92f, 0.72f, 0.92f, 0.28f, 1f, 1f, 1f); r(0.28f, 0.52f, 0.07f, 0.07f, 0.1f, 0.2f, 0.4f);
                 break;
+            case MAP + 31: // U-Boot: Rumpf, Turm und Bullauge
+                r(0.2f, 0.28f, 0.56f, 0.3f, 1f, 0.82f, 0.2f); tri(0.76f, 0.58f, 0.92f, 0.43f, 0.76f, 0.28f, 1f, 0.82f, 0.2f);
+                tri(0.2f, 0.43f, 0.06f, 0.6f, 0.06f, 0.26f, 1f, 0.35f, 0.3f); r(0.4f, 0.58f, 0.2f, 0.16f, 1f, 0.82f, 0.2f); r(0.48f, 0.74f, 0.05f, 0.16f, 1f, 1f, 1f);
+                r(0.32f, 0.38f, 0.1f, 0.1f, 0.1f, 0.3f, 0.5f); r(0.54f, 0.38f, 0.1f, 0.1f, 0.1f, 0.3f, 0.5f);
+                break;
+            case MAP + 32: // Ski: zwei gekreuzte Ski und eine Schneeflocke
+                tri(0.12f, 0.16f, 0.24f, 0.1f, 0.84f, 0.8f, 1f, 1f, 1f); tri(0.12f, 0.16f, 0.84f, 0.8f, 0.74f, 0.88f, 1f, 1f, 1f);
+                tri(0.88f, 0.16f, 0.76f, 0.1f, 0.16f, 0.8f, 0.85f, 0.2f, 0.2f); tri(0.88f, 0.16f, 0.16f, 0.8f, 0.26f, 0.88f, 0.85f, 0.2f, 0.2f);
+                break;
             case MAP + 23: // Strassenrennen: Zielflagge (Schachbrett) an Stange
                 r(0.2f, 0.1f, 0.08f, 0.8f, 1f, 1f, 1f);
                 for (int yy = 0; yy < 3; yy++) for (int xx = 0; xx < 4; xx++) {

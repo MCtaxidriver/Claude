@@ -6,6 +6,7 @@ import ch.blockcity.entity.Car;
 import ch.blockcity.ui.Hud;
 import ch.blockcity.vehicles.VehicleFactory;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.math.MathUtils;
 
 /** Nur Desktop-Tests: BLOCKCITY_SCENARIO=mg_bb|mg_bowl|mg_zombie|mg_chop|mg_menu|mg_taxi. Laeuft als Overlay (auch bei pausierter Welt). */
 final class MgScenario implements Hud.Overlay {
@@ -34,6 +35,15 @@ final class MgScenario implements Hud.Overlay {
         if (stufe != null && stufe.isEmpty()) stufe = null;
         Freizeit f = mg.freizeit;
         mg.mainDown = mg.altDown = false; st += dt;
+        if (n.equals("ski")) {
+            Ski k = f.ski;
+            if (step == 0 && t > 1.5f) { step = 1; tp(f.skiX, f.skiZ - 6); if (System.getenv("BLOCKCITY_NUR_ORT") != null) { step = 9; return; } mg.startGame(k); }
+            if (mg.active == null) return;
+            float ziel = k.linie(k.s + 11), soll = MathUtils.atan2(ziel - k.x, 11);
+            if (k.phase == Ski.FAHRT) { boolean gerade = Math.abs(soll - k.winkel) < .1f; mg.leftDown = gerade || soll > k.winkel; mg.rightDown = gerade || soll < k.winkel; }
+            if (t - letzt > 5) { letzt = t; System.out.println("[SPIEL] ski phase=" + k.phase + " s=" + k.s + " v=" + k.v + " tor=" + k.getroffen + "/" + k.tor + " zeit=" + k.zeit + " chf=" + w.money); }
+            return;
+        }
         if (step == 0 && t > 1.5f) {
             step = 1;
             if (n.equals("golf") || n.equals("angeln")) {

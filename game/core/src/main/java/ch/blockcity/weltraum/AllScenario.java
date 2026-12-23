@@ -45,6 +45,8 @@ public final class AllScenario {
             case "rover" -> { c.moveY = 1; c.moveX = MathUtils.sin(seit * .5f) * .4f; }
             case "rennen", "golf", "jagd" -> { if (seit > .5f && !gedrueckt) { gedrueckt = true; c.actionPressed = true; } all.testLenken(c, seit); }
             case "vor" -> c.moveY = 1;
+            case "jet" -> { c.jump = seit > .5f && seit < 6; c.moveY = 1; }
+            case "meer" -> all.testTauchen(c, seit);
             case "raus" -> { c.moveY = seit < 7 ? 1 : 0; }
             case "drehen" -> c.lookDX = 260 * dt;
             case "ufo" -> { c.up = seit > 1; if (seit < 14) c.moveY = .3f; if (w.city.fremd == null) { c.up = false; } }
