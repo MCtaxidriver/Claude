@@ -66,7 +66,7 @@ public class Character extends Actor {
         float vorY = pos.y;
         pos.mulAdd(vel, dt);
         // Im schnellen Fall suche ich den Boden ab der alten Höhe, sonst falle ich in einem Schritt durch ein Dach
-        float ground = world.groundHeight(pos.x, pos.z, vel.y < -10f ? vorY : pos.y);
+        float ground = world.groundHeight(pos.x, pos.z, vel.y < -6f ? Math.max(pos.y, vorY) : pos.y);
         // Treppab bleibe ich auf den Stufen, statt von Kante zu Kante zu fallen
         if (vel.y <= 0 && pos.y < ground + 0.35f && onGround && world.city.innen != null && world.city.innen.aufTreppe(pos)) pos.y = ground;
         // Bergab gehe ich dem Hang nach

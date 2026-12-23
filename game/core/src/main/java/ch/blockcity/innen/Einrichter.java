@@ -650,7 +650,8 @@ class Einrichter {
             q(-0.35f, 0.42f, 0.08f, 0.34f, 0.9f, 1.2f, WEISS); q(-0.35f, 0.24f, 0.34f, 0.35f, 1.02f, 1.08f, 0xd02828); q(-0.35f, 0.07f, 0.34f, 0.35f, 0.94f, 1.16f, 0xd02828);
             for (int i = 0; i < 3; i++) q(0.2f + i * 0.17f, 0.14f, 0.12f, 0.3f, 0.9f, 1.02f + i % 2 * 0.1f, 0xc8a040); // Munitionsschachteln
             fest(0, 1.4f, 0, 0.42f, 0.95f);
-            ding(Art.VERBAND, 0, -0.35f, 0.25f, 1.05f, 0.55f, 0.45f, 0.4f, 1f);
+            Ding x = ding(Art.VERBAND, 0, -0.35f, 0.25f, 1.05f, 0.55f, 0.45f, 0.4f, 1f);
+            x.vorU = u(0, 1f); x.vorV = v(0, 1f); // nur die Mitte vor dem Regal bleibt sicher frei
         }
         schirmregal();
         kisten(false); // sonst nimmt mir die Kiste das Zielen auf die Ware weg
