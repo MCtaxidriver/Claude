@@ -3,12 +3,12 @@ package ch.blockcity.innen;
 import ch.blockcity.innen.Ding.Art;
 
 /** Zweite Möbelsammlung: Zwischenwände, Fachgeschäfte, Kulturhäuser und alles für die oberen Stockwerke. */
-final class Einrichtungen extends Einrichter {
+class Einrichtungen extends Einrichter {
     Einrichtungen(Raum r) { super(r); }
 
     // ---------- Raumteiler ----------
     /** Zieht eine Wand mit Durchgang quer durch den Raum. */
-    private boolean trennwand(float v, int farbe) {
+    boolean trennwand(float v, int farbe) {
         float mitte = r.u0 + 1.6f + z.nextFloat() * Math.max(0, r.u1 - r.u0 - 3.2f), b = 0.72f, h = Math.min(r.h, 5);
         if (v < 3.2f || v > r.d - 2.8f) return false;
         if (!r.passt(r.u0, v, mitte - b, v + 0.14f, new float[]{mitte - b, v - 0.8f, mitte + b, v + 0.9f})) return false;
@@ -19,15 +19,15 @@ final class Einrichtungen extends Einrichter {
         platte(mitte - b, 2.17f, v - 0.03f, mitte + b, 2.25f, v + 0.17f, HOLZ);
         return true;
     }
-    private void zimmer() { trennwand(r.d * (0.48f + z.nextFloat() * 0.12f), heller(r.wand, 0.96f)); }
+    void zimmer() { trennwand(r.d * (0.48f + z.nextFloat() * 0.12f), heller(r.wand, 0.96f)); }
 
-    private void teppich(float w, float t) {
+    void teppich(float w, float t) {
         float a = (r.u0 + r.u1) / 2, m = r.d * 0.55f; int f = heller(WAREN[z.nextInt(8)], 0.75f);
         platte(a - w / 2, 0.075f, m - t / 2, a + w / 2, 0.085f, m + t / 2, f); platte(a - w / 2 + 0.2f, 0.085f, m - t / 2 + 0.2f, a + w / 2 - 0.2f, 0.09f, m + t / 2 - 0.2f, heller(f, 1.2f));
     }
 
     // ---------- Wohnen ----------
-    private void bad() {
+    void bad() {
         if (!wand(2.8f, 1.1f, 0.8f, ALLE)) return;
         int f = wahl(0x9ac8d8, 0xe8e8e8, 0xa8d8b8, 0xe8c8a8);
         q(0, 2.8f, 0, 0.04f, 0.07f, 2.1f, f); q(0, 2.8f, 0.04f, 1.1f, 0.075f, 0.09f, heller(f, 0.85f));
@@ -38,7 +38,7 @@ final class Einrichtungen extends Einrichter {
         ding(Art.DURCHSUCHEN, 7, 0.95f, 0.2f, 1.4f, 0.7f, 0.9f, 0.4f, 1.3f);
     }
     /** Bett zum Ausruhen, wahlweise gross. */
-    private void ruhebett(boolean gross) {
+    void ruhebett(boolean gross) {
         float w = gross ? 2f : 1.2f;
         if (!wand(w + 1f, 2.3f, 0.7f, HINTEN | SEITEN)) return;
         int d = wahl(0x3a68a8, 0xb04a4a, 0x5a8a5a, 0xd8c8a0, 0x7a5a98, 0x384858);
@@ -48,7 +48,7 @@ final class Einrichtungen extends Einrichter {
         fest(0, w + 1f, 0, 0.5f, 0.6f); fest(0, w, 0.5f, 2.2f, 0.65f);
         ding(Art.TRAINIEREN, 2, 0, 1.1f, 0.6f, w, 0.5f, 2f, 2.6f);
     }
-    private void kajuete() { // Etagenbett
+    void kajuete() { // Etagenbett
         if (!wand(1.1f, 2.1f, 0.7f, HINTEN | SEITEN)) return;
         int f = wahl(0xd84a3a, 0x3a78c8, 0x3a9a58);
         for (int s = -1; s <= 1; s += 2) for (int e = 0; e < 2; e++) q(s * 0.48f, 0.08f, 0.05f + e * 1.9f, 0.15f + e * 1.9f, 0, 1.9f, HOLZ);
@@ -56,31 +56,31 @@ final class Einrichtungen extends Einrichter {
         for (int i = 0; i < 5; i++) q(0.3f, 0.4f, 2.05f, 2.1f, 0.3f + i * 0.3f, 0.35f + i * 0.3f, HOLZ);
         fest(0, 1.1f, 0, 2.1f, 1.8f);
     }
-    private void cheminee() {
+    void cheminee() {
         if (!wand(1.8f, 0.7f, 1f, ALLE)) return;
         q(0, 1.7f, 0, 0.55f, 0, 1.1f, 0x9a8a7a); q(0, 0.9f, 0.55f, 0.56f, 0.2f, 0.85f, 0x1a1614); q(0, 0.6f, 0.5f, 0.6f, 0.2f, 0.32f, 0x5a3a24);
         q(-0.12f, 0.2f, 0.57f, 0.58f, 0.32f, 0.6f, 0xff9030, true); q(0.12f, 0.18f, 0.57f, 0.585f, 0.32f, 0.5f, 0xffc040, true); q(0, 1.85f, 0, 0.65f, 1.1f, 1.18f, 0x5a4030); q(0, 1f, 0, 0.4f, 1.18f, r.h, 0x9a8a7a);
         q(-0.6f, 0.14f, 0.2f, 0.34f, 1.18f, 1.45f, r.akzent); fest(0, 1.75f, 0, 0.62f, 1.4f);
     }
-    private void klavier() {
+    void klavier() {
         if (!wand(1.6f, 1.3f, 0.3f, ALLE)) return;
         q(0, 1.5f, 0.05f, 0.4f, 0, 1.25f, 0x1c1614); q(0, 1.5f, 0.4f, 0.68f, 0.62f, 0.74f, 0x1c1614); q(0, 1.36f, 0.46f, 0.66f, 0.74f, 0.77f, WEISS);
         for (int i = 0; i < 12; i++) if (i % 7 != 2 && i % 7 != 6) q(-0.6f + i * 0.11f, 0.05f, 0.46f, 0.57f, 0.77f, 0.8f, 0x101010);
         q(0, 0.7f, 0.9f, 1.2f, 0.4f, 0.48f, 0x7a2028); q(0, 0.6f, 0.95f, 1.15f, 0, 0.4f, DUNKEL); q(0, 0.5f, 0.38f, 0.42f, 0.9f, 1.2f, WEISS);
         fest(0, 1.5f, 0, 0.7f, 1.25f); fest(0, 0.7f, 0.9f, 1.2f, 0.45f);
     }
-    private void stehlampe() {
+    void stehlampe() {
         if (!wand(0.5f, 0.5f, 0, ALLE)) return;
         q(0, 0.32f, 0.1f, 0.42f, 0, 0.05f, DUNKEL); q(0, 0.05f, 0.24f, 0.29f, 0.05f, 1.5f, DUNKEL); q(0, 0.4f, 0.06f, 0.46f, 1.45f, 1.8f, 0xffe8b8, true); fest(0, 0.3f, 0.1f, 0.42f, 1.7f);
     }
-    private void aquarium() {
+    void aquarium() {
         if (!wand(1.6f, 0.6f, 0.7f, ALLE)) return;
         q(0, 1.5f, 0.05f, 0.5f, 0, 0.8f, DUNKEL); q(0, 1.5f, 0.05f, 0.5f, 0.8f, 0.9f, 0xd8c080); q(0, 1.5f, 0.05f, 0.48f, 0.9f, 1.5f, 0x48a8d8, true); q(0, 1.52f, 0.04f, 0.52f, 1.5f, 1.58f, DUNKEL);
         for (int i = 0; i < 5; i++) q(-0.6f + i * 0.28f, 0.14f, 0.48f, 0.5f, 1f + (i * 37 % 40) / 100f, 1.08f + (i * 37 % 40) / 100f, WAREN[z.nextInt(2)]);
         for (int i = 0; i < 3; i++) q(-0.5f + i * 0.5f, 0.06f, 0.48f, 0.495f, 0.9f, 1.15f + i % 2 * 0.15f, 0x2f8a48);
         fest(0, 1.55f, 0, 0.52f, 1.55f);
     }
-    private void wandtresor() {
+    void wandtresor() {
         if (!wand(1f, 0.5f, 1f, ALLE)) return;
         q(0, 0.9f, 0, 0.45f, 0, 1.1f, 0x4a5258); q(0, 0.76f, 0.45f, 0.5f, 0.12f, 1f, 0x6a747c); q(0.15f, 0.2f, 0.5f, 0.56f, 0.5f, 0.7f, 0xd8b050); q(-0.2f, 0.16f, 0.5f, 0.52f, 0.62f, 0.72f, 0x60e080, true);
         fest(0, 0.9f, 0, 0.5f, 1.1f);
@@ -88,7 +88,7 @@ final class Einrichtungen extends Einrichter {
     }
 
     // ---------- Arbeiten ----------
-    private void pultinsel(boolean besetzt) {
+    void pultinsel(boolean besetzt) {
         if (!insel(3.2f, 3.6f)) return;
         for (int s = -1; s <= 1; s += 2) for (int e = 0; e < 2; e++) {
             float a = s * 0.8f, b = e == 0 ? 1f : 1.85f; int k = e == 0 ? 1 : -1;
@@ -101,7 +101,7 @@ final class Einrichtungen extends Einrichter {
         q(0, 3.2f, 1.78f, 1.84f, 0.5f, 1.25f, heller(r.akzent, 0.9f)); for (int s = -1; s <= 1; s++) q(s * 1.5f, 0.08f, 1.1f, 2.5f, 0, 0.7f, STAHL);
         fest(0, 3.2f, 1f, 2.63f, 1.2f);
     }
-    private void konferenz(int plaetze) {
+    void konferenz(int plaetze) {
         float l = plaetze * 0.8f + 0.4f;
         if (!insel(2.9f, l) ) { tisch(2, true, HOLZ); return; }
         q(0, 1.3f, 0, l, 0.7f, 0.78f, 0x6a4630); q(0, 0.3f, 0.4f, l - 0.4f, 0, 0.7f, DUNKEL); q(0, 0.3f, l / 2 - 0.2f, l / 2 + 0.2f, 0.78f, 0.86f, DUNKEL);
@@ -112,30 +112,30 @@ final class Einrichtungen extends Einrichter {
             if (mal(0.4f)) { Raum.Platz p = figur(s * 0.98f, b, false); p.sitzt = true; p.yaw += s > 0 ? -PI / 2 : PI / 2; }
         }
     }
-    private void bildschirmwand(float w) {
+    void bildschirmwand(float w) {
         if (!wand(w, 0.25f, 1f, SEITEN)) return;
         q(0, w, 0, 0.08f, 0.9f, 2.3f, 0x15171a); q(0, w - 0.12f, 0.08f, 0.09f, 0.96f, 2.24f, 0x2a5a98, true);
         for (int i = 0; i < 4; i++) q(-w / 2 + 0.4f + i * (w - 0.6f) / 4, 0.3f, 0.09f, 0.095f, 1.05f, 1.3f + (i * 29 % 7) * 0.1f, wahl(0x58c878, 0xe8b040, 0xe86048), true);
     }
-    private void serverschrank() {
+    void serverschrank() {
         if (!insel(0.9f, 2.4f) && !wand(0.8f, 1f, 0.8f, SEITEN)) return;
         q(0, 0.8f, 0, 0.95f, 0, 2.1f, 0x20242a); fest(0, 0.82f, 0, 0.95f, 2.1f);
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 9; i++) { q(s * 0.4f, 0.02f, 0.08f, 0.87f, 0.15f + i * 0.21f, 0.3f + i * 0.21f, 0x343a42); for (int k = 0; k < 3; k++) q(s * 0.415f, 0.01f, 0.15f + k * 0.12f, 0.2f + k * 0.12f, 0.2f + i * 0.21f, 0.24f + i * 0.21f, wahl(0x40f080, 0x40a0ff, 0xf0b030), true); }
     }
-    private void serverreihen() { for (int i = 0; i < 7; i++) serverschrank(); }
-    private void aktenschrank() {
+    void serverreihen() { for (int i = 0; i < 7; i++) serverschrank(); }
+    void aktenschrank() {
         if (!wand(2f, 0.6f, 0.9f, ALLE)) return;
         for (int i = 0; i < 4; i++) { q(-0.75f + i * 0.5f, 0.47f, 0.02f, 0.55f, 0, 1.4f, wahl(0x7a868e, 0x8a969e)); for (int e = 0; e < 4; e++) { q(-0.75f + i * 0.5f, 0.41f, 0.55f, 0.57f, 0.06f + e * 0.34f, 0.36f + e * 0.34f, 0x98a4ac); q(-0.75f + i * 0.5f, 0.14f, 0.57f, 0.59f, 0.22f + e * 0.34f, 0.25f + e * 0.34f, DUNKEL); } }
         for (int i = 0; i < 3; i++) q(-0.6f + i * 0.6f, 0.4f, 0.1f, 0.45f, 1.4f, 1.65f, 0xc09058);
         fest(0, 2f, 0, 0.58f, 1.6f);
         ding(Art.DURCHSUCHEN, 8, 0, 0.4f, 0.8f, 1.8f, 1.3f, 0.5f, 1.1f);
     }
-    private void whiteboard() {
+    void whiteboard() {
         if (!wand(2.4f, 0.12f, 0.8f, SEITEN)) return;
         q(0, 2.4f, 0, 0.04f, 0.95f, 2.15f, GRAU); q(0, 2.28f, 0.04f, 0.05f, 1.01f, 2.09f, WEISS);
         for (int i = 0; i < 6; i++) q(-0.9f + i % 3 * 0.65f, 0.4f, 0.05f, 0.055f, 1.25f + i / 3 * 0.4f, 1.28f + i / 3 * 0.4f, wahl(0xd03030, 0x3050c0, 0x209040));
     }
-    private void mischpult() {
+    void mischpult() {
         if (!wand(2.6f, 1.8f, 0.5f, ALLE)) return;
         q(0, 2.5f, 0.05f, 0.95f, 0.6f, 0.82f, 0x24272c); q(0, 2.3f, 0.3f, 0.95f, 0.82f, 0.86f, 0x3a3e46); q(-1f, 0.3f, 0.05f, 0.9f, 0, 0.6f, DUNKEL); q(1f, 0.3f, 0.05f, 0.9f, 0, 0.6f, DUNKEL);
         for (int i = 0; i < 14; i++) { q(-1.05f + i * 0.16f, 0.04f, 0.45f + i * 7 % 4 * 0.08f, 0.52f + i * 7 % 4 * 0.08f, 0.86f, 0.9f, WEISS); q(-1.05f + i * 0.16f, 0.05f, 0.34f, 0.38f, 0.86f, 0.875f, wahl(0x40f080, 0xf0b030, 0xf04040), true); }
@@ -143,19 +143,19 @@ final class Einrichtungen extends Einrichter {
         q(0, 0.8f, 0.1f, 0.15f, 0.95f, 1.4f, 0x4090d0, true); stuhl(0, 1.65f, -1);
         fest(0, 2.5f, 0, 0.95f, 1.1f); if (mal(0.7f)) { Raum.Platz p = figur(0, 1.4f, false); p.sitzt = true; p.yaw += PI; }
     }
-    private void schlagzeug() {
+    void schlagzeug() {
         if (!insel(2.2f, 1.9f)) return;
         q(0, 0.7f, 0.9f, 1.4f, 0.05f, 0.75f, r.akzent); q(0, 0.55f, 1.4f, 1.42f, 0.12f, 0.68f, WEISS);
         for (int s = -1; s <= 1; s += 2) { q(s * 0.3f, 0.38f, 0.75f, 1.1f, 0.78f, 1f, r.akzent); q(s * 0.75f, 0.45f, 0.3f, 0.75f, 0.45f, 0.72f, r.akzent); q(s * 0.95f, 0.5f, 0.9f, 1.4f, 1.25f, 1.28f, 0xe0c060); q(s * 0.95f, 0.04f, 1.12f, 1.16f, 0, 1.25f, GRAU); }
         q(0, 0.4f, 0.1f, 0.5f, 0.45f, 0.52f, DUNKEL); q(0, 0.1f, 0.25f, 0.35f, 0, 0.45f, GRAU); fest(0, 2.1f, 0.2f, 1.45f, 1f);
     }
-    private void gitarren() {
+    void gitarren() {
         if (!wand(2.4f, 0.4f, 0.9f, ALLE)) return;
         q(0, 2.4f, 0, 0.05f, 0.5f, 2.2f, 0x6a4a34);
         for (int i = 0; i < 4; i++) { float a = -0.88f + i * 0.58f; int f = WAREN[(i * 3 + z.nextInt(3)) % 8]; q(a, 0.36f, 0.08f, 0.16f, 0.8f, 1.05f, f); q(a, 0.28f, 0.08f, 0.16f, 1.05f, 1.25f, f); q(a, 0.07f, 0.1f, 0.15f, 1.25f, 1.85f, 0x4a2c18); q(a, 0.12f, 0.1f, 0.15f, 1.85f, 2f, DUNKEL); q(a, 0.1f, 0.16f, 0.165f, 0.95f, 1.1f, 0x101010); }
         fest(0, 2.4f, 0, 0.2f, 2.2f);
     }
-    private void staffelei() {
+    void staffelei() {
         if (!insel(1f, 1.4f)) return;
         for (int s = -1; s <= 1; s += 2) q(s * 0.35f, 0.05f, 0.6f, 0.65f, 0, 1.7f, HOLZ); q(0, 0.05f, 0.35f, 0.4f, 0, 1.6f, HOLZ); q(0, 0.8f, 0.65f, 0.72f, 0.75f, 0.8f, HOLZ);
         q(0, 0.75f, 0.65f, 0.68f, 0.8f, 1.5f, WEISS); for (int i = 0; i < 4; i++) q(-0.22f + i % 2 * 0.36f, 0.22f + i * 0.05f, 0.68f, 0.685f, 0.9f + i * 0.12f, 1.05f + i * 0.12f, WAREN[z.nextInt(8)]);
@@ -163,7 +163,7 @@ final class Einrichtungen extends Einrichter {
     }
 
     // ---------- Läden ----------
-    private void vitrine(int inhalt) {
+    void vitrine(int inhalt) {
         if (!wand(1.8f, 0.7f, 0.9f, ALLE) && !insel(1.8f, 0.7f)) return;
         q(0, 1.7f, 0.05f, 0.65f, 0, 0.55f, HELL); q(0, 1.66f, 0.07f, 0.63f, 0.55f, 0.58f, 0xd8e8f0); q(0, 1.7f, 0.05f, 0.65f, 1.15f, 1.19f, GRAU);
         for (int s = -1; s <= 1; s += 2) for (int e = 0; e < 2; e++) q(s * 0.83f, 0.04f, 0.05f + e * 0.56f, 0.09f + e * 0.56f, 0.55f, 1.15f, GRAU);
@@ -177,23 +177,23 @@ final class Einrichtungen extends Einrichter {
         }
         fest(0, 1.75f, 0.03f, 0.67f, 1.18f);
     }
-    private void brotregal() {
+    void brotregal() {
         if (!wand(2.4f, 0.5f, 0.9f, ALLE)) return;
         gestell(2.4f, HOLZ);
         for (int e = 1; e < 4; e++) for (int i = 0; i < 5; i++) { float a = -0.95f + i * 0.47f; int f = wahl(0xc88a48, 0xb87838, 0xd8a868); q(a, 0.34f, 0.12f, 0.36f, 0.12f + e * 0.5f, 0.28f + e * 0.5f, f); q(a, 0.24f, 0.36f, 0.37f, 0.18f + e * 0.5f, 0.24f + e * 0.5f, heller(f, 1.25f)); }
         fest(0, 2.4f, 0, 0.45f, 2.1f);
     }
-    private void backofen() {
+    void backofen() {
         if (!wand(1.4f, 0.9f, 0.9f, ALLE)) return;
         q(0, 1.4f, 0.02f, 0.85f, 0, 2f, STAHL); for (int e = 0; e < 3; e++) { q(0, 1.1f, 0.85f, 0.86f, 0.35f + e * 0.52f, 0.72f + e * 0.52f, 0xffa040, true); q(0, 1f, 0.86f, 0.92f, 0.76f + e * 0.52f, 0.8f + e * 0.52f, GRAU); }
         fest(0, 1.4f, 0, 0.88f, 2f);
     }
-    private void pizzaofen() {
+    void pizzaofen() {
         if (!wand(2.2f, 1.6f, 0.9f, ALLE)) return;
         q(0, 2.1f, 0.05f, 1.5f, 0, 0.95f, 0xa05840); q(0, 2f, 0.05f, 1.4f, 0.95f, 1.6f, 0xb86848); q(0, 1.5f, 0.15f, 1.2f, 1.6f, 1.95f, 0xa85c40); q(0, 0.4f, 0.4f, 0.8f, 1.95f, r.h, 0x7a4a38);
         q(0, 0.9f, 1.4f, 1.41f, 1f, 1.4f, 0x201410); q(0, 0.6f, 1.41f, 1.42f, 1.02f, 1.2f, 0xff8020, true); q(0, 1.2f, 1.4f, 1.6f, 0.93f, 1f, 0xd8c8b0); fest(0, 2.1f, 0, 1.55f, 1.9f);
     }
-    private void frisierplatz() {
+    void frisierplatz() {
         if (!wand(1.4f, 1.7f, 0.5f, HINTEN | SEITEN)) return;
         q(0, 1.1f, 0, 0.05f, 0.95f, 2.05f, HOLZ); q(0, 0.98f, 0.05f, 0.06f, 1.01f, 1.99f, 0xc0dce6); q(0, 1.2f, 0, 0.35f, 0.82f, 0.88f, WEISS); for (int i = 0; i < 4; i++) q(-0.4f + i * 0.2f, 0.07f, 0.12f, 0.2f, 0.88f, 1.05f, WAREN[z.nextInt(8)]);
         q(0, 0.56f, 0.95f, 1.45f, 0.5f, 0.62f, 0xa82838); q(0, 0.56f, 1.42f, 1.54f, 0.62f, 1.25f, 0xa82838); q(0, 0.14f, 1.12f, 1.28f, 0.06f, 0.5f, GRAU); q(0, 0.5f, 0.95f, 1.45f, 0, 0.06f, GRAU);
@@ -201,25 +201,25 @@ final class Einrichtungen extends Einrichter {
         if (mal(0.35f)) { Raum.Platz p = figur(0, 1.2f, false); p.sitzt = true; p.yaw += PI; }
         else ding(Art.ANGEBOT, 0, 0, 1.2f, 0.8f, 0.7f, 0.9f, 0.7f, 2f);
     }
-    private void blumenstand() {
+    void blumenstand() {
         if (!wand(1.8f, 1f, 0.8f, ALLE)) return;
         for (int e = 0; e < 3; e++) { q(0, 1.8f, 0.05f + (2 - e) * 0.3f, 0.35f + (2 - e) * 0.3f, 0, 0.3f + e * 0.3f, HOLZ); for (int i = 0; i < 6; i++) { float a = -0.75f + i * 0.3f, b = 0.12f + (2 - e) * 0.3f, y = 0.3f + e * 0.3f; q(a, 0.16f, b, b + 0.16f, y, y + 0.16f, 0xb06040); q(a, 0.05f, b + 0.05f, b + 0.1f, y + 0.16f, y + 0.3f, 0x3f8a48); q(a, 0.2f, b - 0.02f, b + 0.18f, y + 0.28f, y + 0.4f, WAREN[z.nextInt(8)]); } }
         fest(0, 1.8f, 0, 0.98f, 1.1f);
     }
-    private void bildschirme() {
+    void bildschirme() {
         if (!wand(2.8f, 0.5f, 1f, ALLE)) return;
         q(0, 2.8f, 0.02f, 0.45f, 0, 0.5f, DUNKEL);
         for (int i = 0; i < 2; i++) for (int e = 0; e < 2; e++) { float a = -0.7f + i * 1.4f, y = 0.6f + e * 0.85f; q(a, 1.25f, 0.1f, 0.18f, y, y + 0.75f, 0x101214); q(a, 1.15f, 0.18f, 0.19f, y + 0.05f, y + 0.7f, wahl(0x3a78c8, 0x48a878, 0xc86a3a, 0x9a4ab0), true); q(a + 0.2f, 0.3f, 0.19f, 0.195f, y + 0.15f, y + 0.4f, 0xf0e080, true); }
         fest(0, 2.8f, 0, 0.46f, 2.2f);
     }
-    private void paketregal() {
+    void paketregal() {
         if (!wand(2.4f, 0.6f, 0.9f, ALLE)) return;
         gestell(2.4f, STAHL);
         for (int e = 0; e < 4; e++) for (int i = 0; i < 4; i++) if (mal(0.8f)) { float hh = 0.18f + z.nextFloat() * 0.2f, a = -0.88f + i * 0.58f; q(a, 0.46f, 0.08f, 0.42f, 0.12f + e * 0.5f, 0.12f + e * 0.5f + hh, 0xc09058); q(a, 0.08f, 0.42f, 0.425f, 0.12f + e * 0.5f, 0.12f + e * 0.5f + hh, 0xe8d8a0); }
         fest(0, 2.4f, 0, 0.45f, 2.1f);
         ding(Art.DURCHSUCHEN, 9, 0, 0.3f, 1.2f, 2.2f, 1.6f, 0.4f, 1f);
     }
-    private void spielzeugregal() {
+    void spielzeugregal() {
         if (!wand(2.2f, 0.5f, 0.9f, ALLE)) return;
         gestell(2.2f, wahl(0xf0c030, 0x58c0c8, 0xe87898));
         for (int e = 0; e < 4; e++) for (int i = 0; i < 4; i++) {
@@ -230,7 +230,7 @@ final class Einrichtungen extends Einrichter {
         }
         fest(0, 2.2f, 0, 0.45f, 2.1f);
     }
-    private void gehege(boolean wasser) {
+    void gehege(boolean wasser) {
         if (wasser) { aquarium(); return; }
         if (!wand(1.8f, 0.8f, 0.8f, ALLE)) return;
         q(0, 1.7f, 0.05f, 0.75f, 0, 0.7f, HOLZ); q(0, 1.66f, 0.07f, 0.73f, 0.7f, 0.78f, 0xe0c878); for (int i = 0; i <= 12; i++) q(-0.84f + i * 0.14f, 0.02f, 0.73f, 0.75f, 0.78f, 1.35f, GRAU); q(0, 1.7f, 0.05f, 0.75f, 1.35f, 1.4f, HOLZ);
@@ -239,7 +239,7 @@ final class Einrichtungen extends Einrichter {
     }
 
     // ---------- Kultur und Sport ----------
-    private void sockel(int stueck) {
+    void sockel(int stueck) {
         if (!insel(1.2f, 1.2f)) return;
         q(0, 0.8f, 0.2f, 1f, 0, 0.9f, WEISS); int f = WAREN[z.nextInt(8)];
         switch (stueck % 5) {
@@ -251,7 +251,7 @@ final class Einrichtungen extends Einrichter {
         }
         fest(0, 0.8f, 0.2f, 1f, 1.5f);
     }
-    private void saurier() {
+    void saurier() {
         if (!insel(2.2f, 6f)) { sockel(0); return; }
         int k = 0xe8e0c8; q(0, 2.1f, 0, 5.8f, 0.07f, 0.25f, 0x5a4a3a);
         for (int i = 0; i < 12; i++) { float b = 0.3f + i * 0.36f, y = i < 4 ? 0.7f + i * 0.28f : i < 9 ? 1.75f : 1.8f + (i - 8) * 0.3f; q(0, 0.16f, b, b + 0.28f, y, y + 0.2f, k); if (i > 3 && i < 9) for (int s = -1; s <= 1; s += 2) { q(s * 0.35f, 0.5f, b + 0.08f, b + 0.16f, y - 0.05f, y + 0.05f, k); q(s * 0.58f, 0.07f, b + 0.08f, b + 0.16f, y - 0.7f, y, k); } }
@@ -259,14 +259,14 @@ final class Einrichtungen extends Einrichter {
         for (int s = -1; s <= 1; s += 2) { q(s * 0.32f, 0.2f, 1.7f, 1.95f, 0.25f, 1.8f, k); q(s * 0.32f, 0.3f, 1.7f, 2.3f, 0.25f, 0.38f, k); q(s * 0.4f, 0.1f, 3.2f, 3.7f, 1.2f, 1.32f, k); }
         fest(0, 2.1f, 0, 5.8f, 2f);
     }
-    private void gemaelde(int n) {
+    void gemaelde(int n) {
         for (int i = 0; i < n; i++) {
             if (!wand(1.7f, 0.1f, 0.7f, HINTEN | SEITEN)) return;
             q(0, 1.5f, 0, 0.05f, 0.95f, 2.15f, wahl(0xc8a040, 0x3a2c20, WEISS)); q(0, 1.34f, 0.05f, 0.06f, 1.03f, 2.07f, WAREN[z.nextInt(8)]);
             for (int k = 0; k < 5; k++) { float w = 0.2f + z.nextFloat() * 0.5f, a = (z.nextFloat() - 0.5f) * (1.3f - w), y = 1.05f + z.nextFloat() * 0.6f; q(a, w, 0.06f, 0.063f + k * 0.001f, y, y + 0.1f + z.nextFloat() * 0.3f, WAREN[z.nextInt(8)]); }
         }
     }
-    private void kinosaal() {
+    void kinosaal() {
         float a = (r.u0 + r.u1) / 2, w = Math.min(9, r.u1 - r.u0 - 1), h = Math.min(r.h - 0.3f, 4.2f);
         dekor(0, a, w, 1f, h, 0.06f, 0x101014, false); dekor(0, a, w - 0.3f, 1.12f, h - 0.12f, 0.08f, 0xd8e4f0, true); dekor(0, a - 1.2f, 1.6f, 1.12f, 2.1f, 0.09f, 0x4a8a58, true); dekor(0, a + 1.4f, 1.1f, h - 1.1f, h - 0.4f, 0.09f, 0xf8d048, true);
         for (int s = -1; s <= 1; s += 2) dekor(0, a + s * (w / 2 + 0.25f), 0.5f, 0.1f, h + 0.1f, 0.2f, 0x9a1c2c, false);
@@ -276,30 +276,30 @@ final class Einrichtungen extends Einrichter {
             fest(0, b, 0.1f, 0.76f, 1f);
         }
     }
-    private void kinokasse() {
+    void kinokasse() {
         if (!wand(0.9f, 0.6f, 0.8f, ALLE)) return;
         q(0, 0.6f, 0.1f, 0.45f, 0, 1.1f, 0x8a1828); q(0, 0.8f, 0.1f, 0.2f, 1.1f, 1.75f, DUNKEL); q(0, 0.7f, 0.2f, 0.21f, 1.16f, 1.69f, 0xf0c040, true); fest(0, 0.8f, 0.05f, 0.5f, 1.75f);
         ding(Art.ANGEBOT, 1, 0, 0.25f, 1.2f, 0.8f, 1f, 0.4f, 1.1f);
     }
-    private void boxring() {
+    void boxring() {
         if (!insel(5f, 5f) && !insel(4.2f, 4.2f)) return;
         float b = 2.1f; q(0, 2 * b, 0, 2 * b, 0, 0.35f, 0x3058a8); q(0, 2 * b - 0.2f, 0.1f, 2 * b - 0.1f, 0.35f, 0.38f, 0xd8d8d0);
         for (int s = -1; s <= 1; s += 2) { for (int e = 0; e < 2; e++) q(s * (b - 0.1f), 0.12f, e * (2 * b - 0.2f) + 0.04f, e * (2 * b - 0.2f) + 0.16f, 0.35f, 1.6f, s > 0 ^ e > 0 ? 0xd03030 : 0x3060d0); for (int k = 0; k < 3; k++) q(s * (b - 0.1f), 0.04f, 0.1f, 2 * b - 0.1f, 0.75f + k * 0.35f, 0.79f + k * 0.35f, k == 1 ? WEISS : 0xd03030); }
         for (int e = 0; e < 2; e++) for (int k = 0; k < 3; k++) q(0, 2 * b - 0.2f, e * (2 * b - 0.2f) + 0.08f, e * (2 * b - 0.2f) + 0.12f, 0.75f + k * 0.35f, 0.79f + k * 0.35f, k == 1 ? WEISS : 0xd03030);
         fest(0, 2 * b, 0, 2 * b, 1.5f);
     }
-    private void sandsack() {
+    void sandsack() {
         if (!insel(0.7f, 0.7f)) return;
         q(0, 0.42f, 0.14f, 0.56f, 0.75f, 1.75f, wahl(0xa82828, 0x282828)); q(0, 0.44f, 0.13f, 0.57f, 1.2f, 1.28f, WEISS); q(0, 0.04f, 0.33f, 0.37f, 1.75f, r.h, GRAU); fest(0, 0.42f, 0.14f, 0.56f, 1.75f);
         ding(Art.TRAINIEREN, 4, 0, 0.35f, 1.2f, 0.5f, 1f, 0.5f, -0.5f);
     }
-    private void altar() {
+    void altar() {
         if (!wand(2.4f, 1.4f, 1.3f, HINTEN)) return;
         q(0, 2.4f, 0, 1.3f, 0.07f, 0.2f, 0xb8b0a0); q(0, 1.5f, 0.35f, 0.95f, 0.2f, 1.05f, 0xd8d0c0); q(0, 1.7f, 0.3f, 1f, 1.05f, 1.12f, WEISS); q(0, 0.12f, 0.02f, 0.1f, 1.7f, 3.1f, 0xc8a040); q(0, 0.75f, 0.02f, 0.1f, 2.55f, 2.68f, 0xc8a040);
         for (int s = -1; s <= 1; s += 2) { q(s * 0.6f, 0.08f, 0.6f, 0.68f, 1.12f, 1.4f, WEISS); q(s * 0.6f, 0.05f, 0.62f, 0.66f, 1.4f, 1.47f, 0xffc040, true); }
         fest(0, 1.7f, 0.3f, 1f, 1.1f); ding(Art.ANGEBOT, 3, 0, 0.65f, 1.2f, 1.6f, 0.7f, 0.6f, 1.6f);
     }
-    private void kirchenbaenke() {
+    void kirchenbaenke() {
         float w = (r.u1 - r.u0 - 3.2f) / 2, m = (r.u0 + r.u1) / 2; int n = 0;
         for (float v = 3.4f; v < r.d - 3.4f; v += 1.35f) for (int s = -1; s <= 1; s += 2) {
             float a = m + s * (0.75f + w / 2);
@@ -309,7 +309,7 @@ final class Einrichtungen extends Einrichter {
         }
         for (float v = 2.2f; v < r.d - 1; v += 2.6f) for (int s = 2; s <= 3; s++) { dekor(s, v, 0.9f, 1.4f, Math.min(r.h - 0.5f, 3.4f), 0.03f, 0x4a4038, false); for (int k = 0; k < 4; k++) dekor(s, v - 0.2f + k % 2 * 0.4f, 0.36f, 1.5f + k / 2 * 0.85f, 2.25f + k / 2 * 0.85f, 0.04f, WAREN[z.nextInt(8)], true); }
     }
-    private void parkfeld() {
+    void parkfeld() {
         if (!wand(2.5f, 4.8f, 1.2f, ALLE)) return;
         int f = wahl(WAREN); for (int s = -1; s <= 1; s += 2) q(s * 1.2f, 0.08f, 0, 4.6f, 0.075f, 0.085f, 0xe8d040);
         if (mal(0.25f)) return;
@@ -317,53 +317,53 @@ final class Einrichtungen extends Einrichter {
         for (int s = -1; s <= 1; s += 2) { for (int e = 0; e < 2; e++) q(s * 0.8f, 0.2f, 0.8f + e * 2.6f, 1.42f + e * 2.6f, 0.05f, 0.62f, 0x181a1c); q(s * 0.62f, 0.3f, 4.4f, 4.43f, 0.55f, 0.7f, 0xf8f0c0, true); q(s * 0.62f, 0.3f, 0.27f, 0.3f, 0.55f, 0.7f, 0xc02020); }
         fest(0, 1.85f, 0.25f, 4.45f, 1.4f);
     }
-    private void braukessel() {
+    void braukessel() {
         if (!wand(1.8f, 1.8f, 0.8f, ALLE)) return;
         int f = wahl(0xc87840, 0xb8c0c8); q(0, 1.4f, 0.2f, 1.6f, 0.4f, 1.9f, f); q(0, 1.5f, 0.3f, 1.5f, 0.6f, 1.7f, heller(f, 1.1f)); q(0, 0.9f, 0.45f, 1.35f, 1.9f, 2.3f, f); q(0, 0.25f, 0.78f, 1.02f, 2.3f, Math.min(r.h, 4.2f), f);
         for (int s = -1; s <= 1; s += 2) for (int e = 0; e < 2; e++) q(s * 0.55f, 0.12f, 0.35f + e, 0.47f + e, 0, 0.4f, STAHL); q(0, 0.4f, 1.6f, 1.64f, 1f, 1.4f, DUNKEL); q(0, 0.16f, 1.64f, 1.65f, 1.15f, 1.28f, 0x60e080, true);
         fest(0, 1.5f, 0.2f, 1.62f, 2.2f);
     }
-    private void hobelbank() {
+    void hobelbank() {
         if (!insel(1f, 2.2f)) return;
         q(0, 0.8f, 0.1f, 2.1f, 0.78f, 0.9f, 0xc89a60); for (int s = -1; s <= 1; s += 2) for (int e = 0; e < 2; e++) q(s * 0.3f, 0.12f, 0.2f + e * 1.68f, 0.32f + e * 1.68f, 0, 0.78f, 0xa87848);
         q(0.1f, 0.16f, 0.5f, 0.85f, 0.9f, 1.02f, 0x8a4a28); q(-0.1f, 0.3f, 1.1f, 1.9f, 0.9f, 0.95f, 0xe0c088); q(0.2f, 0.1f, 1.2f, 1.25f, 0.9f, 0.93f, 0xc83030); fest(0, 0.85f, 0.1f, 2.1f, 0.95f);
     }
-    private void holzstapel() {
+    void holzstapel() {
         if (!wand(2.6f, 1f, 0.6f, ALLE)) return;
         for (int e = 0; e < 5; e++) for (int i = 0; i < 4; i++) q(0, 2.5f - (e * 7 + i * 3) % 4 * 0.12f, 0.08f + i * 0.22f, 0.28f + i * 0.22f, e * 0.17f, 0.15f + e * 0.17f, wahl(0xd0a468, 0xc09458, 0xb88848)); fest(0, 2.6f, 0, 1f, 0.85f);
     }
 
     // ---------- Klinik und Wellness ----------
-    private void optisch() {
+    void optisch() {
         if (!insel(1.6f, 2.6f)) return;
         q(0, 0.7f, 0.3f, 2.3f, 0.8f, 0.95f, 0x70b0b8); q(0, 0.3f, 1f, 1.6f, 0, 0.8f, GRAU); q(0, 0.5f, 0.35f, 0.7f, 0.95f, 1.05f, WEISS); q(0, 0.12f, 1.24f, 1.36f, 2.5f, r.h, GRAU); q(0, 0.9f, 0.9f, 1.7f, 2.35f, 2.5f, WEISS); q(0, 0.7f, 1f, 1.6f, 2.32f, 2.35f, 0xfffbe8, true);
         fest(0, 0.75f, 0.3f, 2.3f, 1f); for (int s = -1; s <= 1; s += 2) if (mal(0.7f)) { Raum.Platz p = figur(s * 0.75f, 1.3f, true); p.yaw += s > 0 ? -PI / 2 : PI / 2; }
     }
-    private void monitor() {
+    void monitor() {
         if (!wand(0.8f, 0.7f, 0.5f, ALLE)) return;
         q(0, 0.6f, 0.1f, 0.6f, 0, 0.9f, HELL); q(0, 0.55f, 0.2f, 0.3f, 1f, 1.45f, DUNKEL); q(0, 0.48f, 0.3f, 0.31f, 1.04f, 1.41f, 0x103828, true); q(0, 0.4f, 0.31f, 0.312f, 1.2f, 1.23f, 0x50f090, true); fest(0, 0.65f, 0.05f, 0.62f, 1.4f);
     }
-    private void labortisch() {
+    void labortisch() {
         if (!wand(2.4f, 0.75f, 0.9f, ALLE) && !insel(2.4f, 0.8f)) return;
         q(0, 2.4f, 0.05f, 0.72f, 0.82f, 0.9f, 0x384048); q(0, 2.3f, 0.08f, 0.68f, 0, 0.82f, WEISS);
         for (int i = 0; i < 7; i++) { float a = -1f + i * 0.3f; int f = WAREN[z.nextInt(8)]; if (i % 3 == 0) { q(a, 0.16f, 0.3f, 0.46f, 0.9f, 1f, f, true); q(a, 0.06f, 0.35f, 0.41f, 1f, 1.14f, 0xd0e8f0); } else if (i % 3 == 1) { q(a, 0.12f, 0.25f, 0.45f, 0.9f, 0.95f, DUNKEL); q(a, 0.07f, 0.3f, 0.36f, 0.95f, 1.25f, WEISS); q(a, 0.06f, 0.34f, 0.5f, 1.2f, 1.26f, DUNKEL); } else q(a, 0.2f, 0.3f, 0.36f, 0.9f, 1.08f, 0xb8dce8); }
         fest(0, 2.4f, 0, 0.74f, 1f);
     }
-    private void whirlpool() {
+    void whirlpool() {
         if (!insel(2.8f, 2.8f)) return;
         q(0, 2.8f, 0, 2.8f, 0, 0.55f, 0xb8a890); q(0, 2.3f, 0.25f, 2.55f, 0.55f, 0.57f, 0x40b8d8, true); for (int i = 0; i < 12; i++) q(-0.9f + z.nextFloat() * 1.8f, 0.14f, 0.5f + z.nextFloat() * 1.6f, 0.62f + z.nextFloat() * 1.6f, 0.57f, 0.6f, 0xe0f4f8);
         fest(0, 2.8f, 0, 2.8f, 0.58f); ding(Art.ANGEBOT, 2, 0, 1.4f, 0.6f, 2.4f, 0.5f, 2.4f, 3.3f);
     }
-    private void sauna() {
+    void sauna() {
         if (!wand(2.4f, 2f, 0.8f, HINTEN | SEITEN)) return;
         q(-1.17f, 0.06f, 0, 1.9f, 0, 2.3f, 0xc89a68); q(1.17f, 0.06f, 0, 1.9f, 0, 2.3f, 0xc89a68); q(0, 2.4f, 0, 1.9f, 2.3f, 2.38f, 0xb88858); q(0, 2.3f, 0.05f, 0.7f, 0.8f, 0.9f, 0xd8b080); q(0, 2.3f, 0.7f, 1.3f, 0.4f, 0.5f, 0xd8b080); q(-0.85f, 0.5f, 1.86f, 1.9f, 0, 2.3f, 0xc89a68); q(0.85f, 0.6f, 1.86f, 1.9f, 0, 2.3f, 0xc89a68); q(0, 0.8f, 0.03f, 0.05f, 1.6f, 1.8f, 0xffb060, true);
         fest(0, 2.4f, 0, 1.9f, 2.38f);
     }
-    private void liege() {
+    void liege() {
         if (!wand(0.9f, 2.1f, 0.5f, HINTEN | SEITEN)) return;
         q(0, 0.7f, 0.6f, 2f, 0.32f, 0.4f, WEISS); q(0, 0.7f, 0.1f, 0.65f, 0.4f, 0.75f, WEISS); q(0, 0.6f, 0.7f, 1.9f, 0.4f, 0.44f, r.akzent); q(0, 0.5f, 0.2f, 0.3f, 0, 0.32f, HOLZ); q(0, 0.5f, 1.7f, 1.8f, 0, 0.32f, HOLZ); fest(0, 0.75f, 0.1f, 2f, 0.6f);
     }
-    private void bartresen() {
+    void bartresen() {
         if (!insel(4f, 2f)) { theke(4f, true, true, 0x3a2a48); return; }
         q(0, 4f, 1f, 1.6f, 0, 1f, 0x2a2438); q(0, 4.1f, 0.95f, 1.65f, 1f, 1.07f, 0xd8b050); q(0, 3.9f, 0.97f, 0.98f, 0.2f, 0.26f, 0xf060a0, true); fest(0, 4f, 1f, 1.6f, 1.07f);
         for (int i = 0; i < 5; i++) { float a = -1.6f + i * 0.8f; q(a, 0.36f, 0.35f, 0.7f, 0.7f, 0.78f, 0xa02848); q(a, 0.07f, 0.49f, 0.56f, 0, 0.7f, GRAU); }
@@ -371,10 +371,10 @@ final class Einrichtungen extends Einrichter {
     }
 
     // ---------- Räume ----------
-    private void bilder(int n) { for (int i = 0; i < n; i++) bild(); }
+    void bilder(int n) { for (int i = 0; i < n; i++) bild(); }
 
     /** Sitzgruppe mitten im Raum. */
-    private boolean sofainsel() {
+    boolean sofainsel() {
         if (!insel(3.2f, 3f)) return false;
         int f = wahl(0x4a5a78, 0x8a4038, 0x6a7a50, 0x8a8078, 0xc07838, 0x3c4450);
         q(0, 3.1f, 0.1f, 2.9f, 0.07f, 0.082f, heller(WAREN[z.nextInt(8)], 0.8f)); q(0, 2.7f, 0.35f, 2.65f, 0.082f, 0.09f, heller(r.akzent, 1.2f));
@@ -388,23 +388,23 @@ final class Einrichtungen extends Einrichter {
         if (mal(0.3f)) { Raum.Platz p = figur(0.4f, 0.6f, false); p.sitzt = true; }
         return true;
     }
-    private boolean kuecheninsel() {
+    boolean kuecheninsel() {
         if (!insel(2.2f, 1.6f)) return false;
         q(0, 2.1f, 0.5f, 1.3f, 0, 0.88f, HELL); q(0, 2.2f, 0.45f, 1.35f, 0.88f, 0.94f, 0x4a4440); q(0.5f, 0.6f, 0.7f, 1.15f, 0.94f, 0.95f, 0x181818); q(-0.55f, 0.34f, 0.75f, 1.05f, 0.94f, 1.02f, WEISS); for (int i = 0; i < 3; i++) q(-0.63f + i * 0.08f, 0.1f, 0.8f + i % 2 * 0.1f, 0.9f + i % 2 * 0.1f, 1.02f, 1.12f, wahl(0xd83020, 0xe8a020, 0x60b040));
         for (int i = -1; i <= 1; i++) { q(i * 0.7f, 0.34f, 0.05f, 0.38f, 0.62f, 0.7f, r.akzent); q(i * 0.7f, 0.07f, 0.18f, 0.25f, 0, 0.62f, GRAU); }
         fest(0, 2.2f, 0.45f, 1.35f, 0.94f); return true;
     }
-    private boolean lounge() {
+    boolean lounge() {
         if (!insel(1.8f, 1.8f)) return false;
         int f = heller(r.akzent, 0.8f); q(0, 1.7f, 0.05f, 1.75f, 0.05f, 0.42f, f); q(0, 0.7f, 0.55f, 1.25f, 0.42f, 0.8f, heller(f, 0.85f)); q(0, 0.5f, 0.65f, 1.15f, 0.8f, 1.05f, 0x6a4a34); q(0, 0.7f, 0.55f, 1.25f, 1.05f, 1.5f, 0x3f8a48); q(0.08f, 0.4f, 0.7f, 1.1f, 1.5f, 1.8f, 0x55a458);
         fest(0, 1.7f, 0.05f, 1.75f, 0.45f); fest(0, 0.7f, 0.55f, 1.25f, 1.6f); return true;
     }
-    private boolean sessel() {
+    boolean sessel() {
         if (!insel(1f, 1f)) return false;
         int f = WAREN[z.nextInt(8)]; q(0, 0.8f, 0.05f, 0.25f, 0.1f, 0.95f, f); q(0, 0.8f, 0.25f, 0.85f, 0.1f, 0.42f, heller(f, 1.12f)); for (int s = -1; s <= 1; s += 2) q(s * 0.4f, 0.14f, 0.05f, 0.85f, 0.1f, 0.6f, f); fest(0, 0.94f, 0.05f, 0.88f, 0.6f); return true;
     }
     /** Grosse Räume bekommen Stücke in die Mitte, damit sie nicht wie eine leere Halle wirken. */
-    private void mitte() {
+    void mitte() {
         float fl = (r.u1 - r.u0) * r.d;
         int n = Math.min(5, (int) (fl / 55));
         Vorlage v = r.t.vorlage;
@@ -493,8 +493,8 @@ final class Einrichtungen extends Einrichter {
         }
     }
 
-    private void wachmann() { int vor = r.plaetze.size; gaeste(1); if (r.plaetze.size > vor) { r.plaetze.peek().wache = true; r.plaetze.peek().personal = true; } }
-    private void verbandregal() {
+    void wachmann() { int vor = r.plaetze.size; gaeste(1); if (r.plaetze.size > vor) { r.plaetze.peek().wache = true; r.plaetze.peek().personal = true; } }
+    void verbandregal() {
         if (!wand(1f, 0.45f, 0.8f, ALLE)) return;
         q(0, 1f, 0, 0.42f, 0, 0.9f, WEISS); q(0, 0.42f, 0.08f, 0.34f, 0.9f, 1.2f, WEISS); q(0, 0.24f, 0.34f, 0.35f, 1.02f, 1.08f, 0xd02828); q(0, 0.07f, 0.34f, 0.35f, 0.94f, 1.16f, 0xd02828); fest(0, 1f, 0, 0.42f, 0.95f);
         ding(Art.VERBAND, 0, 0, 0.25f, 1.05f, 0.6f, 0.45f, 0.4f, 1f);

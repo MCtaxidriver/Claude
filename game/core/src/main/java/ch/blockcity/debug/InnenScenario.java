@@ -24,6 +24,7 @@ final class InnenScenario {
         seit += dt;
         if (name.equals("innen_rund")) { rund(w, in); return; }
         if (name.equals("innen_oben")) { obenRund(w, in); return; }
+        if (name.equals("innen_wohn")) { wohnRund(w, in); return; }
         if (schritt == 0) {
             if (t < 1) return;
             tuer = waehlen(w);
@@ -290,6 +291,77 @@ final class InnenScenario {
         tuer = Stockwerke.tuer(erd, stock, w.city.seed);
         System.out.println("[INNEN] " + n + " " + tuer.vorlage + " Haus " + erd.nr + " Stock " + stock + " von " + Stockwerke.anzahl(erd));
     }
+
+    // ---------- Wohnungen fotografieren ----------
+    private static final com.badlogic.gdx.utils.Array<int[]> besuch = new com.badlogic.gdx.utils.Array<>();
+    private static final com.badlogic.gdx.utils.Array<float[]> blicke = new com.badlogic.gdx.utils.Array<>();
+    private static int bilder;
+    /**
+     * Geht durch Wohnungen und legt je Blick ein Bild nach BLOCKCITY_ORDNER. BLOCKCITY_INNEN = Liste aus Haus:Stock oder
+     * reihe:Anfang:Anzahl für jede dritte Wohnung der Stadt. BLOCKCITY_BLICKE = so viele Zimmer je Wohnung.
+     */
+    private static void wohnRund(GameWorld w, InnenSystem in) {
+        ch.blockcity.activities.Cheats.noPolice = true;
+        w.player.health = w.player.maxHealth; w.dayTime = 11;
+        if (schritt == 0) {
+            if (seit < 1) return;
+            for (String e : System.getenv("BLOCKCITY_INNEN").split(",")) {
+                String[] q = e.split(":");
+                if (!q[0].equals("reihe")) { besuch.add(new int[]{Integer.parseInt(q[0]), Integer.parseInt(q[1])}); continue; }
+                int von = Integer.parseInt(q[1]), zahl = Integer.parseInt(q[2]), i = 0;
+                for (Tuer t : w.city.tueren.alle) for (int s = 0; s <= Stockwerke.anzahl(t) && zahl > 0; s++) {
+                    if (!(s == 0 ? t : Stockwerke.tuer(t, s, w.city.seed)).vorlage.privat() || i++ < von || (i - von) % 3 != 1) continue;
+                    besuch.add(new int[]{t.nr, s}); zahl--;
+                }
+            }
+            naechster(1);
+        } else if (schritt == 1) {
+            if (nr >= besuch.size) { if (nr == besuch.size) { System.out.println("[WOHN] fertig " + bilder); nr++; com.badlogic.gdx.Gdx.app.exit(); } return; }
+            int[] b = besuch.get(nr);
+            Tuer erd = suche(w, String.valueOf(b[0]));
+            if (b[1] > 0) in.fahre(erd, b[1]);
+            tuer = b[1] > 0 ? Stockwerke.tuer(erd, b[1], w.city.seed) : erd;
+            stelle(w, 0, b[1] > 0 ? 1f : -1.6f, 0, 0.12f);
+            blicke.clear();
+            naechster(2);
+        } else if (schritt == 2 && seit > 1.2f && in.raum() != null) {
+            Raum r = in.raum();
+            tuer = r.t;
+            System.out.println("[WOHN] " + nr + " Haus " + tuer.nr + " Stock " + tuer.stock + " " + tuer.vorlage + " " + r.grundriss + " " + (r.bereiche.size == 0 ? "" : r.bereiche.peek().stil) + " " + (r.u1 - r.u0) + "x" + r.d + " Quader " + r.kaesten.size);
+            blicke.add(new float[]{0, 1.1f, 0});
+            com.badlogic.gdx.utils.Array<Raum.Bereich> alle = new com.badlogic.gdx.utils.Array<>(r.bereiche);
+            alle.sort((x, y) -> Float.compare((y.u1 - y.u0) * (y.v1 - y.v0), (x.u1 - x.u0) * (x.v1 - x.v0)));
+            int zahl = System.getenv("BLOCKCITY_BLICKE") == null ? 2 : Integer.parseInt(System.getenv("BLOCKCITY_BLICKE"));
+            for (int i = 0; i < Math.min(zahl, alle.size); i++) {
+                Raum.Bereich q = alle.get(i);
+                float best = -1, bu = 0, bv = 0, grad = 0;
+                for (float u = q.u0 + 0.5f; u < q.u1 - 0.4f; u += 0.25f) for (float v = q.v0 + 0.5f; v < q.v1 - 0.4f; v += 0.25f) {
+                    if (!r.begehbar(u, v)) continue;
+                    for (int k = 0; k < 4; k++) {
+                        float zu = k % 2 == 0 ? q.u0 : q.u1, zv = k / 2 == 0 ? q.v0 : q.v1, du = zu - u, dv = zv - v, l = (float) Math.sqrt(du * du + dv * dv), ho = l;
+                        float yaw = (float) Math.atan2(du * r.t.tx + dv * r.t.nx, du * r.t.tz + dv * r.t.nz);
+                        float hinten = r.strahl(r.t.weltX(u, v), r.t.basis + 1.7f, r.t.weltZ(u, v), -(float) Math.sin(yaw), 0, -(float) Math.cos(yaw), 2.7f, true, true);
+                        ho = Math.min(l, 6) + hinten * 1.6f;
+                        if (ho > best) { best = ho; bu = u; bv = v; grad = (float) Math.toDegrees(yaw - r.t.yaw()); }
+                    }
+                }
+                if (best > 0) blicke.add(new float[]{bu, bv, grad});
+            }
+            blick = 0;
+            naechster(3);
+        } else if (schritt == 3) {
+            if (blick >= blicke.size) { nr++; naechster(1); return; }
+            float[] b = blicke.get(blick);
+            stelle(w, b[0], b[1], b[2], 0.16f);
+            naechster(4);
+        } else if (schritt == 4 && seit > 0.7f) {
+            com.badlogic.gdx.graphics.Pixmap p = com.badlogic.gdx.graphics.Pixmap.createFromFrameBuffer(0, 0, com.badlogic.gdx.Gdx.graphics.getBackBufferWidth(), com.badlogic.gdx.Gdx.graphics.getBackBufferHeight());
+            com.badlogic.gdx.graphics.PixmapIO.writePNG(new com.badlogic.gdx.files.FileHandle(String.format("%s/w%02d-%d.png", System.getenv("BLOCKCITY_ORDNER"), nr, blick)), p, 1, true);
+            p.dispose(); bilder++; blick++;
+            naechster(3);
+        }
+    }
+    private static int blick;
 
     private static float minus;
     private static Tuer unten;

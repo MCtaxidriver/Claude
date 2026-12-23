@@ -45,6 +45,15 @@ public final class InnenSystem implements GameSystem, GameListener {
     Raum raum;
     Stand stand;
     private RaumModell modell;
+    private Treppenhaus treppe;
+    private com.badlogic.gdx.graphics.g3d.Model treppenModell, treppenBlatt;
+    private ModelInstance treppenBild, blattJetzt, blattOben, blattUnten;
+    private float treppenZu;
+    private int treppenSinn = 1;
+    /** Verfolger, die im alten Stock waren. Sie kommen nach einer Weile durch dessen Tür ins Treppenhaus. */
+    private final Array<Character> nachzuegler = new Array<>();
+    private final com.badlogic.gdx.utils.FloatArray nachZeit = new com.badlogic.gdx.utils.FloatArray();
+    private final com.badlogic.gdx.utils.IntArray nachStock = new com.badlogic.gdx.utils.IntArray();
     private final ModelInstance[] nichts = new ModelInstance[0];
     private ModelInstance[] stuecke = nichts;
     private final Array<Car> autos = new Array<>();
@@ -103,8 +112,11 @@ public final class InnenSystem implements GameSystem, GameListener {
 
     void laden(Tuer t) {
         long beginn = System.nanoTime();
-        entladen();
+        raeumen();
         raum = new Raum(t, world.city.seed);
+        raum.verfolgt = world.player.pos;
+        treppenhaus(raum.treppe, t.stock);
+        licht();
         int schluessel = t.nr + (t.stock << 20);
         stand = staende.get(schluessel);
         if (stand == null) { stand = new Stand(); staende.put(schluessel, stand); }
@@ -126,7 +138,114 @@ public final class InnenSystem implements GameSystem, GameListener {
         if (ch.blockcity.debug.TestScenario.env() != null) System.out.println("[INNEN] geladen in " + (System.nanoTime() - beginn) / 1000000 + " ms: " + t.vorlage + ", " + raum.kaesten.size + " Quader"); // [DEBUG]
     }
 
+    /** Das ganze Haus verlassen, samt Treppenhaus. */
     void entladen() {
+        if (raum == null) return;
+        Treppenhaus h = treppe;
+        raeumen();
+        if (h == null) return;
+        // Wer noch im Haus steckt, steht danach vor der Haustür
+        for (int i = 0; i < world.npcs.size; i++) {
+            Character q = world.npcs.get(i);
+            if (!q.dead && q.vehicle == null && q.pos.y < h.haus - 0.5f && q.pos.x > h.erd.x0 && q.pos.x < h.erd.x1 && q.pos.z > h.erd.z0 && q.pos.z < h.erd.z1) vorDieTuer(q, h.erd);
+        }
+        for (Character q : nachzuegler) { vorDieTuer(q, h.erd); world.npcs.add(q); }
+        nachzuegler.clear(); nachZeit.clear(); nachStock.clear();
+        treppenhaus(null, 0);
+    }
+    private void vorDieTuer(Character q, Tuer e) {
+        q.pos.set(e.weltX(MathUtils.random(-1.5f, 1.5f), -2f), 0, e.weltZ(MathUtils.random(-1.5f, 1.5f), -2f)); q.vel.setZero();
+        if (q instanceof ch.blockcity.police.Officer o) o.nav.reset();
+    }
+
+    /** Lädt das Treppenhaus, falls es ein anderes ist, und schliesst alle Türen ausser der im Stock s. */
+    private void treppenhaus(Treppenhaus h, int s) {
+        if (h != treppe) {
+            if (treppenModell != null) { treppenModell.dispose(); treppenBlatt.dispose(); }
+            treppenModell = treppenBlatt = null; treppenBild = blattJetzt = blattOben = blattUnten = null;
+            treppe = h;
+            if (h != null) {
+                treppenModell = RaumModell.bauen(h.a, h.kaesten);
+                treppenBild = new ModelInstance(treppenModell); treppenBild.transform.setToTranslation(h.a.x, 0, h.a.z);
+                h.a.blatt = h.blatt; h.a.rahmen = h.rahmen;
+                treppenBlatt = RaumModell.blatt(h.a, 2 * Treppenhaus.TB);
+                blattJetzt = new ModelInstance(treppenBlatt); blattOben = new ModelInstance(treppenBlatt); blattUnten = new ModelInstance(treppenBlatt);
+            }
+        }
+        if (h == null) return;
+        h.stock = s; h.offen = 0; treppenZu = 0;
+        blattStellen(blattJetzt, s, 0); blattStellen(blattOben, s + 1, 0); blattStellen(blattUnten, s - 1, 0);
+    }
+    private void blattStellen(ModelInstance m, int stock, float offen) {
+        Tuer t = treppe.a;
+        float grund = (float) Math.toDegrees(Math.atan2(-t.tz, t.tx)), s = offen * offen * (3 - 2 * offen) * 98f, sinn = (t.tx * t.nz - t.tz * t.nx > 0 ? -1 : 1) * treppenSinn;
+        m.transform.setToTranslation(t.weltX(-Treppenhaus.TB, -0.17f), stock * Stockwerke.HOCH + 0.02f, t.weltZ(-Treppenhaus.TB, -0.17f)).rotate(0, 1, 0, grund + sinn * s);
+    }
+
+    /** Die Tür zwischen Wohnung und Treppenhaus geht von selber auf, sobald jemand davorsteht. */
+    private void treppentuer(GameWorld w, float dt) {
+        boolean jemand = vorTreppentuer(w.player);
+        for (int i = 0; i < w.npcs.size && !jemand; i++) { Character c = w.npcs.get(i); if (!(c instanceof Insasse q && q.zustand == Insasse.Zustand.RUHT)) jemand = vorTreppentuer(c); }
+        if (jemand) treppenZu = 0.35f; else treppenZu -= dt;
+        float vor = treppe.offen;
+        if (jemand && vor <= 0) {
+            AudioSystem.playAt("door", v1.set(treppe.a.x, raum.t.basis + 1, treppe.a.z), 0.6f);
+            treppenSinn = treppe.a.v(w.player.pos.x, w.player.pos.z) > -0.17f ? -1 : 1; // immer von mir weg
+        }
+        treppe.offen = MathUtils.clamp(vor + (treppenZu > 0 ? dt / 0.3f : -dt / 0.35f), 0, 1);
+        if (vor != treppe.offen) blattStellen(blattJetzt, raum.t.stock, treppe.offen);
+    }
+    private boolean vorTreppentuer(Character c) {
+        if (c.dead || c.vehicle != null || Math.abs(c.pos.y - raum.t.basis) > 1f) return false;
+        return Math.abs(treppe.a.u(c.pos.x, c.pos.z)) < 1.1f && Math.abs(treppe.a.v(c.pos.x, c.pos.z) + 0.17f) < 1.9f;
+    }
+
+    /** Auf dem Weg zwischen zwei Stockwerken tausche ich den Raum, sobald keine Tür mehr offen zu sehen ist. */
+    private void treppensteigen(GameWorld w, float dt) {
+        for (int i = nachzuegler.size - 1; i >= 0; i--) {
+            nachZeit.items[i] -= dt;
+            if (nachZeit.items[i] > 0) continue;
+            Character q = nachzuegler.get(i);
+            treppe.podest(0, 0.5f, nachStock.get(i), q.pos); q.vel.setZero();
+            if (q instanceof ch.blockcity.police.Officer o) o.nav.reset();
+            w.npcs.add(q);
+            AudioSystem.playAt("door", q.pos, 0.6f);
+            nachzuegler.removeIndex(i); nachZeit.removeIndex(i); nachStock.removeIndex(i);
+        }
+        Player p = w.player;
+        if (p.dead || p.vehicle != null || !treppe.drin(p.pos)) return;
+        int jetzt = raum.t.stock, neu = treppe.stockBei(p.pos.y, jetzt);
+        if (neu == jetzt) return;
+        for (int i = w.npcs.size - 1; i >= 0; i--) {
+            Character q = w.npcs.get(i);
+            if (q instanceof Insasse || q.dead || q.removed || !raum.drin(q.pos) || treppe.drin(q.pos)) continue;
+            float weg = (float) Math.hypot(q.pos.x - treppe.a.x, q.pos.z - treppe.a.z);
+            w.npcs.removeIndex(i);
+            nachzuegler.add(q); nachZeit.add(0.8f + weg / 3.2f); nachStock.add(jetzt);
+        }
+        laden(neu == 0 ? treppe.erd : Stockwerke.tuer(treppe.erd, neu, w.city.seed));
+        nachTimer = Math.max(nachTimer, 3f);
+        w.toast(neu == 0 ? "Erdgeschoss" : Stockwerke.name(neu) + ": " + raum.t.vorlage.titel, 1.6f);
+    }
+
+    /** Lift auf dem Podest eines Treppenhauses. */
+    private void liftKnopf(GameWorld w) {
+        if (treppe == null || !treppe.lift || !treppe.drin(w.player.pos)) return;
+        float y = w.player.pos.y - raum.t.basis;
+        if (treppe.e(w.player.pos.x, w.player.pos.z) > 0.55f || Math.abs(y) > 0.4f) return;
+        w.player.claimAction("LIFT");
+        titel = "Lift"; detail = "Stockwerk wählen";
+        if (w.controls.actionPressed) { w.controls.actionPressed = false; liftMenu(treppe.erd, raum.t.stock); }
+    }
+
+    /** Grundlicht des Raums. Jeder Einrichtungsstil bringt seine Lichtfarbe mit. */
+    private void licht() {
+        float[] l = raum.licht;
+        licht.set(new ColorAttribute(ColorAttribute.AmbientLight, l[0], l[1], l[2], 1f));
+    }
+
+    /** Nimmt den Raum weg, das Treppenhaus bleibt stehen. */
+    private void raeumen() {
         if (raum == null) return;
         // Wer schon draussen ist, bleibt bis er weit genug weg ist
         for (Insasse q : leute) if (!q.removed && (raum.drin(q.pos) || q.dead || q.zustand != Insasse.Zustand.FOLGT)) q.removed = true;
@@ -180,6 +299,7 @@ public final class InnenSystem implements GameSystem, GameListener {
             if (raum == null && q.pos.dst2(w.player.pos) > 60f * 60f) q.removed = true;
         }
         if (raum == null) { dach(w); ueberfall.update(w, dt); return; }
+        if (treppe != null) { treppentuer(w, dt); treppensteigen(w, dt); }
         tuer(w, dt);
         nachschub(w, dt);
         abstand(w);
@@ -190,12 +310,13 @@ public final class InnenSystem implements GameSystem, GameListener {
             ziel = anvisieren(w);
             if (ziel != null) ueberfall.bedienen(w, ziel, dt);
         }
-        if (bereit && ziel == null) tuerKnopf(w);
+        if (bereit && ziel == null) { tuerKnopf(w); liftKnopf(w); }
         ueberfall.update(w, dt);
     }
 
     private void tuer(GameWorld w, float dt) {
         Tuer t = raum.t;
+        if (treppe != null && t.stock > 0) { raum.tuerRuf = false; w.city.innenZu = false; return; } // diese Tür gehört zum Treppenhaus
         if (raum.tuerRuf) { raum.tuerRuf = false; oeffnen(1.5f); }
         // Offen lassen, solange jemand in der Nähe steht
         float u = t.u(w.player.pos.x, w.player.pos.z), v = t.v(w.player.pos.x, w.player.pos.z);
@@ -208,7 +329,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         float vor = offen;
         offen = MathUtils.clamp(offen + (auf ? dt / 0.45f : -dt / 0.5f), 0, 1);
         if (vor != offen) modell.stellen(offen);
-        w.city.innenZu = offen < 0.55f || t.stock > 0; // in die Kabine läuft niemand, das erledigt die Fahrt
+        w.city.innenZu = raum.treppe != null && t.stock > 0 ? false : offen < 0.55f || t.stock > 0; // in die Kabine läuft niemand, das erledigt die Fahrt
     }
 
     // ---------- Lift, Treppe und Dach ----------
@@ -262,6 +383,9 @@ public final class InnenSystem implements GameSystem, GameListener {
             float hx = (erd.haus.x1 - erd.haus.x0) * CityMap.CELL / 2f, hz = (erd.haus.z1 - erd.haus.z0) * CityMap.CELL / 2f;
             p.pos.set(Stockwerke.dachX(erd) + Math.min(3f, hx - 1), erd.haus.height, Stockwerke.dachZ(erd) + Math.min(2.5f, hz - 1)); p.yaw = 0;
             ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.DACH);
+        } else if (Treppenhaus.fuer(erd) != null) { // der Lift hält auf dem Podest im Treppenhaus
+            laden(fahrtZiel == 0 ? erd : Stockwerke.tuer(erd, fahrtZiel, w.city.seed));
+            treppe.podest(-0.1f, 0.95f, fahrtZiel, p.pos); p.yaw = (float) Math.atan2(-erd.nx, -erd.nz);
         } else if (fahrtZiel == 0) {
             laden(erd);
             Ding lift = null;
@@ -298,11 +422,13 @@ public final class InnenSystem implements GameSystem, GameListener {
             if (!(w.npcs.get(i) instanceof ch.blockcity.police.Officer o) || o.dead || o.removed || o.vehicle != null || o.block || o.pos.y > 3f) continue;
             float dx = o.pos.x - e.x, dz = o.pos.z - e.z;
             if (dx * dx + dz * dz > 25f * 25f) continue;
+            if (treppe != null) { treppe.podest(n * 0.8f - 0.4f, 0.6f, 0, o.pos); o.vel.setZero(); o.nav.reset(); n++; continue; } // sie laufen die Treppe selber hoch
             o.pos.set(raum.t.weltX(n * 0.9f - 0.45f, 0.6f), raum.t.basis, raum.t.weltZ(n * 0.9f - 0.45f, 0.6f)); o.vel.setZero(); o.yaw = raum.t.yaw(); o.nav.reset();
             n++;
         }
         if (n == 0) return;
-        oeffnen(1.6f); nachTimer = 8f;
+        if (treppe == null) oeffnen(1.6f);
+        nachTimer = 8f;
         w.toast(raum.t.lift ? "Die Polizei kommt mit dem Lift!" : "Die Polizei kommt die Treppe hoch!", 2.5f, new com.badlogic.gdx.graphics.Color(1f, 0.5f, 0.4f, 1));
     }
 
@@ -370,6 +496,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         Vector3 p = w.player.pos;
         float u = t.u(p.x, p.z), v = t.v(p.x, p.z);
         if (p.y > t.basis + 1.5f || Math.abs(u) > 1.9f || v < -2.7f || v > (t.stock > 0 ? raum.ankunft() + 0.4f : 2.4f)) return;
+        if (t.stock > 0 && treppe != null) return;
         if (t.stock > 0) {
             w.player.claimAction(t.lift ? "LIFT" : "TREPPE");
             titel = name(); detail = t.lift ? "Stockwerk wählen" : "Hinunter oder weiter hinauf";
@@ -462,7 +589,7 @@ public final class InnenSystem implements GameSystem, GameListener {
     public void kamera(RenderContext ctx) {
         ctx.envInnen = licht;
         Vector3 c = ctx.cam.position;
-        kameraDrin = raum != null && raum.hier(c.y) && raum.imHaus(c.x, c.z);
+        kameraDrin = raum != null && (raum.hier(c.y) && raum.imHaus(c.x, c.z) || treppe != null && treppe.drin(c.x, c.y, c.z));
         if (!kameraDrin && raum != null && raum.t.stock == 0) { // knapp vor der Türöffnung zählt schon als drin
             float v = raum.t.v(c.x, c.z);
             kameraDrin = offen > 0.3f && c.y < raum.t.hoehe && Math.abs(raum.t.u(c.x, c.z)) < raum.t.breite / 2 && v > -Tuer.WAND - 0.5f && v < 1;
@@ -489,11 +616,26 @@ public final class InnenSystem implements GameSystem, GameListener {
         return Math.abs(ku) < 0.5f || ku * (t.u(p.x, p.z) - kante) < 0;
     }
 
+    private boolean blattImWeg(RenderContext ctx) {
+        if (!kameraDrin || treppe.offen < 0.25f) return false;
+        Vector3 c = ctx.cam.position, p = world.player.pos;
+        Tuer t = treppe.a;
+        float ku = t.u(c.x, c.z) + Treppenhaus.TB, kv = t.v(c.x, c.z) + 0.17f;
+        if (Math.abs(kv) > 2.4f || kv * treppenSinn < 0) return false; // der Flügel schwenkt auf die andere Seite
+        return Math.abs(ku) < 0.6f || ku * (t.u(p.x, p.z) + Treppenhaus.TB) < 0;
+    }
+
     private void inhalt(RenderContext ctx) {
         ctx.batch.render(modell.raum, licht);
         if (modell.teile != null && !stand.offen) ctx.batch.render(modell.teile, licht);
-        if (!imWeg(ctx, -1)) ctx.batch.render(modell.links, licht);
-        if (modell.rechts != null && !imWeg(ctx, 1)) ctx.batch.render(modell.rechts, licht);
+        if (treppe != null) {
+            ctx.batch.render(treppenBild, licht);
+            if (!blattImWeg(ctx)) ctx.batch.render(blattJetzt, licht);
+            if (treppe.drin(world.player.pos)) { if (raum.t.stock < treppe.n) ctx.batch.render(blattOben, licht); if (raum.t.stock > 0) ctx.batch.render(blattUnten, licht); }
+        }
+        boolean eigeneTuer = treppe == null || raum.t.stock == 0;
+        if (eigeneTuer && !imWeg(ctx, -1)) ctx.batch.render(modell.links, licht);
+        if (eigeneTuer && modell.rechts != null && !imWeg(ctx, 1)) ctx.batch.render(modell.rechts, licht);
         for (int i = 0; i < stuecke.length; i++) if (stuecke[i] != null && !raum.dinge.get(i).weg) ctx.batch.render(stuecke[i], licht);
         for (Car c : autos) { c.syncInstance(); ctx.batch.render(c.instance, licht); }
         ueberfall.render(ctx, licht);

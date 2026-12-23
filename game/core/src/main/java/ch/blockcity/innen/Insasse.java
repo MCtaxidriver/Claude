@@ -44,7 +44,7 @@ public final class Insasse extends Character {
     private static final Color[] HAUT = {new Color(0.97f, 0.82f, 0.68f, 1), new Color(0.85f, 0.65f, 0.48f, 1), new Color(0.6f, 0.42f, 0.28f, 1), new Color(0.4f, 0.27f, 0.18f, 1)};
 
     private void setzen() {
-        pos.set(raum.t.weltX(platz.u, platz.v), raum.t.basis, raum.t.weltZ(platz.u, platz.v));
+        pos.set(raum.t.weltX(platz.u, platz.v), raum.t.basis + raum.podest(platz.u, platz.v), raum.t.weltZ(platz.u, platz.v));
         yaw = platz.yaw;
         sitPose = platz.sitzt;
     }

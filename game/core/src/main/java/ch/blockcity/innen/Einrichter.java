@@ -9,15 +9,27 @@ class Einrichter {
     /** Wandseiten: 0 hinten, 1 vorne, 2 links, 3 rechts. */
     static final int HINTEN = 1, VORNE = 2, LINKS = 4, RECHTS = 8, SEITEN = LINKS | RECHTS, ALLE = 15;
     static final int[] WAREN = {0xd84a3a, 0xe8a838, 0x3a9a58, 0x3a78c8, 0xe8e0c8, 0x9a4ab0, 0x58c0c8, 0xe87898};
-    static final int HOLZ = 0x9a6a40, DUNKEL = 0x2c2e34, GRAU = 0x8a929a, HELL = 0xe8e6e0, STAHL = 0x59636c, WEISS = 0xf4f4f2;
+    static final int DUNKEL = 0x2c2e34, GRAU = 0x8a929a, STAHL = 0x59636c;
+    /** Diese drei Töne gibt der Einrichtungsstil einer Wohnung vor. */
+    int HOLZ = 0x9a6a40, HELL = 0xe8e6e0, WEISS = 0xf4f4f2;
 
     final Raum r;
     final Random z;
     float pu, pv;
     boolean beweglich;
     int dreh;
+    /** Zimmer, in dem ich gerade Möbel stelle. Ohne Zwischenwände ist es der ganze Raum. */
+    float zu0, zu1, zv0, zv1;
+    /** Bodenhöhe dieses Zimmers über dem Raumboden. */
+    float hoch;
+    /** Hohe Möbel stelle ich nicht vor ein Fenster. Je Eintrag: Seite, von, bis. */
+    final com.badlogic.gdx.utils.Array<float[]> fenster = new com.badlogic.gdx.utils.Array<>();
+    boolean hohesStueck;
+    /** Offene Stellen ohne Wand. Möbel, die eine Wand brauchen, stelle ich nicht davor. */
+    final com.badlogic.gdx.utils.Array<float[]> luecken = new com.badlogic.gdx.utils.Array<>();
 
-    Einrichter(Raum r) { this.r = r; z = r.z; }
+    Einrichter(Raum r) { this.r = r; z = r.z; ganzerRaum(); }
+    void ganzerRaum() { zu0 = r.u0; zu1 = r.u1; zv0 = 0; zv1 = r.d; hoch = 0; }
 
     int wahl(int... x) { return x[z.nextInt(x.length)]; }
     boolean mal(float p) { return z.nextFloat() < p; }
@@ -34,18 +46,18 @@ class Einrichter {
     /** Quader im Möbel: Mitte a, Breite w, Tiefe b0..b1, Höhe y0..y1. */
     void q(float a, float w, float b0, float b1, float y0, float y1, int farbe) { q(a, w, b0, b1, y0, y1, farbe, false); }
     void q(float a, float w, float b0, float b1, float y0, float y1, int farbe, boolean licht) {
-        Raum.Kasten k = new Raum.Kasten(u(a - w / 2, b0), y0, v(a - w / 2, b0), u(a + w / 2, b1), y1, v(a + w / 2, b1), farbe, licht);
+        Raum.Kasten k = new Raum.Kasten(u(a - w / 2, b0), y0 + hoch, v(a - w / 2, b0), u(a + w / 2, b1), y1 + hoch, v(a + w / 2, b1), farbe, licht);
         k.beweglich = beweglich;
         r.kaesten.add(k);
     }
     void fest(float a, float w, float b0, float b1, float top) { fest(a, w, b0, b1, 0, top); }
     void fest(float a, float w, float b0, float b1, float y0, float top) {
         float ua = u(a - w / 2, b0), ub = u(a + w / 2, b1), va = v(a - w / 2, b0), vb = v(a + w / 2, b1);
-        r.koerper(Math.min(ua, ub), y0, Math.min(va, vb), Math.max(ua, ub), top, Math.max(va, vb));
+        r.koerper(Math.min(ua, ub), y0 + hoch, Math.min(va, vb), Math.max(ua, ub), top + hoch, Math.max(va, vb));
     }
     Ding ding(Art art, int wert, float a, float b, float y, float w, float hoch, float tief, float vor) {
         Ding x = new Ding(art, wert);
-        x.x = r.t.weltX(u(a, b), v(a, b)); x.z = r.t.weltZ(u(a, b), v(a, b)); x.y = y + r.t.basis;
+        x.x = r.t.weltX(u(a, b), v(a, b)); x.z = r.t.weltZ(u(a, b), v(a, b)); x.y = y + hoch + r.t.basis;
         boolean quer = (dreh >= 2) != (r.t.tx == 0);
         x.hx = (quer ? tief : w) / 2; x.hz = (quer ? w : tief) / 2; x.hy = hoch / 2;
         x.vorU = u(a, vor); x.vorV = v(a, vor);
@@ -76,7 +88,7 @@ class Einrichter {
         for (int k = 0; k < 4; k++) {
             int s = (start + k) % 4;
             if ((seiten & (1 << s)) == 0) continue;
-            float lo = s < 2 ? r.u0 : 0, hi = s < 2 ? r.u1 : r.d;
+            float lo = s < 2 ? zu0 : zv0, hi = s < 2 ? zu1 : zv1;
             int n = (int) ((hi - lo - w) / 0.25f + 0.01f);
             if (n < 0) continue;
             int o = seiten == HINTEN ? n / 2 : mal(0.5f) ? 0 : n;
@@ -85,33 +97,45 @@ class Einrichter {
                 if (stelle < 0 || stelle > n) continue;
                 float m = lo + w / 2 + stelle * 0.25f;
                 dreh = s;
-                pu = s < 2 ? m : s == 2 ? r.u0 : r.u1;
-                pv = s == 0 ? r.d : s == 1 ? 0 : m;
+                pu = s < 2 ? m : s == 2 ? zu0 : zu1;
+                pv = s == 0 ? zv1 : s == 1 ? zv0 : m;
+                if (hohesStueck && vorFenster(s, m - w / 2, m + w / 2) || vorLuecke(s, m - w / 2, m + w / 2)) continue;
                 if (rechteck(w, tief, frei)) return true;
             }
         }
         return false;
     }
 
+    boolean vorFenster(int s, float a, float b) {
+        for (float[] f : fenster) if (f[0] == s && a < f[2] - 0.15f && b > f[1] + 0.15f) return true;
+        return false;
+    }
+
+    boolean vorLuecke(int s, float a, float b) {
+        for (int i = 0; i < luecken.size; i++) { float[] f = luecken.get(i); if (f[0] == s && Math.min(b, f[2]) - Math.max(a, f[1]) > 0.3f) return true; }
+        return false;
+    }
+
     /** Sucht einen Platz frei im Raum mit Durchgang rundherum. */
     boolean insel(float w, float tief) {
         dreh = 0;
-        int nu = (int) ((r.u1 - r.u0 - w - 1.8f) / 0.5f), nv = (int) ((r.d - tief - 1.8f) / 0.5f);
+        int nu = (int) ((zu1 - zu0 - w - 1.8f) / 0.5f), nv = (int) ((zv1 - zv0 - tief - 1.8f) / 0.5f);
         if (nu < 0 || nv < 0) return false;
         int start = z.nextInt((nu + 1) * (nv + 1));
         for (int k = 0; k < (nu + 1) * (nv + 1); k++) {
             int i = (start + k * 7) % ((nu + 1) * (nv + 1));
-            pu = r.u0 + 0.9f + w / 2 + (i % (nu + 1)) * 0.5f;
-            pv = r.d - 0.9f - (i / (nu + 1)) * 0.5f;
+            pu = zu0 + 0.9f + w / 2 + (i % (nu + 1)) * 0.5f;
+            pv = zv1 - 0.9f - (i / (nu + 1)) * 0.5f;
             if (r.passt(pu - w / 2 - 0.45f, pv - tief - 0.45f, pu + w / 2 + 0.45f, pv + 0.45f, null)) return true;
         }
         return false;
     }
 
     void dekor(int s, float m, float w, float y0, float y1, float dick, int farbe, boolean licht) {
+        if (s == 0 && r.treppe != null && r.t.stock == 0 && zv1 == r.d && y0 < 2.4f && Math.abs(m - r.treppeU) < w / 2 + 0.75f) return; // dort ist die Tür zum Treppenhaus
         dreh = s;
-        pu = s < 2 ? m : s == 2 ? r.u0 : r.u1;
-        pv = s == 0 ? r.d : s == 1 ? 0 : m;
+        pu = s < 2 ? m : s == 2 ? zu0 : zu1;
+        pv = s == 0 ? zv1 : s == 1 ? zv0 : m;
         q(0, w, 0.0f, dick, y0, y1, farbe, licht);
     }
 
@@ -372,7 +396,7 @@ class Einrichter {
     void bild() {
         int s = z.nextInt(4);
         if (s == 1) return;
-        float lo = s < 2 ? r.u0 : 0, hi = s < 2 ? r.u1 : r.d, m = lo + 0.8f + z.nextFloat() * (hi - lo - 1.6f);
+        float lo = s < 2 ? zu0 : zv0, hi = s < 2 ? zu1 : zv1, m = lo + 0.8f + z.nextFloat() * (hi - lo - 1.6f);
         dekor(s, m, 1.1f, 1.45f, 2.15f, 0.03f, 0x4a3828, false); dekor(s, m, 0.98f, 1.51f, 2.09f, 0.04f, WAREN[z.nextInt(8)], false); dekor(s, m + 0.1f, 0.5f, 1.51f, 1.75f, 0.045f, WAREN[z.nextInt(8)], false);
     }
     void tafel(int farbe) { dekor(0, (r.u0 + r.u1) / 2, Math.min(3f, r.u1 - r.u0 - 1), 1.1f, 2.3f, 0.05f, farbe, false); }
@@ -403,14 +427,14 @@ class Einrichter {
         platte(-tb, th, -w + 0.02f, tb, h, 0, r.wand);
         int rahmen = oben && r.t.lift ? STAHL : HOLZ;
         platte(-tb - 0.1f, 0, 0, -tb, th + 0.1f, 0.03f, rahmen); platte(tb, 0, 0, tb + 0.1f, th + 0.1f, 0.03f, rahmen); platte(-tb - 0.1f, th, 0, tb + 0.1f, th + 0.1f, 0.03f, rahmen);
-        if (oben) { fassade(v); kabine(tb, th, w); } else platte(a, 0, d, b, h, d + 0.1f, heller(r.wand, 0.94f));
+        if (oben) { fassade(v); if (r.treppe == null) kabine(tb, th, w); } else rueckwand(a, b, d, h, heller(r.wand, 0.94f));
         wandkleid(roh || klinik ? 0 : z.nextInt(5), a, b, d, h, oben);
         decke(roh, dunkel, a, b, d, h);
         platte(-0.75f, 0.075f, 0.15f, 0.75f, 0.09f, 1f, heller(r.akzent, 0.6f));
     }
 
     /** Bodenbelag: 0 grosse Platten, 1 Platten, 2 Dielen, 3 Schachbrett. */
-    private void boden(int art, float a, float b, float d) {
+    void boden(int art, float a, float b, float d) {
         r.kaesten.add(new Raum.Kasten(a, r.t.stock > 0 ? -0.1f : 0.02f, -Tuer.WAND, b, 0.07f, d, r.boden, false));
         if (art == 2) { // Dielen laufen in die Tiefe und wechseln den Ton
             int k = 0;
@@ -422,24 +446,42 @@ class Einrichter {
             platte(a + i * teil, 0.07f, k * teil, Math.min(b, a + (i + 1) * teil), 0.075f, Math.min(d, (k + 1) * teil), heller(r.boden, ton));
     }
 
+    /** Rückwand im Erdgeschoss, bei Bedarf mit der Öffnung zum Treppenhaus. */
+    void rueckwand(float a, float b, float d, float h, int f) {
+        if (r.treppe == null) { platte(a, 0, d, b, h, d + 0.1f, f); return; }
+        float m = r.treppeU, tb = Treppenhaus.TB, th = Treppenhaus.TH, w = Tuer.WAND;
+        platte(a, 0, d, m - tb, h, d + w, f); platte(m + tb, 0, d, b, h, d + w, f); platte(m - tb, th, d, m + tb, h, d + w, f);
+        int k = r.treppe.rahmen;
+        platte(m - tb - 0.1f, 0, d - 0.04f, m - tb, th + 0.1f, d, k); platte(m + tb, 0, d - 0.04f, m + tb + 0.1f, th + 0.1f, d, k); platte(m - tb - 0.1f, th, d - 0.04f, m + tb + 0.1f, th + 0.1f, d, k);
+    }
+
+    /** Verkleidung an der Rückwand. Vor der Tür zum Treppenhaus spare ich sie aus. */
+    private void hinten(float u0, float y0, float v0, float u1, float y1, float v1, int f) {
+        float a = r.treppeU - Treppenhaus.TB - 0.1f, b = r.treppeU + Treppenhaus.TB + 0.1f, th = Treppenhaus.TH + 0.1f;
+        if (r.treppe == null || u1 <= a || u0 >= b || y0 >= th) { platte(u0, y0, v0, u1, y1, v1, f); return; }
+        if (u0 < a) platte(u0, y0, v0, a, y1, v1, f);
+        if (u1 > b) platte(b, y0, v0, u1, y1, v1, f);
+        if (y1 > th) platte(Math.max(a, u0), th, v0, Math.min(b, u1), y1, v1, f);
+    }
+
     /** Sockel und Wandverkleidung: 1 Täfer, 2 Streifentapete, 3 Bordüre, 4 farbige Rückwand. */
-    private void wandkleid(int art, float a, float b, float d, float h, boolean oben) {
+    void wandkleid(int art, float a, float b, float d, float h, boolean oben) {
         int s = heller(r.wand, 0.7f);
         float hoch = art == 1 ? 0.88f : 0.19f;
         if (art == 1) s = wahl(0x9a7048, 0x6a4a34, 0xd8d4c8, 0x5a7078);
         platte(a, 0.07f, 0.02f, a + 0.03f, hoch, d, s); platte(b - 0.03f, 0.07f, 0.02f, b, hoch, d, s);
-        if (!oben) platte(a, 0.07f, d - 0.03f, b, hoch, d, s);
+        if (!oben) hinten(a, 0.07f, d - 0.03f, b, hoch, d, s);
         if (art == 2) {
             int f = heller(r.wand, 0.88f);
             for (float t = 0.4f; t < d - 0.3f; t += 0.9f) { platte(a, 0.19f, t, a + 0.015f, h, t + 0.3f, f); platte(b - 0.015f, 0.19f, t, b, h, t + 0.3f, f); }
-            if (!oben) for (float t = a + 0.4f; t < b - 0.3f; t += 0.9f) platte(t, 0.19f, d - 0.015f, t + 0.3f, h, d, f);
+            if (!oben) for (float t = a + 0.4f; t < b - 0.3f; t += 0.9f) hinten(t, 0.19f, d - 0.015f, t + 0.3f, h, d, f);
         } else if (art == 3) {
             platte(a, h - 0.45f, 0.02f, a + 0.02f, h - 0.3f, d, r.akzent); platte(b - 0.02f, h - 0.45f, 0.02f, b, h - 0.3f, d, r.akzent);
-            if (!oben) platte(a, h - 0.45f, d - 0.02f, b, h - 0.3f, d, r.akzent);
-        } else if (art == 4 && !oben) platte(a, 0.19f, d - 0.02f, b, h, d, heller(r.akzent, 0.85f));
+            if (!oben) hinten(a, h - 0.45f, d - 0.02f, b, h - 0.3f, d, r.akzent);
+        } else if (art == 4 && !oben) hinten(a, 0.19f, d - 0.02f, b, h, d, heller(r.akzent, 0.85f));
     }
 
-    private void decke(boolean roh, boolean dunkel, float a, float b, float d, float h) {
+    void decke(boolean roh, boolean dunkel, float a, float b, float d, float h) {
         int art = roh ? 0 : z.nextInt(3), licht = dunkel ? 0 : 0xfff6dc;
         for (float u = a + 1.8f; u < b - 0.8f; u += 3.4f) for (float t = 1.8f; t < d - 0.8f; t += 3.4f) {
             int f = licht != 0 ? licht : wahl(0xf060a0, 0x60a0f0, 0xf0b050);
@@ -451,7 +493,7 @@ class Einrichter {
     }
 
     /** Fensterfront eines oberen Stockwerks. Dahinter liegt die Stadt. */
-    private void fassade(Vorlage v) {
+    void fassade(Vorlage v) {
         float w = Tuer.WAND, d = r.d, h = r.h, a = r.u0, b = r.u1;
         boolean weit = v == Vorlage.PENTHOUSE || v == Vorlage.SKYBAR || v == Vorlage.CHEFBUERO || v == Vorlage.GROSSRAUM || v == Vorlage.SUITE;
         boolean zu = v == Vorlage.SERVER || v == Vorlage.STUDIO || v == Vorlage.OP;
@@ -466,7 +508,7 @@ class Einrichter {
     }
 
     /** Hinter der Lifttür sieht man die Kabine, hinter der Holztür das Treppenhaus. */
-    private void kabine(float tb, float th, float w) {
+    void kabine(float tb, float th, float w) {
         float t = -w - 1.7f;
         int f = r.t.lift ? 0x8a9298 : 0xb8b0a4;
         platte(-tb - 0.15f, 0, t, tb + 0.15f, 0.07f, -w, r.t.lift ? 0x3a4046 : 0x8a8480); platte(-tb - 0.15f, th, t, tb + 0.15f, th + 0.1f, -w, f);
@@ -480,7 +522,7 @@ class Einrichter {
 
     /** Im Erdgeschoss: Lifttür in der Wand oder eine Treppe nach oben. */
     void aufgang() {
-        if (r.t.stock > 0 || Stockwerke.anzahl(r.t) == 0) return;
+        if (r.t.stock > 0 || r.treppe != null || Stockwerke.anzahl(r.t) == 0) return;
         if (Stockwerke.lift(r.t)) {
             if (!wand(2.1f, 0.25f, 1.2f, HINTEN | SEITEN) && !wand(2.1f, 0.25f, 1f, ALLE)) return;
             q(0, 2.1f, 0, 0.1f, 0, 2.6f, STAHL); q(-0.45f, 0.86f, 0.1f, 0.14f, 0.05f, 2.25f, 0xa4adb5); q(0.45f, 0.86f, 0.1f, 0.14f, 0.05f, 2.25f, 0xa4adb5); q(0, 0.03f, 0.14f, 0.145f, 0.05f, 2.25f, DUNKEL);

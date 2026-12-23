@@ -56,6 +56,8 @@ public class Character extends Actor {
         vel.y -= 25f * dt;
         pos.mulAdd(vel, dt);
         float ground = world.groundHeight(pos.x, pos.z, pos.y);
+        // Treppab bleibe ich auf den Stufen, statt von Kante zu Kante zu fallen
+        if (vel.y <= 0 && pos.y < ground + 0.35f && onGround && world.city.innen != null && world.city.innen.aufTreppe(pos)) pos.y = ground;
         if (pos.y <= ground) { pos.y = ground; vel.y = 0; onGround = true; } else onGround = pos.y - ground < 0.05f;
         world.city.resolveCircle(pos, radius, null);
         if (this != world.player) world.city.resolveNpcZones(pos, radius); // NPCs bleiben aus den Wohnhäusern
