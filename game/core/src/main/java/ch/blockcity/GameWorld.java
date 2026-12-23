@@ -112,7 +112,9 @@ public class GameWorld {
         systems.add(new ch.blockcity.minigames.Minigames(this));
         systems.add(new ch.blockcity.nav.Navigator());
         systems.add(new ch.blockcity.world.Landmarks(this));
-        systems.add(new ch.blockcity.activities.Sprungschanzen(this));
+        ch.blockcity.activities.Sprungschanzen schanzen = new ch.blockcity.activities.Sprungschanzen(this);
+        systems.add(schanzen);
+        systems.add(new ch.blockcity.world.Gipfel());
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }
         // [UI]
@@ -120,6 +122,9 @@ public class GameWorld {
         for (GameSystem s : systems) if (s instanceof GameListener) listeners.add((GameListener) s);
         tueren();
         ch.blockcity.city.Feinschliff.anwenden(city);
+        for (int i = 0; i < schanzen.n; i++) city.fest(schanzen.rx[i], schanzen.rz[i], 4);
+        ch.blockcity.city.Gelaende.anwenden(city);
+        ch.blockcity.world.Gipfel.get(this).aufstellen(this);
     }
 
     /** Türen erst setzen, wenn alle Orte und Mauern stehen. Kartenziele rücken vor die richtige Tür. */
@@ -172,7 +177,7 @@ public class GameWorld {
         if (h > 0 && y >= h - 0.6f && city.aufDach(x, z)) return h;
         if (city.innen != null) { float b = city.innen.bodenhoehe(x, y, z); if (b >= 0) return b; }
         if (city.tile(cx, cz) == CityMap.WATER) return -0.6f;
-        return 0f;
+        return city.boden(x, z);
     }
 
     public Vehicle nearestVehicle(Vector3 p, float maxDist) {

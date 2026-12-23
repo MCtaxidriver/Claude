@@ -78,7 +78,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         kameraDrin = false;
         ueberfall = new Ueberfall(w, this);
         licht.set(new ColorAttribute(ColorAttribute.AmbientLight, 0.6f, 0.59f, 0.57f, 1f));
-        licht.set(new ColorAttribute(ColorAttribute.Fog, 0.75f, 0.75f, 0.75f, 1f));
+        licht.set(new ColorAttribute(ColorAttribute.Fog, 0.75f, 0.75f, 0.75f, 0f));
         licht.add(new DirectionalLight().set(0.36f, 0.35f, 0.32f, -0.42f, -0.8f, -0.55f));
     }
 

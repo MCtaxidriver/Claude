@@ -40,7 +40,7 @@ public final class Places {
             case S: cx = bx + 3; cz = bz + 7; break;
             default: cx = bx; cz = bz + 3; break;
         }
-        out.set(CityMap.cellCenter(cx), 0, CityMap.cellCenter(cz));
+        setze(city, CityMap.cellCenter(cx), CityMap.cellCenter(cz), out);
         byte t = city.tile(cx, cz);
         if (t != CityMap.SIDEWALK && t != CityMap.PLAZA) nearestWalkable(city, out.x, out.z, out);
         return out;
@@ -56,28 +56,30 @@ public final class Places {
                     byte t = city.tile(cx + dx, cz + dz);
                     if (t == CityMap.SIDEWALK || t == CityMap.PLAZA || t == CityMap.PARK || t == CityMap.BEACH || t == CityMap.GRASS) {
                         if (!CityMap.inside(cx + dx, cz + dz)) continue;
-                        return out.set(CityMap.cellCenter(cx + dx), 0, CityMap.cellCenter(cz + dz));
+                        return setze(city, CityMap.cellCenter(cx + dx), CityMap.cellCenter(cz + dz), out);
                     }
                 }
         }
-        return out.set(x, 0, z);
+        return setze(city, x, z, out);
     }
+
+    private static Vector3 setze(CityMap city, float x, float z, Vector3 out) { return out.set(x, city.boden(x, z), z); }
 
     private static final RoadNetwork.Hit HIT = new RoadNetwork.Hit();
 
     /** Naechster Punkt auf der Strassenmittellinie. */
     public static Vector3 nearestRoad(CityMap city, float x, float z, Vector3 out) {
-        if (city.roads != null && city.roads.nearestEdgePoint(x, z, 400f, HIT)) return out.set(HIT.x, 0, HIT.z);
+        if (city.roads != null && city.roads.nearestEdgePoint(x, z, 400f, HIT)) return setze(city, HIT.x, HIT.z, out);
         int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
         for (int r = 0; r < 40; r++) {
             for (int dz = -r; dz <= r; dz++)
                 for (int dx = -r; dx <= r; dx++) {
                     if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
                     if (city.isRoad(cx + dx, cz + dz))
-                        return out.set(CityMap.cellCenter(cx + dx), 0, CityMap.cellCenter(cz + dz));
+                        return setze(city, CityMap.cellCenter(cx + dx), CityMap.cellCenter(cz + dz), out);
                 }
         }
-        return out.set(x, 0, z);
+        return setze(city, x, z, out);
     }
 
     /** Richtung (yaw) entlang der Strasse an dieser Stelle. */
@@ -111,7 +113,7 @@ public final class Places {
             for (int i = 0; i < 6; i++) {
                 if (!city.roads.randomPointNear(x, z, minD, maxD, rnd, HIT)) continue;
                 if (HIT.x < 60 || HIT.z < 60 || HIT.x > CityMap.WORLD_SIZE - 60 || HIT.z > CityMap.WORLD_SIZE - 60) continue;
-                out.set(HIT.x, 0, HIT.z);
+                setze(city, HIT.x, HIT.z, out);
                 return true;
             }
         }
@@ -134,7 +136,7 @@ public final class Places {
             for (int k = 0; k < 4; k++) {
                 int[] o = d[(s + k) % 4];
                 if (city.tile(cx + o[0], cz + o[1]) == CityMap.SIDEWALK) {
-                    out.set(CityMap.cellCenter(cx + o[0]), 0, CityMap.cellCenter(cz + o[1]));
+                    setze(city, CityMap.cellCenter(cx + o[0]), CityMap.cellCenter(cz + o[1]), out);
                     return true;
                 }
             }
@@ -143,7 +145,7 @@ public final class Places {
                 float side = rnd.nextBoolean() ? 1f : -1f;
                 for (int k = 0; k < 2; k++, side = -side) {
                     float px = HIT.x - HIT.tz * side * 6.5f, pz = HIT.z + HIT.tx * side * 6.5f;
-                    if (curbOk(city.tileAt(px, pz)) && !city.isSolid(CityMap.cellOf(px), CityMap.cellOf(pz), 0.5f)) { out.set(px, 0, pz); return true; }
+                    if (curbOk(city.tileAt(px, pz)) && !city.isSolid(CityMap.cellOf(px), CityMap.cellOf(pz), 0.5f)) { setze(city, px, pz, out); return true; }
                 }
             }
         }
@@ -158,7 +160,7 @@ public final class Places {
             float px = x + MathUtils.cos(a) * d, pz = z + MathUtils.sin(a) * d;
             int cx = CityMap.cellOf(px), cz = CityMap.cellOf(pz);
             if (!CityMap.inside(cx, cz)) continue;
-            if (city.tile(cx, cz) == type) { out.set(CityMap.cellCenter(cx), 0, CityMap.cellCenter(cz)); return true; }
+            if (city.tile(cx, cz) == type) { setze(city, CityMap.cellCenter(cx), CityMap.cellCenter(cz), out); return true; }
         }
         return false;
     }

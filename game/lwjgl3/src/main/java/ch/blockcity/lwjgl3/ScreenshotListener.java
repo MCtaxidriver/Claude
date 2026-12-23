@@ -99,7 +99,8 @@ public class ScreenshotListener implements ApplicationListener {
         float neigung = f.length > 4 ? Float.parseFloat(f[4]) : -1;
         float dx = (float)Math.sin(a), dz = (float)Math.cos(a);
         var w = ch.blockcity.GameScreen.current.world;
-        w.player.pos.set(x - 1.5f*dx,0,z - 1.5f*dz);
+        h += w.city.boden(x, z); // Höhe über dem Hang
+        w.player.pos.set(x - 1.5f*dx,w.groundHeight(x - 1.5f*dx, z - 1.5f*dz, 0),z - 1.5f*dz);
         w.player.vel.setZero();
         w.camera.orbit = false;
         w.camera.override = true;

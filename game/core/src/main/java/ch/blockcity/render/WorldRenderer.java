@@ -22,8 +22,17 @@ public class WorldRenderer implements Disposable {
     private static com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config lowLightConfig() {
         com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config c = new com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config();
         c.numDirectionalLights = 1; c.numPointLights = 0; c.numSpotLights = 0; c.numBones = 0;
+        // Hohe Berge und Häuser verschwinden bei klarem Wetter nicht ganz im Nebel. Wie viel übrig bleibt, steht im Alpha der Nebelfarbe
+        c.vertexShader = com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.getDefaultVertexShader()
+                .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;")
+                .replace("v_fog = min(fog, 1.0);", "v_fog = min(fog, 1.0);\nv_hoch = smoothstep(" + Fernsicht.TIEF + ", " + Fernsicht.HOCH + ", pos.y);");
+        c.fragmentShader = com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.getDefaultFragmentShader()
+                .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;")
+                .replace("u_fogColor.rgb, v_fog)", "u_fogColor.rgb, min(v_fog, 1.0 - u_fogColor.a * v_hoch))");
         return c;
     }
+    private Fernsicht fern;
+    private final Color fernLicht = new Color();
     public final Environment env = new Environment();
     private ch.blockcity.innen.Schilder schilder;
     public final CityRenderer city;
@@ -129,6 +138,13 @@ public class WorldRenderer implements Disposable {
         ctx.cam.update();
         ch.blockcity.innen.InnenSystem innen = ch.blockcity.innen.InnenSystem.get(w);
         innen.kamera(ctx);
+        float klar = luftbild ? 0 : Fernsicht.KLAR * smooth(.5f, .95f, ch.blockcity.weather.WeatherSystem.fogMul);
+        fog.color.a = klar;
+        if (!ch.blockcity.innen.InnenSystem.kameraDrin) {
+            if (fern == null) fern = new Fernsicht(w.city);
+            fernLicht.set(ambient.color).add(sun.color.r * .6f, sun.color.g * .6f, sun.color.b * .6f, 0);
+            fern.zeichnen(ctx.cam, sky, fernLicht, klar, ctx.cam.far);
+        }
         batch.begin(ctx.cam);
         long tc = ch.blockcity.debug.Profiler.t();
         if (!H_CITY) city.render(ctx);
@@ -219,6 +235,7 @@ public class WorldRenderer implements Disposable {
     @Override
     public void dispose() {
         if (schilder != null) schilder.dispose();
+        if (fern != null) fern.dispose();
         batch.dispose();
         city.dispose();
     }

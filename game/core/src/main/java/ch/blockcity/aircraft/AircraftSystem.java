@@ -110,7 +110,17 @@ public class AircraftSystem implements GameSystem {
         // Fallschirm
         if (chuting) {
             if (p.vehicle != null || p.dead || p.onGround) chuting = false;
+            else if (gleit) {
+                // Der Gleitschirm fliegt immer vorwärts, ich lenke mit dem Blick
+                p.vel.x = MathUtils.sin(w.camera.yaw) * 13; p.vel.z = MathUtils.cos(w.camera.yaw) * 13;
+                float vor = w.city.boden(p.pos.x + p.vel.x, p.pos.z + p.vel.z);
+                boolean hang = vor < w.city.boden(p.pos.x, p.pos.z) - 1.5f && p.pos.y - vor < 25; // Aufwind am Hang
+                auftrieb -= dt;
+                float sink = auftrieb > 0 ? 4 : hang ? -.9f : -2.3f;
+                if (p.vel.y < sink) p.vel.y = sink;
+            }
             else if (p.vel.y < -4f) p.vel.y = -4f;
+            if (!chuting) gleit = false;
         }
 
         // Respawn / Despawn
@@ -130,6 +140,18 @@ public class AircraftSystem implements GameSystem {
                 }
             }
         }
+    }
+
+    private boolean gleit;
+    private float auftrieb;
+    /** Start mit dem Gleitschirm von einem Gipfel. */
+    public void gleiten(GameWorld w) {
+        Player p = w.player;
+        p.pos.y += 1.2f;
+        p.vel.set(MathUtils.sin(w.camera.yaw) * 10, 5f, MathUtils.cos(w.camera.yaw) * 10);
+        p.onGround = false;
+        chuting = gleit = true;
+        auftrieb = 3;
     }
 
     private void bailOut(GameWorld w, Aircraft a) {

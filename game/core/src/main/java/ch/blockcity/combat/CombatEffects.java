@@ -167,7 +167,8 @@ final class CombatEffects {
             float k = Math.max(0, 1 - p.drag * dt);
             p.vx *= k; p.vy *= k; p.vz *= k;
             p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-            if (p.grav > 0 && p.y < 0.05f) { p.y = 0.05f; p.vy = 0; p.vx *= 0.5f; p.vz *= 0.5f; p.spinSpeed = 0; }
+            float unten = p.grav > 0 ? world.city.boden(p.x, p.z) + 0.05f : 0;
+            if (p.grav > 0 && p.y < unten) { p.y = unten; p.vy = 0; p.vx *= 0.5f; p.vz *= 0.5f; p.spinSpeed = 0; }
             p.spin += p.spinSpeed * dt;
         }
         for (int i = 0; i < MAX_TRACERS; i++) {

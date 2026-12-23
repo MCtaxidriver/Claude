@@ -137,6 +137,7 @@ public class TestScenario implements GameSystem {
         w.camera.snapTo(w);
     }
 
+    private BergScenario berg;
     private boolean tpDone;
     private int tourIdx; private float tourT = 99f;
     private static final int[][] TOUR = {{262, 259}, {95, 100}, {462, 215}, {400, 415}, {410, 64}, {233, 378}, {140, 200}, {262, 100}};
@@ -208,6 +209,7 @@ public class TestScenario implements GameSystem {
             case "evade": evade(c); break;
             case "carjack": carjack(c); break;
             case "loot": loot(c); break;
+            case "berg": if (berg == null) berg = new BergScenario(w); berg.lauf(c, dt); break;
             default: TestScenario2.run(name, w, c, dt); break;
         }
     }

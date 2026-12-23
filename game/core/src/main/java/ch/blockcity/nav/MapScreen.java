@@ -53,7 +53,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case "bike_shop": return 15;
             case "boat_shop": return 16;
             case "plane_shop": return 17;
-            case "landmark": return 18;
+            case "landmark": case "gipfel": return 18;
             case "casino": return 24;
             case "lab": return 25;
             case "ramp": return 19;

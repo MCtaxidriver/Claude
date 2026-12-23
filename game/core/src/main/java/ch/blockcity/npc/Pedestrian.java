@@ -359,7 +359,7 @@ public class Pedestrian extends Character {
         float mz = DZ[dir]==0 ? streifen : CityMap.cellCenter(cellZ)+DZ[dir]*crossLen*CityMap.CELL*.5f;
         for (int i = 0; i < world.vehicles.size; i++) {
             Vehicle v = world.vehicles.get(i);
-            if (Math.abs(v.speed) < 2.5f || v.pos.y > 3f) continue;
+            if (Math.abs(v.speed) < 2.5f || v.pos.y - pos.y > 3f) continue;
             float dx = v.pos.x - mx, dz = v.pos.z - mz;
             float d2 = dx * dx + dz * dz;
             if (d2 > 26f * 26f) continue;

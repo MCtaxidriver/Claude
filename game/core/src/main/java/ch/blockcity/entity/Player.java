@@ -142,6 +142,9 @@ public class Player extends Character {
         if (len > 0.05f) {
             float dx = fx * my + rx * mx, dz = fz * my + rz * mx;
             float dl = (float) Math.sqrt(dx * dx + dz * dz);
+            // Steile Hänge kosten Tempo
+            float steig = onGround ? (world.city.boden(pos.x + dx / dl, pos.z + dz / dl) - world.city.boden(pos.x, pos.z)) : 0;
+            speed *= MathUtils.clamp(1 - .55f * steig, .35f, 1.12f);
             wx = dx / dl * speed; wz = dz / dl * speed;
         }
         // Sprung: nur beim Drücken (nicht Dauerhüpfen beim Halten), kurz gepuffert und mit Kulanz an Kanten,

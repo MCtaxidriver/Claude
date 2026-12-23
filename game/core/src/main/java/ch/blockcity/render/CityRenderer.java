@@ -74,12 +74,13 @@ public class CityRenderer implements Disposable {
             for (int cx = 0; cx < CHUNKS; cx++) {
                 float maxH = 1;
                 for (int z = cz * CHUNK; z < (cz + 1) * CHUNK; z++)
-                    for (int x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) maxH = Math.max(maxH, city.heightAt(x, z));
+                    for (int x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) maxH = Math.max(maxH, Math.max(city.heightAt(x, z), city.gelaende == null ? 0 : city.gelaende.ecke(x, z)));
                 bounds[cz * CHUNKS + cx] = new BoundingBox(
                         new Vector3(cx * CHUNK * CELL - pad, -1, cz * CHUNK * CELL - pad),
                         new Vector3((cx + 1) * CHUNK * CELL + pad, maxH + 14, (cz + 1) * CHUNK * CELL + pad));
             }
         for (CityMap.Building bd : city.buildings) {
+            if (bd.weg) continue;
             int ci = (bd.z0 / CHUNK) * CHUNKS + bd.x0 / CHUNK;
             if (chunkBd[ci] == null) chunkBd[ci] = new java.util.ArrayList<>();
             chunkBd[ci].add(bd);
@@ -221,8 +222,9 @@ public class CityRenderer implements Disposable {
                     (x0 + CHUNK) * CELL, -0.6f, z0 * CELL, x0 * CELL, -0.6f, z0 * CELL, 0, 1, 0);
         }
         for (int z = z0; z < z0 + CHUNK; z++)
-            for (int x = x0; x < x0 + CHUNK; x++) { ground(x,z); if (x>=512 || z>=512) inseln.boden(city,x,z,false); }
+            for (int x = x0; x < x0 + CHUNK; x++) { ground(x,z); if (x>=512 || z>=512) { hang(x, z); inseln.boden(city,x,z,false); gerade(); } }
         if (city.roads != null) roadRibbons(x0, z0);
+        if (city.gelaende != null) gipfelwege(x0 * CELL, z0 * CELL, (x0 + CHUNK) * CELL, (z0 + CHUNK) * CELL);
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
         if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); shell(bl.get(k)); tuer = null; }
         models[i] = mb.end();
@@ -243,9 +245,9 @@ public class CityRenderer implements Disposable {
         int attr = Usage.Position | Usage.Normal | Usage.ColorPacked;
         mb.begin();
         p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat);
-        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) groundProps(x, z);
+        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); groundProps(x, z); gerade(); }
         if (city.roads != null) roadProps(x0, z0);
-        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) extraGround(x, z);
+        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); extraGround(x, z); gerade(); }
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
         if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); buildingProps(bl.get(k)); extraRoof(bl.get(k)); haustuer(bl.get(k)); }
         dunkel = true; // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
@@ -254,7 +256,7 @@ public class CityRenderer implements Disposable {
         p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat);
         if (bl != null) for (int k = 0; k < bl.size(); k++) windows(bl.get(k));
         p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat);
-        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) lamps(x, z);
+        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); lamps(x, z); gerade(); }
         if (city.roads != null) roadLamps(x0, z0);
         if (bl != null) for (int k = 0; k < bl.size(); k++) glow(bl.get(k));
         detailModels[i] = mb.end();
@@ -274,6 +276,45 @@ public class CityRenderer implements Disposable {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private final com.badlogic.gdx.math.Matrix4 schraeg = new com.badlogic.gdx.math.Matrix4();
+    /** Alles in dieser Zelle kippe ich mit dem Hang, damit Hecken und Wege aufliegen. */
+    private void hang(int x, int z) {
+        ch.blockcity.city.Gelaende g = city.gelaende;
+        if (g == null || g.flach(x, z)) return;
+        float a = g.gx(x, z), b = g.gz(x, z);
+        schraeg.idt();
+        schraeg.val[com.badlogic.gdx.math.Matrix4.M10] = a;
+        schraeg.val[com.badlogic.gdx.math.Matrix4.M12] = b;
+        schraeg.val[com.badlogic.gdx.math.Matrix4.M13] = g.mitte(x, z) - a * cellCenter(x) - b * cellCenter(z);
+        p.setVertexTransform(schraeg);
+    }
+    /** Bäume und Masten stehen senkrecht auf ihrer Stelle. */
+    private void hebe(float x, float z) {
+        float y = city.boden(x, z);
+        if (y != 0) p.setVertexTransform(schraeg.setToTranslation(0, y, 0)); else gerade();
+    }
+    private void gerade() { p.setVertexTransform(null); }
+
+    private final MeshPartBuilder.VertexInfo[] eck = {new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo()};
+    private MeshPartBuilder.VertexInfo eck(int k, int i, int j, float y) {
+        ch.blockcity.city.Gelaende g = city.gelaende;
+        float nx = (g.ecke(i - 1, j) - g.ecke(i + 1, j)) / (2 * CELL), nz = (g.ecke(i, j - 1) - g.ecke(i, j + 1)) / (2 * CELL);
+        float l = (float) Math.sqrt(nx * nx + nz * nz + 1);
+        return eck[k].setPos(i * CELL, g.ecke(i, j) + y, j * CELL).setNor(nx / l, 1 / l, nz / l).setCol(null).setUV(null);
+    }
+    /** Je höher und steiler, desto mehr Fels, oben liegt Schnee. */
+    private void bergfarbe(int x, int z, float n) {
+        ch.blockcity.city.Gelaende g = city.gelaende;
+        float h = g.mitte(x, z), st = g.steil(x, z), w = hash(x, z, 91);
+        boolean wald = city.district[idx(x, z)] == D_FOREST;
+        if (!wald) { if (st > .5f) c.lerp(.5f, .47f, .4f, 1, .5f); return; }
+        float schnee = 82 + 16 * w - (st > .75f ? -14 : 0);
+        if (h > schnee) { float w2 = .8f + hash(x, z, 92) * .1f + n * .3f - Math.min(.2f, st * .16f); c.set(w2, w2 + .03f, w2 + .08f, 1); return; }
+        float fels = Math.min(1, Math.max(0, (st - .5f) * 3.4f) + Math.max(0, (h - 58) / 40f) * (.4f + w * .6f));
+        float grau = .43f + (w - .5f) * .1f;
+        c.lerp(grau, grau * .98f, grau * .97f, 1, fels);
+    }
 
     static float hash(int a, int b, int s) {
         int h = a * 374761393 + b * 668265263 + s * 1442695041;
@@ -475,8 +516,14 @@ public class CityRenderer implements Disposable {
             case BUILDING: c.set(0.4f, 0.4f, 0.4f, 1); break;
             default: grassColor(x, z, n); // GRASS und ROAD (Asphalt kommt aus den Band-Meshes)
         }
-        p.setColor(c);
         float wx = x * CELL, wz = z * CELL;
+        if (city.gelaende != null && !city.gelaende.flach(x, z)) {
+            if (t != ROAD && t != FELDWEG) bergfarbe(x, z, n);
+            p.setColor(c);
+            p.rect(eck(0, x, z + 1, y), eck(1, x + 1, z + 1, y), eck(2, x + 1, z, y), eck(3, x, z, y));
+            return;
+        }
+        p.setColor(c);
         p.rect(wx, y, wz + CELL, wx + CELL, y, wz + CELL, wx + CELL, y, wz, wx, y, wz, 0, 1, 0);
         if (y>0) {
             if (t==SIDEWALK) p.setColor(.8f,.8f,.78f,1); else p.setColor(c.r*.94f,c.g*.94f,c.b*.94f,1); // eine dunkle Kante würde in der Ferne flimmern
@@ -500,6 +547,7 @@ public class CityRenderer implements Disposable {
     private void treeNear(int x, int z) {
         float wx = x * CELL, wz = z * CELL, n = noise(x, z);
         float cx = wx + CELL / 2 + Mobiliar.baumX(city, x, z), cz = wz + CELL / 2 + Mobiliar.baumZ(city, x, z);
+        hebe(cx, cz);
         float v = hash(x, z, 5);
         byte d = city.district[idx(x, z)];
         if (d == D_DESERT) { cactus(cx, cz, v); return; }
@@ -524,6 +572,7 @@ public class CityRenderer implements Disposable {
     private void treeFar(int x, int z) {
         float wx = x * CELL, wz = z * CELL, n = noise(x, z);
         float cx = wx + CELL / 2 + Mobiliar.baumX(city, x, z), cz = wz + CELL / 2 + Mobiliar.baumZ(city, x, z);
+        hebe(cx, cz);
         float v = hash(x, z, 5);
         byte d = city.district[idx(x, z)];
         if (d == D_DESERT) { p.setColor(0.25f, 0.55f + v * 0.1f, 0.25f, 1); boxNB(cx, 1.8f, cz, 0.9f, 3.6f, 0.9f); return; }
@@ -556,7 +605,7 @@ public class CityRenderer implements Disposable {
         mb.begin();
         p = mb.part("far", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, propMat);
         for (int z = z0; z < z0 + CHUNK; z++)
-            for (int x = x0; x < x0 + CHUNK; x++) if (city.tiles[idx(x, z)] == TREE) treeFar(x, z);
+            for (int x = x0; x < x0 + CHUNK; x++) if (city.tiles[idx(x, z)] == TREE) { treeFar(x, z); gerade(); }
         farModels[i] = mb.end();
         fars[i] = new ModelInstance(farModels[i]);
         int vv = vertsOf(farModels[i]);
@@ -610,8 +659,9 @@ public class CityRenderer implements Disposable {
 
     private void quadXZ(float ax, float az, float bx, float bz, float cx, float cz, float dx, float dz, float y) {
         float cr = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
-        if (cr > 0) p.rect(ax, y, az, dx, y, dz, cx, y, cz, bx, y, bz, 0, 1, 0);
-        else p.rect(ax, y, az, bx, y, bz, cx, y, cz, dx, y, dz, 0, 1, 0);
+        float a = y + city.boden(ax, az), b = y + city.boden(bx, bz), c = y + city.boden(cx, cz), d = y + city.boden(dx, dz);
+        if (cr > 0) p.rect(ax, a, az, dx, d, dz, cx, c, cz, bx, b, bz, 0, 1, 0);
+        else p.rect(ax, a, az, bx, b, bz, cx, c, cz, dx, d, dz, 0, 1, 0);
     }
 
     /** Senkrechte Flaeche von A nach B, beidseitig sichtbar. */
@@ -619,8 +669,24 @@ public class CityRenderer implements Disposable {
         float rx = bx - ax, rz = bz - az, l = (float) Math.sqrt(rx * rx + rz * rz);
         if (l < 1e-5f) return;
         float nx = -rz / l, nz = rx / l;
-        p.rect(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az, nx, 0, nz);
-        p.rect(bx, y0, bz, ax, y0, az, ax, y1, az, bx, y1, bz, -nx, 0, -nz);
+        float a = city.boden(ax, az), b = city.boden(bx, bz);
+        p.rect(ax, y0 + a, az, bx, y0 + b, bz, bx, y1 + b, bz, ax, y1 + a, az, nx, 0, nz);
+        p.rect(bx, y0 + b, bz, ax, y0 + a, az, ax, y1 + a, az, bx, y1 + b, bz, -nx, 0, -nz);
+    }
+
+    /** Wanderwege auf die Berge, in schmalen Stücken, damit sie auf dem Hang aufliegen. */
+    private void gipfelwege(float x0, float z0, float x1, float z1) {
+        for (float[] l : city.gelaende.linien) for (int i = 2; i + 5 < l.length; i += 2) {
+            float ax = l[i], az = l[i + 1], bx = l[i + 2], bz = l[i + 3];
+            if (ax < x0 || az < z0 || ax >= x1 || az >= z1) continue;
+            float ux = bx - l[i - 2], uz = bz - l[i - 1], vx = l[i + 4] - ax, vz = l[i + 5] - az;
+            float lu = (float) Math.hypot(ux, uz) + 1e-4f, lv = (float) Math.hypot(vx, vz) + 1e-4f;
+            for (int k = -2; k < 2; k++) {
+                float a = k * 1.05f, b = a + 1.05f, f = (k == -2 || k == 1 ? .86f : 1) * (.96f + hash(i, k, 3) * .08f);
+                p.setColor(.72f * f, .6f * f, .43f * f, 1);
+                quadXZ(ax - uz / lu * a, az + ux / lu * a, bx - vz / lv * a, bz + vx / lv * a, bx - vz / lv * b, bz + vx / lv * b, ax - uz / lu * b, az + ux / lu * b, .07f);
+            }
+        }
     }
 
     private void roadRibbons(int x0, int z0) {
@@ -737,7 +803,7 @@ public class CityRenderer implements Disposable {
         p.setColor(.23f, .23f, .25f, 1);
         float d = r * .383f, g = r * .924f;
         quadXZ(x - d, z - g, x + d, z - g, x + g, z - d, x - g, z - d, RY);
-        flat(x - g, z - d, x + g, z + d, RY);
+        quadXZ(x - g, z - d, x + g, z - d, x + g, z + d, x - g, z + d, RY);
         quadXZ(x - g, z + d, x + g, z + d, x + d, z + g, x - d, z + g, RY);
     }
 
@@ -827,8 +893,10 @@ public class CityRenderer implements Disposable {
                 float px = n.ptX[i] - rtz * o, pz = n.ptZ[i] + rtx * o;
                 if (!Mobiliar.frei(city, px, pz, .4f)) continue;
                 boolean bridge = city.tileAt(n.ptX[i], n.ptZ[i]) == BRIDGE;
+                hebe(px, pz);
                 box(px, 3.1f, pz, 0.22f, 6.2f, 0.22f, 0.18f, 0.18f, 0.2f);
                 box(px - rtz * -0.0f, 6.0f, pz, 0.4f, 0.2f, 0.4f, 0.18f, 0.18f, 0.2f);
+                gerade();
             }
         }
     }
@@ -851,7 +919,9 @@ public class CityRenderer implements Disposable {
             float px = n.ptX[i] - rtz * o, pz = n.ptZ[i] + rtx * o;
             if (!Mobiliar.frei(city, px, pz, .4f)) continue;
             p.setColor(1f, 0.95f, 0.75f, 1);
+            hebe(px, pz);
             box(px, 6.35f, pz, 0.9f, 0.3f, 0.9f);
+            gerade();
         }
     }
 

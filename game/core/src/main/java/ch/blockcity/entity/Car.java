@@ -167,8 +167,18 @@ public class Car extends Vehicle {
         if (handbrake && Math.abs(slip) > 1f) speed *= Math.max(0, 1 - 0.4f * dt);
         latAcc = sp * rate;
         steerIn = steer;
+        bergkraft(world, dt);
         integrate(world, dt);
         animate(world, dt);
+    }
+
+    /** Bergauf verliere ich Tempo, bergab gewinne ich welches. */
+    private void bergkraft(GameWorld world, float dt) {
+        float fx = forwardX(), fz = forwardZ();
+        float g = (world.city.boden(pos.x + fx, pos.z + fz) - world.city.boden(pos.x - fx, pos.z - fz)) / 2;
+        if (stAir || g == 0) return;
+        if (Math.abs(speed) < 1 && Math.abs(g) < .5f) return; // stehende Autos rollen nicht weg
+        speed -= MathUtils.clamp(g, -1, 1) * 7f * dt;
     }
 
     protected void integrate(GameWorld world, float dt) {
@@ -383,11 +393,34 @@ public class Car extends Vehicle {
         for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = on;
     }
 
+    private float hangNick, hangRoll;
+    /** Auf Hängen stelle ich das Auto auf die Höhe seiner vier Räder. */
+    private void neigung() {
+        float nick = 0, roll = 0;
+        if (world != null && !stAir) {
+            ch.blockcity.city.CityMap m = world.city;
+            float fx = forwardX(), fz = forwardZ(), l = length * .36f, b = width * .45f;
+            float vorn = m.boden(pos.x + fx * l, pos.z + fz * l), hinten = m.boden(pos.x - fx * l, pos.z - fz * l);
+            float links = m.boden(pos.x + fz * b, pos.z - fx * b), rechts = m.boden(pos.x - fz * b, pos.z + fx * b);
+            if (Math.abs(pos.y - m.boden(pos.x, pos.z)) < 1) {
+                nick = -MathUtils.atan2(vorn - hinten, 2 * l);
+                roll = MathUtils.atan2(links - rechts, 2 * b);
+                // Auf einer Kuppe sinkt sonst der Bauch in den Boden
+                instance.transform.val[com.badlogic.gdx.math.Matrix4.M13] += Math.max(0, (vorn + hinten) / 2 - pos.y);
+            }
+        }
+        float k = Math.min(1, 12 * com.badlogic.gdx.Gdx.graphics.getDeltaTime());
+        hangNick += (nick - hangNick) * k; hangRoll += (roll - hangRoll) * k;
+        if (Math.abs(hangRoll) > .002f) instance.transform.rotate(Vector3.Z, hangRoll * MathUtils.radiansToDegrees);
+        if (Math.abs(hangNick) > .002f) instance.transform.rotate(Vector3.X, hangNick * MathUtils.radiansToDegrees);
+    }
+
     @Override
     public void syncInstance() {
         if (instance == null) return;
         float t = world != null ? world.time : 0f;
         instance.transform.setToTranslation(pos).rotate(Vector3.Y, yaw * MathUtils.radiansToDegrees);
+        neigung();
         if (exploded) instance.transform.translate(0, -0.06f, 0).rotate(Vector3.Z, 7f).rotate(Vector3.X, 3f).scale(1f, 0.82f, 1f);
         else {
             if (rollVis != 0) instance.transform.rotate(Vector3.Z, rollVis * MathUtils.radiansToDegrees);

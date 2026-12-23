@@ -88,7 +88,7 @@ class HandyspieleTest {
         assertTrue(g.ziehe(0));
         assertEquals(4, g.feld[3]); assertEquals(-1, g.feld[2]); assertEquals(4, g.feld[1]);
         g.ziehe(2);
-        for (int v : g.feld) assertTrue(v >= 0);
+        for (int v : g.feld) assertNotEquals(-1, v); // zufällig kann schon die nächste Rechnung liegen
     }
 
     @Test void vollesBrettOhnePaarIstDasEnde() {

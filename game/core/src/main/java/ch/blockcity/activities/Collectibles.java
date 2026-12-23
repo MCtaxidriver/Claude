@@ -94,8 +94,13 @@ public class Collectibles {
         return true;
     }
 
+    private boolean gehoben;
     void update(GameWorld w, float dt) {
         Player p = w.player;
+        if (!gehoben) { // die Zwerge habe ich verteilt, bevor es Hügel gab
+            gehoben = true;
+            for (int i = 0; i < COUNT; i++) if (y[i] == 0) y[i] = w.city.boden(x[i], z[i]);
+        }
         if (p.dead) return;
         float r = p.vehicle != null ? 2.8f : 1.5f;
         for (int i = 0; i < COUNT; i++) {

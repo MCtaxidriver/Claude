@@ -67,7 +67,18 @@ public class Hud implements Disposable {
     /** Texturaufloesung relativ zur Zellenkarte (2 = 1024x1024). */
     public static final int MAPRES = 1;
 
+    /** Hänge bekommen Licht von links oben, hohe Gipfel werden hell. */
     private static int mapColor(GameWorld w, int x, int z) {
+        int c = grundfarbe(w, x, z);
+        ch.blockcity.city.Gelaende g = w.city.gelaende;
+        if (g == null || !CityMap.inside(x, z) || g.flach(x, z) || w.city.isRoad(x, z)) return c;
+        if (g.wegzellen.get(CityMap.idx(x, z))) return 0xe0b878ff;
+        float h = g.mitte(x, z), s = Math.max(-.5f, Math.min(.5f, (g.gx(x, z) + g.gz(x, z)) * .55f));
+        if (h > 50) c = tint(c, h > 86 ? 0xf4f6fa : 0x8c8c88, Math.min(.85f, (h - 50) / 40));
+        return s > 0 ? tint(c, 0xffffff, s) : tint(c, 0x101820, -s);
+    }
+
+    private static int grundfarbe(GameWorld w, int x, int z) {
         byte t = w.city.tile(x, z);
         switch (t) {
             case CityMap.ROAD: return 0xece6d2ff;

@@ -74,6 +74,13 @@ public class CityMap {
     public RoadNetwork roads;
     public final Fusswege fusswege = new Fusswege(this);
     public long seed;
+    /** Stellen, die eben bleiben sollen: Zelle x, Zelle z, Rand. */
+    final com.badlogic.gdx.utils.IntArray feste = new com.badlogic.gdx.utils.IntArray();
+    public void fest(float x, float z, int rand) { feste.addAll(cellOf(x), cellOf(z), rand); }
+    /** Hügel und Berge, null solange die Karte noch gebaut wird. */
+    public Gelaende gelaende;
+    /** Bodenhöhe der Landschaft an dieser Stelle, ohne Häuser und Innenräume. */
+    public float boden(float x, float z) { return gelaende == null ? 0 : gelaende.hoehe(x, z); }
 
     public static class Building {
         public int x0, z0, x1, z1; // Zellen, x1/z1 exklusiv
@@ -82,6 +89,7 @@ public class CityMap {
         public byte kind;   // Bezirk des Gebäudes
         public String name; // optional (Shop-Name usw.)
         public int sign;    // Schildfarbe RGBA8888 ueber dem Eingang (0 = keins)
+        public boolean weg; // alter Klotzfels, an dem jetzt ein Hang steht
     }
 
     public static class PointOfInterest {
@@ -286,17 +294,18 @@ public class CityMap {
      */
     public boolean resolveCircle(Vector3 pos, float radius, Vector3 normalOut) {
         boolean hit = false;
+        float hoch = pos.y - boden(pos.x, pos.z); // Höhe über dem Hang
         float nx = 0, nz = 0;
         pnx = 0; pnz = 0;
         for (int i = 0; i < extraBoxes.size; i += 5) {
-            if (pos.y >= extraBoxes.items[i + 4] - 0.3f) continue;
+            if (hoch >= extraBoxes.items[i + 4] - 0.3f) continue;
             if (boxPush(pos, radius, extraBoxes.items[i], extraBoxes.items[i + 1], extraBoxes.items[i + 2], extraBoxes.items[i + 3])) hit = true;
         }
         { // Ich prüfe Mauern und Strassenobjekte nur an den berührten Zellen. (Brunnen, Kiosk, Haltestelle): nur Zellen in der Naehe
             int px0 = cellOf(pos.x - radius), px1 = cellOf(pos.x + radius), pz0 = cellOf(pos.z - radius), pz1 = cellOf(pos.z + radius);
             for (int cz = pz0; cz <= pz1; cz++) for (int cx = px0; cx <= px1; cx++) {
                 if (!inside(cx, cz)) continue;
-                if (tile(cx,cz)==HOF && pos.y<.86f) {
+                if (tile(cx,cz)==HOF && hoch<.86f) {
                     float x=cx*CELL, z=cz*CELL;
                     if (hofMauer(cx-1,cz)) hit |= boxPush(pos,radius,x,z,x+.25f,z+CELL);
                     if (hofMauer(cx+1,cz)) hit |= boxPush(pos,radius,x+CELL-.25f,z,x+CELL,z+CELL);
@@ -307,7 +316,7 @@ public class CityMap {
                 if (k <= 0) continue;
                 k = (k - 1) * 5;
                 float[] pb = propBoxes.items;
-                if (pos.y >= pb[k + 4] - 0.3f) continue;
+                if (hoch >= pb[k + 4] - 0.3f) continue;
                 if (boxPush(pos, radius, pb[k], pb[k + 1], pb[k + 2], pb[k + 3])) hit = true;
             }
         }
@@ -318,7 +327,7 @@ public class CityMap {
         int cz0 = cellOf(pos.z - radius), cz1 = cellOf(pos.z + radius);
         for (int cz = cz0; cz <= cz1; cz++) {
             for (int cx = cx0; cx <= cx1; cx++) {
-                if (!isSolid(cx, cz, pos.y)) continue;
+                if (!isSolid(cx, cz, hoch)) continue;
                 boolean tree = inside(cx, cz) && tiles[idx(cx, cz)] == TREE;
                 float minX, maxX, minZ, maxZ;
                 float[][] u = tree ? null : umriss(cx, cz);
@@ -396,7 +405,16 @@ public class CityMap {
             float tOut = Math.min(Math.min(tmx, tmz), maxDist);
             float yIn = oy + dy * tIn, yOut = oy + dy * tOut;
             float yLow = Math.min(yIn, yOut);
-            if (yLow < 0) { // Boden: Schnittpunkt mit y=0 oder Zelleneintritt
+            if (gelaende != null && !gelaende.flach(cx, cz)) {
+                float t0 = tIn, a = yIn - boden(ox + dx * tIn, oz + dz * tIn);
+                if (a < -.02f) return tIn;
+                for (int k = 1; k <= 3; k++) {
+                    float t1 = tIn + (tOut - tIn) * k / 3, b = oy + dy * t1 - boden(ox + dx * t1, oz + dz * t1);
+                    if (b < 0) return Math.min(maxDist, t0 + (t1 - t0) * Math.max(0, a) / Math.max(1e-4f, a - b));
+                    a = b; t0 = t1;
+                }
+                yLow -= gelaende.mitte(cx, cz);
+            } else if (yLow < 0) { // Boden: Schnittpunkt mit y=0 oder Zelleneintritt
                 if (yIn < 0) return tIn;
                 float tg = dy < 0 ? -oy / dy : tOut;
                 return Math.max(tIn, Math.min(tg, maxDist));
@@ -428,7 +446,7 @@ public class CityMap {
 
     /** Sucht eine zufällige Strassenzelle (für Verkehr/Spawns). */
     public boolean randomRoadCell(Vector3 out, java.util.Random rnd) {
-        if (roads != null && roads.randomPointOnRoad(out, rnd)) return true;
+        if (roads != null && roads.randomPointOnRoad(out, rnd)) { out.y = boden(out.x, out.z); return true; }
         for (int i = 0; i < 200; i++) {
             int cx = rnd.nextInt(SIZE), cz = rnd.nextInt(SIZE);
             if (roadTile(tile(cx, cz))) { out.set(cellCenter(cx), 0, cellCenter(cz)); return true; }
@@ -443,7 +461,7 @@ public class CityMap {
             float z = near.z + (rnd.nextFloat() * 2 - 1) * radius;
             int cx = cellOf(x), cz = cellOf(z);
             byte t = tile(cx, cz);
-            if (t == SIDEWALK || t == PLAZA || t == PARK) { out.set(x, 0, z); return true; }
+            if (t == SIDEWALK || t == PLAZA || t == PARK) { out.set(x, boden(x, z), z); return true; }
         }
         return false;
     }
