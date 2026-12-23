@@ -1,3 +1,35 @@
+# Block City 2 · Version 2.4: Berge, neue Töne und lebendigere Leute
+
+[APK](dist/BlockCity2.apk) · [Bilder](docs/version2/berge)
+
+Der Versionscode steigt von 5 auf 6. Kennung und Signaturschlüssel bleiben gleich.
+
+## Was neu ist
+
+| Bereich | Inhalt |
+|---|---|
+| Berge | Drei Gipfel: Tannhorn (135 m), Rotstock und Nebelgrat. Dazu Hügel im Umland, Felswände und Schnee. Die Innenstadt bleibt flach. Bei klarem Wetter sehe ich Berge und Hochhäuser schon von weitem. |
+| Auf den Gipfel | Zu Fuss oder mit dem Auto auf dem Bergweg, aufs Tannhorn auch mit der Seilbahn (CHF 10). Der erste Besuch auf jedem Gipfel bringt CHF 400. |
+| Hinunter | Mit dem Gleitschirm ab dem Gipfelkreuz oder im Schlittelrennen auf Zeit vom Tannhorn ins Tal. |
+| Tiere | 90 Herden: Kühe und Schafe auf den Wiesen, Steinböcke oben am Berg. Vor schnellen Autos und Schüssen laufen sie davon. |
+| Töne | Rund 260 Klänge, alle im Code erzeugt. Acht Motorklassen mit Gängen, ein eigener Knall für jede Waffe, Schritte je nach Boden und Geräusche je nach Gegend. |
+| Autoradio | Drei Sender. Ein Tipp auf den Tacho wechselt. |
+| Leute | 19 Rollen vom Büro bis zum Bauernhof, mit Gesichtern, passenden Kleidern und eigenem Tagesablauf. Sie führen Hunde aus, stehen am Stand an und reden in Sprechblasen. |
+| Reaktionen | Leute heben die Hände, fotografieren oder rennen weg. Bei kleinen Taten ruft zuerst jemand die Polizei, der Stern kommt etwa sechs Sekunden später. Steht eine Streife daneben, kommt er sofort. |
+| REDEN | Ich frage nach dem Weg, bekomme einen Tipp zu einem Geldkoffer oder kaufe etwas. Von selbst startet dabei kein Auftrag. |
+
+## Was ich geflickt habe
+
+- Wer in einer Mission mit dem Lift fuhr, stellte die Figuren im Raum aus Versehen vor die Haustür. Die Mission liess sich dann nicht mehr beenden.
+- Streifenwagen, die mich verfolgen, waren stumm. Jetzt höre ich die Sirene.
+- Die Anzeige im Flugzeug nutzt dieselbe Schrift wie der Rest des Spiels.
+
+## Was ich an Version 2.4 getestet habe
+
+Alle 53 automatischen Tests sind grün. Der Testspieler hat alle 21 Missionen auf dem neuen Gelände beendet, dazu liefen ältere Prüfszenen wie Flug, Polizei, Rennen und Spielstand durch. Auf den Gipfel kam er mit dem Auto, zu Fuss und mit der Seilbahn. Gleitschirm und Schlittelrennen hat er bis ins Tal geschafft. Ein Spielstand aus Version 2.1 lädt weiterhin mit seinem Geld.
+
+Die Töne habe ich gemessen und ihre Auslöser im Protokoll geprüft, aber nie angehört. Auf einem echten Handy lief nichts. Beim ersten Start rechnet das Spiel die Klänge aus, darum können in den ersten Sekunden Töne fehlen. Die Fernsicht und mehr Leute kosten etwas Rechenzeit, wie viel davon ein Handy spürt, weiss ich nicht. Im engen Treppenhaus stauen sich mehrere Polizisten weiterhin manchmal auf den letzten Stufen.
+
 # Block City 2 · Version 2.3: Story, Handyspiele und echte Treppen
 
 [APK](dist/BlockCity2.apk) · [Bilder](docs/version2/story)

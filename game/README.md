@@ -9,6 +9,9 @@ Ich erkunde in Block City 2 eine Inselwelt von 6,144 × 6,144 km. Die [Versionsn
 
 ## Spielinhalt
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
+- Drei Berge mit Gipfelwegen, Seilbahn, Gleitschirm und Schlittelrennen, dazu Hügel, Kühe, Schafe und Steinböcke
+- Passanten mit 19 Rollen und eigenem Tagesablauf. Mit REDEN frage ich nach dem Weg
+- Rund 260 Klänge für Motoren, Waffen, Schritte und Gegenden, dazu ein Autoradio mit drei Sendern
 - Spezialisierte Händler auf den grossen Inseln: Autohaus, Luxus-Autohaus, Töff-Laden, Bootshändler, Flugzeughändler
 - Jedes Haus hat eine Tür und einen Innenraum, von der Wohnung über das Büro bis zur Lagerhalle. Wohnungen haben richtige Zimmer in zwölf Grundrissen und dreizehn Stilen. Bis sechs Obergeschosse laufe ich das Treppenhaus hoch, in Hochhäusern nehme ich den Lift
 - Ich gehe in den Laden, schaue die Ware an und kaufe sie direkt am Regal. Das gilt auch für Autos, Boote, Flugzeuge, Kleider und Essen

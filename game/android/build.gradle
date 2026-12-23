@@ -53,6 +53,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Die Klänge erzeugt das Spiel auf dem Gerät selber, der Desktop-Cache gehört nicht ins Paket
+    androidResources { ignoreAssetsPattern = '!sfx' }
+
     packaging {
         jniLibs {
             // extract .so files to disk on install (most compatible with libGDX's loader)

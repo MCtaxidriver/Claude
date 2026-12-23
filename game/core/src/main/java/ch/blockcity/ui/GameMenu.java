@@ -271,6 +271,7 @@ public class GameMenu implements Hud.Overlay {
                     "NACHSCHUB DER POLIZEI KOMMT IN WELLEN MIT PAUSEN"},
             {"AKTIVITÄTEN",
                     "HANDY, APP AUFTRÄGE: LISTE MIT GPS-ROUTE",
+                    "LEUTE ANSPRECHEN: REDEN, NACH DEM WEG FRAGEN",
                     "TAXI: EINSTEIGEN, FAHRGÄSTE FAHREN",
                     "AUTOS KLAUEN UND IN DER AUTOVERWERTUNG",
                     "VERKAUFEN (WUNSCHLISTE GIBT BONUS)",

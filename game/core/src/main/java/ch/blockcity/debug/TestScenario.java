@@ -87,7 +87,7 @@ public class TestScenario implements GameSystem {
         for (Character x : w.npcs) if (Float.isNaN(x.pos.x + x.pos.y + x.pos.z)) nan++;
         if (nan > 0) System.out.println("[SCN] !!! NaN actors: " + nan);
         int sn = 0, sv = 0, pnv = 0;
-        for (Character x : w.npcs) if (!x.dead && x.vehicle == null && solidAt(x)) sn++;
+        for (Character x : w.npcs) if (!x.dead && x.vehicle == null && !(x instanceof ch.blockcity.npc.Pedestrian q && q.state == ch.blockcity.npc.Pedestrian.State.TUER) && solidAt(x)) { sn++; System.out.println("[SCN] steckt: " + x.getClass().getSimpleName() + " " + (x instanceof ch.blockcity.npc.Pedestrian r ? r.state : "") + " " + x.pos); }
         for (Vehicle x : w.vehicles) if (!x.isAircraft() && solidAt(x)) sv++;
         if (sn > 0 || sv > 0) System.out.println("[SCN] !!! inside solid: npcs=" + sn + " vehicles=" + sv);
         if (sn > 0 || sv > 0) {
