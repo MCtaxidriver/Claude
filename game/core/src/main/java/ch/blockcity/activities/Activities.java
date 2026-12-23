@@ -54,7 +54,7 @@ public class Activities implements GameSystem, GameListener {
 
     void markDirty() { dirty = true; }
 
-    void addRespect(int n) { respect += n; dirty = true; }
+    public void addRespect(int n) { respect += n; dirty = true; }
 
     /** Kartenmarker (vorallokiert). */
     void marker(float x, float z, float r, float g, float b) {

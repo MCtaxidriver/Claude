@@ -13,6 +13,7 @@ public enum Vorlage {
     POST("Poststelle", 13, 10), MUSEUM("Museum", 18, 14), KINO("Kino", 15, 14), PIZZERIA("Pizzeria", 13, 10), APOTHEKE("Apotheke", 10, 8), MUSIKLADEN("Musikladen", 12, 10),
     GALERIE("Kunstgalerie", 15, 11), BOXCLUB("Boxclub", 15, 12), KAPELLE("Kapelle", 11, 15), ZOOLADEN("Zoohandlung", 12, 10), EINSTELLHALLE("Einstellhalle", 19, 14),
     SPIELZEUG("Spielwarenladen", 12, 10), SCHREINEREI("Schreinerei", 15, 11), BRAUEREI("Brauerei", 15, 12), KITA("Kinderkrippe", 12, 10), BROCKENHAUS("Brockenhaus", 15, 12), VEREIN("Vereinslokal", 13, 10),
+    VERSTECK("Bandenversteck", 15, 12),
     WAFFEN("Waffenladen", 12, 10), AUTOS("Verkaufsraum", 22, 16), BOOTE("Bootshandel", 14, 12), FLUGZEUGE("Flugzeughandel", 16, 13), KLEIDER("Kleiderladen", 13, 11),
     TANKSTELLE("Tankstellenshop", 13, 10), BANK("Schalterhalle", 14, 13), SPITAL("Notaufnahme", 15, 12), POLIZEI("Polizeiposten", 14, 13), TUNING("Tuning-Werkstatt", 15, 11), KIOSK("Kiosk", 10, 8),
     WASCHSTRASSE("Waschstrasse", 13, 10), CLUB("Nachtclub", 15, 13), HOTEL("Hotel", 14, 12),
@@ -30,9 +31,9 @@ public enum Vorlage {
     }
     /** Hallen mit nacktem Boden und Tor. */
     public boolean halle() {
-        return switch (this) { case LAGER, WERKSTATT, STALL, HANGAR, TUNING, WASCHSTRASSE, EINSTELLHALLE, SCHREINEREI, BRAUEREI -> true; default -> false; };
+        return switch (this) { case LAGER, WERKSTATT, STALL, HANGAR, TUNING, WASCHSTRASSE, EINSTELLHALLE, SCHREINEREI, BRAUEREI, VERSTECK -> true; default -> false; };
     }
     boolean dunkel() {
-        return switch (this) { case BAR, CLUB, SPIELSALON, WEINKELLER, KINO, STUDIO, SKYBAR -> true; default -> false; };
+        return switch (this) { case BAR, CLUB, SPIELSALON, WEINKELLER, KINO, VERSTECK, STUDIO, SKYBAR -> true; default -> false; };
     }
 }

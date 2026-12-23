@@ -250,6 +250,7 @@ public final class Ueberfall {
                     q.pos.set(haus.raum.t.weltX(d.vorU, d.vorV), haus.raum.t.basis, haus.raum.t.weltZ(d.vorU, d.vorV));
                     q.wechsle(Zustand.FOLGT); haeftling = q; haeftlingLohn = MathUtils.random(50, 100) * 10; dankTimer = 0;
                 }
+                ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.BEFREIT);
                 w.toast("Der Häftling ist frei. Bring ihn hier raus!", 3.5f, GOLD);
             }
             case TRAINIEREN -> {
@@ -260,6 +261,8 @@ public final class Ueberfall {
             }
             case DURCHSUCHEN -> {
                 weg(d);
+                if (d.wert == 6) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.TRESOR);
+                if (d.wert == 6 && vorlage() == Vorlage.VERSTECK) { w.addMoney(MathUtils.random(50, 120) * 10, "Bandenkasse"); haus.panik(null); return; }
                 if (d.wert == 6) { w.addMoney(MathUtils.random(10, 45) * 10, "Wandtresor"); WantedSystem.addHeat(w, 2f, 2f); w.toast("Stiller Alarm!", 2.5f, ROT); return; }
                 if (MathUtils.random() < 0.25f) w.toast("Nichts Brauchbares.", 1.8f);
                 else w.addMoney(MathUtils.random(1, 12) * 5, "Gefunden");

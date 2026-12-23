@@ -193,6 +193,7 @@ public class WantedSystem implements GameSystem, GameListener {
             if (police == null) police = w.system(PoliceSystem.class);
             if (police != null) police.verlust(w);
         }
+        else if (victim instanceof ch.blockcity.innen.Insasse q && q.istBande()) return; // Banden rufen keine Polizei
         else onCrime(w, "murder", victim.pos, 3);
     }
 

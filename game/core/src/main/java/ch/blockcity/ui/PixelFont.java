@@ -116,6 +116,10 @@ public class PixelFont implements Disposable {
         umlaut['Ä'] = umlaut['Ö'] = umlaut['Ü'] = true;
     }
 
+    public Texture textur() { return tex; }
+    public TextureRegion weiss() { return white; }
+    public TextureRegion zeichen(char c) { return c < 256 ? reg[c] : null; }
+
     /** Pixelgrösse (ganzzahlig, damit scharf). */
     public static int px(float scale, float sizeMul) { return Math.max(1, Math.round(scale * 1.5f * sizeMul)); }
 

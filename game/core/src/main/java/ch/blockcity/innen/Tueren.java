@@ -148,10 +148,10 @@ public final class Tueren {
     private static final Vorlage[] ZENTRUM = {Vorlage.BUERO, Vorlage.LOBBY, Vorlage.LOBBY, Vorlage.CAFE, Vorlage.RESTAURANT, Vorlage.SUPERMARKT, Vorlage.FITNESS, Vorlage.BIBLIOTHEK, Vorlage.BAR, Vorlage.PRAXIS, Vorlage.LOFT,
             Vorlage.BAECKEREI, Vorlage.COIFFEUR, Vorlage.BUCHLADEN, Vorlage.ELEKTRONIK, Vorlage.POST, Vorlage.MUSEUM, Vorlage.KINO, Vorlage.PIZZERIA, Vorlage.APOTHEKE, Vorlage.MUSIKLADEN, Vorlage.GALERIE, Vorlage.BOXCLUB, Vorlage.SPIELZEUG, Vorlage.EINSTELLHALLE};
     private static final Vorlage[] WOHNEN = {Vorlage.WOHNUNG, Vorlage.WOHNUNG, Vorlage.WG, Vorlage.FAMILIE, Vorlage.LOFT, Vorlage.CAFE, Vorlage.SUPERMARKT, Vorlage.WASCHKUECHE, Vorlage.BAR, Vorlage.SCHULZIMMER, Vorlage.SPIELSALON, Vorlage.PRAXIS, Vorlage.BUERO,
-            Vorlage.BAECKEREI, Vorlage.COIFFEUR, Vorlage.BLUMEN, Vorlage.PIZZERIA, Vorlage.APOTHEKE, Vorlage.ZOOLADEN, Vorlage.KITA, Vorlage.BROCKENHAUS, Vorlage.VEREIN, Vorlage.BOXCLUB, Vorlage.POST};
-    private static final Vorlage[] VORORT = {Vorlage.WOHNUNG, Vorlage.WOHNUNG, Vorlage.FAMILIE, Vorlage.FAMILIE, Vorlage.WG, Vorlage.LOFT, Vorlage.LOFT, Vorlage.ATELIER, Vorlage.CAFE, Vorlage.WASCHKUECHE, Vorlage.PRAXIS, Vorlage.BAECKEREI, Vorlage.BLUMEN, Vorlage.VEREIN, Vorlage.KAPELLE, Vorlage.KITA};
+            Vorlage.BAECKEREI, Vorlage.COIFFEUR, Vorlage.BLUMEN, Vorlage.PIZZERIA, Vorlage.APOTHEKE, Vorlage.ZOOLADEN, Vorlage.KITA, Vorlage.BROCKENHAUS, Vorlage.VEREIN, Vorlage.BOXCLUB, Vorlage.POST, Vorlage.VERSTECK};
+    private static final Vorlage[] VORORT = {Vorlage.WOHNUNG, Vorlage.WOHNUNG, Vorlage.FAMILIE, Vorlage.FAMILIE, Vorlage.WG, Vorlage.LOFT, Vorlage.LOFT, Vorlage.ATELIER, Vorlage.CAFE, Vorlage.WASCHKUECHE, Vorlage.PRAXIS, Vorlage.BAECKEREI, Vorlage.BLUMEN, Vorlage.VEREIN, Vorlage.KAPELLE, Vorlage.KITA, Vorlage.VERSTECK};
     private static final Vorlage[] FERIEN = {Vorlage.WOHNUNG, Vorlage.LOFT, Vorlage.BAR, Vorlage.RESTAURANT, Vorlage.CAFE, Vorlage.SPIELSALON, Vorlage.PIZZERIA, Vorlage.SUITE, Vorlage.WELLNESS, Vorlage.GALERIE, Vorlage.BAECKEREI, Vorlage.BLUMEN};
-    private static final Vorlage[] INDUSTRIE = {Vorlage.LAGER, Vorlage.LAGER, Vorlage.WERKSTATT, Vorlage.WERKSTATT, Vorlage.BUERO, Vorlage.SCHREINEREI, Vorlage.BRAUEREI, Vorlage.EINSTELLHALLE, Vorlage.SERVER, Vorlage.BOXCLUB};
+    private static final Vorlage[] INDUSTRIE = {Vorlage.LAGER, Vorlage.LAGER, Vorlage.WERKSTATT, Vorlage.WERKSTATT, Vorlage.BUERO, Vorlage.SCHREINEREI, Vorlage.BRAUEREI, Vorlage.EINSTELLHALLE, Vorlage.SERVER, Vorlage.BOXCLUB, Vorlage.VERSTECK, Vorlage.VERSTECK};
     private Vorlage letzte;
 
     /** Zufällig, aber zum Baukörper passend und nie zweimal hintereinander dasselbe. */

@@ -27,7 +27,10 @@ public final class Insasse extends Character {
         Vorlage v = r.t.vorlage;
         Color hemd = HEMDEN[MathUtils.random(HEMDEN.length - 1)], hose = new Color(0.2f, 0.22f, 0.3f, 1);
         if (p.haeftling) { hemd = new Color(0.95f, 0.45f, 0.08f, 1); hose = hemd; }
-        else if (p.wache) { hemd = v == Vorlage.POLIZEI ? new Color(0.15f, 0.25f, 0.6f, 1) : new Color(0.16f, 0.17f, 0.2f, 1); hose = new Color(0.08f, 0.09f, 0.14f, 1); }
+        else if (p.wache && v == Vorlage.VERSTECK) { // Farben der Bande, der das Quartier gehört
+            int g = ch.blockcity.activities.Gangs.gangOfDistrict(w.city.districtAt(r.t.x, r.t.z));
+            hemd = farbe(g < 0 ? 0x802020 : ch.blockcity.activities.Gangs.MAP_COLORS[g]); hose = new Color(0.1f, 0.1f, 0.12f, 1);
+        } else if (p.wache) { hemd = v == Vorlage.POLIZEI ? new Color(0.15f, 0.25f, 0.6f, 1) : new Color(0.16f, 0.17f, 0.2f, 1); hose = new Color(0.08f, 0.09f, 0.14f, 1); }
         else if (p.personal) hemd = v == Vorlage.SPITAL || v == Vorlage.PRAXIS ? new Color(0.92f, 0.96f, 0.98f, 1) : farbe(Tueren.farbe(v));
         initModel(w, hemd, hose, HAUT[MathUtils.random(HAUT.length - 1)]);
         HumanLook.randomize(instance, w.rnd);
@@ -51,6 +54,7 @@ public final class Insasse extends Character {
     @Override protected boolean aimingPose() { return kaempft(); }
 
     public boolean istWache() { return platz.wache; }
+    public boolean istBande() { return platz.wache && raum.t.vorlage == Vorlage.VERSTECK; }
     /** Für die Prüfläufe. */
     public String lage() { return dead ? "TOT" : zustand.name(); }
 

@@ -18,7 +18,7 @@ public class Challenges implements GameSystem, GameListener, Hud.Overlay {
     public static final int SLOTS = 3;
     // Zähler per Hook (Challenges.bump)
     public static final int PIZZA = 0, RACEWIN = 1, WAVE = 2, TAXI = 3, RANGEHIT = 4, TUNING = 5, SHAKE = 6, KM = 7, KILLS = 8, EARN = 9, FOOT = 10,
-            NB = 11;
+            DACH = 11, TRESOR = 12, VERSTECK = 13, BEFREIT = 14, NB = 15;
     // Zähler direkt aus anderen Systemen (nicht gespeichert)
     private static final int V_BASKET = 20, V_STRIKE = 21, V_SOLD = 22, V_STUNT = 23, V_GNOME = 24;
 
@@ -26,10 +26,11 @@ public class Challenges implements GameSystem, GameListener, Hud.Overlay {
             "Liefere 3 Pizzas", "Hol Gold im Strassenrennen", "Wirf 8 Körbe beim Basketball", "Wirf einen Strike",
             "Überlebe 3 Zombie-Wellen", "Verkaufe ein Auto in der Autoverwertung", "Fahre 2 Taxi-Kunden", "Triff 15 Scheiben im Schiessstand",
             "Schüttle die Polizei ab (2 Sterne)", "Kaufe etwas im Tuning", "Fahre 5 km", "Mach einen Stunt-Sprung",
-            "Schalte 5 Gangster aus", "Verdiene CHF 1500", "Laufe 1 km zu Fuss", "Finde einen Geldkoffer"};
-    private static final int[] METRIC = {PIZZA, RACEWIN, V_BASKET, V_STRIKE, WAVE, V_SOLD, TAXI, RANGEHIT, SHAKE, TUNING, KM, V_STUNT, KILLS, EARN, FOOT, V_GNOME};
-    private static final int[] TARGET = {3, 1, 8, 1, 3, 1, 2, 15, 1, 1, 5000, 1, 5, 1500, 1000, 1};
-    private static final int[] REWARD = {400, 400, 350, 350, 600, 350, 300, 450, 500, 300, 400, 200, 450, 300, 300, 350};
+            "Schalte 5 Gangster aus", "Verdiene CHF 1500", "Laufe 1 km zu Fuss", "Finde einen Geldkoffer",
+            "Fahre mit dem Lift aufs Dach", "Knacke einen Wandtresor", "Räume ein Bandenversteck", "Befreie einen Häftling aus dem Polizeiposten"};
+    private static final int[] METRIC = {PIZZA, RACEWIN, V_BASKET, V_STRIKE, WAVE, V_SOLD, TAXI, RANGEHIT, SHAKE, TUNING, KM, V_STUNT, KILLS, EARN, FOOT, V_GNOME, DACH, TRESOR, VERSTECK, BEFREIT};
+    private static final int[] TARGET = {3, 1, 8, 1, 3, 1, 2, 15, 1, 1, 5000, 1, 5, 1500, 1000, 1, 1, 1, 1, 1};
+    private static final int[] REWARD = {400, 400, 350, 350, 600, 350, 300, 450, 500, 300, 400, 200, 450, 300, 300, 350, 200, 450, 700, 700};
     public static final int N = TXT.length;
 
     private static Challenges inst;

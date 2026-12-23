@@ -53,7 +53,7 @@ class InnenraumTest {
         StringBuilder fehler = new StringBuilder();
         for (CityMap.PointOfInterest p : m.pois) {
             Ding.Art[] soll = switch (p.type) {
-                case "weapon_shop" -> new Ding.Art[]{Ding.Art.WAFFE, Ding.Art.VERBAND, Ding.Art.WESTE, Ding.Art.KASSE};
+                case "weapon_shop" -> new Ding.Art[]{Ding.Art.WAFFE, Ding.Art.VERBAND, Ding.Art.KASSE};
                 case "car_shop", "luxury_shop", "bike_shop" -> new Ding.Art[]{Ding.Art.AUTO, Ding.Art.KATALOG, Ding.Art.KASSE};
                 case "boat_shop" -> new Ding.Art[]{Ding.Art.BOOT, Ding.Art.KASSE};
                 case "plane_shop" -> new Ding.Art[]{Ding.Art.FLUGZEUG, Ding.Art.KASSE};

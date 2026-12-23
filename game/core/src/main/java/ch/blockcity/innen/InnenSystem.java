@@ -261,6 +261,7 @@ public final class InnenSystem implements GameSystem, GameListener {
             entladen();
             float hx = (erd.haus.x1 - erd.haus.x0) * CityMap.CELL / 2f, hz = (erd.haus.z1 - erd.haus.z0) * CityMap.CELL / 2f;
             p.pos.set(Stockwerke.dachX(erd) + Math.min(3f, hx - 1), erd.haus.height, Stockwerke.dachZ(erd) + Math.min(2.5f, hz - 1)); p.yaw = 0;
+            ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.DACH);
         } else if (fahrtZiel == 0) {
             laden(erd);
             Ding lift = null;
@@ -336,7 +337,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         dachTuer = e;
         titel = detail = null; ziel = null;
         float dx = p.pos.x - Stockwerke.dachX(e), dz = p.pos.z - Stockwerke.dachZ(e);
-        if (p.vehicle != null || p.dead || MenuUi.isOpen() || dx * dx + dz * dz > 5.5f * 5.5f || p.pos.y > e.haus.height + 1.5f) return;
+        if (p.vehicle != null || p.reachVehicle != null || p.dead || MenuUi.isOpen() || dx * dx + dz * dz > 5.5f * 5.5f || p.pos.y > e.haus.height + 1.5f) return;
         p.claimAction("LIFT");
         titel = "Dach"; detail = "Mit dem Lift hinunter";
         if (w.controls.actionPressed) { w.controls.actionPressed = false; liftMenu(e, Stockwerke.DACH); }
@@ -439,6 +440,18 @@ public final class InnenSystem implements GameSystem, GameListener {
             int i = raum.plaetze.indexOf(q.platz, true);
             if (i >= 0) stand.tot[i] = true;
             stand.geraeumt = w.time;
+            if (q.istBande() && killer == w.player) {
+                ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.KILLS);
+                boolean leer = true;
+                for (int k = 0; k < raum.plaetze.size; k++) if (raum.plaetze.get(k).wache && !stand.tot[k]) leer = false;
+                if (leer) {
+                    w.addMoney(800, null);
+                    ch.blockcity.activities.Activities a = ch.blockcity.activities.Activities.get(w);
+                    if (a != null) a.addRespect(20);
+                    ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.VERSTECK);
+                    w.toast("Versteck geräumt! +800 CHF, Respekt +20", 4f, new com.badlogic.gdx.graphics.Color(1f, 0.85f, 0.3f, 1));
+                }
+            }
         }
         if (raum != null && raum.drin(victim.pos)) panik(null);
     }

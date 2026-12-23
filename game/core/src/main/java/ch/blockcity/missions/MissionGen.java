@@ -48,7 +48,9 @@ public final class MissionGen {
                 if (p.type.equals("boat_slot") || p.type.equals("spawn") || p.type.equals("ramp") || p.type.equals("stunt") || p.type.equals("airport")) continue;
                 float d = (float) Math.hypot(p.pos.x - cx, p.pos.z - cz);
                 if (d < minD || d > maxD) continue;
-                out.set(p.pos.x, 0, p.pos.z); nameOut[0] = p.name; return true;
+                out.set(p.pos.x, 0, p.pos.z);
+                nameOut[0] = p.name.replaceAll(" (zu kaufen )?\\(.*\\)$", ""); // Häuser tragen Preis und Garagenplätze im Namen
+                return true;
             }
             Landmarks lm = Landmarks.get(w);
             if (lm != null && lm.list.size > 0) {

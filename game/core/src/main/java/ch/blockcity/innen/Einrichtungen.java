@@ -469,6 +469,7 @@ final class Einrichtungen extends Einrichter {
             case BROCKENHAUS -> { theke(2.2f, true, false, 0x7a6a50); sofa(); klavier(); buecher(); schrank(); kommode(); gitarren(); spielzeugregal(); vitrine(2); fernseher(); stehlampe(); stehlampe(); kisten(); gemaelde(2); gaeste(2); }
             case VEREIN -> { theke(3f, true, true, 0x5a4030); konferenz(3); billard(); vitrine(2); schrank(); bilder(3); tisch(2, true, HOLZ); gaeste(1); }
 
+            case VERSTECK -> { wandtresor(); wandtresor(); sofainsel(); billard(); fass(); fass(); kisten(); kisten(); kisten(); spielkasten(); int vor = r.plaetze.size; gaeste(5); for (int i = vor; i < r.plaetze.size; i++) { r.plaetze.get(i).wache = true; r.plaetze.get(i).personal = false; } }
             case GROSSRAUM -> { for (int i = 0; i < 4; i++) pultinsel(true); whiteboard(); automat(); aktenschrank(); kueche(); pflanze(); pflanze(); pflanze(); gaeste(2); }
             case SITZUNG -> { konferenz(5); bildschirmwand(2.8f); whiteboard(); kommode(); pflanze(); pflanze(); }
             case SERVER -> { serverreihen(); konsole(); schreibtisch(mal(0.5f), ALLE); }
