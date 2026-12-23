@@ -31,7 +31,7 @@ final class Wohnen extends Moebel {
     private static boolean gang(Tuer t) {
         if (platz(t) < 13 || Stockwerke.anzahl(t) < 2 || t.vorlage == Vorlage.PENTHOUSE || t.vorlage == Vorlage.SCHLAFZIMMER) return false;
         if (t.vorlage == Vorlage.HOTELZIMMER || t.vorlage == Vorlage.SUITE) return true;
-        return wuerfel(t).nextFloat() < (t.stock == 0 ? 0.6f : 0.4f);
+        return wuerfel(t).nextFloat() < (t.stock == 0 ? 0.55f : 0.25f);
     }
     /** Gewünschte Raumbreite. */
     static float breite(Tuer t) {
@@ -50,7 +50,7 @@ final class Wohnen extends Moebel {
 
     // ---------- Auswahl ----------
     private static final Stil[] JUNG = {Stil.STUDENT, Stil.POP, Stil.SIEBZIGER, Stil.GAMER, Stil.DSCHUNGEL, Stil.UMZUG}, REICH = {Stil.LUXUS, Stil.MODERN, Stil.INDUSTRIE, Stil.POP, Stil.ALTBAU},
-            WEIT = {Stil.INDUSTRIE, Stil.MODERN, Stil.DSCHUNGEL, Stil.GAMER, Stil.LUXUS, Stil.UMZUG, Stil.POP}, KINDER = {Stil.SUEDEN, Stil.CHALET, Stil.MODERN, Stil.ALTBAU, Stil.POP, Stil.SIEBZIGER, Stil.DSCHUNGEL, Stil.OMA};
+            WEIT = {Stil.INDUSTRIE, Stil.MODERN, Stil.STUDENT, Stil.GAMER, Stil.LUXUS, Stil.SIEBZIGER, Stil.ALTBAU, Stil.SUEDEN, Stil.INDUSTRIE, Stil.UMZUG, Stil.DSCHUNGEL}, KINDER = {Stil.SUEDEN, Stil.CHALET, Stil.MODERN, Stil.ALTBAU, Stil.POP, Stil.SIEBZIGER, Stil.DSCHUNGEL, Stil.OMA, Stil.STUDENT};
     static Stil stil(Vorlage v, int nr, int stock, int wohnung) {
         int k = nr * 7 + stock * 5 + wohnung * 3;
         return switch (v) {
@@ -132,6 +132,10 @@ final class Wohnen extends Moebel {
         for (Durchgang t : plan.tueren) if (!t.zu) {
             float b = Math.min(t.halb, 0.75f) - 0.08f, tief = t.rahmen ? 0.85f : 0.5f;
             if (t.quer) r.freihalten(t.m - b, t.c - tief, t.m + b, t.c + tief); else r.freihalten(t.c - tief, t.m - b, t.c + tief, t.m + b);
+            for (int k = -1; k <= 1; k += 2) {
+                float c0 = Math.min(t.c + k * 0.3f, t.c + k * 1.2f), c1 = Math.max(t.c + k * 0.3f, t.c + k * 1.2f);
+                if (t.quer) r.schwelle(t.m - t.halb, c0, t.m + t.halb, c1); else r.schwelle(c0, t.m - t.halb, c1, t.m + t.halb);
+            }
         }
     }
     private void mauer(Zimmer q, int s, float von, float bis, float y) {
@@ -179,14 +183,14 @@ final class Wohnen extends Moebel {
         if (oben && aussen(q, 0)) fenster(q, 0);
         if (aussen(q, 1) && q.a0 < -0.9f && q.a1 > 0.9f) loecher.add(new float[]{1, -r.t.breite / 2, r.t.breite / 2, 0, r.t.hoehe, 0});
         if (!oben && r.treppe != null && aussen(q, 0) && r.treppeU > q.a0 && r.treppeU < q.a1) loecher.add(new float[]{0, r.treppeU - Treppenhaus.TB, r.treppeU + Treppenhaus.TB, 0, Treppenhaus.TH, 0});
-        wandfarbe = bad ? mischen(st.wand, 0xf4f6f4, 0.6f) : gang ? 0xdcd4c4 : q.art == Art.KIND ? wahl(0xb8d8e8, 0xf0d8e0, 0xf0e8b0, 0xc8e4c0) : q.art == Art.SCHLAFEN && st.kleid != Stil.Kleid.BACKSTEIN && st.kleid != Stil.Kleid.BALKEN ? mischen(st.wand, st.zweit, 0.22f) : q.art == Art.KUECHE ? mischen(st.wand, 0xffffff, 0.25f) : st.wand;
+        wandfarbe = bad ? mischen(st.wand, 0xf4f6f4, 0.6f) : gang ? GANG[gangArt()][0] : q.art == Art.KIND ? wahl(0xb8d8e8, 0xf0d8e0, 0xf0e8b0, 0xc8e4c0) : q.art == Art.SCHLAFEN && st.kleid != Stil.Kleid.BACKSTEIN && st.kleid != Stil.Kleid.BALKEN ? mischen(st.wand, st.zweit, 0.22f) : q.art == Art.KUECHE ? mischen(st.wand, 0xffffff, 0.25f) : st.wand;
         for (int s = 0; s < 4; s++) {
             float von = s < 2 ? zu0 : zv0, bis = s < 2 ? zu1 : zv1, dick = !aussen(q, s) ? Grundriss.WAND / 2 : s == 1 ? Tuer.WAND - 0.02f : s == 0 ? Tuer.WAND - 0.02f : 0.1f;
             float ecke = aussen(q, s) ? 0 : Grundriss.WAND / 2;
             flach(s, von - ecke, bis + ecke, 0, h, -dick, wandfarbe);
             kleid(q, s, von, bis, h);
         }
-        belag(q, bad ? Stil.Belag.PLAETTLI : gang ? Stil.Belag.SCHACHBRETT : (q.art == Art.KUECHE || q.art == Art.WOHNKUECHE && q.wohnung > 0) && st.belag != Stil.Belag.BETON && st.belag != Stil.Belag.TERRAKOTTA ? Stil.Belag.SCHACHBRETT : q.art == Art.KIND ? Stil.Belag.LAMINAT : st.belag);
+        belag(q, bad ? Stil.Belag.PLAETTLI : gang ? GANGBODEN[gangArt()] : (q.art == Art.KUECHE || q.art == Art.WOHNKUECHE && q.wohnung > 0) && st.belag != Stil.Belag.BETON && st.belag != Stil.Belag.TERRAKOTTA ? Stil.Belag.SCHACHBRETT : q.art == Art.KIND ? Stil.Belag.LAMINAT : st.belag);
         Raum.Kasten d = new Raum.Kasten(zu0 - 0.08f, h, zv0 - 0.08f, zu1 + 0.08f, h + 0.05f, zv1 + 0.08f, bad || gang ? 0xf2f0ea : st.decke, false);
         d.seite = 2; r.kaesten.add(d);
         lampen(q);
@@ -247,7 +251,7 @@ final class Wohnen extends Moebel {
             if (top < 2) flach(s, von, bis, top, top + 0.06f, 0.03f, st.zweit);
             return;
         }
-        if (q.art == Art.KORRIDOR) { flach(s, von, bis, 0.07f, 1.1f, 0.012f, heller(st.zweit, 1.05f)); flach(s, von, bis, 1.1f, 1.16f, 0.03f, st.holz); flach(s, von, bis, 0.07f, 0.2f, 0.03f, st.dunkel); return; }
+        if (q.art == Art.KORRIDOR) { flach(s, von, bis, 0.07f, 1.1f, 0.012f, GANG[gangArt()][1]); flach(s, von, bis, 1.1f, 1.16f, 0.03f, gangArt() % 2 == 0 ? st.holz : WEISS); flach(s, von, bis, 0.07f, 0.2f, 0.03f, st.dunkel); return; }
         boolean ruhig = q.art == Art.KIND;
         flach(s, von, bis, 0.07f + q.hoch, 0.19f + q.hoch, 0.03f, ruhig ? WEISS : sock);
         float y0 = 0.19f + q.hoch;
@@ -270,14 +274,19 @@ final class Wohnen extends Moebel {
             default -> { }
         }
     }
+    /** Hausgänge: Wand, Sockel und Boden je Haus. */
+    private static final int[][] GANG = {{0xdcd4c4, 0x7a3038, 0xc8c0b0}, {0xe8e8e0, 0x3a6a7a, 0x8a9498}, {0xe8dca8, 0x8a7a3a, 0xb8603c}, {0xd0dcd0, 0x3a5a44, 0xa87848}, {0xe4d0c4, 0xb86a48, 0xd8d0c4}, {0xc8d0dc, 0x3a4260, 0x3a4260}};
+    private static final Stil.Belag[] GANGBODEN = {Stil.Belag.SCHACHBRETT, Stil.Belag.PLAETTLI, Stil.Belag.TERRAKOTTA, Stil.Belag.DIELEN, Stil.Belag.MARMOR, Stil.Belag.TEPPICH};
+    private int gangArt() { return r.t.vorlage == Vorlage.HOTELZIMMER ? 0 : r.t.vorlage == Vorlage.SUITE ? 5 : Math.floorMod(r.t.nr, GANG.length); }
     private int wahlFest(int a, int b) { return r.t.nr % 2 == 0 ? a : b; }
     private int hauptwand(Zimmer q) { return Math.floorMod(r.t.nr * 3 + r.t.stock + (q.art == Art.SCHLAFEN ? 1 : 0) + 2, 4); }
 
     private void belag(Zimmer q, Stil.Belag art) {
         Stil st = q.stil; float y = 0.07f + q.hoch, w = Grundriss.WAND / 2, a0 = zu0, a1 = zu1, v0 = zv0, v1 = zv1; int f = st.boden;
         if (q.art == Art.BAD) f = switch (st) { case LUXUS -> 0xd8d4c8; case POP -> 0x38b0b0; case SIEBZIGER -> 0x8a5a30; case INDUSTRIE, GAMER -> 0x4a4e54; case SUEDEN -> 0xe8e0d0; default -> 0xb8c4c8; };
-        else if (art == Stil.Belag.SCHACHBRETT && st != Stil.POP) f = q.art == Art.KORRIDOR ? 0xc8c0b0 : switch (st) { case SIEBZIGER -> 0xd8b070; case OMA -> 0xe0d0b0; case GAMER -> 0x4a4a58; case LUXUS -> 0xf0eee8; default -> 0xd8d8d0; };
+        else if (art == Stil.Belag.SCHACHBRETT && st != Stil.POP) f = switch (st) { case SIEBZIGER -> 0xd8b070; case OMA -> 0xe0d0b0; case GAMER -> 0x4a4a58; case LUXUS -> 0xf0eee8; default -> 0xd8d8d0; };
         else if (q.art == Art.KIND) f = 0xd8b888;
+        if (q.art == Art.KORRIDOR) f = GANG[gangArt()][2];
         boden(a0 - w, aussen(q, 1) ? -Tuer.WAND : v0 - w, a1 + w, aussen(q, 0) ? v1 + (r.treppe != null && r.t.stock == 0 ? Tuer.WAND : 0) : v1 + w, y, f);
         float o = y + 0.005f;
         switch (art) {
@@ -287,7 +296,7 @@ final class Wohnen extends Moebel {
             case TEPPICH -> { for (float b = v0 + 0.2f; b < v1 - 0.1f; b += 0.8f) boden(a0, b, a1, Math.min(v1, b + 0.4f), o, heller(f, 1.06f)); }
             case BETON -> { for (float a = a0; a < a1 - 0.05f; a += 2) for (float b = v0; b < v1 - 0.05f; b += 2) boden(a + 0.015f, b + 0.015f, Math.min(a1, a + 1.985f), Math.min(v1, b + 1.985f), o, heller(f, 1.03f + (Math.round(a * 3 + b * 5) & 3) * 0.025f)); }
             default -> {
-                float t = art == Stil.Belag.PLAETTLI ? 0.3f : art == Stil.Belag.MARMOR ? 1.2f : art == Stil.Belag.TERRAKOTTA ? 0.5f : art == Stil.Belag.KORK ? 0.6f : 0.6f; int g = art == Stil.Belag.SCHACHBRETT ? q.art == Art.KORRIDOR ? 0x6a6058 : st == Stil.SIEBZIGER ? 0x8a5a30 : st == Stil.OMA ? 0xa85a50 : st == Stil.POP ? 0xe85a78 : 0x4a4e54 : heller(f, art == Stil.Belag.PLAETTLI ? 0.88f : art == Stil.Belag.MARMOR ? 0.82f : 0.92f);
+                float t = art == Stil.Belag.PLAETTLI ? 0.3f : art == Stil.Belag.MARMOR ? 1.2f : art == Stil.Belag.TERRAKOTTA ? 0.5f : art == Stil.Belag.KORK ? 0.6f : 0.6f; int g = art == Stil.Belag.SCHACHBRETT ? q.art == Art.KORRIDOR ? heller(f, 0.55f) : st == Stil.SIEBZIGER ? 0x8a5a30 : st == Stil.OMA ? 0xa85a50 : st == Stil.POP ? 0xe85a78 : 0x4a4e54 : heller(f, art == Stil.Belag.PLAETTLI ? 0.88f : art == Stil.Belag.MARMOR ? 0.82f : 0.92f);
                 for (int i = 0; a0 + i * t < a1 - 0.02f; i++) for (int k = i % 2; v0 + k * t < v1 - 0.02f; k += 2) boden(a0 + i * t, v0 + k * t, Math.min(a1, a0 + (i + 1) * t), Math.min(v1, v0 + (k + 1) * t), o, g);
             }
         }
@@ -370,7 +379,7 @@ final class Wohnen extends Moebel {
             b.art = q.art.name(); b.stil = q.stil.titel; b.wohnung = q.wohnung; b.u0 = q.a0; b.u1 = q.a1; b.v0 = q.v0; b.v1 = q.v1; b.hoch = q.hoch;
             r.bereiche.add(b);
         }
-        r.licht[0] = haupt.rot; r.licht[1] = haupt.gruen; r.licht[2] = haupt.blau;
+        r.licht[0] = haupt.rot * 1.14f; r.licht[1] = haupt.gruen * 1.14f; r.licht[2] = haupt.blau * 1.14f;
         r.boden = haupt.boden;
         liftSuchen();
         // Zuerst grosse Zimmer möblieren, danach Flur und Nischen
@@ -430,7 +439,7 @@ final class Wohnen extends Moebel {
                 switch (z.nextInt(4)) { case 0 -> { gitarrenstaender(); plattenspieler(); } case 1 -> { heimtrainer(); yogaecke(); } case 2 -> { spielkasten(); lichterkette(); } default -> { buecherwand(1.6f); topf(0); topf(2); } } plakate(2); }
             case ARBEIT -> { arbeitsplatz(leute); buecherwand(f > 12 ? 2.4f : 1.6f); if (f > 12) switch (z.nextInt(4)) { case 0 -> heimtrainer(); case 1 -> naehtisch(); case 2 -> leseecke(); default -> { schlafplatz(false); } } if (mal(0.5f)) gitarrenstaender(); topf(z.nextInt(5)); schmuck(); }
             case ANKLEIDE -> { kleiderschrank(2.2f); kleiderstange(); lade(); spiegel(); spiegel(); if (viel) kleiderschrank(1.6f); }
-            case ATELIER -> { for (int i = 0; i < (f > 30 ? 3 : 2); i++) staffelei(); werkbank(); gemaelde(2); if (f > 25) sitzgruppe(leute); if (f > 40) { schlafplatz(false); sockel(2); } if (plan.plan != Plan.HALBGESCHOSS) zeile(); leiter(); topf(z.nextInt(5)); schmuck(); }
+            case ATELIER -> { for (int i = 0; i < (f > 60 ? 5 : f > 30 ? 3 : 2); i++) staffelei(); werkbank(); gemaelde(f > 60 ? 4 : 2); if (f > 55) { sitzgruppe(leute); schlafplatz(true); esstisch(4, leute); buecherwand(2.4f); raumteiler(1.7f); naehtisch(); extra(); extra(); sockel(3); topf(z.nextInt(5)); topf(z.nextInt(5)); schmuck(); schmuck(); } if (f > 25 && f <= 55) sitzgruppe(leute); if (f > 40 && f <= 55) { schlafplatz(false); sockel(2); } if (plan.plan != Plan.HALBGESCHOSS) zeile(); leiter(); topf(z.nextInt(5)); schmuck(); }
             case STUDIO -> { if (f > 45) schlafplatz(true); else schlafplatz(false); if (kuecheFehlt(q)) zeile(); sitzgruppe(leute); if (f > 20) raumteiler(1.7f); if (f > 18) esstisch(f > 40 ? 4 : 2, leute); if (f > 26) buecherwand(1.6f); if (mal(0.6f)) kleiderschrank(1.2f); else kleiderstange(); if (f > 35) { arbeitsplatz(false); extra(); extra(); leseecke(); } extra(); topf(z.nextInt(5)); schmuck(); schmuck(); }
             case LOFT -> { zeile(); theke(); schlafplatz(true); sitzgruppe(leute); esstisch(6, leute); raumteiler(1.7f); buecherwand(2.4f); arbeitsplatz(false); leseecke(); extra(); extra(); extra(); topf(z.nextInt(5)); topf(z.nextInt(5)); schmuck(); schmuck(); schmuck(); }
             case HOTEL -> { schlafplatz(true); fernseher(); arbeitsplatz(false); kleiderschrank(1.2f); if (f > 16) leseecke(); grossesBild(); if (mal(0.4f)) grossesBild(); }
@@ -438,7 +447,17 @@ final class Wohnen extends Moebel {
         }
         if (q.art == Art.BAD || q.art == Art.HOTEL || q.art == Art.SUITE || q.art == Art.KORRIDOR) return;
         if (s == Stil.STUDENT || s == Stil.GAMER) kram(q.art == Art.FLUR ? 1 : viel ? 5 : 3); else if (s == Stil.UMZUG) { kram(q.art == Art.FLUR ? 1 : viel ? 6 : 3); if (viel) kartonstapel(); } else if (q.art == Art.WGZIMMER) kram(3);
+        if (f > 26) for (int i = 0; i < f / 26; i++) raummitte();
         if ((s == Stil.POP || s == Stil.GAMER || s == Stil.STUDENT) && f > 10 && mal(0.6f)) lichterkette();
+    }
+    /** Etwas für die Raummitte, damit grosse Zimmer nicht leer wirken. */
+    private void raummitte() {
+        switch (z.nextInt(4)) {
+            case 0 -> { if (insel(2.4f, 1.8f)) { vorleger(2.4f, 0, 1.8f); for (int i = -1; i <= 1; i += 2) { int k = stoff(); q(i * 0.6f, 0.62f, 0.55f, 1.2f, 0.09f, 0.36f, k); q(i * 0.6f, 0.5f, 0.6f, 1.15f, 0.36f, 0.42f, heller(k, 1.12f)); fest(i * 0.6f, 0.62f, 0.55f, 1.2f, 0.42f); } } }
+            case 1 -> schachtisch();
+            case 2 -> { if (s == Stil.UMZUG) leiter(); else yogaecke(); }
+            default -> { if (insel(1.1f, 1.1f)) { q(0, 1f, 0.05f, 1.05f, 0.07f, 0.42f, stoff()); q(0, 0.94f, 0.08f, 1.02f, 0.42f, 0.47f, heller(polster, 1.15f)); q(0.1f, 0.3f, 0.3f, 0.52f, 0.47f, 0.5f, deko()); fest(0, 1f, 0.05f, 1.05f, 0.5f); } }
+        }
     }
     private void plakate(int n) { for (int i = 0; i < n; i++) schmuck(); }
     /** Hat diese Wohnung sonst nirgends eine Küche? */

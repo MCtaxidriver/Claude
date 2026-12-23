@@ -72,6 +72,7 @@ final class InnenScenario {
                 }
                 if (schritt == 2) { minus += w.player.maxHealth - w.player.health; kampf(w, c, in, r, dt); if (seit > 20) { System.out.println("[KAMPF] tote=" + tote + " Schaden an mir=" + minus + " Sterne=" + w.wantedLevel); naechster(3); } }
             }
+            case "innen_treppe" -> treppe(w, c, in, r);
             case "innen_lift" -> liftfahrt(w, c, in, r);
             default -> { }
         }
@@ -362,6 +363,47 @@ final class InnenScenario {
         }
     }
     private static int blick;
+    private static void foto(String name) {
+        if (System.getenv("BLOCKCITY_ORDNER") == null) return;
+        com.badlogic.gdx.graphics.Pixmap p = com.badlogic.gdx.graphics.Pixmap.createFromFrameBuffer(0, 0, com.badlogic.gdx.Gdx.graphics.getBackBufferWidth(), com.badlogic.gdx.Gdx.graphics.getBackBufferHeight());
+        com.badlogic.gdx.graphics.PixmapIO.writePNG(new com.badlogic.gdx.files.FileHandle(System.getenv("BLOCKCITY_ORDNER") + "/" + name + ".png"), p, 1, true);
+        p.dispose();
+    }
+
+    private static final com.badlogic.gdx.math.Vector3 ecke = new com.badlogic.gdx.math.Vector3(), punkt = new com.badlogic.gdx.math.Vector3();
+    /** Steuert den Spieler mit Stick und Kamera zu einem Podest. true = angekommen. */
+    private static boolean gehe(GameWorld w, Controls c, Raum r, int stock) {
+        r.treppe.podest(0, 1.2f, stock, ecke);
+        r.verfolgt = ecke;
+        float x = w.player.pos.x, z = w.player.pos.z;
+        if (Math.abs(w.player.pos.y - ecke.y) < 0.3f && Math.abs(x - ecke.x) + Math.abs(z - ecke.z) < 0.8f) return true;
+        r.wegpunkt(w.player.pos, ecke.x, ecke.z, punkt);
+        float soll = (float) Math.atan2(punkt.x - x, punkt.z - z);
+        w.camera.yaw = ch.blockcity.entity.Character.lerpAngle(w.camera.yaw, soll, 0.12f);
+        w.camera.pitch = 0.15f;
+        float a = soll - w.camera.yaw;
+        c.moveY = 0.55f * (float) Math.cos(a); c.moveX = -0.55f * (float) Math.sin(a);
+        return false;
+    }
+    private static void bericht(GameWorld w, InnenSystem in, String was) {
+        int n = 0, d = 0; StringBuilder h = new StringBuilder();
+        for (var q : w.npcs) if (q instanceof ch.blockcity.police.Officer && !q.dead) { n++; if (in.raum() != null && in.raum().drin(q.pos)) { d++; h.append(String.format(" %.1f", q.pos.y)); } }
+        System.out.printf("[TREPPE] %s t=%.1f y=%.2f raum=%s drin=%b leben=%.0f Polizei im Haus %d/%d%s%n", was, seit, w.player.pos.y, in.raum() == null ? "-" : in.raum().t.vorlage + "/" + in.raum().t.stock, in.spielerDrin(), w.player.health, d, n, h);
+    }
+    /** Zu Fuss bis zuoberst, wieder hinunter, noch einmal hinauf mit der Polizei im Rücken, danach im Treppenhaus sterben. */
+    private static void treppe(GameWorld w, Controls c, InnenSystem in, Raum r) {
+        if (seit - warten > 0.8f || seit < warten) { warten = seit; bericht(w, in, "s" + schritt); foto(String.format("t%02d", nr++)); }
+        if (schritt < 5) w.player.health = w.player.maxHealth;
+        if (r == null && schritt < 6) return;
+        int oben = Stockwerke.anzahl(tuer);
+        if (schritt == 1) { if (seit < 1) return; if (r.treppe == null) { System.out.println("[TREPPE] !!! kein Treppenhaus"); naechster(9); return; } stelle(w, 0, 0.8f, 0, 0.15f); naechster(2); }
+        else if (schritt == 2) { if (gehe(w, c, r, oben)) { bericht(w, in, "oben angekommen"); naechster(3); } else if (seit > 60) { System.out.println("[TREPPE] !!! komme nicht hinauf"); naechster(9); } }
+        else if (schritt == 3) { if (seit > 1 && gehe(w, c, r, 0)) { bericht(w, in, "unten angekommen"); ch.blockcity.activities.Cheats.noPolice = false; ch.blockcity.police.WantedSystem.addHeat(w, 5f);
+            for (int i = 0; i < 3; i++) { var o = new ch.blockcity.police.Officer().init(w); o.placeAt(w, tuer.weltX(i - 1, -4), tuer.weltZ(i - 1, -4)); w.npcs.add(o); } naechster(4); } else if (seit > 60) { System.out.println("[TREPPE] !!! komme nicht hinunter"); naechster(9); } }
+        else if (schritt == 4) { ch.blockcity.police.WantedSystem.addHeat(w, 0.05f); if (gehe(w, c, r, oben) && seit > 25) { bericht(w, in, "warte oben"); naechster(5); } }
+        else if (schritt == 5 && seit > 1) { w.player.damage(9999, null); naechster(6); }
+        else if (schritt == 6 && seit > 12) { bericht(w, in, "nach dem Tod"); naechster(9); com.badlogic.gdx.Gdx.app.exit(); }
+    }
 
     private static float minus;
     private static Tuer unten;

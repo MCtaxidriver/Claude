@@ -199,7 +199,12 @@ final class Grundriss {
                     else {
                         zi(Art.BAD, links ? x0 : bx, g, links ? bx : x1, b); tuer(false, bx, mitte(g, b));
                         zi(Art.FLUR, links ? bx : x0, g, links ? x1 : bx, b); offen(true, b, links ? bx : x0, links ? x1 : bx);
-                        zi(hotel ? v == Vorlage.SUITE ? Art.SUITE : Art.HOTEL : Art.STUDIO, x0, b, x1, d);
+                        float x = links ? x1 - 3.2f : x0 + 3.2f; // Wohnseite beim Eingang, dahinter ein eigenes Schlafzimmer
+                        if (!hotel && breit > 6.1f && d - b > 3.4f && z.nextInt(3) > 0) {
+                            if (!links) { zi(Art.WOHNKUECHE, x0, b, x, d); zi(Art.SCHLAFEN, x, b, x1, d); }
+                            else { zi(Art.WOHNKUECHE, x, b, x1, d); zi(Art.SCHLAFEN, x0, b, x, d); }
+                            tuer(false, x, mitte(b, d));
+                        } else zi(hotel ? v == Vorlage.SUITE ? Art.SUITE : Art.HOTEL : Art.STUDIO, x0, b, x1, d);
                     }
                 }
                 wohnung = 0;

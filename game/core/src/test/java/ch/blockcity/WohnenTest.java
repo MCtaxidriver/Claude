@@ -80,7 +80,7 @@ class WohnenTest {
         h.podest(0, 1.2f, bis, pod);
         for (int i = 0; i < 4000; i++) {
             Raum r = stock[jetzt];
-            m.innen = r; m.innenZu = true; r.verfolgt = pod; h.offen = 1; h.stock = jetzt;
+            m.innen = r; m.innenZu = jetzt == 0; r.verfolgt = pod; h.offen = 1; h.stock = jetzt;
             if (Math.abs(p.y - pod.y) < 0.2f && Math.abs(p.x - pod.x) + Math.abs(p.z - pod.z) < 0.7f) return "";
             r.wegpunkt(p, pod.x, pod.z, ziel);
             float dx = ziel.x - p.x, dz = ziel.z - p.z, l = Math.max(0.001f, (float) Math.sqrt(dx * dx + dz * dz)), alt = p.y;
@@ -116,19 +116,19 @@ class WohnenTest {
             if (!f.isEmpty()) { fehler.append(wo).append("hinauf ").append(f).append('\n'); m.innen = null; continue; }
             // oben in die Wohnung hinein und wieder heraus
             Tuer o = stock[n].t;
+            m.innenZu = false; h.podest(0, 1.2f, n, p);
             for (int i = 0; i < 60; i++) { p.x += o.nx * 0.05f; p.z += o.nz * 0.05f; m.resolveCircle(p, 0.35f, null); }
             if (h.drin(p) || !stock[n].drin(p)) fehler.append(wo).append("oben nicht in die Wohnung gekommen\n");
             p.y = o.basis;
             f = steigen(m, erd, stock, p, n, 0);
             if (!f.isEmpty()) fehler.append(wo).append("hinunter ").append(f).append('\n');
-            // Bei geschlossener Tür komme ich aus dem Treppenhaus nirgends hinaus
-            h.offen = 0;
+            // In alle Richtungen gegen die Wände: Aus dem Treppenhaus geht es nur in die Wohnung
             for (int s = 0; s <= n; s++) for (int k = 0; k < 8; k++) {
                 h.podest(0, 1.2f, s, p);
-                m.innen = stock[s]; h.stock = s;
+                m.innen = stock[s]; m.innenZu = s == 0; h.stock = s;
                 double a = k * Math.PI / 4;
                 for (int i = 0; i < 90; i++) { p.x += (float) Math.sin(a) * 0.08f; p.z += (float) Math.cos(a) * 0.08f; m.resolveCircle(p, 0.35f, null); float b = m.innen.bodenhoehe(p.x, p.y, p.z); if (b >= 0) p.y = b; }
-                if (!h.drin(p)) { fehler.append(wo).append("Treppenhaus undicht im Stock ").append(s).append(" Richtung ").append(k).append('\n'); break; }
+                if (!h.drin(p) && !m.innen.drin(p)) { fehler.append(wo).append("Treppenhaus undicht im Stock ").append(s).append(" Richtung ").append(k).append('\n'); break; }
             }
             m.innen = null;
         }

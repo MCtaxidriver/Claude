@@ -192,6 +192,8 @@ public final class Raum {
     void sperrzone(float a0, float v0, float a1, float v1) { fest.add(new float[]{a0, v0, a1, v1}); }
     /** Diese Stelle muss frei und von der Tür aus erreichbar bleiben. */
     void freihalten(float a0, float v0, float a1, float v1) { offen.add(new float[]{a0, v0, a1, v1}); }
+    /** Auf dieser Seite einer Tür muss man stehen können. */
+    void schwelle(float a0, float v0, float a1, float v1) { offen.add(new float[]{a0, v0, a1, v1, 1}); }
     boolean allesErreichbar() { return offeneErreichbar(); }
 
     /** Freie Stelle im Durchgang, an der jemand stehen kann. */
@@ -222,6 +224,13 @@ public final class Raum {
 
     /** Erreiche ich die Mitte dieses Freiraums auf Schrittlänge? */
     private boolean betretbar(float[] f) {
+        if (f.length == 5) { // Türschwelle: Auf dieser Seite muss wirklich eine Zelle frei sein
+            for (int j = zelleV(f[1]); j <= zelleV(f[3]); j++) for (int i = zelleU(f[0]); i <= zelleU(f[2]); i++) {
+                float u = u0 + (i + 0.5f) * R, v = (j + 0.5f) * R;
+                if (u > f[0] && u < f[2] && v > f[1] && v < f[3] && abstand[j * gu + i] >= 0) return true;
+            }
+            return false;
+        }
         float u = (f[0] + f[2]) / 2, v = (f[1] + f[3]) / 2, eu = (f[2] - f[0]) / 2 - 0.3f, ev = (f[3] - f[1]) / 2 - 0.3f;
         // Vor breiten Regalen müssen auch die äussersten Waren in Griffweite liegen
         if (eu > 0.45f && !(betretbar(u - eu, v) && betretbar(u + eu, v))) return false;

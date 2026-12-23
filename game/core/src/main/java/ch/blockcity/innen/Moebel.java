@@ -122,7 +122,7 @@ class Moebel extends Einrichtungen {
         if (s == Stil.CHALET || (s == Stil.LUXUS || s == Stil.ALTBAU) && mal(0.6f)) { if (gegenueber(alt, au, av, 1.8f, 0.7f, 0.6f)) { kamin(); return; } }
         if (s == Stil.OMA && mal(0.6f) || s == Stil.CHALET) { if (gegenueber(alt, au, av, 1.1f, 0.9f, 0.6f)) { ofen(); return; } }
         if (s == Stil.UMZUG) { if (gegenueber(alt, au, av, 1.2f, 0.6f, 0.5f)) { q(0, 0.7f, 0.05f, 0.5f, 0.07f, 0.5f, 0xc09058); q(0, 0.6f, 0.08f, 0.46f, 0.5f, 0.95f, 0x2c2c30); q(0, 0.48f, 0.46f, 0.47f, 0.56f, 0.9f, 0x5a88a0, true); fest(0, 0.8f, 0, 0.5f, 0.95f); wandBelegen(0.8f); } return; }
-        if (gegenueber(alt, au, av, 2f, 0.5f, 0.6f)) fernsehwand(); else if (wand(1.5f, 0.5f, 0.6f, ALLE)) fernsehwand();
+        if (gegenueber(alt, au, av, 2f, 0.5f, 0.6f)) fernsehwand(); else if (wand(2f, 0.5f, 0.6f, ALLE)) fernsehwand();
     }
     private void fernsehwand() {
         wandBelegen(1.9f);
