@@ -146,7 +146,7 @@ public class WorldRenderer implements Disposable {
         Vector3 cp = ctx.cam.position;
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
-            if (c.instance == null || c.vehicle != null || H_NPC || innen.nurDurchTuer(c)) continue;
+            if (c.instance == null || c.vehicle != null || H_NPC || innen.nurDurchTuer(c) || vorDerLinse(w, c, cp)) continue;
             float d2 = c.pos.dst2(cp);
             if (d2 > npcMax * npcMax) continue;
             if (d2 > 18f * 18f && c.instance.model == w.models.get("human")) { // Fern-LOD: 4 bzw. 2 statt ~12 Draw Calls
@@ -185,6 +185,13 @@ public class WorldRenderer implements Disposable {
     }
 
     /** Fahrer sitzt sichtbar auf Motorrad/Boot: Figur an der Sitzposition, Beine/Arme nach vorn. */
+    /** Steht jemand direkt vor der Kamera, sähe ich nur noch einen Hinterkopf. Dann zeichne ich ihn für den Moment nicht. */
+    public static boolean vorDerLinse(GameWorld w, Character c, Vector3 kamera) {
+        if (c.dead || c.vehicle != null || w.player.vehicle != null || w.camera.firstPerson(w)) return false;
+        float dx = c.pos.x - kamera.x, dz = c.pos.z - kamera.z, dy = kamera.y - c.pos.y;
+        return dx * dx + dz * dz < 0.95f * 0.95f && dy > -0.2f && dy < 2.5f;
+    }
+
     private void renderRider(ch.blockcity.entity.Player p, Vehicle v) {
         p.walkPhase = 0f;
         p.syncInstance();

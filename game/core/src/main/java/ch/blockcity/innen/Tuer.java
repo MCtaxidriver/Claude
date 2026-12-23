@@ -21,6 +21,7 @@ public final class Tuer {
     public Tuer unten;
     /** Aufschrift über der Tür, vom Schildermaler zwischengespeichert. */
     String schild;
+    boolean markise;
     public boolean lift;
     public Vorlage vorlage;
     public CityMap.PointOfInterest ort;

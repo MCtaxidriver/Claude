@@ -116,7 +116,7 @@ public final class Schilder implements Disposable {
         for (Tuer t : w.city.tueren.alle) {
             float dx = t.x - px, dz = t.z - pz, d2 = dx * dx + dz * dz;
             if (d2 >= SICHT * SICHT || t.v(px, pz) > -0.3f) continue; // zu weit weg oder von hinten
-            if (t.schild == null) { String s = name(t); t.schild = s == null ? "" : s.toUpperCase(Locale.ROOT); }
+            if (t.schild == null) { String s = name(t); t.schild = s == null ? "" : s.toUpperCase(Locale.ROOT); t.markise = ch.blockcity.render.CityRenderer.markise(w.city, t); }
             if (t.schild.isEmpty()) continue;
             String s = t.schild;
             float alpha = Math.min(1, (SICHT - (float) Math.sqrt(d2)) / 15f), b = schrift.width(s, 1);
@@ -141,6 +141,7 @@ public final class Schilder implements Disposable {
     /** x läuft für jemanden vor dem Haus von links nach rechts. */
     private void ecke(float x, float y, float vor, float f, float u, float v) {
         Tuer t = tuer;
+        if (t.markise) { vor += 1.6f; y += 7; }
         ecken[k++] = t.x - t.nx * (0.42f + vor) - t.nz * x * mass; ecken[k++] = t.hoehe + 0.95f + y * mass; ecken[k++] = t.z - t.nz * (0.42f + vor) + t.nx * x * mass;
         ecken[k++] = f; ecken[k++] = u; ecken[k++] = v;
     }

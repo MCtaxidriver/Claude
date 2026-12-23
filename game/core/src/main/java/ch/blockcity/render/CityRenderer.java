@@ -268,7 +268,7 @@ public class CityRenderer implements Disposable {
 
     // ------------------------------------------------------------------ helpers
 
-    private static float hash(int a, int b, int s) {
+    static float hash(int a, int b, int s) {
         int h = a * 374761393 + b * 668265263 + s * 1442695041;
         h = (h ^ (h >>> 13)) * 1274126177;
         return ((h ^ (h >>> 16)) & 0xffff) / 65535f;
@@ -1345,6 +1345,16 @@ public class CityRenderer implements Disposable {
             r[0] = dir == 2 ? bd.x1 * CELL : bd.x0 * CELL;
         }
         return r;
+    }
+
+    /** Hängt über dieser Haustür eine Markise? Dann gehört das Ladenschild davor statt dahinter. */
+    public static boolean markise(CityMap city, ch.blockcity.innen.Tuer t) {
+        CityMap.Building bd = t.haus;
+        if (bd == null || bd.height < 6 || bd.kind != D_DOWNTOWN && bd.kind != D_RESIDENTIAL && bd.kind != D_BEACH) return false;
+        int dir = t.nz < 0 ? 0 : t.nz > 0 ? 1 : t.nx < 0 ? 2 : 3;
+        int s = (dir < 2 ? (int) Math.floor(t.x / CELL) - bd.x0 : (int) Math.floor(t.z / CELL) - bd.z0) & ~1;
+        int nx = dir == 2 ? bd.x1 : dir == 3 ? bd.x0 - 1 : bd.x0 + s, nz = dir == 0 ? bd.z1 : dir == 1 ? bd.z0 - 1 : bd.z0 + s;
+        return city.tile(nx, nz) == SIDEWALK && hash(nx, nz, 70 + dir) < 0.6f;
     }
 
     private boolean shopAt(CityMap.Building bd, int dir, int s) {

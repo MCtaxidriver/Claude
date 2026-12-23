@@ -85,7 +85,7 @@ public class Gangster extends Character {
             fireTimer = 1.0f + w.rnd.nextFloat() * 0.9f;
             aimTimer = 0.4f;
             CombatUtil.shootAt(w, this, p, 3.5f, 0.05f + d * 0.002f);
-        } else if (!armed && d < 1.7f && p.vehicle == null && punchTimer <= 0f) {
+        } else if (!armed && d < 1.7f && Math.abs(p.pos.y - pos.y) < 1.5f && p.vehicle == null && punchTimer <= 0f) {
             punchTimer = 0.9f;
             p.damage(6f, this);
             p.vel.x += dx / Math.max(d, 0.1f) * 2f; p.vel.z += dz / Math.max(d, 0.1f) * 2f;

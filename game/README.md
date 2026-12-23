@@ -10,7 +10,7 @@ Ich erkunde in Block City 2 eine Inselwelt von 6,144 × 6,144 km. Die [Versionsn
 ## Spielinhalt
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
 - Spezialisierte Händler auf den grossen Inseln: Autohaus, Luxus-Autohaus, Töff-Laden, Bootshändler, Flugzeughändler
-- Jedes Haus hat eine Tür und einen Innenraum, von der Wohnung über das Büro bis zur Lagerhalle. Die Räume entstehen aus 35 Vorlagen
+- Jedes Haus hat eine Tür und einen Innenraum, von der Wohnung über das Büro bis zur Lagerhalle. Die Räume entstehen aus 77 Vorlagen. Hochhäuser haben einen Lift mit Stockwerken und Dach, kleinere Häuser eine Treppe
 - Ich gehe in den Laden, schaue die Ware an und kaufe sie direkt am Regal. Das gilt auch für Autos, Boote, Flugzeuge, Kleider und Essen
 - Ich kaufe Waffen und Munition im Laden, rüste Motor, Panzerung und Nitro in der Werkstatt nach und wähle den Lack im Spritzwerk.
 - Missionen gibt es nur in der Handy-App MISSIONEN: drei mittelgrosse Aufträge zur Wahl, immer wieder neue. Lieferung, Fahrgast, Auto zurückholen, Sammeln zu Fuss, Schuldner, Fotoauftrag. Belohnung CHF 300 bis 2500, mit Zeitlimit und Gegnern, wird mit der Zeit schwieriger

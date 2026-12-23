@@ -118,8 +118,8 @@ final class MgScenario implements Hud.Overlay {
 
     private void chop(GameWorld w) {
         if (step == 0 && t > 1.5f) {
-            Car c = VehicleFactory.create(w, "sports", mg.chop.x, mg.chop.z + 9f, 0f);
-            w.player.pos.set(mg.chop.x, 0, mg.chop.z + 9f);
+            Car c = VehicleFactory.create(w, "sports", mg.chop.x, mg.chop.z + 4f, 0f);
+            w.player.pos.set(mg.chop.x, 0, mg.chop.z + 4f);
             w.player.enterVehicle(w, c);
             w.camera.snapTo(w);
             step = 1;

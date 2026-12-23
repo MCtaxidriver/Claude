@@ -1,3 +1,35 @@
+# Block City 2 · Version 2.2: Stockwerke, neue Räume und Bugfixes
+
+[APK](dist/BlockCity2.apk) · [Bilder](docs/version2/stockwerke)
+
+Der Versionscode steigt von 3 auf 4. Kennung und Signaturschlüssel bleiben gleich. Einen Spielstand aus Version 2.1 habe ich auf dem Desktop geladen, Geld, Hemd und Hut waren noch da.
+
+## Was ich geflickt habe
+
+- Gegner waren aus der Nähe unverwundbar. Meine Kugel startete einen Meter vor mir und damit hinter ihnen. Jetzt trifft sie, und über jedem Getroffenen sehe ich einen Lebensbalken.
+- Figuren stehen im Haus nicht mehr ineinander. Steht jemand direkt vor der Kamera, blende ich ihn kurz aus.
+- Im Polizeiposten kommt Verstärkung in Wellen mit einer Pause dazwischen. Die Befreiung gibt vier statt fünf Sterne.
+- «Sofort starten» beim Schiessstand brach die Runde gleich wieder ab, wenn ich weiter als 12 m weg war. Jetzt lande ich direkt am Stand.
+- Gangster schlagen mich nicht mehr durch das Dach hindurch.
+- Die Haustür reagiert nicht mehr, wenn ich in das Auto daneben einsteigen will.
+
+## Was neu ist
+
+| Bereich | Inhalt |
+|---|---|
+| Stockwerke | Hochhäuser haben einen Lift, kleinere Häuser eine Treppe. Ich wähle das Stockwerk aus und komme zuoberst aufs Dach. |
+| Räume | 77 Vorlagen statt 35, zum Beispiel Kino, Museum, Boxclub, Grossraumbüro, Hotelzimmer, Operationssaal, Penthouse und Skybar. |
+| Schilder | Läden tragen über der Tür einen eigenen Namen. |
+| Bandenversteck | Fünf Bewaffnete in den Farben der Bande. Räume ich das Versteck, gibt es CHF 800 und Respekt. |
+| Interaktiv | Wandtresor knacken, am Sandsack trainieren, zum Coiffeur gehen, im Bett ausruhen, im Kino sitzen. |
+| Tagesaufgaben | Vier neue: aufs Dach fahren, Tresor knacken, Versteck räumen, Häftling befreien. |
+
+## Was ich an Version 2.2 getestet habe
+
+Automatisch habe ich rund 5800 Räume bis in den 35. Stock gebaut und geprüft, ob ich vom Eingang zu allen Gegenständen komme. Im Desktopspiel habe ich Kämpfe im Posten, in der Bank und im Versteck laufen lassen, die Häftlingsbefreiung, eine Liftfahrt mit Polizei im Nacken, alle sechs Auftragsarten und die Minispiele. Einzelne neue Räume habe ich nur automatisch geprüft und nicht selber angeschaut. Auf einem echten Handy habe ich nichts getestet, die Bildrate dort kenne ich nicht.
+
+Der Lift hält an höchstens acht Stockwerken. Die Schutzweste bleibt aus dem Spiel.
+
 # Block City 2 · Version 2.1: Innenräume
 
 [APK](dist/BlockCity2.apk) · [Bilder](docs/version2/innen)
@@ -19,7 +51,7 @@ Die Kreise vor diesen Gebäuden sind weg. Strassenrennen, Kurier, Spritzwerk, Tu
 
 Ich habe auf fünf Startwerten jedes Haus gebaut und geprüft, ob ich von der Tür zu allen Gegenständen komme. Pro Karte sind das rund 1750 Häuser, auf manchen Karten bleibt eines ohne erreichbare Tür. Im Desktopspiel habe ich in zehn Lokalen die Gegenstände der Reihe nach benutzt, Bank, Polizeiposten, Waffenladen und Kaffeebar ausgeraubt und alle 35 Vorlagen angeschaut. Auf einem echten Handy habe ich nichts getestet, auch die Bildrate dort kenne ich nicht.
 
-Silos, Felsen, Container, Krane, Tanks und ähnliche Kulissen haben keinen Raum. Die Räume liegen im Erdgeschoss, obere Stockwerke gibt es nicht.
+Silos, Felsen, Container, Krane, Tanks und ähnliche Kulissen haben keinen Raum. In Version 2.1 lagen die Räume nur im Erdgeschoss.
 
 # Block City 2 · Zweite Runde
 

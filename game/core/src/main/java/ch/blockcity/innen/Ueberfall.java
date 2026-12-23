@@ -282,7 +282,8 @@ public final class Ueberfall {
         Vorlage v = vorlage();
         boolean laden = ort() != null;
         beute = v == Vorlage.BANK ? MathUtils.random(10, 30) * 10 : laden ? MathUtils.random(10, 50) * 10 : MathUtils.random(5, 25) * 10;
-        if (gross()) { WantedSystem.addHeat(w, 5f); w.toast(v == Vorlage.POLIZEI ? "GEFANGENENBEFREIUNG! 5 Sterne" : "BANKÜBERFALL! 5 Sterne", 3f, ROT); }
+        if (v == Vorlage.POLIZEI) { WantedSystem.addHeat(w, 4f, 4f); w.toast("GEFANGENENBEFREIUNG! 4 Sterne", 3f, ROT); }
+        else if (gross()) { WantedSystem.addHeat(w, 5f); w.toast("BANKÜBERFALL! 5 Sterne", 3f, ROT); }
         else if (laden) { WantedSystem.addHeat(w, 3f, 3f); w.toast("Überfall: " + haus.name(), 2.5f, ROT); }
         else { WantedSystem.addHeat(w, 2f, 2f); w.toast("Überfall: " + haus.name(), 2.5f, ROT); }
         AudioSystem.play(w, "wanted", 0.6f);

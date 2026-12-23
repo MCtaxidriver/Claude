@@ -50,7 +50,14 @@ final class Range {
         ch.blockcity.economy.MenuUi.close();
         WeaponSystem ws = WeaponSystem.get(w);
         if (ws == null) return;
+        float ex = w.player.pos.x - x, ez = w.player.pos.z - z;
+        boolean weit = ex * ex + ez * ez > 10f * 10f;
+        if (weit && w.wantedLevel > 0) { w.toast("Schüttle zuerst die Polizei ab.", 2.5f); return; }
         if (w.player.vehicle != null) w.player.exitVehicle(w);
+        if (weit) { // aus dem Handy gestartet: direkt an den Stand, sonst bricht die Runde gleich wieder ab
+            w.player.pos.set(x, w.groundHeight(x, z, 0f), z); w.player.vel.setZero();
+            w.camera.snapTo(w);
+        }
         int P = Weapon.PISTOL;
         sCur = ws.current; sOwn = ws.owned[P]; sClip = ws.clip[P]; sRes = ws.reserve[P];
         ws.owned[P] = true; ws.current = P; ws.reloading = false;
