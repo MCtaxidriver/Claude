@@ -267,7 +267,8 @@ public final class Raum {
         float[] k = koerper.items;
         for (int i = 0; i < koerper.size; i += 6) {
             if (kamera && i >= waende && k[i + 4] < 1.4f) continue;
-            best = quader(ox, oy, oz, dx, dy, dz, k[i], k[i + 1], k[i + 2], k[i + 3], k[i + 4], k[i + 5], best);
+            float oben = kamera && i >= waende && k[i + 4] < 2.2f ? k[i + 4] + 0.6f : k[i + 4]; // nicht dicht über ein Autodach fahren
+            best = quader(ox, oy, oz, dx, dy, dz, k[i], k[i + 1], k[i + 2], k[i + 3], oben, k[i + 5], best);
         }
         if (zu) {
             float xa = t.weltX(-t.breite / 2, -Tuer.WAND), xb = t.weltX(t.breite / 2, -0.15f), za = t.weltZ(-t.breite / 2, -Tuer.WAND), zb = t.weltZ(t.breite / 2, -0.15f);

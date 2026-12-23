@@ -462,7 +462,7 @@ public class HomeSystem implements GameSystem {
         switch (dbgStep) {
             case 0: // Strandhaus anschauen (nicht gekauft)
                 w.money = 100000;
-                w.player.pos.set(h.poi.pos.x, w.groundHeight(h.poi.pos.x, h.poi.pos.z, 0), h.poi.pos.z + 1f);
+                w.player.pos.set(h.poi.pos.x, w.groundHeight(h.poi.pos.x, h.poi.pos.z, 0), h.spec == null ? h.poi.pos.z : h.oz + h.spec.zf() + INNEN_Z);
                 w.camera.snapTo(w); dbgStep = 1; dbgT = 0; break;
             case 1: if (dbgT > 0.5f) { w.controls.actionPressed = true; dbgStep = 2; dbgT = 0; } break;
             case 2: if (dbgT > 2.5f) { System.out.println("[SCN2] home menu open=" + MenuUi.isOpen() + " hint=" + hint); MenuUi.close(); openHomeDbg(h); dbgStep = 3; dbgT = 0; } break;

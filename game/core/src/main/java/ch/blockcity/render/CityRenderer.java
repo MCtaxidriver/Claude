@@ -301,6 +301,21 @@ public class CityRenderer implements Disposable {
     void box(float cx, float cy, float cz, float w, float h, float d) {
         ch.blockcity.innen.Tuer t = tuer;
         if (t != null) {
+            // Sockel und Zwischenböden, die im Raum enden, spare ich dort aus
+            float y1i = cy + h / 2, y0i = cy - h / 2;
+            if (y1i > 0.04f && y0i < 3.4f && (y1i < 4.6f || y0i > 0.3f)) {
+                float ax = Math.max(cx - w / 2, t.x0 + 0.12f), bx = Math.min(cx + w / 2, t.x1 - 0.12f), az = Math.max(cz - d / 2, t.z0 + 0.12f), bz = Math.min(cz + d / 2, t.z1 - 0.12f);
+                if (bx - ax > 0.05f && bz - az > 0.05f) {
+                    tuer = null;
+                    float x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+                    if (y1i > 4.6f) teil(x0, x1, 4.6f, y1i, z0, z1);
+                    float oben = Math.min(y1i, 4.6f);
+                    tuer = t;
+                    teil(x0, ax, y0i, oben, z0, z1); teil(bx, x1, y0i, oben, z0, z1);
+                    teil(ax, bx, y0i, oben, z0, az); teil(ax, bx, y0i, oben, bz, z1);
+                    return;
+                }
+            }
             boolean x = t.tx != 0;
             float um = t.u(cx, cz), vm = t.v(cx, cz) + ch.blockcity.innen.Tuer.WAND, hu = (x ? w : d) / 2, hv = (x ? d : w) / 2;
             float a = t.breite / 2 + 0.2f, oben = t.hoehe + 0.2f, y0 = cy - h / 2, y1 = cy + h / 2;
@@ -312,6 +327,9 @@ public class CityRenderer implements Disposable {
             }
         }
         BoxShapeBuilder.build(p, cx, cy, cz, w, h, d);
+    }
+    private void teil(float x0, float x1, float y0, float y1, float z0, float z1) {
+        if (x1 - x0 > 0.02f && y1 - y0 > 0.005f && z1 - z0 > 0.02f) box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0);
     }
     private void stueck(boolean x, float u0, float u1, float y0, float y1, float cx, float cz, float w, float d, float um) {
         float m = (u0 + u1) / 2 - um;

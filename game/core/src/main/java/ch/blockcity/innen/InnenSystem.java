@@ -100,6 +100,7 @@ public final class InnenSystem implements GameSystem, GameListener {
     }
 
     void laden(Tuer t) {
+        long beginn = System.nanoTime();
         entladen();
         raum = new Raum(t, world.city.seed);
         stand = staende.get(t.nr);
@@ -117,6 +118,7 @@ public final class InnenSystem implements GameSystem, GameListener {
             leute.add(q); world.npcs.add(q);
         }
         ueberfall.neu();
+        if (ch.blockcity.debug.TestScenario.env() != null) System.out.println("[INNEN] geladen in " + (System.nanoTime() - beginn) / 1000000 + " ms: " + t.vorlage + ", " + raum.kaesten.size + " Quader"); // [DEBUG]
     }
 
     void entladen() {
@@ -227,7 +229,7 @@ public final class InnenSystem implements GameSystem, GameListener {
     }
     private String art() {
         return switch (raum.t.vorlage) {
-            case WOHNUNG -> "Wohnung"; case LOFT -> "Loft"; case BUERO -> "Büro"; case CAFE -> "Café"; case RESTAURANT -> "Restaurant"; case SUPERMARKT -> "Quartierladen";
+            case WOHNUNG -> "Wohnung"; case LOFT -> "Loft"; case BUERO -> "Büro"; case CAFE -> "Kaffeebar"; case RESTAURANT -> "Restaurant"; case SUPERMARKT -> "Quartierladen";
             case BIBLIOTHEK -> "Bibliothek"; case FITNESS -> "Fitnessraum"; case LOBBY -> "Empfang"; case SCHULZIMMER -> "Kurslokal"; case WASCHKUECHE -> "Waschsalon"; case BAR -> "Bar";
             case SPIELSALON -> "Spielsalon"; case PRAXIS -> "Arztpraxis"; case LAGER -> "Lagerhalle"; case WERKSTATT -> "Werkstatt"; case STALL -> "Stall"; case HANGAR -> "Hangar";
             case WARTEHALLE -> "Wartehalle"; case KONTROLLRAUM -> "Kontrollraum"; case WEINKELLER -> "Weinkeller"; case WAFFEN -> "Waffenladen"; case AUTOS -> "Verkaufsraum";
@@ -301,11 +303,21 @@ public final class InnenSystem implements GameSystem, GameListener {
     @Override
     public void render3d(GameWorld w, RenderContext ctx) { if (kameraDrin) inhalt(ctx); }
 
+    /** Steht ein offener Flügel zwischen Kamera und Figur, blende ich ihn aus. */
+    private boolean imWeg(RenderContext ctx, int seite) {
+        if (!kameraDrin || offen < 0.25f) return false;
+        Tuer t = raum.t;
+        Vector3 c = ctx.cam.position, p = world.player.pos;
+        float kante = seite * t.breite / 2, ku = t.u(c.x, c.z) - kante, kv = t.v(c.x, c.z);
+        if (kv > 2.6f) return false;
+        return Math.abs(ku) < 0.5f || ku * (t.u(p.x, p.z) - kante) < 0;
+    }
+
     private void inhalt(RenderContext ctx) {
         ctx.batch.render(modell.raum, licht);
         if (modell.teile != null && !stand.offen) ctx.batch.render(modell.teile, licht);
-        ctx.batch.render(modell.links, licht);
-        if (modell.rechts != null) ctx.batch.render(modell.rechts, licht);
+        if (!imWeg(ctx, -1)) ctx.batch.render(modell.links, licht);
+        if (modell.rechts != null && !imWeg(ctx, 1)) ctx.batch.render(modell.rechts, licht);
         for (int i = 0; i < stuecke.length; i++) if (stuecke[i] != null && !raum.dinge.get(i).weg) ctx.batch.render(stuecke[i], licht);
         for (Car c : autos) { c.syncInstance(); ctx.batch.render(c.instance, licht); }
         ueberfall.render(ctx, licht);

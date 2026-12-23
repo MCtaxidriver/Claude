@@ -177,7 +177,7 @@ public class Tutorial implements Hud.Overlay {
             EconomySystem e = EconomySystem.get(w);
             if (e != null && e.hint != null && w.player.vehicle == null) {
                 hintShop = true; flag("hintShop");
-                w.toast("Tipp: Mit dem Knopf rechts (SHOP) betrittst du Läden.", 4.5f);
+                w.toast("Tipp: Jedes Haus hat eine Tür. Geh hin und tippe ÖFFNEN.", 4.5f);
             }
         }
         if (!hintWanted && w.wantedLevel > 0) {

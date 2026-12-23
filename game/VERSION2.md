@@ -1,3 +1,26 @@
+# Block City 2 · Version 2.1: Innenräume
+
+[APK](dist/BlockCity2.apk) · [Bilder](docs/version2/innen)
+
+Ich habe allen Häusern eine Tür und einen Innenraum gegeben. Die Kennung `ch.blockcity.v2` und der Signaturschlüssel bleiben, der Versionscode steigt von 2 auf 3. Am Format der Spielstände habe ich nichts geändert.
+
+| Bereich | Was neu ist |
+|---|---|
+| Räume | 35 Vorlagen. Lage, Gebäudegrösse und Zufall entscheiden, was in einem Haus steckt. Derselbe Startwert liefert immer dasselbe Haus. |
+| Türen | An der Tür erscheint ÖFFNEN, der Flügel schwingt nach innen. Ich sehe von aussen durch die offene Tür in den Raum. |
+| Kamera | Im Haus fährt sie auf 2,7 m an die Schulter heran. Sie bleibt vor Wänden und Decke stehen, schaut über niedrige Möbel hinweg und blendet die Figur oder den Türflügel aus, wenn sie im Weg sind. |
+| Einkaufen | Was ich anschaue, bekommt einen gelben Rahmen mit Name und Preis. Bei Autos wähle ich danach die Farbe, bei Booten und Flugzeugen kommt eine Rückfrage. |
+| Überfall | Personal hebt die Hände, Gäste rennen hinaus. Ich leere die Kasse von Hand und klaue bis zu vier Stück Ware. Bank: Tresor aufbrechen (9 s) und Bündel einsacken. Polizeiposten: Häftling befreien und hinausbringen. |
+| Spital und Häuser | Ich heile mich am Empfang oder am Bett. Liegenschaften kaufe ich mit dem Vertrag im Haus, meine Safehouses im Eingang. |
+
+Die Kreise vor diesen Gebäuden sind weg. Strassenrennen, Kurier, Spritzwerk, Tuning mit dem Auto und die Garagen bleiben draussen.
+
+## Was ich an den Innenräumen getestet habe
+
+Ich habe auf fünf Startwerten jedes Haus gebaut und geprüft, ob ich von der Tür zu allen Gegenständen komme. Pro Karte sind das rund 1750 Häuser, auf manchen Karten bleibt eines ohne erreichbare Tür. Im Desktopspiel habe ich in zehn Lokalen die Gegenstände der Reihe nach benutzt, Bank, Polizeiposten, Waffenladen und Kaffeebar ausgeraubt und alle 35 Vorlagen angeschaut. Auf einem echten Handy habe ich nichts getestet, auch die Bildrate dort kenne ich nicht.
+
+Silos, Felsen, Container, Krane, Tanks und ähnliche Kulissen haben keinen Raum. Die Räume liegen im Erdgeschoss, obere Stockwerke gibt es nicht.
+
 # Block City 2 · Zweite Runde
 
 [APK](dist/BlockCity2.apk) · [Karte](docs/version2/map.png) · [Alle Bilder](docs/version2/runde2) · [Bericht der ersten Runde](https://github.com/MCtaxidriver/Claude/blob/3e01525660c03fe5ef3a5610b7aad2fcc278da3a/game/VERSION2.md)

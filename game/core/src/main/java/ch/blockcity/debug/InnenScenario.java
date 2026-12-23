@@ -10,7 +10,8 @@ import ch.blockcity.input.Controls;
 /**
  * Prüfläufe für Innenräume. BLOCKCITY_INNEN wählt die Vorlage (z.B. BANK) oder die Hausnummer.
  * innen_tuer: hinlaufen, Tür öffnen, eintreten. innen_schau: Kamerapunkte aus BLOCKCITY_SCHAU "u,v,grad,neigung;...".
- * innen_kauf: jeden Gegenstand anvisieren und benutzen. innen_raub: Laden ausrauben und hinauslaufen.
+ * innen_kauf: jeden Gegenstand anvisieren und benutzen. innen_rund: Liste aus BLOCKCITY_INNEN
+ * abklappern, je 2 s Tür zu, Tür offen und Blick in den Raum. innen_raub: Laden ausrauben und hinauslaufen.
  */
 final class InnenScenario {
     private static int schritt, nr, gut, schlecht;
@@ -21,6 +22,7 @@ final class InnenScenario {
     static void lauf(GameWorld w, Controls c, String name, float t, float dt) {
         InnenSystem in = InnenSystem.get(w);
         seit += dt;
+        if (name.equals("innen_rund")) { rund(w, in); return; }
         if (schritt == 0) {
             if (t < 1) return;
             tuer = waehlen(w);
@@ -60,7 +62,32 @@ final class InnenScenario {
 
     private static Tuer waehlen(GameWorld w) {
         String e = System.getenv("BLOCKCITY_INNEN");
-        if (e == null) e = "WOHNUNG";
+        return suche(w, e == null ? "WOHNUNG" : e);
+    }
+
+    private static long start;
+    /** Läuft nach echter Uhr, damit die Bilder zum richtigen Haus passen. */
+    private static void rund(GameWorld w, InnenSystem in) {
+        if (start == 0) start = System.nanoTime();
+        ch.blockcity.activities.Cheats.noPolice = true;
+        w.player.health = w.player.maxHealth;
+        String[] e = System.getenv("BLOCKCITY_INNEN").split(",");
+        int k = (int) ((System.nanoTime() - start) / 2000000000L), n = k / 3;
+        if (n >= e.length) return;
+        if (k + 1 != schritt) {
+            schritt = k + 1;
+            if (k % 3 == 0) {
+                tuer = suche(w, e[n]);
+                if (tuer == null) { System.out.println("[INNEN] fehlt: " + e[n]); return; }
+                System.out.println("[INNEN] " + n + " " + tuer.vorlage + " Haus " + tuer.nr + " " + tuer.haus.name + " bei " + (int) tuer.x + "," + (int) tuer.z);
+                stelle(w, 0.8f, -5.5f, 0, 0.12f);
+            }
+            if (k % 3 == 2 && tuer != null) stelle(w, 0.4f, 1.8f, 0, 0.12f);
+        }
+        if (k % 3 == 1 && in.raum() != null && in.raum().t == tuer) in.raum().tuerRuf = true;
+    }
+
+    private static Tuer suche(GameWorld w, String e) {
         int skip = 0;
         if (e.contains("+")) { skip = Integer.parseInt(e.substring(e.indexOf('+') + 1)); e = e.substring(0, e.indexOf('+')); }
         for (Tuer t : w.city.tueren.alle) if ((t.vorlage.name().equals(e) || String.valueOf(t.nr).equals(e) || e.equals(t.haus.name)) && skip-- == 0) return t;
