@@ -34,11 +34,14 @@ public class Activities implements GameSystem, GameListener {
     private int prevWanted;
     private boolean clearHeat;
     private float saveTimer;
+    /** Zählt jede Mitternacht, damit es Belohnungen nur einmal pro Spieltag gibt. */
+    public int spieltag;
+    private float letzteZeit = -1;
     private boolean dirty;
 
     public Activities(GameWorld w) {
         Preferences p = prefs();
-        if (p != null) respect = p.getInteger("respect", 0);
+        if (p != null) { respect = p.getInteger("respect", 0); spieltag = p.getInteger("spieltag", 0); }
         gangs = new Gangs(this);
         collectibles = new Collectibles(this, w);
         stunts = new Stunts(this, w);
@@ -75,6 +78,8 @@ public class Activities implements GameSystem, GameListener {
     public void update(GameWorld w, float dt) {
         if (clearHeat) { clearHeat = false; WantedSystem.clear(w); }
         prevWanted = w.wantedLevel;
+        if (letzteZeit >= 0 && w.dayTime < letzteZeit - 12f) { spieltag++; dirty = true; }
+        letzteZeit = w.dayTime;
         gangs.update(w, dt);
         stunts.update(w, dt);
         // Strassenereignisse (Unfall, Bankräuber, Sonderangebot ...) aus: Aufträge gibt es nur noch im Handy
@@ -90,6 +95,7 @@ public class Activities implements GameSystem, GameListener {
         Preferences p = prefs();
         if (p == null) return;
         p.putInteger("respect", respect);
+        p.putInteger("spieltag", spieltag);
         collectibles.save(p);
         stunts.save(p);
         p.flush();

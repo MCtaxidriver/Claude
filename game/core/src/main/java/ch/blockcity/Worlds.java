@@ -20,7 +20,8 @@ public final class Worlds {
     private static final String[] BASES = {
             ch.blockcity.economy.SaveSystem.PREFS, ch.blockcity.activities.Activities.PREFS,
             ch.blockcity.activities.Challenges.PREFS, ch.blockcity.missions.Achievements.PREFS,
-            ch.blockcity.minigames.Minigames.PREFS, ch.blockcity.story.StorySystem.PREFS, "blockcity_landmarks"};
+            ch.blockcity.minigames.Minigames.PREFS, "blockcity_landmarks", ch.blockcity.activities.spiele.SpieleApp.PREFS,
+            ch.blockcity.story.StorySystem.PREFS};
 
     private static Preferences g() {
         try { return Gdx.app != null ? Gdx.app.getPreferences("blockcity-worlds") : null; } catch (Throwable t) { return null; }

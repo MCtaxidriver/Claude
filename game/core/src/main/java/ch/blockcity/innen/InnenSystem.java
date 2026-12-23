@@ -36,7 +36,7 @@ import com.badlogic.gdx.utils.IntMap;
  */
 public final class InnenSystem implements GameSystem, GameListener {
     /** Was in einem Haus passiert ist. Bleibt für die Sitzung erhalten. */
-    static final class Stand { float raub = -1e6f, geraeumt = -1e6f; boolean[] weg; boolean offen; int kasse = -1; boolean[] tot; }
+    static final class Stand { float raub = -1e6f, geraeumt = -1e6f; boolean[] weg; boolean offen; int kasse = -1; boolean[] tot; float leer = -1e6f; }
 
     /** Kamera steht in einem Haus: kein Regen auf der Scheibe, Innenlicht. */
     public static boolean kameraDrin;
@@ -74,6 +74,8 @@ public final class InnenSystem implements GameSystem, GameListener {
     }
 
     public Raum raum() { return raum; }
+    /** Habe ich dieses Bandenversteck vor Kurzem geräumt? Nach zehn Minuten ist es wieder besetzt. */
+    public boolean versteckLeer(Tuer t) { Stand s = staende.get(t.nr + (t.stock << 20)); return s != null && world.time - s.leer < 600f; }
     public Array<Insasse> leute() { return leute; }
     public boolean spielerDrin() { return raum != null && world.player.vehicle == null && raum.drin(world.player.pos); }
 
@@ -477,6 +479,7 @@ public final class InnenSystem implements GameSystem, GameListener {
                 boolean leer = true;
                 for (int k = 0; k < raum.plaetze.size; k++) if (raum.plaetze.get(k).wache && !stand.tot[k]) leer = false;
                 if (leer) {
+                    stand.leer = w.time;
                     w.addMoney(800, null);
                     ch.blockcity.activities.Activities a = ch.blockcity.activities.Activities.get(w);
                     if (a != null) a.addRespect(20);

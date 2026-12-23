@@ -105,18 +105,6 @@ final class ChopShop {
         return Math.max(50, Math.round(v / 10f) * 10);
     }
 
-    String menuText() {
-        StringBuilder sb = new StringBuilder("Klaue Autos und fahre sie in die Autoverwertung (3 Standorte, GPS im Menü führt zur nächsten). Kurz stehen bleiben, dann wird das Auto abgekauft: Preis nach Modell und Zustand, Polizeiautos mehr (aber Fahndung).\nWUNSCHLISTE (+50 %):");
-        for (String id : wish) {
-            VehicleType t = VehicleType.get(id);
-            sb.append("\n- ").append(t != null ? t.displayName : id);
-        }
-        int left = Math.max(0, (int) (nextRefresh - w.time));
-        sb.append("\nNeue Liste in ").append(left / 60).append(":").append(left % 60 < 10 ? "0" : "").append(left % 60);
-        sb.append("\nVerkaufte Autos: ").append(Minigames.carsSold);
-        return sb.toString();
-    }
-
     void update(float dt) {
         if (w.time >= nextRefresh) { refresh(); w.toast("Autoverwertung: neue Wunschliste", 3f, ringCol); }
         if (saleT > 0) saleT -= dt;

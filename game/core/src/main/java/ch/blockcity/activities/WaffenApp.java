@@ -40,9 +40,9 @@ public class WaffenApp extends PhoneApp {
         WeaponSystem ws = WeaponSystem.get(world);
         if (ws == null) return;
         hud.drawText("WAFFEN", x + m, y + h - m * 0.5f, 0.9f, GOLD, 0);
-        fit(hud, "TIPPE AUF EINE WAFFE FÜR DIE ROUTE ZUM LADEN", x + m, y + h - m * 0.5f - hud.textHeight(0.9f) * 1.5f, w - 2 * m, 0.55f, GRAY, 0);
+        fit(hud, "TIPPE AUF EINE WAFFE FÜR DIE ROUTE ZUM LADEN", x + m, y + h - m * 0.5f - hud.textHeight(0.9f) * 1.6f, w - 2 * m, 0.8f, GRAY, 0);
         float pagerH = hud.textHeight(1f) * 2.2f;
-        float listTop = y + h - m * 0.5f - hud.textHeight(0.9f) * 2.6f;
+        float listTop = y + h - m * 0.5f - hud.textHeight(0.9f) * 3.1f;
         float rowH = (listTop - y - pagerH - m * 2.5f) / ROWS - m * 0.4f;
         int n = Weapon.ALL.length - 1, pages = (n + ROWS - 1) / ROWS;
         page = MathUtils.clamp(page, 0, pages - 1);
@@ -54,19 +54,19 @@ public class WaffenApp extends PhoneApp {
             int cost = WeaponShops.shopPrice(own ? wp.ammoPrice : wp.price);
             boolean ok = !done && world.money >= cost;
             float ry = listTop - (r + 1) * (rowH + m * 0.4f) + m * 0.4f;
-            hud.box(x + m, ry, w - 2 * m, rowH, own ? 0.17f : 0.2f, own ? 0.32f : 0.24f, own ? 0.22f : 0.3f, 1f);
-            hud.box(x + m, ry, m * 0.5f, rowH, wp.r, wp.g, wp.b, 1f);
+            box(hud, x + m, ry, w - 2 * m, rowH, own ? 0.17f : 0.2f, own ? 0.32f : 0.24f, own ? 0.22f : 0.3f, 1f);
+            box(hud, x + m, ry, m * 0.5f, rowH, wp.r, wp.g, wp.b, 1f);
             float tx = x + m * 2f;
-            fit(hud, wp.name.toUpperCase(java.util.Locale.ROOT), tx, ry + rowH - m * 0.5f, w * 0.5f, 0.72f, WHITE, 0);
+            fit(hud, wp.name.toUpperCase(java.util.Locale.ROOT), tx, ry + rowH - rowH * 0.14f, w * 0.45f, 0.85f, WHITE, 0);
             sb.setLength(0);
             if (done) sb.append("GEKAUFT");
             else { if (own) sb.append("MUNITION +").append(wp.ammoPack).append("  "); sb.append(preis[wp.id]); }
-            hud.drawText(sb.toString(), x + w - m * 1.6f, ry + rowH - m * 0.5f, 0.6f, done ? GOLD : ok ? GOLD : RED, 2);
+            hud.drawText(sb.toString(), x + w - m * 1.6f, ry + rowH - rowH * 0.14f, 0.8f, done ? GOLD : ok ? GOLD : RED, 2);
             sb.setLength(0); sb.append("LADEN  ").append(ziel[wp.id] == null ? "Kein Standort" : ziel[wp.id].name);
-            fit(hud, sb.toString(), tx, ry + rowH * 0.42f, w - 2 * m - (tx - x) - m, 0.5f, GRAY, 0);
+            fit(hud, sb.toString(), tx, ry + rowH * 0.46f, w * 0.52f, 0.75f, GRAY, 0);
             if (own && wp.usesAmmo()) {
                 sb.setLength(0); sb.append("IM BESITZ: ").append(ws.totalAmmo(wp.id)).append(" SCHUSS");
-                hud.drawText(sb.toString(), x + w - m * 1.6f, ry + rowH * 0.42f + hud.textHeight(0.5f) * 1.6f, 0.5f, GRAY, 2);
+                hud.drawText(sb.toString(), x + w - m * 1.6f, ry + rowH * 0.46f, 0.75f, GRAY, 2);
             }
             if (ziel[wp.id] != null) region(x + m, ry, w - 2 * m, rowH, W0 + wp.id);
         }

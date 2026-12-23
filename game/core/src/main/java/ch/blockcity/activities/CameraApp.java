@@ -12,16 +12,15 @@ public class CameraApp extends PhoneApp {
     @Override
     protected void draw(Hud hud, float x, float y, float w, float h, float m) {
         hud.drawText("KAMERA", x + m, y + h - m * 0.5f, 1f, GOLD, 0);
-        hud.drawText("FOTOMODUS: DAS HUD WIRD", x + m, y + h - m * 0.5f - hud.textHeight(1f) * 2f, 0.7f, GRAY, 0);
-        hud.drawText("AUSGEBLENDET. TIPPE AUF DEN", x + m, y + h - m * 0.5f - hud.textHeight(1f) * 3.4f, 0.7f, GRAY, 0);
-        hud.drawText("BILDSCHIRM FÜR NORMALANSICHT.", x + m, y + h - m * 0.5f - hud.textHeight(1f) * 4.8f, 0.7f, GRAY, 0);
-        float bh = hud.textHeight(1f) * 3.5f;
-        btn(hud, x + m, y + h / 2 - bh, w - 2 * m, bh, "FOTO MACHEN", 1f, 0.15f, 0.5f, 0.3f, 1);
+        hud.drawText("DER FOTOMODUS BLENDET ALLE KNÖPFE AUS.", x + m, y + h - m * 0.5f - hud.textHeight(1f) * 2f, 0.8f, WHITE, 0);
+        hud.drawText("TIPPE AUF DEN BILDSCHIRM, DANN SIND SIE WIEDER DA.", x + m, y + h - m * 0.5f - hud.textHeight(1f) * 3.4f, 0.8f, WHITE, 0);
+        float bh = h * 0.3f;
+        btn(hud, x + m, y + h * 0.16f, w - 2 * m, bh, "FOTO MACHEN", 1.3f, 0.15f, 0.5f, 0.3f, 1);
     }
 
     /** Fotomodus aktiv: BACK schliesst nur die Kamera, nicht das Pausemenü. */
     public static boolean photoMode;
-    /** Zaehlt gemachte Fotos (Fotoauftraege der MISSIONEN-App). */
+    /** Zaehlt gemachte Fotos (Fotoauftraege aus der App AUFTRÄGE). */
     public static int shots;
 
     @Override

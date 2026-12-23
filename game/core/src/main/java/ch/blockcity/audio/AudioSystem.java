@@ -109,6 +109,12 @@ public class AudioSystem implements GameSystem, GameListener {
         if (a != null) a.playInternal(name, volume, 0f, 1f);
     }
 
+    /** Wie {@link #play(GameWorld, String, float)} mit eigener Tonhöhe (1 = normal). */
+    public static void play(String name, float volume, float pitch) {
+        AudioSystem a = inst;
+        if (a != null) a.playInternal(name, volume, 0f, pitch);
+    }
+
     /** Sound an einer Weltposition: Lautstärke fällt mit der Distanz zur Kamera, Stereo-Panning. */
     public static void playAt(String name, Vector3 pos, float volume) {
         AudioSystem a = inst;
