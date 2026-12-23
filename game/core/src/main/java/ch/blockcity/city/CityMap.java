@@ -139,6 +139,14 @@ public class CityMap {
     }
     /** Nach dem Setzen der Türen rufe ich das einmal auf, damit auch die Lifthäuser auf den Dächern stehen. */
     public void koerperNeu() { koerper = new Koerper(this); }
+    private Gelaender gelaender;
+    public Gelaender gelaender() { return gelaender == null ? gelaender = new Gelaender(this) : gelaender; }
+    /** Offenes Wasser, auch neben der Fahrbahn einer Brücke. */
+    public boolean wasser(float x, float z) {
+        byte t = tileAt(x, z);
+        return t == WATER || t == BRIDGE && roads != null && !roads.andereFahrbahn(-1, x, z, .3f);
+    }
+
     /** Haus, auf dessen Dach das Lifthäuschen gerade sichtbar ist, sonst -1. */
     public int lifthaus = -1;
 
@@ -290,6 +298,41 @@ public class CityMap {
      * normalOut (optional) erhält die Richtung, in die geschoben wurde.
      */
     public boolean resolveCircle(Vector3 pos, float radius, Vector3 normalOut) {
+        return loesen(pos, radius, normalOut, pos == ich, pos.x, pos.z);
+    }
+
+    private final Vector3 stelle = new Vector3(), einzel = new Vector3();
+    /**
+     * Löst ein ganzes Fahrzeug aus allem Festen. Ich lege Kreise über die Karosserie, damit weder Nase noch Heck in einer
+     * Mauer stecken. (ax,az) ist die Mitte vor dem Schritt. Gibt die nötige Drehung zurück oder NaN ohne Berührung.
+     */
+    public float resolveWagen(Vector3 pos, float yaw, float laenge, float breite, float ax, float az, boolean leicht, Vector3 normalOut) {
+        float r = breite * .5f, halb = Math.max(.05f, laenge * .5f - r), fx = MathUtils.sin(yaw), fz = MathUtils.cos(yaw);
+        int n = Math.min(9, 2 + (int) (halb / r * (leicht ? 2 : 1)));
+        float dreh = 0, nx = 0, nz = 0;
+        boolean hit = false;
+        float klein = Math.min(.3f, r * .5f), vorn = laenge * .5f - klein, quer = r - klein;
+        for (int i = 0; i < (leicht ? n + 4 : n); i++) { // bei meinem Wagen kommen die vier Ecken dazu
+            boolean ecke = i >= n;
+            int j = i - n;
+            float o = ecke ? j < 2 ? vorn : -vorn : halb * (2f * i / (n - 1) - 1), q = ecke ? (j & 1) == 0 ? quer : -quer : 0;
+            float x = pos.x + fx * o + fz * q, z = pos.z + fz * o - fx * q;
+            stelle.set(x, pos.y, z);
+            if (!loesen(stelle, ecke ? klein : r, einzel, leicht, ax, az)) continue;
+            hit = true;
+            float dx = stelle.x - x, dz = stelle.z - z;
+            pos.x += dx; pos.z += dz;
+            nx += einzel.x; nz += einzel.z;
+            dreh += (dx * fz - dz * fx) * o / (halb * halb);
+        }
+        if (!hit) return Float.NaN;
+        float l = (float) Math.sqrt(nx * nx + nz * nz);
+        if (l > 1e-4f) normalOut.set(nx / l, 0, nz / l); else normalOut.setZero();
+        return MathUtils.clamp(dreh, -.06f, .06f);
+    }
+    void schub(Vector3 pos, float nx, float nz, float weg) { pos.x += nx * weg; pos.z += nz * weg; pnx += nx; pnz += nz; }
+
+    private boolean loesen(Vector3 pos, float radius, Vector3 normalOut, boolean leicht, float ax, float az) {
         boolean hit = false;
         float hoch = pos.y - boden(pos.x, pos.z); // Höhe über dem Hang
         float nx = 0, nz = 0;
@@ -319,7 +362,8 @@ public class CityMap {
         }
         if (innen != null && pos.y < innen.oben() && (innen.treppe != null || innen.t.stock == 0 || pos.y > innen.t.basis - 0.7f)) hit |= innenStoss(pos, radius);
         if (haustuer != null && pos.y < haustuer[4]) hit |= boxPush(pos, radius, haustuer[0], haustuer[2], haustuer[3], haustuer[5]);
-        if (koerper().stoss(pos, radius, pos == ich)) hit = true;
+        if (koerper().stoss(pos, radius, leicht)) hit = true;
+        if (gelaender().stoss(this, pos, radius, ax, az)) hit = true;
         int cx0 = cellOf(pos.x - radius), cx1 = cellOf(pos.x + radius);
         int cz0 = cellOf(pos.z - radius), cz1 = cellOf(pos.z + radius);
         for (int cz = cz0; cz <= cz1; cz++) for (int cx = cx0; cx <= cx1; cx++) {
@@ -366,10 +410,12 @@ public class CityMap {
         float tIn = 0f;
         int altesHaus = -1;
         Koerper feste = koerper();
+        Gelaender gel = gelaender();
         while (tIn < maxDist) {
             if (!inside(cx, cz)) return tIn;
             int zelle = idx(cx, cz);
             maxDist = feste.strahl(zelle, altesHaus, Math.min(oy + dy * tIn, oy + dy * Math.min(Math.min(tmx, tmz), maxDist)), ox, oy, oz, dx, dy, dz, maxDist, kamera);
+            if (tiles[zelle] == BRIDGE || tiles[zelle] == ROAD) maxDist = gel.strahl(zelle, ox, oy, oz, dx, dy, dz, maxDist);
             if (maxDist <= tIn) return maxDist;
             altesHaus = buildingId[zelle];
             if (tiles[zelle] == TREE) maxDist = baumStrahl(cx, cz, ox, oy, oz, dx, dy, dz, maxDist, kamera);

@@ -180,7 +180,7 @@ public class GameWorld {
         float h = city.oben(x, z, y);
         if (h > -500f) return Math.max(h, city.tile(cx, cz) == CityMap.WATER ? -0.6f : city.boden(x, z));
         if (city.innen != null) { float b = city.innen.bodenhoehe(x, y, z); if (b >= 0) return b; }
-        if (city.tile(cx, cz) == CityMap.WATER) return -0.6f;
+        if (city.wasser(x, z)) return -0.6f;
         return city.boden(x, z);
     }
 

@@ -189,12 +189,14 @@ public class Car extends Vehicle {
         float ox = pos.x, oz = pos.z;
         pos.x += vx * dt;
         pos.z += vz * dt;
-        if (world.city.tileAt(pos.x, pos.z) == ch.blockcity.city.CityMap.WATER && world.city.tileAt(ox, oz) != ch.blockcity.city.CityMap.WATER) {
+        if (world.city.wasser(pos.x, pos.z) && !world.city.wasser(ox, oz)) {
             pos.x = ox; pos.z = oz; // Autos fahren nicht ins Meer (Bruecken/Stege sind befahrbar)
             speed *= -0.25f; slip = 0; vx = vz = 0;
         }
         ch.blockcity.activities.Sprungschanzen.applyY(world, this, world.groundHeight(pos.x, pos.z, pos.y), dt);
-        if (world.city.resolveCircle(pos, radius, normal)) {
+        float dreh = world.city.resolveWagen(pos, yaw, length, width, ox, oz, driver != null && driver == world.player, normal);
+        if (!Float.isNaN(dreh)) {
+            yaw += dreh;
             float vn = vx * normal.x + vz * normal.z;
             if (vn < 0) {
                 float impact = -vn;
@@ -546,4 +548,15 @@ public class Car extends Vehicle {
 
     @Override
     public float cameraHeight() { return type != null ? 2.6f + type.bodyH + type.cabinH * 0.5f : 3.5f; }
+
+    /** Steht auf dieser Seite eine Wand oder ein Geländer, steige ich auf der anderen aus. */
+    @Override public Vector3 exitPosition(Vector3 out) {
+        super.exitPosition(out);
+        if (world == null) return out;
+        float dx = out.x - pos.x, dz = out.z - pos.z, l = (float) Math.sqrt(dx * dx + dz * dz);
+        aus.set(pos.x, pos.y + .6f, pos.z);
+        if (world.city.raycast(aus, richtung.set(dx / l, 0, dz / l), l + .3f) < l + .3f && world.city.raycast(aus, richtung.scl(-1), l + .3f) >= l + .3f) { out.x = pos.x - dx; out.z = pos.z - dz; }
+        return out;
+    }
+    private static final Vector3 aus = new Vector3(), richtung = new Vector3();
 }

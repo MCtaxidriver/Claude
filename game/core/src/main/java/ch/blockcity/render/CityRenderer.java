@@ -636,24 +636,12 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
 
     private static final float RY = 0.06f;
     private float rtx, rtz;
+    private final float[] tang = new float[2];
 
     /** Tangente am Punkt j der Kante e (gemittelt). */
     private void ptTangent(RoadNetwork n, int e, int j) {
-        int p0 = n.ePt0[e], pe = p0 + n.ePtN[e] - 1;
-        int a = Math.max(p0, j - 1), b = Math.min(pe, j + 1);
-        // Ich verbinde beide Strassenbänder an der Kurve mit derselben Querkante.
-        if (j==p0 || j==pe) {
-            int k=j==p0 ? n.eFrom[e] : n.eTo[e];
-            if (n.degree(k)==2 && !n.scharf(k)) {
-                int f=n.edgeAt(k,0)==e ? n.edgeAt(k,1) : n.edgeAt(k,0);
-                int nachbar=n.ePt0[f]+(n.eFrom[f]==k ? 1 : n.ePtN[f]-2);
-                if (j==p0) a=nachbar; else b=nachbar;
-            }
-        }
-        float tx = n.ptX[b] - n.ptX[a], tz = n.ptZ[b] - n.ptZ[a];
-        float l = (float) Math.sqrt(tx * tx + tz * tz);
-        if (l < 1e-5f) { tx = 0; tz = 1; l = 1; }
-        rtx = tx / l; rtz = tz / l;
+        ch.blockcity.city.Gelaender.tangente(n, e, j, tang);
+        rtx = tang[0]; rtz = tang[1];
     }
 
     private void quadXZ(float ax, float az, float bx, float bz, float cx, float cz, float dx, float dz, float y) {
@@ -696,8 +684,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             int e = n.edgeOfSegment(i);
             int p0 = n.ePt0[e];
             float hw = n.eWidth[e] * 0.5f;
-            boolean bridge = n.eBridge[e] && (city.tileAt(n.ptX[i], n.ptZ[i]) == BRIDGE || city.tileAt(n.ptX[i + 1], n.ptZ[i + 1]) == BRIDGE
-                    || city.tileAt(n.ptX[i], n.ptZ[i]) == WATER);
+            boolean bridge = ch.blockcity.city.Gelaender.bruecke(city, e, i);
             boolean grid = n.eGrid[e];
             ptTangent(n, e, i);
             float t0x = rtx, t0z = rtz;
@@ -725,13 +712,14 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
                 vquad(r1x, r1z, r0x, r0z, -0.55f, RY);
                 p.setColor(0.78f, 0.78f, 0.8f, 1);
                 if (holz) p.setColor(.45f,.25f,.12f,1);
-                vquad(l0x, l0z, l1x, l1z, RY, 1.0f); // Geländer genau auf der Kante, sonst blitzt Wasser durch
-                vquad(r1x, r1z, r0x, r0z, RY, 1.0f);
+                boolean links = city.gelaender().da(i, 1), rechts = city.gelaender().da(i, -1);
+                if (links) vquad(l0x, l0z, l1x, l1z, RY, 1.0f); // Geländer genau auf der Kante, sonst blitzt Wasser durch
+                if (rechts) vquad(r1x, r1z, r0x, r0z, RY, 1.0f);
                 p.setColor(0.4f, 0.4f, 0.42f, 1);
                 if (holz) p.setColor(.45f,.25f,.12f,1);
                 float ox = -t0z * 0.1f, oz = t0x * 0.1f;
-                quadXZ(l0x + ox, l0z + oz, l1x + ox, l1z + oz, l1x - ox, l1z - oz, l0x - ox, l0z - oz, 1.0f);
-                quadXZ(r0x + ox, r0z + oz, r1x + ox, r1z + oz, r1x - ox, r1z - oz, r0x - ox, r0z - oz, 1.0f);
+                if (links) quadXZ(l0x + ox, l0z + oz, l1x + ox, l1z + oz, l1x - ox, l1z - oz, l0x - ox, l0z - oz, 1.0f);
+                if (rechts) quadXZ(r0x + ox, r0z + oz, r1x + ox, r1z + oz, r1x - ox, r1z - oz, r0x - ox, r0z - oz, 1.0f);
                 if (((i - p0) & 7) == 0) { // Stuetze
                     p.setColor(0.55f, 0.55f, 0.57f, 1);
                     BoxShapeBuilder.build(p, ax, -0.3f, az, hw * 2f - 1.5f, 0.5f, 1.6f);
