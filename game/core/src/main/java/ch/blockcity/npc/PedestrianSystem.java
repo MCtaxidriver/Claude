@@ -42,7 +42,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
     /** So viele Leute sollen gerade um mich herum unterwegs sein. */
     private int soll(GameWorld w, float px, float pz) {
         int cx = CityMap.cellOf(px), cz = CityMap.cellOf(pz);
-        float n = w.city.fusswege.dichte(cx, cz) * Tageslauf.menge(w.dayTime, regen);
+        float n = 1.3f * w.city.fusswege.dichte(cx, cz) * Tageslauf.menge(w.dayTime, regen);
         // Am Strand, im Wald und auf dem Feld zählt der Boden rundherum
         int land = 0;
         for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) land = Math.max(land, Tageslauf.land(w.city.districtAt(px + i * 50f, pz + k * 50f), w.city.tileAt(px + i * 50f, pz + k * 50f), w.dayTime, regen));
@@ -340,6 +340,12 @@ public class PedestrianSystem implements GameSystem, GameListener {
             if (familie) { p.walkSpeed = 1.15f; p.cash = 20; p.accessory = 0; p.dogType = -1; p.handyGang = false; }
             int n = 1 + w.rnd.nextInt(2);
             for (int i = 1; i <= n; i++) spawnAt(w, p.pos.x - i * 0.8f, p.pos.z + i * 0.5f, Rolle.KIND).folge(p, i);
+            return;
+        }
+        if (z > 0.9f && !p.jogger && !regen && p.state == Pedestrian.State.WALK) { // zwei bleiben auf einen Schwatz stehen
+            Pedestrian q = spawnAt(w, p.pos.x + 0.55f, p.pos.z + 0.95f, w.rnd.nextBoolean() ? p.rolle : Rolle.PASSANT);
+            float sekunden = 25f + w.rnd.nextFloat() * 45f;
+            p.startChat(q, sekunden); q.startChat(p, sekunden + 1f);
             return;
         }
         if (p.jogger ? z > 0.15f : z > 0.3f || p.rolle.arbeitet() && p.rolle != Rolle.BAU) return;

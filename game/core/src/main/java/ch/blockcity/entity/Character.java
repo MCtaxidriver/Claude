@@ -252,13 +252,7 @@ public class Character extends Actor {
             float b = pose[BLICK] + blickIst;
             for (int i = 9; i < 11; i++) if (knoten[i] != null) knoten[i].rotation.set(Vector3.Y, b);
         }
-        if (look != null) instance.calculateTransforms(); else for (int i = 0; i < instance.nodes.size; i++) rechne(instance.nodes.get(i));
-    }
-
-    /** Wie Node.calculateTransforms, aber ohne für jeden Ast ein Iterator-Objekt anzulegen. */
-    private static void rechne(Node n) {
-        n.calculateLocalTransform(); n.calculateWorldTransform();
-        for (int i = 0, k = n.getChildCount(); i < k; i++) rechne(n.getChild(i));
+        if (look != null) instance.calculateTransforms(); else ch.blockcity.npc.Leib.rechne(instance);
     }
 
     private static void arm(Node n, float vor, float seit) { if (n != null) n.rotation.setEulerAngles(0f, vor, seit); }

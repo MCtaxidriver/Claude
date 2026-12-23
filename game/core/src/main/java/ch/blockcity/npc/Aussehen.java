@@ -270,7 +270,8 @@ public final class Aussehen {
 
     // ---------- Bau ----------
     private static final FloatArray ecken = new FloatArray(40000);
-    private static final short[] INDIZES = new short[36 * 170];
+    static final int MAX_QUADER = 170;
+    private static final short[] INDIZES = new short[36 * MAX_QUADER];
     static {
         for (int i = 0, k = 0; i < INDIZES.length; i += 6, k += 4) {
             INDIZES[i] = (short) k; INDIZES[i + 1] = (short) (k + 1); INDIZES[i + 2] = (short) (k + 2); INDIZES[i + 3] = (short) (k + 2); INDIZES[i + 4] = (short) (k + 3); INDIZES[i + 5] = (short) k;
@@ -311,6 +312,13 @@ public final class Aussehen {
         MeshPart nah = new MeshPart("nah", mesh, 0, nahEcken / 4 * 6, GL20.GL_TRIANGLES), fern = new MeshPart("fern", mesh, nahEcken / 4 * 6, (alle - nahEcken) / 4 * 6, GL20.GL_TRIANGLES);
         m.getNode("koerper").parts.first().meshPart.set(nah);
         return new Aussehen(rolle, m, nah, fern, k);
+    }
+
+    /** So viele Klötze braucht dieses Aussehen, nah und fern zusammen. */
+    static int zaehleQuader(Kleid k) {
+        ecken.clear();
+        form(k, 0.9f, 1.6f, 1.52f, 0.13f, 0.365f, true); form(k, 0.9f, 1.6f, 1.52f, 0.13f, 0.365f, false);
+        return ecken.size / WERTE / 24;
     }
 
     /** Macht aus den gesammelten Quadern ein Modell mit einem einzigen Netz am Knoten "koerper". Auch die Hunde entstehen so. */

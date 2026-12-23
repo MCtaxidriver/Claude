@@ -30,6 +30,13 @@ public final class Leib extends ModelInstance {
         calculateTransforms();
     }
 
+    /** Wie ModelInstance.calculateTransforms für Modelle ohne Knochen, aber ohne für jeden Ast ein Iterator-Objekt anzulegen. */
+    public static void rechne(ModelInstance m) { for (int i = 0; i < m.nodes.size; i++) rechne(m.nodes.get(i)); }
+    private static void rechne(Node n) {
+        n.calculateLocalTransform(); n.calculateWorldTransform();
+        for (int i = 0, k = n.getChildCount(); i < k; i++) rechne(n.getChild(i));
+    }
+
     @Override
     public void calculateTransforms() {
         if (knochen == null) { super.calculateTransforms(); return; } // während der Grundklasse baut

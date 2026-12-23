@@ -471,6 +471,7 @@ public class Pedestrian extends Character {
         }
         gesture += dt;
         headTurn = MathUtils.sin(gesture * 0.9f) * 15f;
+        if (world.rnd.nextFloat() < dt * 0.06f) sag(Anlass.PLAUDERN, false);
         if (stateTimer <= 0) {
             partner = null;
             cellX = CityMap.cellOf(pos.x); cellZ = CityMap.cellOf(pos.z);

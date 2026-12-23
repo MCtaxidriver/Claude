@@ -454,7 +454,7 @@ public class Car extends Vehicle {
         for (Node n : smoke) vis(n);
         for (Node n : flame) vis(n);
         updateLooks();
-        instance.calculateTransforms();
+        ch.blockcity.npc.Leib.rechne(instance);
     }
 
     @Override
