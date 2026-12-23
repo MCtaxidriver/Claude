@@ -571,7 +571,6 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         b.rohr(0xf0f2f4, 14, 0, -16, 3, 5.5f, 3, 14).kugel((x, y, z) -> 0xf0f2f4, 14, 5.5f, -16, 3, .6f, 14, 6, 0).q(0x2a6fb8, 14, 3, -12.95f, 2.4f, 1, .12f);
         b.rohr(0xf0f2f4, 21, 0, -16, 3, 5.5f, 3, 14).kugel((x, y, z) -> 0xf0f2f4, 21, 5.5f, -16, 3, .6f, 14, 6, 0).q(rot, 21, 3, -12.95f, 2.4f, 1, .12f);
         platz = new ModelInstance(b.modell(Bau.matt()));
-        platz.transform.setToTranslation(KAP_X, w.city.boden(KAP_X, KAP_Z), KAP_Z);
     }
 
     private void raketeBauen() {
@@ -613,7 +612,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         if (w.city.fremd != flug || flug == null) {
             Vector3 f = fuss();
             boolean fliegt = kino() && (phase == LANDUNG ? t < LANDE_ZEIT - 1.2f : t > (amStation() ? .6f : 3.2f));
-            if (w.city.fremd == null) ctx.batch.render(platz, ctx.env);
+            if (w.city.fremd == null) { platz.transform.setToTranslation(KAP_X, w.city.boden(KAP_X, KAP_Z), KAP_Z); ctx.batch.render(platz, ctx.env); }
             rakete.transform.setToTranslation(f.x, f.y + hoehe, f.z);
             ctx.batch.render(rakete, ctx.env);
             if (fliegt) { flamme.transform.setToTranslation(f.x, f.y + hoehe + 1.6f, f.z); Rakete.flackern(flamme, amStation() ? .5f : 1.5f); ctx.batch.render(flamme, ctx.env); }

@@ -126,13 +126,13 @@ final class Boxen extends Buehne {
         linksVor = mg.leftDown; rechtsVor = mg.rightDown;
         deckung = mg.altDown && weichT <= 0 && schlagT <= 0;
         if (sperre > 0) sperre -= dt;
-        if ((lk || rk) && sperre <= 0 && weichT <= 0) { weichT = .46f; sperre = .58f; richtung = lk ? 1 : -1; ton("swing", .4f); }
+        if ((lk || rk) && sperre <= 0 && weichT <= 0) { weichT = .46f; sperre = .58f; richtung = lk ? 1 : -1; ton("schwung", .4f); }
         if (weichT > 0) weichT -= dt;
         float ziel = weichT > 0 ? richtung : 0;
         weich += (ziel - weich) * Math.min(1, dt * 16);
         luft = Math.min(1, luft + dt * (deckung ? .15f : .3f));
         if (schlagT > 0) schlagT -= dt;
-        if (mg.mainPressed && schlagT <= 0 && !deckung && luft > .08f && zustand != BODEN) { schlagT = .3f; schlagWart = .09f; schlagRechts = !schlagRechts; luft -= .1f; ton("swing", .7f); }
+        if (mg.mainPressed && schlagT <= 0 && !deckung && luft > .08f && zustand != BODEN) { schlagT = .3f; schlagWart = .09f; schlagRechts = !schlagRechts; luft -= .1f; ton("schwung", .7f); }
         if (schlagWart > 0 && (schlagWart -= dt) <= 0) treffen();
     }
     private int richtung;
@@ -161,7 +161,7 @@ final class Boxen extends Buehne {
             case LAUERN -> { treffer = 0; ausholen(); }
             case AUSHOLEN -> {
                 if (finte) { finte = false; seite = -seite; zt = dauer = ZEIT[gegner] * .8f; }
-                else { zustand = HIEB; zt = .1f; ton("swing", .8f); }
+                else { zustand = HIEB; zt = .1f; ton("schwung", .8f); }
             }
             case HIEB -> {
                 boolean weg = weichT > 0 && richtung == -seite && Math.abs(weich) > .3f;

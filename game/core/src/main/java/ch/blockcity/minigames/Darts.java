@@ -126,7 +126,7 @@ final class Darts extends Buehne {
         zielX = MathUtils.sin(a) * r; zielY = MathUtils.cos(a) * r;
     }
 
-    void werfen(float x, float y) { px[wurf] = x; py[wurf] = y; flug = 0; phase = FLUG; ton("swing", .5f); }
+    void werfen(float x, float y) { px[wurf] = x; py[wurf] = y; flug = 0; phase = FLUG; ton("schwung", .5f); }
 
     private void steckt() {
         wert = punkte(px[wurf], py[wurf]);

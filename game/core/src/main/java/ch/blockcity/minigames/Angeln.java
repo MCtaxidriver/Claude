@@ -53,7 +53,7 @@ final class Angeln extends Buehne {
             case KRAFT -> {
                 kraft += richtung * dt * .9f;
                 if (kraft > 1) { kraft = 1; richtung = -1; } else if (kraft < 0) { kraft = 0; richtung = 1; }
-                if (!mg.mainDown) { phase = WURF; zt = 0; weit = 6 + kraft * 14; ton("swing", .8f); }
+                if (!mg.mainDown) { phase = WURF; zt = 0; weit = 6 + kraft * 14; ton("schwung", .8f); }
             }
             case WURF -> { if ((zt += dt / .8f) >= 1) { phase = WARTEN; zt = MathUtils.random(2f, 6.5f) * (1.15f - kraft * .35f); zupf = 0; ton("splash", .35f); } }
             case WARTEN -> {
