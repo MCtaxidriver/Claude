@@ -110,6 +110,9 @@ public class CameraController {
         if (Math.abs(gx) > 0.4f || Math.abs(gy) > 0.4f) sinceLook = 0f;
     }
 
+    /** Wie knapp der Platz hinter der Figur ist, 0..1. */
+    private float eng;
+
     public void update(GameWorld w, float dt) {
         if (orbit) { updateOrbit(dt); return; }
         if (override) { // [MINIGAMES]
@@ -175,8 +178,9 @@ public class CameraController {
         shoulderWanted = false;
         if (shoulder > 0.005f) { target.x += MathUtils.cos(yaw) * 0.85f * shoulder; target.z -= MathUtils.sin(yaw) * 0.85f * shoulder; } // Kamera über der Waffenschulter (Waffe bleibt sichtbar)
 
+        if (drin) target.y += 0.26f * eng * innen; // in engen Zimmern schaue ich über die Schulter hinweg
         if (drin) { // Schulterversatz nur so weit, wie neben der Figur Platz ist
-            float vx = MathUtils.cos(yaw), vz = -MathUtils.sin(yaw), weit = 0.62f * innen * (1f - shoulder * 0.4f);
+            float vx = MathUtils.cos(yaw), vz = -MathUtils.sin(yaw), weit = (0.62f + 0.12f * eng) * innen * (1f - shoulder * 0.4f);
             float ox = smoothTarget.x, oz = smoothTarget.z;
             float frei = raum.strahl(ox, target.y, oz, vx, 0, vz, weit + 0.3f, true, w.city.innenZu) - 0.3f;
             target.x = ox + vx * Math.max(0f, Math.min(weit, frei)); target.z = oz + vz * Math.max(0f, Math.min(weit, frei));
@@ -188,6 +192,8 @@ public class CameraController {
         hitDist = w.city.raycastBoxes(target.x, target.y, target.z, dir.x, dir.y, dir.z, hitDist);
         float d = Math.max(drin ? 0.25f : 1.2f, Math.min(dist + h * 0.5f, hitDist - (drin ? 0.2f : 0.4f)));
         desired.set(target).mulAdd(dir, d);
+        float engZiel = drin ? MathUtils.clamp((2.1f - d) / 1.2f, 0f, 1f) : 0f;
+        eng += (engZiel - eng) * (dt >= 1f ? 1f : Math.min(1f, 5f * dt));
         if (desired.y < 0.4f) desired.y = 0.4f;
         float k = dt >= 1f ? 1f : Math.min(1f, 18f * dt);
         cam.position.lerp(desired, k);
@@ -200,14 +206,15 @@ public class CameraController {
                 if (bis < weg) cam.position.set(target).mulAdd(dir, Math.max(0.1f, bis));
             }
         }
-        figurWeg = drin && cam.position.dst2(w.player.pos.x, cam.position.y, w.player.pos.z) < 0.7f * 0.7f;
+        float sichtbar = figurWeg ? 1.12f : 0.98f; // zwei Schwellen, damit die Figur am Rand nicht flackert
+        figurWeg = drin && cam.position.dst2(w.player.pos.x, cam.position.y, w.player.pos.z) < sichtbar * sichtbar;
         cam.direction.set(target).sub(cam.position).nor();
         cam.up.set(Vector3.Y);
 
         // FOV-Kick (geglättet)
         fovKick += (speedKick - fovKick) * Math.min(1f, 3f * Math.min(dt, 0.1f));
         updateAimZoom(dt, v == null);
-        cam.fieldOfView = (baseFov + fovKick + fovOffset) * aimZoom;
+        cam.fieldOfView = (baseFov + fovKick + fovOffset + innen * (5f + 7f * eng)) * aimZoom;
         fovOffset = 0f;
 
         applyShake(Math.min(dt, 0.1f));

@@ -20,14 +20,20 @@ class StockwerkTest {
         m.tueren = new Tueren(m);
         StringBuilder fehler = new StringBuilder();
         EnumMap<Vorlage, Integer> anzahl = new EnumMap<>(Vorlage.class);
-        int haeuser = 0, ohneLift = 0, raeume = 0, hoch = 0;
+        int haeuser = 0, ohneLift = 0, raeume = 0, hoch = 0, mitTreppe = 0;
         Vector3 p = new Vector3(), q = new Vector3();
         for (Tuer erd : m.tueren.alle) {
             int n = Stockwerke.anzahl(erd);
             if (n == 0) continue;
             haeuser++; hoch = Math.max(hoch, n);
             boolean da = false;
-            for (Ding d : new Raum(erd, seed).dinge) da |= d.art == Ding.Art.LIFT;
+            Raum unten = new Raum(erd, seed);
+            for (Ding d : unten.dinge) da |= d.art == Ding.Art.LIFT;
+            if (unten.treppe != null) { // Die Treppe ersetzt das Liftmenü, also muss ich ihre Tür zu Fuss erreichen
+                mitTreppe++;
+                assertFalse(da, "Lift und Treppe im selben Raum, Haus " + erd.nr);
+                da = unten.erreichbar(unten.treppeU, unten.d - 0.7f);
+            }
             if (!da) { ohneLift++; System.out.println("[STOCK] kein Aufgang: " + erd.vorlage + " " + erd.haus.name + " Haus " + erd.nr); }
             for (int s : Stockwerke.halte(erd)) {
                 Tuer t = Stockwerke.tuer(erd, s, seed);
@@ -57,7 +63,7 @@ class StockwerkTest {
                 m.innen = null;
             }
         }
-        System.out.println("[STOCK] seed=" + seed + " Häuser mit Obergeschoss=" + haeuser + " Räume=" + raeume + " höchstes=" + hoch + " ohne Aufgang=" + ohneLift + " " + anzahl);
+        System.out.println("[STOCK] seed=" + seed + " Häuser mit Obergeschoss=" + haeuser + " Räume=" + raeume + " höchstes=" + hoch + " ohne Aufgang=" + ohneLift + " Treppenhäuser=" + mitTreppe + " " + anzahl);
         assertEquals("", fehler.length() > 3000 ? fehler.substring(0, 3000) : fehler.toString());
         assertTrue(ohneLift <= haeuser / 50, ohneLift + " Häuser ohne Aufgang");
     }

@@ -91,13 +91,21 @@ public final class Stockwerke {
         Tuer t = new Tuer();
         Building b = erd.haus;
         t.nr = erd.nr; t.haus = b; t.ort = null; t.unten = erd; t.stock = stock; t.basis = stock * HOCH;
-        t.lift = lift(erd);
+        Treppenhaus h = Treppenhaus.fuer(erd);
+        t.lift = h == null && lift(erd);
         t.vorlage = vorlage(erd, stock, seed);
         float e = einzug(b, t.basis);
         t.x0 = b.x0 * CityMap.CELL + e; t.z0 = b.z0 * CityMap.CELL + e; t.x1 = b.x1 * CityMap.CELL - e; t.z1 = b.z1 * CityMap.CELL - e;
         t.nx = -erd.nx; t.nz = -erd.nz; t.tx = -erd.tx; t.tz = -erd.tz;
+        if (h != null) { // Die Wohnungstür geht ins Treppenhaus, auf jedem Stock an derselben Stelle
+            t.treppe = h; t.raumTiefe = h.raumTiefe;
+            t.x = h.a.x + erd.nx * Tuer.WAND; t.z = h.a.z + erd.nz * Tuer.WAND;
+            t.breite = 2 * Treppenhaus.TB; t.hoehe = Treppenhaus.TH; t.blatt = h.blatt; t.rahmen = h.rahmen;
+            return t;
+        }
         float tief = erd.nx != 0 ? t.x1 - t.x0 : t.z1 - t.z0;
-        float d = Math.min(t.vorlage.tiefe, tief - 2 * Tuer.WAND - 0.4f);
+        float d = Math.min(Wohnen.tiefe(t), tief - 2 * Tuer.WAND - 0.4f);
+        t.raumTiefe = d;
         float ab = d + 2 * Tuer.WAND;
         // Fassade auf der Eingangsseite, von dort um die Raumtiefe ins Haus hinein
         float fx = erd.nx > 0 ? t.x0 : erd.nx < 0 ? t.x1 : (t.x0 + t.x1) / 2, fz = erd.nz > 0 ? t.z0 : erd.nz < 0 ? t.z1 : (t.z0 + t.z1) / 2;

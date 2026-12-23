@@ -61,7 +61,7 @@ public class NpcNav {
     public float moveTo(GameWorld w, Character c, float tx, float tz, float speed, float stopDist, float dt) {
         float dx = tx - c.pos.x, dz = tz - c.pos.z;
         float dist = (float) Math.sqrt(dx * dx + dz * dz);
-        if (dist <= stopDist) {
+        if (dist <= stopDist && !(w.city.innen != null && w.city.innen.andereHoehe(c.pos, tx, tz))) {
             c.moveWithVelocity(w, 0, 0, dt);
             return dist;
         }

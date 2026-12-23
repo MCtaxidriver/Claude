@@ -68,7 +68,9 @@ public class Officer extends Character {
         WantedSystem ws = WantedSystem.get(w);
         boolean contact = ws == null || ws.contact;
         float tx = p.pos.x, tz = p.pos.z;
-        if (!contact) { // Suche: um die letzte bekannte Position herum laufen
+        // Im Treppenhaus gehe ich den Schritten nach und bleibe nicht direkt unter dem Spieler stehen
+        boolean treppe = w.city.innen != null && w.city.innen.aufTreppe(pos) && w.city.innen.drin(p.pos);
+        if (!contact && !treppe) { // Suche: um die letzte bekannte Position herum laufen
             float a = variant * 2.399f + age * 0.12f, rr = 4f + (variant % 7) * 4.5f;
             tx = ws.targetX + MathUtils.cos(a) * rr;
             tz = ws.targetZ + MathUtils.sin(a) * rr;
@@ -86,7 +88,7 @@ public class Officer extends Character {
             los = dp < 70f && NpcNav.canSee(w.city, pos.x, pos.y + 1.5f, pos.z, p.pos.x, p.pos.y + 1.2f, p.pos.z);
         }
         if (stars <= 1 && !standGuard) {
-            if (d > 1.0f) nav.moveTo(w, this, tx, tz, 6.4f, 1.0f, dt);
+            if (d > 1.0f || treppe && Math.abs(p.pos.y - pos.y) > 0.8f) nav.moveTo(w, this, tx, tz, 6.4f, 1.0f, dt);
             else {
                 moveWithVelocity(w, 0, 0, dt);
                 yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
@@ -98,7 +100,7 @@ public class Officer extends Character {
         arrestTimer = 0;
         float hold = standGuard ? 0f : contact ? 14f + (variant % 4) * 3f : 2f;
         if (!standGuard && w.city.innen != null && w.city.innen.drin(p.pos)) hold = los ? 3.5f : 1.5f; // ins Haus folgen
-        if (!standGuard && d > hold) nav.moveTo(w, this, tx, tz, 6.8f, hold, dt);
+        if (!standGuard && (d > hold || treppe && Math.abs(p.pos.y - pos.y) > 0.8f)) nav.moveTo(w, this, tx, tz, 6.8f, hold, dt);
         else {
             moveWithVelocity(w, 0, 0, dt);
             if (los && contact) yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));

@@ -25,6 +25,11 @@ public final class Tuer {
     public boolean lift;
     public Vorlage vorlage;
     public CityMap.PointOfInterest ort;
+    /** Tiefe des Raums hinter dieser Tür. 0 = die Vorlage bestimmt sie. */
+    public float raumTiefe;
+    /** Treppenhaus des Hauses, im Erdgeschoss über {@link Treppenhaus#fuer} gesucht. */
+    public Treppenhaus treppe;
+    boolean treppeGesucht;
     public int rahmen = 0x4a3524, blatt = 0x7a5030;
 
     public float weltX(float u, float v) { return x + u * tx + (v + WAND) * nx; }
