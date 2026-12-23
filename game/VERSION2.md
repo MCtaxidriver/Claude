@@ -18,6 +18,10 @@ Der Versionscode steigt von 6 auf 7. Kennung und Signaturschlüssel bleiben glei
 
 ## Was ich geflickt habe
 
+- Dächer: Klimakästen, Tanks, Antennen, Kamine und Werbetafeln sind fest. Ich laufe nicht mehr hinein und kann auf sie hinaufspringen.
+- Brücken: Autos und Töffs stossen mit der ganzen Karosserie am Geländer an und bleiben nicht mehr darin stecken.
+- Laternen, Bänke, Zäune und die Bauten der Wahrzeichen halten mich so auf, wie sie gezeichnet sind. Durch Autos laufe ich zu Fuss auch nicht mehr hindurch.
+- Häuser mit Schrägdach haben keinen Liftausgang aufs Dach mehr, weil ich dort im Giebel herauskam.
 - Im Waffenladen stand manchmal eine Kiste so im Weg, dass ich die Ware daneben nicht anwählen konnte.
 - Polizisten standen ineinander und stauten sich auf den letzten Treppenstufen. Jetzt halten sie Abstand und kommen bis zu mir hinauf.
 
@@ -28,8 +32,12 @@ Alles am PC mit Prüfläufen, nichts auf einem echten Handy. Die Töne habe ich 
 - Alle 21 Missionen der Geschichte laufen durch, die Tests sind grün.
 - Stürze aus 3 bis 60 m, mit und ohne Fallschirm. Der gekaufte Schirm bringt mich aus 60 m heil hinunter.
 - Kaufen in vier Waffenläden. Beim Flugzeughändler wählte der Prüflauf einmal das Nachbarmodell, weil die Modelle dort eng stehen.
+- Jedes dritte von 2786 Geländerstücken mit Töff, Auto und langem Wagen angefahren. Die Karosserie ragt höchstens 0.12 m hinein.
+- Der Verkehr fährt weiterhin flüssig über die Brücken, und alle 16 Koffer sind zu Fuss erreichbar.
 - Bankraub, Seilbahn, Gleitschirm, Schlitten, Treppenhaus und 18 ältere Szenen ohne Absturz.
 - Ein Spielstand aus Version 2.1 lädt weiterhin mit dem richtigen Geld.
+
+Offen ist noch: Auf Autodächern kann ich nicht stehen, Flugzeuge und Boote halten mich zu Fuss nicht auf, und ein Haus steht halb auf einer Strasse. Das Haus lasse ich stehen, weil Spielstände sich Häuser über ihre Nummer merken.
 
 # Block City 2 · Version 2.4: Berge, neue Töne und lebendigere Leute
 
