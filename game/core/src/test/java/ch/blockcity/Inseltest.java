@@ -25,6 +25,7 @@ class Inseltest {
             }
             for (int j = 0; j < karte.buildings.size; j++) {
                 var haus = karte.buildings.get(j);
+                if (haus.weg) continue;
                 for (int z = haus.z0; z < haus.z1; z++)
                     for (int x = haus.x0; x < haus.x1; x++) {
                         assertEquals(j, karte.buildingId[idx(x, z)]);

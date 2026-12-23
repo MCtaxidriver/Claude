@@ -24,6 +24,9 @@ public class RoadNetwork {
     public float[] eLen = new float[512], eWidth = new float[512], eSpeed = new float[512];
     public boolean[] eBridge = new boolean[512], eGrid = new boolean[512];
     public int edgeCount;
+    /** Kanten der Rennstrecke. Verkehr und Zufallsziele lassen sie aus. */
+    public int streckeVon = -1, streckeBis = -1;
+    public boolean strecke(int e) { return e >= streckeVon && e < streckeBis; }
     // ---- Punkte (alle Kanten hintereinander) ----
     public float[] ptX = new float[8192], ptZ = new float[8192], ptS = new float[8192];
     public int ptCount;
@@ -131,8 +134,9 @@ public class RoadNetwork {
     }
 
     /** Alle Kanten, die über Wasser führen, als Brücke markieren (nach dem Geländebau aufrufen). */
-    public void markBridges(CityMap m) {
-        for (int e = 0; e < edgeCount; e++) {
+    public void markBridges(CityMap m) { markBridges(m, 0); }
+    void markBridges(CityMap m, int ab) {
+        for (int e = ab; e < edgeCount; e++) {
             boolean br = false;
             for (int i = ePt0[e]; i < ePt0[e] + ePtN[e]; i++) {
                 int cx = CityMap.cellOf(ptX[i]), cz = CityMap.cellOf(ptZ[i]);
@@ -143,8 +147,9 @@ public class RoadNetwork {
     }
 
     /** Alle Kanten in die Zellkarte schreiben: ROAD (an Land) bzw. BRIDGE (über Wasser). Gebäude/Piste bleiben. */
-    public void rasterize(CityMap m) {
-        for (int e = 0; e < edgeCount; e++) {
+    public void rasterize(CityMap m) { rasterize(m, 0); }
+    void rasterize(CityMap m, int ab) {
+        for (int e = ab; e < edgeCount; e++) {
             float r = eWidth[e] * 0.5f + 1.2f;
             // Über Wasser grosszügiger: jede Zelle, die die Fahrbahn auch nur streift, wird Brücke.
             // Sonst entstehen bei schrägen/kurvigen Brücken Lücken, an denen Autos wie an einer Wand abprallen.
@@ -313,7 +318,7 @@ public class RoadNetwork {
         if (edgeCount == 0) return false;
         for (int t = 0; t < 20; t++) {
             int e = rnd.nextInt(edgeCount);
-            if (eBridge[e] && t < 10) continue;
+            if (strecke(e) || eBridge[e] && t < 10) continue;
             if (eLen[e] < 6f) continue;
             float f = rnd.nextFloat() * eLen[e];
             int p0 = ePt0[e], n = ePtN[e], lo = 0, hi = n - 1;
@@ -332,7 +337,7 @@ public class RoadNetwork {
             float a = rnd.nextFloat() * MathUtils.PI2, d = minD + rnd.nextFloat() * (maxD - minD);
             float px = x + MathUtils.sin(a) * d, pz = z + MathUtils.cos(a) * d;
             if (px < 0 || pz < 0 || px > CityMap.WORLD_SIZE || pz > CityMap.WORLD_SIZE) continue;
-            if (nearestEdgePoint(px, pz, 30f, out)) {
+            if (nearestEdgePoint(px, pz, 30f, out) && !strecke(out.edge)) {
                 float dx = out.x - x, dz = out.z - z, dd = (float) Math.sqrt(dx * dx + dz * dz);
                 if (dd >= minD * 0.8f && dd <= maxD * 1.2f) return true;
             }

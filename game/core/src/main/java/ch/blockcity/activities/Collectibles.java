@@ -54,14 +54,14 @@ public class Collectibles {
             int placed = 0, tries = 0;
             while (placed < quota[cat] && tries++ < 20000 && n < COUNT) {
                 if (cat == 0) {
-                    if (c.buildings.size == 0) break;
-                    CityMap.Building b = c.buildings.get(r.nextInt(c.buildings.size));
+                    if (c.altHaeuser == 0) break;
+                    CityMap.Building b = c.buildings.get(r.nextInt(c.altHaeuser));
                     if (b.height < 8f || b.kind == CityMap.D_AIRPORT || "Rock".equals(b.name) || "Ship".equals(b.name) || "Crane".equals(b.name)) continue;
                     float bx = (b.x0 + b.x1) * 0.5f * CityMap.CELL + (r.nextFloat() - 0.5f) * (b.x1 - b.x0 - 1) * CityMap.CELL * 0.6f;
                     float bz = (b.z0 + b.z1) * 0.5f * CityMap.CELL + (r.nextFloat() - 0.5f) * (b.z1 - b.z0 - 1) * CityMap.CELL * 0.6f;
                     if (!place(n, bx, b.height, bz)) continue;
                 } else {
-                    int cx = 10 + r.nextInt(CityMap.SIZE - 20), cz = 10 + r.nextInt(CityMap.SIZE - 20);
+                    int cx = 10 + r.nextInt(CityMap.ALT - 20), cz = 10 + r.nextInt(CityMap.ALT - 20);
                     byte t = c.tile(cx, cz);
                     boolean ok;
                     switch (cat) {
@@ -80,7 +80,7 @@ public class Collectibles {
         // Rest auffüllen (Fallback), falls eine Kategorie zu wenig Orte hatte
         int guard = 0;
         while (n < COUNT && guard++ < 50000) {
-            int cx = 10 + r.nextInt(CityMap.SIZE - 20), cz = 10 + r.nextInt(CityMap.SIZE - 20);
+            int cx = 10 + r.nextInt(CityMap.ALT - 20), cz = 10 + r.nextInt(CityMap.ALT - 20);
             byte t = c.tile(cx, cz);
             if (t != CityMap.GRASS && t != CityMap.PARK && t != CityMap.SIDEWALK && t != CityMap.LOT) continue;
             if (place(n, CityMap.cellCenter(cx), c.heightAt(cx, cz), CityMap.cellCenter(cz))) n++;

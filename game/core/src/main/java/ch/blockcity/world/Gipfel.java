@@ -28,7 +28,7 @@ import com.badlogic.gdx.utils.Array;
 /** Gipfelkreuze mit Gleitschirmstart und die Seilbahn von Tannfels aufs Tannhorn. */
 public final class Gipfel implements GameSystem {
     public static final String PREFS = "blockcity_gipfel";
-    private static final String[] NAME = {"Tannhorn", "Rotstock", "Nebelgrat"};
+    private static final String[] NAME = {"Tannhorn", "Rotstock", "Nebelgrat", "Schneehorn"};
     private static final int LOHN = 400, PREIS = 10;
     /** Fahrt und Halt der Kabinen in Sekunden. */
     private static final float FAHRT = 38, HALT = 9;

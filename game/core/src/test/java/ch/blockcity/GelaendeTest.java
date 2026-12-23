@@ -30,7 +30,7 @@ class GelaendeTest {
     }
 
     @Test void gipfelwegeSindBefahrbar() {
-        assertEquals(3, m.gelaende.wege.size());
+        assertEquals(4, m.gelaende.wege.size());
         for (int[] w : m.gelaende.wege) {
             float steil = 0, y0 = 0;
             for (int i = 0; i < w.length; i++) {

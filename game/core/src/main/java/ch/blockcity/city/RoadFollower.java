@@ -84,7 +84,7 @@ public final class RoadFollower {
         float bestScore = -1e9f; int be = -1;
         for (int k = 0; k < deg; k++) {
             int e = n.edgeAt(node, k);
-            if (e == edge) continue;
+            if (e == edge || n.strecke(e) && !n.strecke(edge)) continue;
             float score = rnd.nextFloat() * 2f;
             if (hasChase && !hasFlee) {
                 int o = n.otherNode(e, node);

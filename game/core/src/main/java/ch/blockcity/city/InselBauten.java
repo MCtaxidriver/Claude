@@ -21,7 +21,7 @@ public final class InselBauten {
     public boolean eigen(Building h) {
         if (h.name==null || h.x0<512 && h.z0<512) return false;
         return switch(h.name) {
-            case "Scheune","Windrad","Getreidesilo","Berghütte","Sägerei","Holzlager","Seilbahnstation","Leuchtturm","Villa","Rebberg","Camping","Uferkiosk","Hochkamin","Öltank","Brecher","Kieshalde","Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
+            case "Scheune","Windrad","Getreidesilo","Berghütte","Sägerei","Holzlager","Seilbahnstation","Leuchtturm","Villa","Rebberg","Camping","Uferkiosk","Hochkamin","Öltank","Brecher","Kieshalde","Funkfeuer","Empfang","Flugleitung","Flughalle","Tribüne","Kaserne","Kommando","Wachturm","Rennleitung" -> true;
             default -> false;
         };
     }
@@ -237,8 +237,55 @@ public final class InselBauten {
                     for (int i=-12;i<=12;i+=8) b(STAHL,x+i,2.3f,a+s*7,.44f,4.6f,.44f);
                 }
             }
+            case "Tribüne" -> {
+                boolean sued=h.z0>860; // schaut immer zur Strecke
+                float v=sued?-1:1;
+                for(int k=0;k<6;k++) {
+                    b(0xb4b8bc,x,.6f+k*1.1f,z-v*(k*3.4f-8.5f),w,1.2f+k*2.2f>9?9:1.2f+k*2.2f,3.4f);
+                    b(k%2==0?ROT:WEISS,x,1.55f+k*2.2f>10?10:1.45f+k*2.2f,z-v*(k*3.4f-8.5f),w-2,.5f,1.3f);
+                }
+                for(int s=-1;s<=1;s++) b(STAHL,x+s*(w/2-1.2f),7.5f,z-v*11,.7f,15,.7f);
+                b(WEISS,x,15,z-v*4,w+2,.5f,17);
+                b(ROT,x,15.1f,z+v*4.4f,w+2,1,.4f);
+            }
+            case "Rennleitung" -> {
+                b(WEISS,x,3,z,w,6,d);
+                b(GLAS,x,8.6f,z,w-6,5,d-6);
+                b(WEISS,x,11.4f,z,w-3,.8f,d-3);
+                b(ROT,x,6.2f,z,w+.6f,.7f,d+.6f);
+                for(int k=-2;k<=2;k++) tor(x+k*9,z+d/2+.6f,7,4.4f);
+                b(DUNKEL,x,1.7f,z-d/2,4,3.4f,.3f);
+            }
+            case "Kaserne","Kommando" -> {
+                boolean chef=h.name.equals("Kommando");
+                float hoch=h.height;
+                b(chef?0x8a8f6e:0x767c58,x,hoch/2,z,w,hoch,d);
+                b(0x4a5038,x,.6f,z,w+.3f,1.2f,d+.3f);
+                b(0x3c4230,x,hoch+.4f,z,w+1.4f,.8f,d+1.4f);
+                if(!chef) { b(0x474d38,x,hoch+1.3f,z,w,1,d-6); b(0x474d38,x,hoch+2.2f,z,w-1,.9f,d-16); }
+                for(int s:new int[]{-1,1}) for(int e=0;e<hoch/3-.5f;e++) for(int k=-4;k<=4;k++) {
+                    if(Math.abs(k*7.4f)>w/2-2 || e==0&&k==0) continue;
+                    b(GLAS,x+k*7.4f,1.9f+e*3,z+s*d/2,3,1.4f,.25f);
+                }
+                b(DUNKEL,x,1.6f,z-d/2,2.6f,3.2f,.3f);
+                if(chef) {
+                    b(STAHL,x+w/2+4,7,z-d/2,.3f,14,.3f);
+                    b(ROT,x+w/2+6,12.4f,z-d/2,3.6f,3,.12f);
+                    b(WEISS,x+w/2+6,12.4f,z-d/2,2,.6f,.2f);
+                    b(WEISS,x+w/2+6,12.4f,z-d/2,.6f,2,.2f);
+                    b(STAHL,x-6,hoch+4,z,.3f,7,.3f); b(STAHL,x-6,hoch+6,z,3,.2f,.2f);
+                }
+            }
+            case "Wachturm" -> {
+                for(int i:new int[]{-1,1}) for(int j:new int[]{-1,1}) b(0x5a4a34,x+i*2.4f,4,z+j*2.4f,.45f,8,.45f);
+                for(int k=1;k<4;k++) { b(0x5a4a34,x,k*2.2f,z-2.4f,5,.25f,.25f); b(0x5a4a34,x-2.4f,k*2.2f,z,.25f,.25f,5); }
+                b(0x767c58,x,8.6f,z,6.4f,1.6f,6.4f);
+                b(DUNKEL,x,10,z,5.4f,1.4f,5.4f);
+                b(0x3c4230,x,11.4f,z,7.4f,.6f,7.4f);
+                b(GELB,x+2,9.9f,z-3,.7f,.7f,.7f);
+            }
             case "Flughalle" -> {
-                b(0xb8c9d4,x,5,z,w,10,d);
+                b(h.color==0x6f7552ff?0x767c58:0xb8c9d4,x,5,z,w,10,d);
                 for(int i=0;i<3;i++) b(STAHL,x,10+i,z,w+1-i*12,1.05f,d+1);
                 tor(x,z-d/2,w-6,8);
             }
@@ -318,6 +365,19 @@ public final class InselBauten {
             }
         }
         if (i<=300 && j>=520) flugplatz(i,j,x,z,t,nah);
+        if (Neuland.in(Neuland.KASERNE,i,j)) feldflugplatz(i,j,x,z,t,nah);
+    }
+
+    private void feldflugplatz(int i,int j,float x,float z,byte t,boolean nah) {
+        if (!nah) {
+            if (t==RUNWAY && j==847 && i%3!=0) linie(WEISS,x,z-4,8,.8f,.065f);
+            if (t==RUNWAY && (i==387 || i==508) && j==847) for(int k=-4;k<=4;k++) if (k!=0) linie(WEISS,x,z-4+k*4.6f,12,1.8f,.07f);
+            if (t==VORFELD && j==828 && i>=444 && i<=478) linie(GELB,x,z,8,.4f,.06f);
+            if (t==VORFELD && (i==486 || i==495) && j==829) { linie(WEISS,x,z,20,.5f,.06f); linie(WEISS,x-10,z,.5f,20,.06f); linie(WEISS,x+10,z,.5f,20,.06f); }
+            return;
+        }
+        // Zaun um das Gelände, offen beim Tor
+        if ((j==806 || j==858) && i>=378 && i<=518 && t==GRASS) zaun(x,z);
     }
 
     private void flugplatz(int i,int j,float x,float z,byte t,boolean nah) {

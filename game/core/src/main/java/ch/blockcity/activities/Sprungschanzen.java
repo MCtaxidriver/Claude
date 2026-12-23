@@ -176,7 +176,7 @@ public class Sprungschanzen implements GameSystem {
         Random r = new Random(c.seed * 7919L + 31);
         for (int pass = 0; pass < 2 && n < MAX; pass++) {
             for (int tries = 0; tries < 120000 && n < (pass == 0 ? 9 : MAX); tries++) {
-                int cx = 12 + r.nextInt(CityMap.SIZE - 24), cz = 12 + r.nextInt(CityMap.SIZE - 24);
+                int cx = 12 + r.nextInt(CityMap.ALT - 24), cz = 12 + r.nextInt(CityMap.ALT - 24);
                 tryAt(w, c, cx, cz, r.nextInt(4), pass == 0);
             }
         }

@@ -116,7 +116,7 @@ public class PickupSystem implements GameSystem {
         java.util.Random r = new java.util.Random(world.city.seed ^ 0x5eedL);
         int placed = 0;
         for (int tries = 0; tries < 4000 && placed < 10; tries++) {
-            int cx = r.nextInt(ch.blockcity.city.CityMap.SIZE), cz = r.nextInt(ch.blockcity.city.CityMap.SIZE);
+            int cx = r.nextInt(ch.blockcity.city.CityMap.ALT), cz = r.nextInt(ch.blockcity.city.CityMap.ALT);
             if (world.city.tile(cx, cz) != ch.blockcity.city.CityMap.PARK) continue;
             spawnPermanent(world, "health", ch.blockcity.city.CityMap.cellCenter(cx), ch.blockcity.city.CityMap.cellCenter(cz), 35, null, 120f);
             placed++;

@@ -405,7 +405,7 @@ public class Landmarks implements GameSystem {
         for (int type : order) {
             int rad = RADIUS[type];
             for (int tries = 0; tries < 60000; tries++) {
-                int cx = 14 + r.nextInt(CityMap.SIZE - 28), cz = 14 + r.nextInt(CityMap.SIZE - 28);
+                int cx = 14 + r.nextInt(CityMap.ALT - 28), cz = 14 + r.nextInt(CityMap.ALT - 28);
                 if (!freeArea(c, cx, cz, rad)) continue;
                 int rd = roadDir(c, cx, cz, rad), wd = waterDir(c, cx, cz, rad);
                 if (type == LIGHTHOUSE) { if (wd < 0) continue; }
@@ -543,7 +543,7 @@ public class Landmarks implements GameSystem {
         }
         int guard = 0;
         while (n < KOFFER_BASE && guard++ < 200000) {
-            int cx = 8 + r.nextInt(CityMap.SIZE - 16), cz = 8 + r.nextInt(CityMap.SIZE - 16);
+            int cx = 8 + r.nextInt(CityMap.ALT - 16), cz = 8 + r.nextInt(CityMap.ALT - 16);
             byte t = c.tile(cx, cz);
             int cat = n % 4; // 0 Gasse/Hof, 1 Park, 2 Strand, 3 Plaza/Gehsteig an Gebaeude
             boolean ok;
@@ -576,7 +576,7 @@ public class Landmarks implements GameSystem {
         Random r = new Random(c.seed * 31 + 7);
         int n = 0, guard = 0;
         while (n < BUN && guard++ < 200000) {
-            int cx = 8 + r.nextInt(CityMap.SIZE - 16), cz = 8 + r.nextInt(CityMap.SIZE - 16);
+            int cx = 8 + r.nextInt(CityMap.ALT - 16), cz = 8 + r.nextInt(CityMap.ALT - 16);
             byte t = c.tile(cx, cz);
             boolean ok = (n % 2 == 0) ? t == CityMap.LOT : t == CityMap.PARK;
             if (!ok || c.districtAt(CityMap.cellCenter(cx), CityMap.cellCenter(cz)) == CityMap.D_AIRPORT) continue;

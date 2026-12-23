@@ -95,7 +95,7 @@ public final class Gelaende {
     }
 
     /** Gebiete mit einem Gipfelweg: x0, z0, x1, z1 in Zellen. */
-    private static final int[][] BERGE = {{620, 385, 735, 490}, {545, 265, 645, 400}, {10, 10, 180, 175}};
+    private static final int[][] BERGE = {{620, 385, 735, 490}, {545, 265, 645, 400}, {10, 10, 180, 175}, {790, 340, 882, 640}};
     /** Gipfel mit Weg: x, z in Metern. */
     public final java.util.List<float[]> gipfel = new java.util.ArrayList<>();
     /** Gerundete Mittellinien der Wege als x, z, x, z ... */

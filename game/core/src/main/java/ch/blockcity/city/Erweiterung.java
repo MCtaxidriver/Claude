@@ -19,15 +19,15 @@ final class Erweiterung {
 
     // Ich kombiniere Landzungen und schütze den Ortskern vor dem Küstenrauschen.
     private void insel(byte art, int salt, int... teile) {
-        int links=SIZE, rechts=0, oben=SIZE, unten=0;
+        int links=ALT, rechts=0, oben=ALT, unten=0;
         for (int i=0; i<teile.length; i+=4) {
             links=Math.min(links,teile[i]-teile[i+2]-17);
             rechts=Math.max(rechts,teile[i]+teile[i+2]+17);
             oben=Math.min(oben,teile[i+1]-teile[i+3]-17);
             unten=Math.max(unten,teile[i+1]+teile[i+3]+17);
         }
-        for (int z=Math.max(6,oben); z<=Math.min(SIZE-7,unten); z++)
-            for (int x=Math.max(6,links); x<=Math.min(SIZE-7,rechts); x++) {
+        for (int z=Math.max(6,oben); z<=Math.min(ALT-7,unten); z++)
+            for (int x=Math.max(6,links); x<=Math.min(ALT-7,rechts); x++) {
                 if (x<512 && z<512) continue;
                 float rand = gen.fbm(x*.047f,z*.047f,salt)-.5f;
                 float tiefe = -100;
@@ -37,7 +37,7 @@ final class Erweiterung {
                     float d=(1f-(float)Math.sqrt(dx*dx+dz*dz))*Math.min(rx,rz);
                     tiefe=Math.max(tiefe,d + rand*(i==0 ? 9 : 32));
                 }
-                tiefe=Math.min(tiefe,Math.min(Math.min(x,z),SIZE-Math.max(x,z))-13+rand*32);
+                tiefe=Math.min(tiefe,Math.min(Math.min(x,z),ALT-Math.max(x,z))-13+rand*32);
                 if (tiefe<=0) continue;
                 if (tiefe<3.2f && m.tile(x,z)==GRASS) continue;
                 m.tiles[idx(x,z)] = tiefe<3.2f ? BEACH : GRASS;
@@ -45,9 +45,9 @@ final class Erweiterung {
             }
     }
 
-    private int punkt(int x, int z) { return net.addNode(cellCenter(x), cellCenter(z)); }
+    int punkt(int x, int z) { return net.addNode(cellCenter(x), cellCenter(z)); }
 
-    private void weg(int a, int b, int... kurven) {
+    void weg(int a, int b, int... kurven) {
         for (int i=0; i<kurven.length; i+=2) {
             int n = punkt(kurven[i],kurven[i+1]);
             etappe(a,n);
@@ -66,7 +66,7 @@ final class Erweiterung {
         }
     }
 
-    private int[][] gitter(int x, int z, int nx, int nz, int s) {
+    int[][] gitter(int x, int z, int nx, int nz, int s) {
         int[][] ids = new int[nx][nz];
         for (int i=0; i<nx; i++) for (int j=0; j<nz; j++) {
             int n = ids[i][j] = punkt(x+i*s,z+j*s);
@@ -120,7 +120,7 @@ final class Erweiterung {
         weg(kai[9][0],kai[11][0],667,98,693,90,706,119);
     }
 
-    private void boden(int x, int z, int w, int h, byte t) {
+    void boden(int x, int z, int w, int h, byte t) {
         for (int j=z; j<z+h; j++) for (int i=x; i<x+w; i++)
             if (!m.isRoad(i,j) && m.tile(i,j)!=BUILDING) m.tiles[idx(i,j)] = t;
     }
@@ -142,7 +142,7 @@ final class Erweiterung {
     private static final String[] NAME = {"Bank","Spital","Tankstelle","Polizei","Mode","Autohaus","Waffen","Töff"};
     private static final int[] KALK = {0xf3c686ff,0xe49572ff,0xd6e3caff,0xe8c5afff,0xffe5baff,0xabc8cdff};
 
-    private void quartier(String name,int x0,int z0,int nx,int nz,int s,byte art) {
+    void quartier(String name,int x0,int z0,int nx,int nz,int s,byte art) {
         for (int j=0; j<nz; j++) for (int i=0; i<nx; i++) {
             int x=x0+i*s, z=z0+j*s;
             int nr=j*nx+i;
@@ -186,7 +186,7 @@ final class Erweiterung {
     }
 
     // Ich suche vom Ortsrand aus freie Parzellen nahe der Strasse.
-    private void weiler(int x,int z,byte art) {
+    void weiler(int x,int z,byte art) {
         for (int j=z-11;j<=z+11;j+=5) for (int i=x-10;i<=x+10;i+=5) {
             int k=Math.abs(i*277+j*911+i*j*7);
             if (k%4==0 || !frei(i,j,5,5)) continue;
@@ -200,7 +200,7 @@ final class Erweiterung {
         }
     }
 
-    private Building platz(String name,int x,int z,int w,int d,int h) {
+    Building platz(String name,int x,int z,int w,int d,int h) {
         for (int r=0;r<=10;r++) for(int i=-r;i<=r;i++) for(int j=-r;j<=r;j++) {
             if (Math.max(Math.abs(i),Math.abs(j))!=r || !frei(x+i-1,z+j-1,w+2,d+2)) continue;
             Building b=haus(x+i,z+j,w,d,h,D_SUBURB,0xb88353ff);
@@ -428,7 +428,7 @@ final class Erweiterung {
             }
         }
         // Ich lasse schroffe Abschnitte mit sandigen Buchten abwechseln.
-        for (int z=10;z<SIZE-10;z++) for (int x=10;x<SIZE-10;x++) {
+        for (int z=10;z<ALT-10;z++) for (int x=10;x<ALT-10;x++) {
             if (x<512 && z<512 || m.tile(x,z)!=BEACH || (x>=611 && x<=689 && z>=228 && z<264)) continue;
             if (m.tile(x+1,z+1)!=BEACH || (m.tile(x-3,z)!=WATER && m.tile(x+4,z)!=WATER
                     && m.tile(x,z-3)!=WATER && m.tile(x,z+4)!=WATER)) continue;

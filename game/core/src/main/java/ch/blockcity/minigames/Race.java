@@ -160,22 +160,24 @@ final class Race {
     }
 
     // ---- Start-Ringe ----
-    static final int NS = 3;
+    static final int NS = 4;
     final float[] sx = new float[NS], sz = new float[NS], sy = new float[NS];
     int nStart; boolean startsInit;
     final Color cStart = new Color(1f, 0.85f, 0.1f, 0.9f);
     final float[][] smk = new float[NS][5];
     float hintT;
+    /** Rennen auf der Rennstrecke, mit eigener Bestzeit. */
+    boolean rundkurs;
 
     void initStarts() {
         startsInit = true;
         RoadNetwork rn = w.city.roads;
         if (rn == null) return;
         boolean[] used = new boolean[rn.edgeCount];
-        for (int k = 0; k < NS; k++) {
+        for (int k = 0; k < NS - 1; k++) {
             int best = -1; float bl = 0;
             for (int e = 0; e < rn.edgeCount; e++) {
-                if (rn.eBridge[e] || rn.eLen[e] <= bl) continue;
+                if (rn.eBridge[e] || rn.eLen[e] <= bl || rn.strecke(e)) continue;
                 rn.sample(e, 1, rn.eLen[e] * 0.5f, hit);
                 boolean ok = true;
                 for (int i = 0; i < nStart; i++) { float dx = hit.x - sx[i], dz = hit.z - sz[i]; if (dx * dx + dz * dz < 300f * 300f) ok = false; }
@@ -186,6 +188,9 @@ final class Race {
             sx[nStart] = hit.x; sz[nStart] = hit.z; nStart++;
             w.city.pois.add(new ch.blockcity.city.CityMap.PointOfInterest("race", "Strassenrennen", hit.x, hit.z)); // Kartensymbol Zielflagge
         }
+        if (rn.streckeVon < 0) return;
+        sx[nStart] = ch.blockcity.world.Aussenposten.zielX(); sz[nStart] = ch.blockcity.world.Aussenposten.zielZ(); nStart++;
+        w.city.pois.add(new ch.blockcity.city.CityMap.PointOfInterest("race", "Rundkurs Kurvental", sx[nStart - 1], sz[nStart - 1]));
     }
 
     void tickStarts(float dt) {
@@ -219,16 +224,25 @@ final class Race {
             cx[n] = hit.x; cz[n] = hit.z; total += (float) Math.sqrt((hit.x - ox) * (hit.x - ox) + (hit.z - oz) * (hit.z - oz));
             ox = hit.x; oz = hit.z; n++;
         }
+        // Auf dem Rundkurs fahre ich eine Runde im Uhrzeigersinn, die Tore stehen immer gleich
+        rundkurs = rn.nearestEdgePoint(px0, pz0, 14f, hit) && rn.strecke(hit.edge);
+        if (rundkurs) {
+            total = 0; n = N;
+            for (int e = rn.streckeVon; e < rn.streckeBis - 1; e++) total += rn.eLen[e];
+            for (int i = 0; i < N - 1; i++) { int kn = rn.eFrom[rn.streckeVon + (i * 2 + 4) % (rn.streckeBis - rn.streckeVon - 1)]; cx[i] = rn.nx[kn]; cz[i] = rn.nz[kn]; }
+            cx[N - 1] = ch.blockcity.world.Aussenposten.zielX(); cz[N - 1] = ch.blockcity.world.Aussenposten.zielZ();
+        }
         if (n < N) { w.toast("Hier ist kein Rennen möglich, fahr auf eine grössere Strasse", 3f); return; }
         float base = total * 1.35f;
         gold = base / 21f; silver = base / 15f; bronze = base / 10.5f;
+        if (rundkurs) { gold = total / 25f; silver = total / 20f; bronze = total / 14f; }
         active = true; phase = COUNT; countT = 3.99f; cp = 0; t = 0; medal = 0; reward = 0; goT = 0;
         MenuClose();
         place = 1; hP = -1;
         removeRivals(); spawnRivals((Vehicle) w.player.vehicle);
         Navigator nv = Navigator.get(w);
         if (nv != null) { nv.pushWaypoint("Checkpoint"); nv.setWaypoint(cx[0], cz[0], "Checkpoint 1"); nv.refresh(w); }
-        w.toast("Strassenrennen: Fahre durch alle Checkpoints!", 3f);
+        w.toast(rundkurs ? "Eine Runde auf Zeit!" : "Strassenrennen: Fahre durch alle Checkpoints!", 3f);
     }
 
     private void MenuClose() { ch.blockcity.economy.MenuUi.close(); }
@@ -290,14 +304,15 @@ final class Race {
         w.addMoney(reward, "Strassenrennen");
         removeRivals();
         int ms = (int) (t * 1000);
-        record = Minigames.bestRaceMs == 0 || ms < Minigames.bestRaceMs;
-        if (record) Minigames.bestRaceMs = ms;
+        int alt = rundkurs ? Minigames.bestRundeMs : Minigames.bestRaceMs;
+        record = alt == 0 || ms < alt;
+        if (record) { if (rundkurs) Minigames.bestRundeMs = ms; else Minigames.bestRaceMs = ms; alt = ms; }
         mg.save();
         String[] mn = {"KEINE MEDAILLE", "BRONZE", "SILBER", "GOLD"};
         sRes1 = "ZIEL!  ZEIT " + fmt(t);
         sRes2 = mn[medal] + "   +" + reward + " CHF";
         sRes1 = sRes1 + (RIVALS_ON ? "   PLATZ " + place + "/" + (NR + 1) : "");
-        sRes3 = record ? "NEUE BESTZEIT!" : "BESTZEIT " + fmt(Minigames.bestRaceMs / 1000f);
+        sRes3 = record ? "NEUE BESTZEIT!" : "BESTZEIT " + fmt(alt / 1000f);
         beep(1f);
         System.out.println("[RACE] result place=" + place + "/" + (NR + 1) + " reward=" + reward + " medal=" + medal);
     }

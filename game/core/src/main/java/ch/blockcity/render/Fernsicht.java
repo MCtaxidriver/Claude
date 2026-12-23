@@ -24,7 +24,7 @@ final class Fernsicht {
     static final float TIEF = 18, HOCH = 55, KLAR = .3f;
     private static final int SCHRITT = 3;
     /** Die Welt in 6 mal 6 Stücken, damit ich nur zeichne, was im Blick und weit genug weg ist. */
-    private static final int TEILE = 6;
+    private static final int TEILE = 7;
     private static final float TEIL = CityMap.SIZE * CELL / TEILE;
     private final Mesh[] netze = new Mesh[TEILE * TEILE];
     private final BoundingBox[] kasten = new BoundingBox[TEILE * TEILE];

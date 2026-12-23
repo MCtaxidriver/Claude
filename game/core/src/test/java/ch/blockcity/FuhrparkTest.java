@@ -26,7 +26,7 @@ class FuhrparkTest {
     @Test void ichErreicheDiePisteMitBeidenMaschinen() {
         var m = new CityGenerator(20261215).generate();
         int flaeche=0;
-        for (byte t : m.tiles) if (t==VORFELD) flaeche++;
+        for (int z=0;z<SIZE;z++) for (int x=0;x<300;x++) if (m.tile(x,z)==VORFELD) flaeche++;
         assertTrue(flaeche>=56*14 && flaeche<=135*29/2);
         for (int x : new int[]{144,162}) {
             for (int z=599;z>=594;z--) for (int i=x-1;i<=x+1;i++)

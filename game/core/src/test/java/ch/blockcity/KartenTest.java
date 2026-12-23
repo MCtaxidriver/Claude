@@ -83,8 +83,8 @@ class KartenTest {
     @Test void haeuserUndOrteBleibenStehen() {
         CityMap m = new CityGenerator(20261215L).generate();
         long h = 17;
-        for (int i = 0; i < m.buildings.size; i++) { var b = m.buildings.get(i); for (int v : new int[]{b.x0, b.z0, b.x1, b.z1, (int) (b.height * 10), b.kind}) h = h * 31 + v; }
-        for (var p : m.pois) h = h * 31 + p.type.hashCode() + cellOf(p.pos.x) * 1000L + cellOf(p.pos.z);
+        for (int i = 0; i < m.altHaeuser; i++) { var b = m.buildings.get(i); for (int v : new int[]{b.x0, b.z0, b.x1, b.z1, (int) (b.height * 10), b.kind}) h = h * 31 + v; }
+        for (int i = 0; i < m.altOrte; i++) { var p = m.pois.get(i); h = h * 31 + p.type.hashCode() + cellOf(p.pos.x) * 1000L + cellOf(p.pos.z); }
         assertEquals(PRUEFZAHL, h);
     }
     private static final long PRUEFZAHL = 5420356561840759880L;

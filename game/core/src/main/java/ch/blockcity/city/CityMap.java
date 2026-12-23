@@ -10,8 +10,12 @@ import com.badlogic.gdx.utils.Array;
  */
 public class CityMap {
     public static final float CELL = 8f;
-    /** Anzahl Zellen pro Seite. Ich nutze 768 Zellen zu je acht Metern. */
-    public static final int SIZE = 768;
+    /** Anzahl Zellen pro Seite, je acht Meter. */
+    public static final int SIZE = 896;
+    /** So gross war die Karte bis Version 2.5. Was sich Spielstände nach Nummer merken, verteile ich weiter nur in diesem Teil. */
+    public static final int ALT = 768;
+    /** So viele Häuser standen, bevor im Osten und Süden neues Land dazukam. */
+    public int altHaeuser, altOrte;
     public static final float WORLD_SIZE = SIZE * CELL;
 
     // Zelltypen
@@ -125,7 +129,7 @@ public class CityMap {
     static boolean schmal(String name) {
         if (name == null) return false;
         return switch (name) {
-            case "Windrad", "Holzlager", "Brecher", "Camping", "Leuchtturm", "Flugleitung", "Hochkamin", "Getreidesilo", "Funkfeuer", "Crane", "Öltank", "Rebberg", "Kieshalde", "Fernsehturm" -> true;
+            case "Windrad", "Holzlager", "Brecher", "Camping", "Leuchtturm", "Flugleitung", "Hochkamin", "Getreidesilo", "Funkfeuer", "Crane", "Öltank", "Rebberg", "Kieshalde", "Fernsehturm", "Wachturm", "Tribüne" -> true;
             default -> false;
         };
     }

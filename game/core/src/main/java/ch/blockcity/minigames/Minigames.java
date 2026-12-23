@@ -33,7 +33,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     /** Wird vom PedestrianSystem (und sollte vom TrafficSystem) gelesen: waehrend des Zombie-Modus keine Passanten. */
     public static boolean zombieActive;
     // Rekorde / Statistik (auch fuer Achievements)
-    public static int bestBasket, bestBowl, bestWave, bestKills, carsSold, strikesTotal, basketsTotal, bestRaceMs, bestPizza, bestRange;
+    public static int bestBasket, bestBowl, bestWave, bestKills, carsSold, strikesTotal, basketsTotal, bestRaceMs, bestRundeMs, bestPizza, bestRange;
 
     /** Ein pausierendes Overlay-Spiel. */
     interface Game {
@@ -120,6 +120,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             bestKills = prefs.getInteger("kills", 0); carsSold = prefs.getInteger("sold", 0); strikesTotal = prefs.getInteger("strikes", 0);
             basketsTotal = prefs.getInteger("baskets", 0);
             bestRaceMs = prefs.getInteger("race", 0);
+            bestRundeMs = prefs.getInteger("runde", 0);
             bestPizza = prefs.getInteger("pizza", 0);
             bestRange = prefs.getInteger("range", 0);
         }
@@ -234,6 +235,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         prefs.putInteger("kills", bestKills); prefs.putInteger("sold", carsSold); prefs.putInteger("strikes", strikesTotal);
         prefs.putInteger("baskets", basketsTotal);
         prefs.putInteger("race", bestRaceMs);
+        prefs.putInteger("runde", bestRundeMs);
         prefs.putInteger("pizza", bestPizza);
         prefs.putInteger("range", bestRange);
         prefs.flush();

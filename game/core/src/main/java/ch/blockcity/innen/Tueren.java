@@ -9,7 +9,7 @@ import static ch.blockcity.city.CityMap.*;
 public final class Tueren {
     /** Diese Bauten haben kein Inneres: Felsen, Masten, Tanks, offene Anlagen. */
     private static final java.util.Set<String> KEIN_HAUS = java.util.Set.of("Rock", "Container", "Crane", "Ship", "Silo", "Getreidesilo", "Stadion",
-            "Fernsehturm", "Windrad", "Rebberg", "Camping", "Hochkamin", "Öltank", "Brecher", "Kieshalde", "Holzlager", "Funkfeuer");
+            "Fernsehturm", "Windrad", "Rebberg", "Camping", "Hochkamin", "Öltank", "Brecher", "Kieshalde", "Holzlager", "Funkfeuer", "Tribüne", "Wachturm");
 
     private final CityMap m;
     private final boolean[] erreichbar;
@@ -220,7 +220,8 @@ public final class Tueren {
             case "Uferkiosk" -> Vorlage.CAFE;
             case "Leuchtturm", "Flugleitung" -> Vorlage.KONTROLLRAUM;
             case "Villa" -> Vorlage.WEINKELLER;
-            case "Mietwagen" -> Vorlage.BUERO;
+            case "Mietwagen", "Kommando", "Rennleitung" -> Vorlage.BUERO;
+            case "Kaserne" -> Vorlage.WOHNUNG;
             case "Huette", "Berghütte", "Wärterhaus" -> Vorlage.WOHNUNG;
             default -> null;
         };

@@ -84,6 +84,8 @@ public class CityGenerator {
         werkstatt(299,214,"Tuning-Werkstatt");
         werkstatt(462,215,"Wüsten-Tuning");
         werkstatt(460,625,"Tuning Eisenau");
+        m.altHaeuser = m.buildings.size; m.altOrte = m.pois.size;
+        new Neuland(this, m, neu).bauen();
         return m;
     }
 
@@ -550,7 +552,7 @@ public class CityGenerator {
         }
     }
 
-    private void bigPark(int x0, int z0, boolean pond) {
+    void bigPark(int x0, int z0, boolean pond) {
         for (int z = z0; z < z0 + 6; z++)
             for (int x = x0; x < x0 + 6; x++) {
                 int i = idx(x, z);
@@ -576,14 +578,14 @@ public class CityGenerator {
         b.name = "Fernsehturm"; b.color = Color.rgba8888(0.85f, 0.85f, 0.85f, 1);
     }
 
-    private void park(int x0, int z0, int w, int h) {
+    void park(int x0, int z0, int w, int h) {
         for (int z = z0; z < z0 + h; z++)
             for (int x = x0; x < x0 + w; x++) {
                 m.tiles[idx(x, z)] = (rnd.nextFloat() < 0.18f) ? TREE : PARK;
             }
     }
 
-    private void downtown(int x0, int z0) {
+    void downtown(int x0, int z0) {
         int n = rnd.nextInt(3);
         if (n == 0) building(x0, z0, 6, 6, 40 + rnd.nextFloat() * 70, D_DOWNTOWN);
         else if (n == 1) {

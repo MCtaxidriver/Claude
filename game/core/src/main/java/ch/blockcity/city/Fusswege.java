@@ -38,6 +38,8 @@ public final class Fusswege {
         byte art = karte.district[idx(x,z)];
         if (art==D_AIRPORT || art>=D_ACKER || karte.tile(x,z)==RUNWAY) return 0;
         if (x>=512 || z>=512) {
+            if (Neuland.in(Neuland.HOCHWIL,x,z)) return 38;
+            if (x>=794 && x<=834 && z>=438 && z<=478) return 9;
             if (x>=584 && x<=687 && z>=149 && z<=238) return 34;
             if (x>=564 && x<=628 && z>=409 && z<=461) return 9;
             if (x>=594 && x<=688 && z>=612 && z<=688) return 9;
