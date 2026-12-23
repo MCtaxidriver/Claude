@@ -194,6 +194,38 @@ public final class InnenSystem implements GameSystem, GameListener {
         ueberfall.update(w, dt);
     }
 
+    // ---------- Für die Story ----------
+    /** Tresor aufgebrochen oder Zelle offen. */
+    public boolean offenerTresor() { return stand != null && stand.offen; }
+    public boolean raubLaeuft() { return ueberfall.laeuft; }
+    /** Vergisst den letzten Überfall in diesem Haus, damit ein Coup nie an der Sperrzeit scheitert. */
+    public void frisch() { if (raum == null) return; Tuer t = raum.t; staende.remove(t.nr + (t.stock << 20)); laden(t); }
+    /** Tresor geht ohne Alarm auf. */
+    public void tresorAuf() {
+        if (stand == null) return;
+        stand.offen = true; stand.geraeumt = world.time;
+        for (int i = 0; i < raum.dinge.size; i++) if (raum.dinge.get(i).art == Art.BUENDEL) { raum.dinge.get(i).weg = false; stand.weg[i] = false; }
+    }
+    /** Freier Platz im Raum, tiefe 0 liegt an der Tür und 1 an der Rückwand. Liefert die Raumhöhe in y. */
+    public Vector3 punkt(float tiefe, Vector3 aus) {
+        Tuer t = raum.t;
+        float bu = 0, bv = 1.2f, best = 1e9f;
+        for (float v = 1.2f; v < raum.d - 0.7f; v += 0.4f) for (float u = raum.u0 + 0.8f; u < raum.u1 - 0.8f; u += 0.4f) {
+            float x = t.weltX(u, v), z = t.weltZ(u, v), k = Math.abs(v - tiefe * raum.d) * 2 + Math.abs(u) * 0.3f;
+            if (k >= best) continue;
+            boolean frei = true;
+            for (Ding d : raum.dinge) if (Math.abs(d.x - x) < d.hx + 0.9f && Math.abs(d.z - z) < d.hz + 0.9f) frei = false;
+            for (Insasse q : leute) if (!q.dead && q.pos.dst2(x, q.pos.y, z) < 1.4f) frei = false;
+            if (!frei) continue;
+            v1.set(x, t.basis, z); world.city.resolveCircle(v1, 0.6f, null);
+            if (Math.abs(v1.x - x) + Math.abs(v1.z - z) > 0.05f || !raum.erreichbar(u, v)) continue;
+            best = k; bu = u; bv = v;
+        }
+        return aus.set(t.weltX(bu, bv), t.basis, t.weltZ(bu, bv));
+    }
+    /** Den echten Häftling ersetzt die Figur aus der Story. */
+    public void haeftlingWeg() { ueberfall.haeftlingWeg(); for (Insasse q : leute) if (q.platz.haeftling) q.removed = true; }
+
     private void tuer(GameWorld w, float dt) {
         Tuer t = raum.t;
         if (raum.tuerRuf) { raum.tuerRuf = false; oeffnen(1.5f); }

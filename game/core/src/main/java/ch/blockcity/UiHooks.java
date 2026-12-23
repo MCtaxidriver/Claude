@@ -14,6 +14,7 @@ public final class UiHooks {
         // [ECONOMY]
         ch.blockcity.economy.EconomyHud.install(s);
         ch.blockcity.innen.InnenHud.install(s);
+        ch.blockcity.story.StoryHud.install(s);
         // [HOME]
         ch.blockcity.home.HomeHud.install(s);
         ch.blockcity.weather.WeatherHud.install(s);

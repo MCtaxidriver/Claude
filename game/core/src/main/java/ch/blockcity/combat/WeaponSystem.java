@@ -901,6 +901,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             if (c instanceof ch.blockcity.police.Officer) wid = ((ch.blockcity.police.Officer) c).variant % 4 == 0 ? Weapon.SMG : Weapon.PISTOL;
             else if (c instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) c).armed) wid = (System.identityHashCode(c) >> 4) % 3 == 0 ? Weapon.SMG : Weapon.PISTOL;
             else if (c instanceof ch.blockcity.innen.Insasse && ((ch.blockcity.innen.Insasse) c).kaempft()) wid = Weapon.PISTOL;
+            else if (c instanceof ch.blockcity.story.Figur f && f.bewaffnet()) wid = Weapon.PISTOL;
             else continue;
             if (c.dead || c.removed || c.vehicle != null || c.instance == null || c.knockdownTimer > 0 || ch.blockcity.render.WorldRenderer.vorDerLinse(w, c, ctx.cam.position)) continue;
             float dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z;

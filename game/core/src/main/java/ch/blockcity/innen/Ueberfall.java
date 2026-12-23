@@ -52,6 +52,8 @@ public final class Ueberfall {
 
     void neu() { laeuft = false; balken = -1; fortschritt = 0; drohen = 0; dran = null; klau = 0; }
 
+    void haeftlingWeg() { haeftling = null; }
+
     private Vorlage vorlage() { return haus.raum.t.vorlage; }
     private CityMap.PointOfInterest ort() { return haus.raum.t.ort; }
     private boolean gross() { return vorlage() == Vorlage.BANK || vorlage() == Vorlage.POLIZEI; }

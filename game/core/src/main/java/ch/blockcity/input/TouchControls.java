@@ -66,6 +66,9 @@ public class TouchControls extends InputAdapter {
     /** "Ziel loeschen"-Knopf unter der Minimap (vom MapScreen gesetzt, W=0: aus). */
     public float clearHitX, clearHitY, clearHitW, clearHitH;
     public boolean clearTap;
+    /** Gesprächsfeld der Story, antippen springt zum nächsten Satz (W=0: aus). */
+    public float redeHitX, redeHitY, redeHitW, redeHitH;
+    public boolean redeTap;
     private int lookPointer = -1;
     private float lastLookX, lastLookY;
     private int w = 1, h = 1;
@@ -122,6 +125,9 @@ public class TouchControls extends InputAdapter {
         if (b.mode == ALWAYS) return true;
         return inVehicle ? (b.mode & VEHICLE) != 0 : (b.mode & FOOT) != 0;
     }
+
+    /** Alle gehaltenen Knöpfe und den Joystick loslassen. */
+    public void loslassen() { releaseAll(); joyPointer = -1; }
 
     public void layout() {
         w = Math.max(1, Gdx.graphics.getWidth());
@@ -242,6 +248,7 @@ public class TouchControls extends InputAdapter {
         if (mapHandler != null) { mapHandler.down(x, y, pointer); return true; }
         if (menuHandler != null && menuHandler.touchDown(x, y)) return true;
         if (clearHitW > 0 && x >= clearHitX && x <= clearHitX + clearHitW && y >= clearHitY && y <= clearHitY + clearHitH) { clearTap = true; return true; }
+        if (redeHitW > 0 && x >= redeHitX && x <= redeHitX + redeHitW && y >= redeHitY && y <= redeHitY + redeHitH) { redeTap = true; return true; }
         if (mapHitS > 0 && x >= mapHitX && x <= mapHitX + mapHitS && y >= mapHitY && y <= mapHitY + mapHitS) { mapTap = true; return true; }
         for (TouchButton b : buttons) {
             if (active(b) && b.hit(x, y)) { b.held = true; b.pressed = true; b.pointer = pointer; return true; }

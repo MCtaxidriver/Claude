@@ -1,0 +1,161 @@
+package ch.blockcity.story;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.Worlds;
+import ch.blockcity.economy.MenuPanel;
+import ch.blockcity.economy.MenuUi;
+import ch.blockcity.entity.Character;
+import ch.blockcity.missions.Mission;
+import ch.blockcity.missions.MissionSystem;
+import ch.blockcity.systems.GameSystem;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.utils.Array;
+
+/** Die Geschichte: Missionen in Kapiteln, Gespräche, Entscheidungen und Zwischenstände. Gestartet wird in der App STORY. */
+public final class StorySystem implements GameSystem {
+    public static final String PREFS = "blockcity-story";
+    public static final String[] KAPITEL = {"Ankommen", "Das Museum", "Luca", "Die Bank", "Verrat"};
+
+    static final class Satz { Person wer; String text; float dauer; }
+
+    public final GameWorld welt;
+    public final Array<StoryMission> missionen = new Array<>();
+    final Array<Satz> saetze = new Array<>();
+    float satzZeit;
+    /** Laufendes Knackspiel oder null. */
+    Knacken knacken;
+    /** Blitz nach einem Foto, 1..0. */
+    float blitz;
+    private Orte orte;
+    private StoryMission lief;
+    private float frageIn = -1, hinweis = 25;
+    private int fertigVorher = -1;
+
+    public static StorySystem get(GameWorld w) { return w.system(StorySystem.class); }
+
+    public StorySystem(GameWorld w) {
+        welt = w;
+        Kapitel.alle(missionen);
+        for (StoryMission m : missionen) m.sys = this;
+    }
+
+    Orte orte() { if (orte == null) orte = new Orte(welt); return orte; }
+
+    // ---------- Fortschritt ----------
+    public boolean fertig(StoryMission m) { return ms().isCompleted(m.id); }
+    public int anzahlFertig() { int n = 0; for (StoryMission m : missionen) if (fertig(m)) n++; return n; }
+    /** Nächste offene Mission oder null, wenn die Geschichte zu Ende ist. */
+    public StoryMission naechste() { for (StoryMission m : missionen) if (!fertig(m)) return m; return null; }
+    public boolean offen(StoryMission m) { return fertig(m) || m == naechste(); }
+    public StoryMission laeuft() { return ms().active instanceof StoryMission m ? m : null; }
+    private MissionSystem ms() { return MissionSystem.get(welt); }
+
+    private static Preferences prefs() {
+        try { return Gdx.app == null ? null : Gdx.app.getPreferences(Worlds.prefs(PREFS)); } catch (RuntimeException e) { return null; }
+    }
+    /** Entscheidung aus einer früheren Mission. */
+    public String wahl(String was) { Preferences p = prefs(); return p == null ? "" : p.getString("wahl-" + was, ""); }
+    void wahl(String was, String wert) { Preferences p = prefs(); if (p != null) { p.putString("wahl-" + was, wert); p.flush(); } }
+
+    /** Zwischenstand dieser Mission, 0 heisst von vorne. */
+    public int stand(StoryMission m) { Preferences p = prefs(); return p != null && m.id.equals(p.getString("mission", "")) ? p.getInteger("schritt", 0) : 0; }
+
+    void neueMission(StoryMission m) { schreibe(m, 0); }
+    void zwischenstand(StoryMission m, int schritt) {
+        if (schritt == stand(m)) return;
+        schreibe(m, schritt);
+        welt.toast("Zwischenstand gespeichert", 1.8f, new Color(0.6f, 0.9f, 1f, 1));
+    }
+    private void schreibe(StoryMission m, int schritt) {
+        Preferences p = prefs();
+        if (p == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (Figur f : m.figuren) if (f.folgt) sb.append(sb.length() > 0 ? "," : "").append(f.wer.name());
+        p.putString("mission", m.id); p.putInteger("schritt", schritt); p.putString("truppe", sb.toString());
+        p.flush();
+    }
+    void ladeTruppe(StoryMission m) {
+        Preferences p = prefs();
+        if (p == null) return;
+        for (String s : p.getString("truppe", "").split(",")) if (!s.isEmpty()) m.mit(Person.valueOf(s));
+    }
+
+    // ---------- Starten ----------
+    public void starte(StoryMission m, boolean vonVorne) {
+        m.ab = vonVorne ? 0 : stand(m);
+        frageIn = -1;
+        boolean nochmal = fertig(m);
+        ms().begin(m);
+        if (nochmal) m.payout = m.reward / 4; // beim Wiederholen gibt es nur noch ein Trinkgeld
+        lief = m;
+    }
+
+    private float probeLog;
+    /** Nur für Tests: spielt die laufende Mission über die echten Bedingungen durch. */
+    public void probe(ch.blockcity.input.Controls c, float dt, String id) {
+        if (laeuft() == null && lief == null && probeLog == 0) for (StoryMission m : missionen) if (m.id.equals(id)) {
+            System.out.println("[STORY] Start " + id); starte(m, true); probeLog = welt.time + 0.01f; return;
+        }
+        StoryMission m = laeuft();
+        if (m == null) { if (probeLog > 0) { System.out.println("[STORY] Ende " + id + " fertig=" + ms().isCompleted(id) + " Geld=" + welt.money + " Grund=" + ms().bannerText); probeLog = -1; } return; }
+        Schritt x = m.schritt();
+        if (x.t == 0 || welt.time > probeLog + 5) { probeLog = welt.time; System.out.println("[STORY] " + id + " " + m.schrittNr() + "/" + m.anzahl() + " " + x.getClass().getSimpleName() + " t=" + (int) x.t + " '" + m.objective + "' Sterne=" + welt.wantedLevel + " Truppe=" + m.figuren.size); }
+        x.probe(c, dt);
+    }
+
+    // ---------- Gespräche ----------
+    void sage(Object... a) {
+        for (int i = 0; i + 1 < a.length; i += 2) {
+            Satz s = new Satz();
+            s.wer = (Person) a[i]; s.text = (String) a[i + 1]; s.dauer = 1.5f + s.text.length() / 17f;
+            saetze.add(s);
+        }
+    }
+    void weiter() { if (saetze.size > 0) { saetze.removeIndex(0); satzZeit = 0; } }
+    void stoppe() { saetze.clear(); satzZeit = 0; knacken = null; }
+
+    // ---------- Ablauf ----------
+    @Override public void update(GameWorld w, float dt) {
+        blitz = Math.max(0, blitz - dt * 2.2f);
+        for (int i = 0; i < w.npcs.size; i++) { Character c = w.npcs.get(i); if (c instanceof Figur f) f.update(w, dt); }
+        if (saetze.size > 0 && (satzZeit += dt) > saetze.first().dauer) weiter();
+        if (knacken != null) knacken.update(w, dt);
+
+        Mission a = ms().active;
+        if (lief != null && a != lief) {
+            if (lief.state == Mission.State.FAILED) frageIn = w.player.dead ? 5 : 2.5f;
+            else if (lief.state == Mission.State.SUCCESS) erledigt(lief);
+            if (lief.state != Mission.State.FAILED) lief = null;
+            else if (a != null) lief = null; // schon etwas Neues angefangen
+        }
+        if (frageIn > 0 && !w.player.dead && (frageIn -= dt) <= 0) nochmal();
+        else if (frageIn > 0 && w.player.dead) frageIn = 2.5f;
+
+        int n = fertigVorher < 0 ? fertigVorher = anzahlFertig() : fertigVorher;
+        if (n == 0 && a == null && hinweis > 0 && (hinweis -= dt) <= 0) w.toast("Nadia hat dir geschrieben. Handy, App STORY", 5f, Person.NADIA.farbe);
+    }
+
+    private void erledigt(StoryMission m) {
+        fertigVorher = anzahlFertig();
+        neueMission(m);
+        StoryMission n = naechste();
+        if (n == null) welt.toast("Du hast die Geschichte durchgespielt!", 6f, new Color(1f, 0.85f, 0.2f, 1));
+        else welt.toast("Weiter geht es in der App STORY: " + n.title, 5f, n.von.farbe);
+    }
+
+    private void nochmal() {
+        frageIn = -1;
+        StoryMission m = lief;
+        lief = null;
+        if (m == null || MenuUi.isOpen() || ms().active != null) return;
+        int s = stand(m);
+        MenuPanel p = new MenuPanel(m.title);
+        p.text = "Gescheitert: " + m.failReason;
+        if (s > 0) p.add("Weiter ab Zwischenstand", null, q -> { MenuUi.close(); starte(m, false); }).highlight = true;
+        p.add("Von vorne", null, q -> { MenuUi.close(); starte(m, true); });
+        p.add("Später", "App STORY", q -> MenuUi.close());
+        MenuUi.open(p);
+    }
+}

@@ -37,6 +37,8 @@ public class Gangster extends Character {
         return this;
     }
 
+    public boolean feindlich() { return group != null && group.hostile && !dead; }
+
     @Override
     protected boolean aimingPose() { return aimTimer > 0; }
 

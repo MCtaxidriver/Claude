@@ -89,6 +89,7 @@ public class GameWorld {
         // [MISSIONS]
         systems.add(new ch.blockcity.missions.MissionSystem(this));
         systems.add(new ch.blockcity.missions.Achievements(this));
+        systems.add(new ch.blockcity.story.StorySystem(this));
         // [ECONOMY]
         systems.add(new ch.blockcity.economy.EconomySystem(this));
         systems.add(new ch.blockcity.innen.InnenSystem(this));
