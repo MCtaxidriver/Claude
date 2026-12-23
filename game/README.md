@@ -10,17 +10,18 @@ Ich erkunde in Block City 2 eine Inselwelt von 6,144 × 6,144 km. Die [Versionsn
 ## Spielinhalt
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
 - Spezialisierte Händler auf den grossen Inseln: Autohaus, Luxus-Autohaus, Töff-Laden, Bootshändler, Flugzeughändler
-- Jedes Haus hat eine Tür und einen Innenraum, von der Wohnung über das Büro bis zur Lagerhalle. Die Räume entstehen aus 77 Vorlagen. Hochhäuser haben einen Lift mit Stockwerken und Dach, kleinere Häuser eine Treppe
+- Jedes Haus hat eine Tür und einen Innenraum, von der Wohnung über das Büro bis zur Lagerhalle. Wohnungen haben richtige Zimmer in zwölf Grundrissen und dreizehn Stilen. Bis sechs Obergeschosse laufe ich das Treppenhaus hoch, in Hochhäusern nehme ich den Lift
 - Ich gehe in den Laden, schaue die Ware an und kaufe sie direkt am Regal. Das gilt auch für Autos, Boote, Flugzeuge, Kleider und Essen
 - Ich kaufe Waffen und Munition im Laden, rüste Motor, Panzerung und Nitro in der Werkstatt nach und wähle den Lack im Spritzwerk.
-- Missionen gibt es nur in der Handy-App MISSIONEN: drei mittelgrosse Aufträge zur Wahl, immer wieder neue. Lieferung, Fahrgast, Auto zurückholen, Sammeln zu Fuss, Schuldner, Fotoauftrag. Belohnung CHF 300 bis 2500, mit Zeitlimit und Gegnern, wird mit der Zeit schwieriger
+- Story in fünf Kapiteln mit 21 Missionen und mehreren grossen Coups, vom Schmuckladen bis zum Bankraub. Die Handy-App STORY zeigt den Fortschritt
+- Alle Aufträge stehen in der Handy-App AUFTRÄGE, dazu Aktivitäten, Tagesziele und Überfälle. Drei mittelgrosse Aufträge zur Wahl, immer wieder neue. Lieferung, Fahrgast, Auto zurückholen, Sammeln zu Fuss, Schuldner, Fotoauftrag. Belohnung CHF 300 bis 2500, mit Zeitlimit und Gegnern, wird mit der Zeit schwieriger
 - Aktivitäten: Taxi, Strassenrennen, Pizza-Kurier, Schiessstand, Zombies, Basketball, Bowling
-- Im Handy finde ich unter anderem meine Garage, den Händlerkatalog, meine Waffen, die Bank, Missionen, Immobilien, das Casino und Egg Race. Ich tippe auf ein Fahrzeug oder eine Waffe, um die Route zum nächsten passenden Händler zu starten.
+- Im Handy finde ich unter anderem meine Garage, den Händlerkatalog, meine Waffen, die Bank, Immobilien, das Casino und die App SPIELE mit neun Handyspielen. Ich tippe auf ein Fahrzeug oder eine Waffe, um die Route zum nächsten passenden Händler zu starten.
 - Karte mit Symbolen, Filtern (Alle, Shops, Aktivitäten, Wichtig) und Routenanzeige. Der Pfeil zeigt nur bei gewähltem Ziel
 - Ich finde Sehenswürdigkeiten, begehbare Gebäude und versteckte Geldkoffer.
 - Überfälle: mit gezogener Waffe hineingehen, auf das Personal zielen oder an der Kasse AUSRAUBEN tippen. Danach Kasse leeren und Ware klauen. In der Bank breche ich den Tresor auf, im Polizeiposten eine Zelle. Wachen schiessen zurück und die Polizei kommt ins Haus
 - Brunnen, Blumenbeete, Bushaltestellen, Kioske und Werbetafeln auf den Dächern
-- Strassenereignisse: Verfolgungsjagd, Bankräuber, Strassenmusiker, Unfall
+- 70 Essensstände auf der Strasse mit Marroni, Bratwurst, Glace oder Kaffee. Bei Regen spannen viele Leute einen Schirm auf
 - Cheats: Unsterblichkeit, unzerstörbares Auto, unendlich Munition, keine Polizei, Geld, Zeit, Mondgravitation
 - Spielerleben 200, Fahrzeuge sind deutlich robuster
 - Polizei, Banden, Bank, Immobilien, Erfolge

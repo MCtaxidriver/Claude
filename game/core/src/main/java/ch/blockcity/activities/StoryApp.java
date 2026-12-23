@@ -37,15 +37,15 @@ public class StoryApp extends PhoneApp {
 
         // Kapitel als Reiter
         int n = StorySystem.KAPITEL.length;
-        float ry = oben - zh * 3.1f, rb = (w - 2 * m - (n - 1) * m * 0.4f) / n, rh = zh * 1.8f;
+        float ry = oben - zh * 3.8f, rb = (w - 2 * m - (n - 1) * m * 0.4f) / n, rh = zh * 2.5f;
         for (int k = 1; k <= n; k++) {
             float rx = x + m + (k - 1) * (rb + m * 0.4f);
             boolean an = k == kapitel, offen = offen(s, k);
-            btn(hud, rx, ry, rb, rh, k + ". " + (offen ? StorySystem.KAPITEL[k - 1] : "?"), 0.7f, an ? 0.75f : 0.2f, an ? 0.5f : 0.23f, an ? 0.12f : 0.3f, B_KAPITEL + k);
+            btn(hud, rx, ry, rb, rh, k + ". " + (offen ? StorySystem.KAPITEL[k - 1] : "?"), 0.85f, an ? 0.75f : 0.2f, an ? 0.5f : 0.23f, an ? 0.12f : 0.3f, B_KAPITEL + k);
         }
 
         // Links die Missionen, rechts die Beschreibung
-        float lb = w * 0.42f, ly = ry - m * 0.6f, zeile = Math.min(zh * 2.3f, (ly - y - m) / 5.2f);
+        float lb = w * 0.42f, ly = ry - m * 0.6f, zeile = Math.min(zh * 3.4f, (ly - y - m) / 5.2f);
         int i = 0;
         for (int q = 0; q < alle; q++) {
             StoryMission a = s.missionen.get(q);
@@ -76,7 +76,7 @@ public class StoryApp extends PhoneApp {
         for (int k = 0; k < t.length && k < 7; k++) hud.drawText(t[k], dx, ty - k * th, 0.95f, WHITE, 0);
         if (!offen) return;
 
-        float kh = zh * 2.1f, ky = y + m * 0.9f;
+        float kh = zh * 3f, ky = y + m * 0.9f;
         Mission lauft = MissionSystem.get(world).active;
         if (lauft == a) {
             fit(hud, "Läuft: " + a.objective, dx, ky + kh + zh * 1.4f, db, 0.7f, GOLD, 0);

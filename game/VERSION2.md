@@ -1,3 +1,38 @@
+# Block City 2 · Version 2.3: Story, Handyspiele und echte Treppen
+
+[APK](dist/BlockCity2.apk) · [Bilder](docs/version2/story)
+
+Der Versionscode steigt von 4 auf 5. Kennung und Signaturschlüssel bleiben gleich.
+
+## Was neu ist
+
+| Bereich | Inhalt |
+|---|---|
+| Story | 21 Missionen in fünf Kapiteln mit Nadia, Beni, Trudi und Luca. Sechs davon sind Coups: Schmuckladen, Museum, Polizeiposten, Geldtransporter, Kantonalbank und Roccos Turm. An vier Stellen entscheide ich selber, wie es weitergeht. |
+| App STORY | Kapitel, Fortschritt und jede Mission mit Beschreibung. Nach einem Fehlschlag mache ich beim Zwischenstand weiter. |
+| App AUFTRÄGE | Jobs, Aktivitäten, Tagesziele und Überfälle in einer Liste mit Lohn, Entfernung und GPS. |
+| App SPIELE | Neun Handyspiele: Trämli, Lagerhaus, Abriss, Geldstapel, Blindgänger, Stadttaube, Hochhaus, Viererreihe und Egg Race. |
+| Wohnungen | Zwölf Grundrisse mit richtigen Zimmern und dreizehn Einrichtungsstile. |
+| Treppen | In Häusern mit einem bis sechs Obergeschossen laufe ich das Treppenhaus hoch. Die Polizei kommt hinterher. |
+| Stadtbild | Fünf Fassadenstile, Balkone, Fensterläden und Giebeldächer. |
+| Strasse | 70 Essensstände, an denen ich mich heile. Bei Regen gibt es Schirme. |
+
+## Was ich geflickt habe
+
+- Trottoirplatten ragten über schräge Strassen, Ecken standen offen und im Boden klafften blaue Spalten.
+- Laternen, Kübel und Bänke stehen nicht mehr vor Haustüren oder auf der Fahrbahn.
+- An neun schmalen Bauten wie Windrad und Kran stiess ich gegen unsichtbare Wände.
+- Die Kamera klebte in Wohnungen manchmal an einem Möbel und zeigte nur noch eine Farbfläche.
+- Die Polizei blieb ein Stockwerk unter mir stehen.
+
+## Was ich an Version 2.3 getestet habe
+
+Alle 39 automatischen Tests sind grün. Sie bauen unter anderem rund 5000 Wohnungen und prüfen, ob ich jedes Zimmer erreiche. Alle 21 Missionen hat ein Testspieler auf dem Desktop bis zum Ende gespielt. Er springt zwischen den Orten und verursacht den Schaden direkt, darum sagt der Test nichts über die Schwierigkeit. Das Weitermachen beim Zwischenstand habe ich mit dem Schmuckladen und der Kantonalbank geprüft.
+
+Überfälle auf Bank, Polizeiposten und Waffenladen, eine Liftfahrt mit Polizei und alle Handy-Apps liefen auf dem Desktop durch. Die neun Handyspiele hat ein Testspieler in drei Bildformaten gespielt. Ein Spielstand aus Version 2.1 lädt weiterhin mit Geld und Hut.
+
+Auf einem echten Handy habe ich nichts getestet. Bildrate, Töne und Schwierigkeit kenne ich deshalb nicht. Ab sieben Obergeschossen gibt es nur den Lift. Im engen Treppenhaus stauen sich mehrere Polizisten manchmal auf den letzten Stufen.
+
 # Block City 2 · Version 2.2: Stockwerke, neue Räume und Bugfixes
 
 [APK](dist/BlockCity2.apk) · [Bilder](docs/version2/stockwerke)
