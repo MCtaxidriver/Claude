@@ -18,12 +18,18 @@ Der Versionscode steigt von 6 auf 7. Kennung und Signaturschlüssel bleiben glei
 
 ## Was ich geflickt habe
 
-HITBOXPLATZ
+- Im Waffenladen stand manchmal eine Kiste so im Weg, dass ich die Ware daneben nicht anwählen konnte.
 - Polizisten standen ineinander und stauten sich auf den letzten Treppenstufen. Jetzt halten sie Abstand und kommen bis zu mir hinauf.
 
 ## Was ich an Version 2.5 getestet habe
 
-TESTPLATZ
+Alles am PC mit Prüfläufen, nichts auf einem echten Handy. Die Töne habe ich nie gehört.
+
+- Alle 21 Missionen der Geschichte laufen durch, die Tests sind grün.
+- Stürze aus 3 bis 60 m, mit und ohne Fallschirm. Der gekaufte Schirm bringt mich aus 60 m heil hinunter.
+- Kaufen in vier Waffenläden. Beim Flugzeughändler wählte der Prüflauf einmal das Nachbarmodell, weil die Modelle dort eng stehen.
+- Bankraub, Seilbahn, Gleitschirm, Schlitten, Treppenhaus und 18 ältere Szenen ohne Absturz.
+- Ein Spielstand aus Version 2.1 lädt weiterhin mit dem richtigen Geld.
 
 # Block City 2 · Version 2.4: Berge, neue Töne und lebendigere Leute
 
