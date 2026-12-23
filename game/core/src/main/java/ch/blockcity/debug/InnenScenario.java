@@ -59,6 +59,19 @@ final class InnenScenario {
             case "innen_raub" -> raub(w, c, in, r);
             case "innen_kampf" -> kampf(w, c, in, r, dt);
             case "innen_nah" -> nah(w, r, dt);
+            case "innen_bande" -> { // Bandenkrieg draussen vor der Tür, ich schiesse zurück
+                if (schritt == 1 && seit > 1) {
+                    WeaponSystem.get(w).giveWeapon(Weapon.PISTOL, 900); WeaponSystem.get(w).select(Weapon.PISTOL);
+                    com.badlogic.gdx.math.Vector3 z = new com.badlogic.gdx.math.Vector3();
+                    ch.blockcity.activities.Gangs g = ch.blockcity.activities.Activities.get(w).gangs;
+                    g.findTerritory(w, 0, w.player.pos.x, w.player.pos.z, z);
+                    w.player.pos.set(z.x, 0, z.z); w.camera.snapTo(w);
+                    for (var m : g.spawnWar(w, 0, z.x + 10, z.z, 5)) m.armed = m.pos.x > z.x + 9;
+                    minus = 0; naechster(2);
+                }
+                if (schritt == 2) { minus += w.player.maxHealth - w.player.health; kampf(w, c, in, r, dt); if (seit > 20) { System.out.println("[KAMPF] tote=" + tote + " Schaden an mir=" + minus + " Sterne=" + w.wantedLevel); naechster(3); } }
+            }
+            case "innen_lift" -> liftfahrt(w, c, in, r);
             default -> { }
         }
     }
@@ -197,7 +210,7 @@ final class InnenScenario {
             feind = null; feindZeit = 0;
             float bd = 30 * 30;
             for (ch.blockcity.entity.Character q : w.npcs) {
-                boolean boese = q instanceof ch.blockcity.police.Officer || q instanceof Insasse && ((Insasse) q).kaempft();
+                boolean boese = q instanceof ch.blockcity.police.Officer || q instanceof ch.blockcity.activities.Gangster || q instanceof Insasse && ((Insasse) q).kaempft();
                 float d = q.pos.dst2(w.player.pos);
                 if (boese && !q.dead && q.vehicle == null && d < bd && sicht(w, q)) { bd = d; feind = q; }
             }
@@ -276,5 +289,35 @@ final class InnenScenario {
         in.fahre(erd, stock);
         tuer = Stockwerke.tuer(erd, stock, w.city.seed);
         System.out.println("[INNEN] " + n + " " + tuer.vorlage + " Haus " + erd.nr + " Stock " + stock + " von " + Stockwerke.anzahl(erd));
+    }
+
+    private static float minus;
+    private static Tuer unten;
+    private static void lage(GameWorld w, InnenSystem in, String was) {
+        System.out.printf("[LIFT] %s: y=%.2f boden=%.2f raum=%s drin=%b knopf=%s kamera=%.1f menü=%b%n", was, w.player.pos.y, w.groundHeight(w.player.pos.x, w.player.pos.z, w.player.pos.y + 0.3f),
+            in.raum() == null ? "-" : in.raum().t.vorlage + "/" + in.raum().t.stock, in.spielerDrin(), w.player.actionContextLabel, w.camera.cam.position.y, ch.blockcity.economy.MenuUi.isOpen());
+    }
+    /** Liftmenü, Polizei mit dem Lift, Dach und wieder hinunter. */
+    private static void liftfahrt(GameWorld w, Controls c, InnenSystem in, Raum r) {
+        w.player.health = w.player.maxHealth;
+        if (schritt == 1 && seit > 1 && r != null) {
+            unten = tuer;
+            for (Ding d : r.dinge) if (d.art == Ding.Art.LIFT) stelle(w, d.vorU, d.vorV, (float) Math.toDegrees(d.yaw - tuer.yaw()) + 180, 0.1f);
+            naechster(2);
+        } else if (schritt == 2 && seit > 2) { lage(w, in, "vor dem Lift"); c.actionPressed = true; naechster(3); }
+        else if (schritt == 3 && seit > 2) { lage(w, in, "Menü"); ch.blockcity.economy.MenuUi.close(); in.fahre(unten, Stockwerke.halte(unten)[1]); naechster(4); }
+        else if (schritt == 4 && seit > 2.5f) {
+            lage(w, in, "oben");
+            ch.blockcity.activities.Cheats.noPolice = false;
+            ch.blockcity.police.WantedSystem.addHeat(w, 5f);
+            for (int i = 0; i < 3; i++) { var o = new ch.blockcity.police.Officer().init(w); o.placeAt(w, unten.weltX(i - 1, -4), unten.weltZ(i - 1, -4)); w.npcs.add(o); }
+            naechster(5);
+        } else if (schritt == 5 && seit > 12) {
+            int n = 0; for (var q : w.npcs) if (q instanceof ch.blockcity.police.Officer && r != null && r.drin(q.pos)) n++;
+            lage(w, in, "Polizei oben: " + n + ", Fahndung " + w.wantedLevel);
+            ch.blockcity.activities.Cheats.noPolice = true; in.fahre(unten, Stockwerke.DACH); naechster(6);
+        } else if (schritt == 6 && seit > 3) { lage(w, in, "Dach"); c.actionPressed = true; naechster(7); }
+        else if (schritt == 7 && seit > 2) { lage(w, in, "Dachmenü"); ch.blockcity.economy.MenuUi.close(); in.fahre(unten, 0); naechster(8); }
+        else if (schritt == 8 && seit > 2.5f) { lage(w, in, "wieder unten"); naechster(9); }
     }
 }

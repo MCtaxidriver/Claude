@@ -77,7 +77,6 @@ public final class Ueberfall {
                 else { knopf = habe ? "MUNITION" : "KAUFEN"; if (habe) detail = "+" + x.ammoPack + " Schuss"; }
             }
             case VERBAND -> { titel = "Erste Hilfe"; detail = "Volle Gesundheit"; preis = WeaponSystem.MEDKIT_PRICE; knopf = "KAUFEN"; }
-            case WESTE -> { titel = "Schutzweste"; preis = WeaponSystem.ARMOR_PRICE; knopf = "KAUFEN"; }
             case ESSEN -> { titel = EconomySystem.essenName(d.wert); preis = EconomySystem.essenPreis(d.wert); knopf = "KAUFEN"; }
             case AUTO -> { VehicleType t = VehicleType.get(d.typ); titel = t.displayName; preis = EconomySystem.shopPrice(t.price); detail = (int) (t.maxSpeed * 3.6f) + " km/h"; knopf = "KAUFEN"; raub = false; }
             case KATALOG -> { titel = "Bestellterminal"; detail = "Alle Modelle und Farben"; knopf = "ANSEHEN"; raub = false; }
@@ -130,7 +129,7 @@ public final class Ueberfall {
             case ANGEBOT -> { titel = ANGEBOT[d.wert][0]; detail = ANGEBOT[d.wert][1]; knopf = ANGEBOT[d.wert][2]; preis = ANGEBOTSPREIS[d.wert]; raub = false; if (laeuft) return; }
             default -> { return; }
         }
-        boolean ware = raub && (d.art == Art.WAFFE || d.art == Art.VERBAND || d.art == Art.WESTE || d.art == Art.ESSEN || d.art == Art.OBERTEIL || d.art == Art.HOSE || d.art == Art.HUT || d.art == Art.BRILLE);
+        boolean ware = raub && (d.art == Art.WAFFE || d.art == Art.VERBAND || d.art == Art.ESSEN || d.art == Art.OBERTEIL || d.art == Art.HOSE || d.art == Art.HUT || d.art == Art.BRILLE);
         if (ware && preis >= 0) { knopf = "KLAUEN"; preis = -1; detail = klau >= 4 ? "Mehr kannst du nicht tragen" : null; }
         p.claimAction(knopf);
         haus.titel = titel;
@@ -162,7 +161,6 @@ public final class Ueberfall {
             boolean ok = switch (d.art) {
                 case WAFFE -> { ws.giveWeapon(d.wert, Weapon.get(d.wert).ammoPack); yield true; }
                 case VERBAND -> { boolean n = w.player.health < w.player.maxHealth - 0.5f; w.player.health = w.player.maxHealth; yield n; }
-                case WESTE -> { w.player.armor = 100; yield true; }
                 case ESSEN -> es.essen(d.wert, true);
                 case OBERTEIL, HOSE -> es.anziehen(d.art == Art.OBERTEIL, d.wert, true);
                 case HUT, BRILLE -> es.aufsetzen(d.art == Art.HUT, d.wert, true);
@@ -174,7 +172,6 @@ public final class Ueberfall {
         switch (d.art) {
             case WAFFE -> { if (ws.buy(d.wert, true)) kasseTon(w); }
             case VERBAND -> { if (ws.buyMedkit()) kasseTon(w); }
-            case WESTE -> { if (ws.buyArmor()) kasseTon(w); }
             case ESSEN -> { if (es.essen(d.wert, false)) kasseTon(w); }
             case AUTO -> es.autoAussuchen(ort(), d.typ);
             case KATALOG -> es.katalog(ort());
@@ -219,9 +216,8 @@ public final class Ueberfall {
         p.health = Math.min(p.maxHealth, p.health + plus * p.maxHealth);
         switch (was) {
             case 0 -> {
-                int f = HAARE[MathUtils.random(HAARE.length - 1)];
-                var m = p.instance.getMaterial("hair");
-                if (m != null) m.set(ColorAttribute.createDiffuse((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1));
+                int i = MathUtils.random(HAARE.length - 2);
+                p.haare(HAARE[i] == p.haarfarbe ? HAARE[HAARE.length - 1] : HAARE[i]);
                 w.toast("Frisch vom Coiffeur!", 2.5f, GOLD);
             }
             case 1 -> { w.dayTime = (w.dayTime + 2) % 24; w.toast("Guter Film. Zwei Stunden später.", 3f); }

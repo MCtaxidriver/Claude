@@ -70,7 +70,7 @@ public class SaveSystem implements GameSystem {
         p.putInteger("mgBowl", ch.blockcity.minigames.Minigames.bestBowl);
         p.putInteger("mgWave", ch.blockcity.minigames.Minigames.bestWave);
         p.putInteger("jobsDone", ch.blockcity.activities.MissionenApp.done);
-        p.putFloat("armor", w.player.armor);
+        p.putInteger("haare", w.player.haarfarbe);
         WeaponSystem ws = WeaponSystem.get(w);
         if (ws != null) {
             sb.setLength(0);
@@ -99,6 +99,7 @@ public class SaveSystem implements GameSystem {
         ch.blockcity.minigames.Minigames.bestBowl = Math.max(ch.blockcity.minigames.Minigames.bestBowl, p.getInteger("mgBowl", 0));
         ch.blockcity.activities.MissionenApp.done = Math.max(ch.blockcity.activities.MissionenApp.done, p.getInteger("jobsDone", 0));
         ch.blockcity.minigames.Minigames.bestWave = Math.max(ch.blockcity.minigames.Minigames.bestWave, p.getInteger("mgWave", 0));
+        w.player.haare(p.getInteger("haare", -1));
         w.player.armor = 0f; // Schutzweste gibt es nicht mehr, alte Spielstände starten ohne
         WeaponSystem ws = WeaponSystem.get(w);
         String wp = p.getString("weapons", "");

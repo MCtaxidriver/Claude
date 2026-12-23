@@ -182,6 +182,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         if (raum == null) { dach(w); ueberfall.update(w, dt); return; }
         tuer(w, dt);
         nachschub(w, dt);
+        abstand(w);
         Player p = w.player;
         ziel = null; titel = detail = null;
         boolean bereit = !p.dead && p.vehicle == null && !MenuUi.isOpen();
@@ -258,12 +259,18 @@ public final class InnenSystem implements GameSystem, GameListener {
         nachTimer = 7f;
         if (fahrtZiel == Stockwerke.DACH) {
             entladen();
-            p.pos.set(Stockwerke.dachX(erd), erd.haus.height, Stockwerke.dachZ(erd) + 2.2f); p.yaw = 0;
+            float hx = (erd.haus.x1 - erd.haus.x0) * CityMap.CELL / 2f, hz = (erd.haus.z1 - erd.haus.z0) * CityMap.CELL / 2f;
+            p.pos.set(Stockwerke.dachX(erd) + Math.min(3f, hx - 1), erd.haus.height, Stockwerke.dachZ(erd) + Math.min(2.5f, hz - 1)); p.yaw = 0;
         } else if (fahrtZiel == 0) {
             laden(erd);
             Ding lift = null;
             for (Ding d : raum.dinge) if (d.art == Art.LIFT) lift = d;
-            if (lift != null) { p.pos.set(erd.weltX(lift.vorU, lift.vorV), 0, erd.weltZ(lift.vorU, lift.vorV)); p.yaw = lift.yaw; }
+            if (lift != null) {
+                float u = lift.vorU, v = lift.vorV; // möglichst weit vor den Lift, damit die Kamera hinter mir Platz hat
+                float lu = erd.u(lift.x, lift.z), lv = erd.v(lift.x, lift.z), n = (float) Math.sqrt((u - lu) * (u - lu) + (v - lv) * (v - lv));
+                for (int i = 0; i < 4 && n > 0.1f; i++) { float a = u + (u - lu) / n * 0.4f, b = v + (v - lv) / n * 0.4f; if (!raum.erreichbar(a, b)) break; u = a; v = b; }
+                p.pos.set(erd.weltX(u, v), 0, erd.weltZ(u, v)); p.yaw = lift.yaw;
+            }
             else { p.pos.set(erd.weltX(0, 1f), 0, erd.weltZ(0, 1f)); p.yaw = erd.yaw(); }
         } else {
             laden(Stockwerke.tuer(erd, fahrtZiel, w.city.seed));
@@ -298,6 +305,26 @@ public final class InnenSystem implements GameSystem, GameListener {
         w.toast(raum.t.lift ? "Die Polizei kommt mit dem Lift!" : "Die Polizei kommt die Treppe hoch!", 2.5f, new com.badlogic.gdx.graphics.Color(1f, 0.5f, 0.4f, 1));
     }
 
+    /** Im Gedränge stehen Figuren nicht ineinander, sonst kann ich sie aus nächster Nähe nicht anvisieren. */
+    private void abstand(GameWorld w) {
+        if (!spielerDrin()) return;
+        for (int i = 0; i < w.npcs.size; i++) {
+            Character a = w.npcs.get(i);
+            if (a.dead || a.vehicle != null || !raum.drin(a.pos) || a instanceof Insasse q && q.platz.sitzt) continue;
+            schieben(w, a, w.player);
+            for (int k = i + 1; k < w.npcs.size; k++) { Character b = w.npcs.get(k); if (!b.dead && b.vehicle == null && raum.drin(b.pos)) schieben(w, a, b); }
+        }
+    }
+    private void schieben(GameWorld w, Character a, Character b) {
+        float dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d2 = dx * dx + dz * dz;
+        if (d2 >= 0.75f * 0.75f || Math.abs(a.pos.y - b.pos.y) > 1.5f || b.dead) return;
+        float d = (float) Math.sqrt(d2);
+        if (d < 0.01f) { dx = 1; dz = 0; d = 1; }
+        float weg = Math.min(0.06f, 0.75f - d);
+        a.pos.x += dx / d * weg; a.pos.z += dz / d * weg;
+        w.city.resolveCircle(a.pos, a.radius, null);
+    }
+
     private void dach(GameWorld w) {
         dachTuer = null;
         Player p = w.player;
@@ -309,7 +336,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         dachTuer = e;
         titel = detail = null; ziel = null;
         float dx = p.pos.x - Stockwerke.dachX(e), dz = p.pos.z - Stockwerke.dachZ(e);
-        if (p.vehicle != null || p.dead || MenuUi.isOpen() || dx * dx + dz * dz > 3.2f * 3.2f || p.pos.y > e.haus.height + 1.5f) return;
+        if (p.vehicle != null || p.dead || MenuUi.isOpen() || dx * dx + dz * dz > 5.5f * 5.5f || p.pos.y > e.haus.height + 1.5f) return;
         p.claimAction("LIFT");
         titel = "Dach"; detail = "Mit dem Lift hinunter";
         if (w.controls.actionPressed) { w.controls.actionPressed = false; liftMenu(e, Stockwerke.DACH); }
@@ -359,8 +386,8 @@ public final class InnenSystem implements GameSystem, GameListener {
         Tuer t = raum.t;
         if (t.stock > 0) return art() + ", " + Stockwerke.name(t.stock);
         if (t.ort != null) return t.ort.name;
-        String n = t.haus.name;
-        return n != null ? n : art();
+        String n = Schilder.name(t);
+        return n != null ? n : t.haus.name != null ? t.haus.name : art();
     }
     private String art() {
         return raum.t.vorlage.titel;

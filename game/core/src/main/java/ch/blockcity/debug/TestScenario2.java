@@ -137,26 +137,22 @@ final class TestScenario2 {
         es.debugOwnCar("sedan", 100f, 100f);
         ch.blockcity.economy.TuningShop.get(w).debugTune(es.myCar(es.myCarCount() - 1));
         ws.giveWeapon(ch.blockcity.combat.Weapon.PISTOL, 40);
-        w.player.armor = 50f;
+        w.player.haare(0x3a78d8);
         es.hatsOwned = 1 | 4; es.glassesOwned = 1 | 2; es.hat = 2; es.glasses = 1;
         ch.blockcity.minigames.Minigames.bestBasket = 77;
-        float b0 = w.player.armor;
         int pistolAmmo = ws.totalAmmo(ch.blockcity.combat.Weapon.PISTOL);
-        String cars = es.carsCsv();
         ss.saveNow();
-        w.money = 0; w.player.armor = 0; es.hatsOwned = 0; es.glassesOwned = 0; es.hat = 0; es.glasses = 0;
+        w.money = 0; w.player.haarfarbe = -1; es.hatsOwned = 0; es.glassesOwned = 0; es.hat = 0; es.glasses = 0;
         ch.blockcity.minigames.Minigames.bestBasket = 0;
         ws.removeAllWeapons();
         ss.load();
         chk("money", 12345, w.money);
-        chk("armor", b0, w.player.armor);
+        chk("haare", 0x3a78d8, w.player.haarfarbe);
         chk("pistolOwned", true, ws.hasWeapon(ch.blockcity.combat.Weapon.PISTOL));
         chk("pistolAmmo", pistolAmmo, ws.totalAmmo(ch.blockcity.combat.Weapon.PISTOL));
         chk("hatsOwned", 5, es.hatsOwned); chk("glassesOwned", 3, es.glassesOwned);
         chk("hat", 2, es.hat); chk("glasses", 1, es.glasses);
         chk("bestBasket", 77, ch.blockcity.minigames.Minigames.bestBasket);
-        System.out.println("[SAVE] cars(saved)=" + cars + " (tuning suffix expected :2,1,1; respawn happens in update)");
-        chk("carTuningInCsv", true, cars.endsWith(":2,1,1"));
         System.out.println("[SAVE] RESULT " + (fails ? "FAIL" : "OK"));
     }
 

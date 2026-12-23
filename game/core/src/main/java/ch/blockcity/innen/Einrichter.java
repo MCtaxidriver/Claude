@@ -595,9 +595,9 @@ class Einrichter {
         if (wand(1.4f, 0.45f, 0.8f, ALLE)) {
             q(0, 1.4f, 0, 0.42f, 0, 0.9f, STAHL);
             q(-0.35f, 0.42f, 0.08f, 0.34f, 0.9f, 1.2f, WEISS); q(-0.35f, 0.24f, 0.34f, 0.35f, 1.02f, 1.08f, 0xd02828); q(-0.35f, 0.07f, 0.34f, 0.35f, 0.94f, 1.16f, 0xd02828);
-            q(0.35f, 0.44f, 0.12f, 0.32f, 0.9f, 1.4f, 0x36424a); q(0.35f, 0.3f, 0.32f, 0.35f, 1.0f, 1.2f, 0x202a30);
+            for (int i = 0; i < 3; i++) q(0.2f + i * 0.17f, 0.14f, 0.12f, 0.3f, 0.9f, 1.02f + i % 2 * 0.1f, 0xc8a040); // Munitionsschachteln
             fest(0, 1.4f, 0, 0.42f, 0.95f);
-            ding(Art.VERBAND, 0, -0.35f, 0.25f, 1.05f, 0.55f, 0.45f, 0.4f, 1f); ding(Art.WESTE, 0, 0.35f, 0.25f, 1.15f, 0.55f, 0.55f, 0.4f, 1f);
+            ding(Art.VERBAND, 0, -0.35f, 0.25f, 1.05f, 0.55f, 0.45f, 0.4f, 1f);
         }
         kisten();
     }

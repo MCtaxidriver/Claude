@@ -19,6 +19,8 @@ public final class Tuer {
     public float basis;
     public int stock;
     public Tuer unten;
+    /** Aufschrift über der Tür, vom Schildermaler zwischengespeichert. */
+    String schild;
     public boolean lift;
     public Vorlage vorlage;
     public CityMap.PointOfInterest ort;

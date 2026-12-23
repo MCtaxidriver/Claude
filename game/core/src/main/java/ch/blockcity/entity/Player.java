@@ -16,6 +16,15 @@ public class Player extends Character {
     /** Wird vom Waffensystem gesetzt, wenn gerade gezielt/geschossen wird. */
     public boolean aiming;
     public float armor; // 0..100
+    /** Beim Coiffeur gewählte Haarfarbe, -1 = noch nie dort gewesen. */
+    public int haarfarbe = -1;
+
+    public void haare(int rgb) {
+        haarfarbe = rgb;
+        var m = rgb < 0 || instance == null ? null : instance.getMaterial("hair");
+        if (m != null) m.set(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.createDiffuse((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1));
+    }
+
     /** Von Systemen jeden Frame gesetzt, wenn E gerade für etwas anderes gebraucht wird (Shop, Missionsmarker). */
     public boolean actionClaimed;
     /** Beschriftung des Aktionsknopfs, wenn ein System die Aktion beansprucht (z.B. "LADEN"). */

@@ -2,7 +2,7 @@ package ch.blockcity.innen;
 
 /** Etwas im Raum, das ich anschauen und benutzen kann. Position und Halbmasse stehen in Weltkoordinaten. */
 public final class Ding {
-    public enum Art { WAFFE, VERBAND, WESTE, ESSEN, AUTO, KATALOG, BOOT, FLUGZEUG, OBERTEIL, HOSE, HUT, BRILLE, STANDARD,
+    public enum Art { WAFFE, VERBAND, ESSEN, AUTO, KATALOG, BOOT, FLUGZEUG, OBERTEIL, HOSE, HUT, BRILLE, STANDARD,
         KASSE, SCHALTER, HEILEN, VERTRAG, TRESOR, BUENDEL, ZELLE, TUNING, DURCHSUCHEN, SPIELEN, ZIMMER, TRAINIEREN, LIFT, ANGEBOT }
 
     public final Art art;

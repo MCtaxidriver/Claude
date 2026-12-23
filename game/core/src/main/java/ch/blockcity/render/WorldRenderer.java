@@ -25,6 +25,7 @@ public class WorldRenderer implements Disposable {
         return c;
     }
     public final Environment env = new Environment();
+    private ch.blockcity.innen.Schilder schilder;
     public final CityRenderer city;
     public final RenderContext ctx = new RenderContext();
     public final Color sky = new Color(0.55f, 0.75f, 0.95f, 1);
@@ -177,6 +178,8 @@ public class WorldRenderer implements Disposable {
         }
         batch.end();
         innen.tuerblick(w, ctx);
+        if (schilder == null) schilder = new ch.blockcity.innen.Schilder();
+        schilder.zeichnen(w, ctx, com.badlogic.gdx.Gdx.graphics.getDeltaTime(), 0.55f + 0.45f * MathUtils.clamp(MathUtils.sin((w.dayTime - 6f) / 12f * MathUtils.PI) * 2.5f, 0f, 1f));
         ctx.cam.near=vorher;
         if (luftbild) env.set(fog);
     }
@@ -208,6 +211,7 @@ public class WorldRenderer implements Disposable {
 
     @Override
     public void dispose() {
+        if (schilder != null) schilder.dispose();
         batch.dispose();
         city.dispose();
     }
