@@ -36,7 +36,7 @@ public final class CombatUtil {
     private static final java.util.Random rnd = new java.util.Random();
 
     /** Höhe der Fahrzeug-Trefferbox. */
-    static float vehicleHeight(Vehicle v) { return v.isAircraft() ? 2.6f : 1.7f; }
+    static float vehicleHeight(Vehicle v) { return v instanceof ch.blockcity.entity.Car c && c.panzer() ? 2.3f : v.isAircraft() ? 2.6f : 1.7f; }
 
     /**
      * Strahl von origin in Richtung dir (normalisiert) bis maxDist gegen Gebäude/Boden, NPCs, Spieler und Fahrzeuge.

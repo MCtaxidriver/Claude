@@ -28,7 +28,7 @@ public class PoliceSystem implements GameSystem {
         Vehicle v;
         Officer driver;
         boolean roadblock, gone;
-        float reverseT, stuckT, ramCd, steerMem, headT, heading, wreckT, checkX, checkZ, checkT = 0.6f, steer;
+        float schussT = 4f, reverseT, stuckT, ramCd, steerMem, headT, heading, wreckT, checkX, checkZ, checkT = 0.6f, steer;
         boolean hasHeading;
         Material sl, sr;
         ModelInstance bar; // nur falls das Modell kein eigenes Blaulicht hat
@@ -74,6 +74,11 @@ public class PoliceSystem implements GameSystem {
         if (ws == null) return;
         Player p = w.player;
         int stars = w.wantedLevel;
+        if (stars < 5) { armeeDa = false; panzerZeit = 14f; }
+        else if (!p.dead) {
+            if (!armeeDa) { armeeDa = true; w.toast("Die Armee rückt aus!", 4f, new Color(1f, 0.45f, 0.35f, 1)); }
+            if (ws.contact && (panzerZeit -= dt) <= 0) { panzerZeit = 8f; if (!panzerDa()) { spawnCar(w, "panzer"); if (panzerDa()) { panzerZeit = 45f; w.toast("Panzer im Anmarsch!", 3f, new Color(1f, 0.45f, 0.35f, 1)); } } }
+        }
         if (stars == 0) gefallen = 0;
         if (stars > 0 && !p.dead) {
             spawnTimer -= dt;
@@ -82,8 +87,8 @@ public class PoliceSystem implements GameSystem {
                 spawnTimer = 1.6f;
                 balance(w, stars);
             }
-            if (stars >= 4 && ws.contact && roadblockTimer <= 0) {
-                roadblockTimer = 14f;
+            if (stars >= 3 && ws.contact && roadblockTimer <= 0) {
+                roadblockTimer = 24f - 3f * stars;
                 trySpawnRoadblock(w);
             }
             if (stars >= 5 && heli == null) {
@@ -114,6 +119,12 @@ public class PoliceSystem implements GameSystem {
         if (arrested && stars <= 1 && !p.dead) arrest(w);
     }
 
+    private boolean armeeDa;
+    private float panzerZeit = 14f;
+    private boolean panzerDa() { for (int i = 0; i < cars.size; i++) if (cars.get(i).v instanceof Car c && c.panzer() && !c.exploded) return true; return false; }
+    /** Wie viele Einheiten der Armee unterwegs sind, für die Prüfläufe: Soldaten, Geländewagen, Panzer. */
+    public String armee() { int s = 0, g = 0, z = 0; for (Officer o : officers) if (o.soldat && !o.dead) s++; for (PCar c : cars) if (c.v instanceof Car a && a.type != null) { if (a.panzer()) z++; else if (a.type.id.equals("armee")) g++; } return s + " Soldaten, " + g + " Geländewagen, " + z + " Panzer, " + cars.size + " Wagen, " + officers.size + " Leute"; }
+
     private boolean shouldDespawn(GameWorld w, float x, float z, int stars, float ttl, boolean block) {
         if (ttl <= 0) return true;
         float dx = x - w.player.pos.x, dz = z - w.player.pos.z;
@@ -139,7 +150,7 @@ public class PoliceSystem implements GameSystem {
         }
         boolean full = ws.contact;
         int wantCars = full ? CARS[stars] : (CARS[stars] + 1) / 2, wantFoot = full ? FOOT[stars] : (FOOT[stars] + 1) / 2;
-        if (cars.size < 9 && activeCars < wantCars) { spawnCar(w); return; }
+        if (cars.size < 9 && activeCars < wantCars) { spawnCar(w, stars >= 5 && w.rnd.nextFloat() < 0.6f ? "armee" : "police"); return; }
         if (foot < wantFoot) spawnOfficer(w);
     }
 
@@ -153,7 +164,7 @@ public class PoliceSystem implements GameSystem {
             if (d2 < 60f * 60f || d2 > 150f * 150f) continue;
             if (visible(w, tmp.x, 1f, tmp.z, 1f) && d2 < 120f * 120f) continue;
             if (inPath(w, tmp.x, tmp.z)) continue;
-            Officer o = new Officer().init(w);
+            Officer o = w.wantedLevel >= 5 && w.rnd.nextFloat() < 0.6f ? new Officer().initSoldat(w) : new Officer().init(w);
             o.placeAt(w, tmp.x, tmp.z);
             o.yaw = MathUtils.atan2(-dx, -dz);
             officers.add(o);
@@ -162,7 +173,8 @@ public class PoliceSystem implements GameSystem {
         }
     }
 
-    private Vehicle makeCar(GameWorld w, float x, float z, float yaw) {
+    private Vehicle makeCar(GameWorld w, float x, float z, float yaw) { return makeCar(w, "police", x, z, yaw); }
+    private Vehicle makeCar(GameWorld w, String art, float x, float z, float yaw) {
         if (!factoryTried) {
             factoryTried = true;
             try {
@@ -173,7 +185,7 @@ public class PoliceSystem implements GameSystem {
         Car car = null;
         if (factory != null) {
             try {
-                Object r = factory.invoke(null, w, "police", x, z, yaw);
+                Object r = factory.invoke(null, w, art, x, z, yaw);
                 if (r instanceof Car) car = (Car) r;
             } catch (Throwable ignored) { factory = null; }
         }
@@ -186,7 +198,8 @@ public class PoliceSystem implements GameSystem {
             car.maxHealth = car.health = 750f;
         }
         car.police = true;
-        car.displayName = "Streifenwagen";
+        if (art.equals("police")) car.displayName = "Streifenwagen";
+        car.turmYaw = yaw;
         car.pos.set(x, w.groundHeight(x, z, 0.5f), z);
         car.yaw = yaw;
         car.speed = 0;
@@ -198,6 +211,7 @@ public class PoliceSystem implements GameSystem {
         PCar c = new PCar();
         c.v = v;
         if (v.instance != null) {
+            if (v instanceof Car a && a.type != null && !a.type.siren) { cars.add(c); return c; } // die Armee fährt ohne Blaulicht
             c.sl = v.instance.getMaterial("sirenL");
             c.sr = v.instance.getMaterial("sirenR");
             if (c.sl == null) {
@@ -212,7 +226,7 @@ public class PoliceSystem implements GameSystem {
 
     private final ch.blockcity.city.RoadNetwork.Hit hit = new ch.blockcity.city.RoadNetwork.Hit();
 
-    private void spawnCar(GameWorld w) {
+    private void spawnCar(GameWorld w, String art) {
         Player p = w.player;
         CityMap city = w.city;
         for (int t = 0; t < 16; t++) {
@@ -226,9 +240,9 @@ public class PoliceSystem implements GameSystem {
             float sg = (hit.tx * (p.pos.x - x) + hit.tz * (p.pos.z - z)) >= 0 ? 1f : -1f;
             float yaw = MathUtils.atan2(hit.tx * sg, hit.tz * sg);
             x += -hit.tz * sg * 1.6f; z += hit.tx * sg * 1.6f; // rechte Spur
-            Vehicle v = makeCar(w, x, z, yaw);
+            Vehicle v = makeCar(w, art, x, z, yaw);
             PCar c = track(w, v);
-            Officer drv = new Officer().init(w);
+            Officer drv = art.equals("police") ? new Officer().init(w) : new Officer().initSoldat(w);
             drv.pos.set(v.pos);
             drv.vehicle = v;
             v.driver = drv;
@@ -353,15 +367,27 @@ public class PoliceSystem implements GameSystem {
             return true;
         }
         if (pdx * pdx + pdz * pdz > 240f * 240f || shouldDespawn(w, v.pos.x, v.pos.z, stars, 99f, false)) { c.driver.vehicle = null; c.driver.removed = true; v.removed = true; return false; }
+        boolean panzer = v instanceof Car pz && pz.panzer();
+        if (panzer) kanone(w, c, (Car) v, dt, dp);
         // Aussteigen
-        if ((p.vehicle == null || !ws.contact) && d < 24f && Math.abs(v.speed) < 10f) {
+        if (!panzer && (p.vehicle == null || !ws.contact) && d < 24f && Math.abs(v.speed) < 10f) {
             exitOfficers(w, c);
             return true;
         }
         if (!(v instanceof Car)) return true;
         Car car = (Car) v;
         c.ramCd -= dt;
-        boolean ram = stars >= 3 && ws.contact;
+        // Vorhalten: Ich fahre nicht dorthin, wo der Spieler ist, sondern wohin er fährt. Jeder Wagen hält anders vor
+        Vehicle flucht = p.vehicle;
+        if (ws.contact && flucht != null && Math.abs(flucht.speed) > 7f && dp > 12f) {
+            float vor = MathUtils.clamp(dp / 24f, 0.3f, 2.6f) * (0.5f + 0.35f * (cars.indexOf(c, true) % 3)) * flucht.speed;
+            dx += flucht.forwardX() * vor; dz += flucht.forwardZ() * vor;
+        } else if (!ws.contact) { // Suche: Jeder Wagen kämmt eine andere Ecke des Kreises ab
+            float a = cars.indexOf(c, true) * 2.4f + w.time * 0.05f, r = 0.55f * ws.searchRadius;
+            dx += MathUtils.cos(a) * r; dz += MathUtils.sin(a) * r;
+        }
+        d = (float) Math.sqrt(dx * dx + dz * dz);
+        boolean ram = stars >= 3 && ws.contact && !panzer;
         // Fahrtrichtung alle 0.15 s wählen
         c.headT -= dt;
         float tx = p.pos.x, tz = p.pos.z;
@@ -375,7 +401,7 @@ public class PoliceSystem implements GameSystem {
         while (diff < -MathUtils.PI) diff += MathUtils.PI2;
         float desired;
         float maxS = car.maxSpeed * Math.min(1f, 0.5f + 0.1f * stars);
-        if (!ram && d < 14f) desired = 0f;
+        if (panzer ? dp < 24f && ws.contact : !ram && d < 14f) desired = 0f;
         else desired = Math.min(maxS, 7f + d * 0.7f);
         if (Math.abs(diff) > 0.8f) desired *= 0.55f;
         float throttle;
@@ -420,6 +446,23 @@ public class PoliceSystem implements GameSystem {
         return true;
     }
 
+    private final Vector3 rohr = new Vector3(), schuss = new Vector3();
+    /** Der Panzer dreht den Turm zum Spieler und schiesst dorthin, wo er vor einem Moment stand. Wer in Bewegung bleibt, wird selten getroffen. */
+    private void kanone(GameWorld w, PCar c, Car pz, float dt, float dp) {
+        Player p = w.player;
+        c.schussT -= dt;
+        if (!ws.contact || dp > 110f) return;
+        float rest = pz.turmNach(MathUtils.atan2(p.pos.x - pz.pos.x, p.pos.z - pz.pos.z), dt * 0.7f);
+        if (c.schussT > 0 || rest > 0.08f || dp < 7f) return;
+        pz.muendung(rohr);
+        if (!ch.blockcity.npc.NpcNav.canSee(w.city, rohr.x, rohr.y, rohr.z, p.pos.x, p.pos.y + 1.2f, p.pos.z)) { c.schussT = 0.5f; return; }
+        c.schussT = 4.5f + w.rnd.nextFloat() * 1.5f;
+        schuss.set(p.pos).add(0, 0.5f, 0).sub(rohr).nor();
+        CombatUtil.scatter(schuss, 0.035f);
+        WeaponSystem wsys = WeaponSystem.get(w);
+        if (wsys != null) wsys.kanone(pz, c.driver, rohr, schuss, 62f, 5f);
+    }
+
     private void exitOfficers(GameWorld w, PCar c) {
         Vehicle v = c.v;
         Officer d = c.driver;
@@ -432,7 +475,7 @@ public class PoliceSystem implements GameSystem {
         v.driver = null;
         c.driver = null;
         if (officers.size < 14) {
-            Officer o = new Officer().init(w);
+            Officer o = d.soldat ? new Officer().initSoldat(w) : new Officer().init(w);
             float rx = -(float) Math.cos(v.yaw), rz = (float) Math.sin(v.yaw);
             o.placeAt(w, v.pos.x + rx * (v.width * 0.5f + 0.8f), v.pos.z + rz * (v.width * 0.5f + 0.8f));
             w.city.resolveCircle(o.pos, o.radius, null);

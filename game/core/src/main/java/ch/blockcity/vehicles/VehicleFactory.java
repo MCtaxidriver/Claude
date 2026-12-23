@@ -60,7 +60,7 @@ public final class VehicleFactory {
         c.radius = MathUtils.clamp(Math.max(t.width * 0.5f + 0.15f, t.length * 0.26f), 0.8f, 2.2f);
         if (findSafeSpot(w, x, z, c.radius, spot)) { x = spot.x; z = spot.z; }
         c.pos.set(x, w.groundHeight(x, z, 0f), z);
-        c.yaw = yaw;
+        c.yaw = c.turmYaw = yaw;
         w.vehicles.add(c);
         return c;
     }
@@ -136,6 +136,35 @@ public final class VehicleFactory {
         b.setVertexTransform(null);
     }
 
+    /** Kampfpanzer: Wanne, Ketten mit Rollen und ein Turm (Knoten "turm"), der sich unabhängig dreht. */
+    private static Model panzer(ModelBuilder mb, VehicleType t, Material paint, Material dark, Material tire, Material light, Material tail, Material smoke, Material flame) {
+        float L = t.length, W = t.width;
+        ShellBuilder s = new ShellBuilder();
+        Material fleck = mat("accent", 0.22f, 0.25f, 0.14f);
+        s.box(paint, 0, 0.95f, 0, W * 0.62f, 0.7f, L * 0.94f);
+        s.box(paint, 0, 1.32f, -L * 0.04f, W, 0.24f, L * 0.9f);
+        s.box(paint, 0, 1.12f, L * 0.45f, W * 0.62f, 0.4f, L * 0.1f);
+        for (int x = -1; x <= 1; x += 2) {
+            float kx = x * W * 0.4f;
+            s.box(tire, kx, 0.62f, 0, W * 0.2f, 1.02f, L * 0.74f); s.box(tire, kx, 0.74f, L * 0.4f, W * 0.2f, 0.72f, L * 0.12f); s.box(tire, kx, 0.74f, -L * 0.4f, W * 0.2f, 0.72f, L * 0.12f);
+            for (int k = 0; k < 6; k++) { float z = -L * 0.33f + k * L * 0.132f; s.box(paint, x * (W * 0.5f + 0.01f), 0.46f, z, 0.04f, 0.56f, 0.56f); s.box(dark, x * (W * 0.5f + 0.03f), 0.46f, z, 0.03f, 0.2f, 0.2f); }
+            s.box(fleck, x * (W * 0.5f + 0.005f), 1.32f, -L * 0.2f, 0.02f, 0.25f, 1.3f); s.box(fleck, x * (W * 0.5f + 0.005f), 1.32f, L * 0.22f, 0.02f, 0.25f, 0.8f);
+            s.box(light, x * W * 0.4f, 1.34f, L * 0.415f, 0.3f, 0.16f, 0.06f); s.box(tail, x * W * 0.4f, 1.34f, -L * 0.495f, 0.3f, 0.12f, 0.06f);
+        }
+        s.box(fleck, W * 0.2f, 1.445f, L * 0.26f, 1f, 0.02f, 0.9f); s.box(dark, 0, 1.46f, -L * 0.36f, W * 0.55f, 0.05f, L * 0.16f);
+        s.build(mb, "shell");
+        com.badlogic.gdx.graphics.g3d.model.Node n = mb.node(); n.id = "turm"; n.translation.set(0, 1.44f, -0.25f);
+        MeshPartBuilder b = mb.part("turmP", GL20.GL_TRIANGLES, Models.ATTR, paint);
+        BoxShapeBuilder.build(b, 0, 0.34f, -0.1f, 2.1f, 0.62f, 2.6f); BoxShapeBuilder.build(b, 0, 0.3f, 1.35f, 1.4f, 0.46f, 0.4f); BoxShapeBuilder.build(b, 0, 0.32f, 2.9f, 0.24f, 0.24f, 2.9f);
+        b = mb.part("turmF", GL20.GL_TRIANGLES, Models.ATTR, fleck);
+        BoxShapeBuilder.build(b, -0.6f, 0.66f, -0.5f, 0.7f, 0.03f, 1.1f); BoxShapeBuilder.build(b, 1.055f, 0.34f, 0.3f, 0.02f, 0.5f, 0.9f); BoxShapeBuilder.build(b, -1.055f, 0.34f, -0.6f, 0.02f, 0.5f, 0.9f);
+        b = mb.part("turmD", GL20.GL_TRIANGLES, Models.ATTR, dark);
+        BoxShapeBuilder.build(b, 0, 0.32f, 4.42f, 0.36f, 0.36f, 0.42f); BoxShapeBuilder.build(b, 0.5f, 0.72f, -0.4f, 0.62f, 0.14f, 0.62f); BoxShapeBuilder.build(b, -0.8f, 1.1f, -1.2f, 0.04f, 1.5f, 0.04f); BoxShapeBuilder.build(b, 0, 0.3f, -1.5f, 1.7f, 0.4f, 0.3f);
+        for (int i = 0; i < 3; i++) box(mb, "smoke" + i, smoke, 0, 1.6f, -L * 0.3f, 0.6f, 0.6f, 0.6f);
+        for (int i = 0; i < 2; i++) box(mb, "flame" + i, flame, 0, 1.6f, 0, 0.5f, 0.5f, 0.5f);
+        return mb.end();
+    }
+
     private static Model build(Models M, VehicleType t) {
         ModelBuilder mb = M.builder();
         Material paint = mat("paint", 0.8f, 0.1f, 0.1f);
@@ -159,6 +188,7 @@ public final class VehicleFactory {
         float L = t.length, W = t.width, R = t.wheelR, y0 = R, bh = t.bodyH, ch = t.cabinH;
         float top = y0 + bh;
         mb.begin();
+        if (t.style == VehicleType.STYLE_PANZER) return panzer(mb, t, paint, dark, tire, light, tail, smoke, flame);
         boolean bike = t.style == VehicleType.STYLE_BIKE;
         ShellBuilder s = new ShellBuilder();
         // Raeder (eigene Nodes, drehen)

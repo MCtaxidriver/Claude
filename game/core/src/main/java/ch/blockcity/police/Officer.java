@@ -19,6 +19,10 @@ public class Officer extends Character {
     /** Gehört zu einer Strassensperre. */
     public boolean block;
     public int variant;
+    /** Soldat der Armee, kommt erst bei fünf Sternen. */
+    public boolean soldat;
+    private int salve;
+    private float seite, wechsel;
 
     public Officer() {
         maxHealth = health = 70f;
@@ -28,6 +32,13 @@ public class Officer extends Character {
     public Officer init(GameWorld w) {
         variant = w.rnd.nextInt(1000);
         anziehen(ch.blockcity.npc.Aussehen.fuer(w, ch.blockcity.npc.Rolle.POLIZIST, variant));
+        return this;
+    }
+
+    public Officer initSoldat(GameWorld w) {
+        soldat = true; variant = w.rnd.nextInt(1000);
+        maxHealth = health = 100f;
+        anziehen(ch.blockcity.npc.Aussehen.fuer(w, ch.blockcity.npc.Rolle.SOLDAT, variant));
         return this;
     }
 
@@ -64,6 +75,16 @@ public class Officer extends Character {
             tx = ws.targetX + MathUtils.cos(a) * rr;
             tz = ws.targetZ + MathUtils.sin(a) * rr;
         }
+        boolean drinnen = w.city.innen != null && w.city.innen.drin(p.pos);
+        // Ab drei Sternen kommen sie von mehreren Seiten und wechseln immer wieder die Stellung
+        boolean flanke = contact && los && stars >= 3 && !standGuard && !drinnen;
+        if (flanke) {
+            wechsel -= dt;
+            if (wechsel <= 0) { wechsel = 2.5f + w.rnd.nextFloat() * 3f; seite = (variant % 2 == 0 ? 1 : -1) * (0.25f + 0.75f * w.rnd.nextFloat()); }
+            float a = MathUtils.atan2(pos.z - p.pos.z, pos.x - p.pos.x) + seite * 0.7f, r = 13f + (variant % 4) * 3f;
+            float fx = p.pos.x + MathUtils.cos(a) * r, fz = p.pos.z + MathUtils.sin(a) * r;
+            if (walkable(w.city, fx, fz)) { tx = fx; tz = fz; } else { flanke = false; seite = -seite; }
+        }
         float dx = tx - pos.x, dz = tz - pos.z;
         float d = (float) Math.sqrt(dx * dx + dz * dz);
         float pdx = p.pos.x - pos.x, pdz = p.pos.z - pos.z;
@@ -88,20 +109,23 @@ public class Officer extends Character {
         }
         arrestTimer = 0;
         float hold = standGuard ? 0f : contact ? 14f + (variant % 4) * 3f : 2f;
-        if (!standGuard && w.city.innen != null && w.city.innen.drin(p.pos)) hold = treppe && w.city.innen.aufStufen(pos) ? 0.9f : los ? 3.5f : 1.5f; // ins Haus folgen, auf den Stufen nicht stehen bleiben
+        if (flanke) hold = 1.5f;
+        if (!standGuard && drinnen) hold = treppe && w.city.innen.aufStufen(pos) ? 0.9f : los ? 3.5f : 1.5f; // ins Haus folgen, auf den Stufen nicht stehen bleiben
         if (!standGuard && (d > hold || treppe && Math.abs(p.pos.y - pos.y) > 0.8f)) nav.moveTo(w, this, tx, tz, 6.8f, hold, dt);
         else {
             moveWithVelocity(w, 0, 0, dt);
-            if (los && contact) yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
+            if (los && contact) yaw = lerpAngle(yaw, MathUtils.atan2(pdx, pdz), Math.min(1f, 10f * dt));
         }
         fireTimer -= dt;
         if (stars >= 2 && contact && los && dp < 55f && fireTimer <= 0f) {
-            fireTimer = (1.9f - 0.22f * stars) + w.rnd.nextFloat() * 0.6f;
+            // Soldaten schiessen kurze Salven, dafür ist die einzelne Kugel schwächer
+            if (soldat && salve <= 0) salve = 3;
+            fireTimer = soldat && --salve > 0 ? 0.13f : (1.9f - 0.22f * stars) + w.rnd.nextFloat() * 0.6f + (soldat ? 0.5f : 0f);
             aimTimer = 0.4f;
             // 2 Sterne: sehr ungenau, 5 Sterne: genau
             float acc = stars <= 2 ? 2.4f : stars == 3 ? 1.6f : stars == 4 ? 1.15f : 0.8f;
             float spread = (0.03f + dp * 0.0016f) * acc;
-            CombatUtil.shootAt(w, this, p, 2f + stars * 0.9f, spread);
+            CombatUtil.shootAt(w, this, p, soldat ? 3.4f : 2f + stars * 0.9f, soldat ? spread * 1.3f : spread);
         }
         return false;
     }

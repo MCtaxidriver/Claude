@@ -13,7 +13,7 @@ import com.badlogic.gdx.utils.ObjectMap;
  */
 public final class VehicleType {
     // Modell-Stile
-    public static final int STYLE_CAR = 0, STYLE_PICKUP = 1, STYLE_VAN = 2, STYLE_TRUCK = 3, STYLE_BUS = 4, STYLE_BIKE = 5;
+    public static final int STYLE_CAR = 0, STYLE_PICKUP = 1, STYLE_VAN = 2, STYLE_TRUCK = 3, STYLE_BUS = 4, STYLE_BIKE = 5, STYLE_PANZER = 6;
 
     public final String id;
     /** Anzeigename im Spiel (erfundene Marken). */
@@ -167,6 +167,16 @@ public final class VehicleType {
         t = add(new VehicleType("sportbike", "Blitzrad", 15000, 230, 9.0f, 2.1f, 0.7f, 0.55f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 200; t.health = 55; t.grip = 30; t.turnRate = 2.7f;
         t.paints = TOEFF; t.trafficWeight = 0.3f;
+
+        // Fahrzeuge der Armee stehen nur im Register. Kaufen kann ich sie nicht, stehlen schon
+        t = new VehicleType("armee", "Armee-Geländewagen", 60000, 165, 5.2f, 4.7f, 2.05f, 0.92f, 0.72f);
+        t.police = true; t.wheelR = 0.46f; t.cabinLen = 0.6f; t.cabinShift = -0.1f; t.mass = 2600; t.health = 190; t.grip = 25; t.turnRate = 2f;
+        t.paints = new Color[]{c(0.33f, 0.37f, 0.2f)}; t.trafficWeight = 0; t.buyable = false;
+        TYPES.put(t.id, t);
+        t = new VehicleType("panzer", "Kampfpanzer", 900000, 62, 3.2f, 6.6f, 3.2f, 1.15f, 0.8f);
+        t.style = STYLE_PANZER; t.police = true; t.wheelR = 0.5f; t.mass = 30000; t.health = 240; t.grip = 26; t.turnRate = 1.5f;
+        t.paints = new Color[]{c(0.33f, 0.37f, 0.2f)}; t.trafficWeight = 0; t.buyable = false;
+        TYPES.put(t.id, t);
 
         // Der Schlitten steht nur im Register, nicht in der Liste der kaufbaren Fahrzeuge
         t = new VehicleType("schlitten", "Davoser Schlitten", 120, 105, 1.6f, 1.5f, 0.6f, 0.3f, 0f);

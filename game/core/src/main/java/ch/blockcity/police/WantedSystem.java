@@ -244,7 +244,7 @@ public class WantedSystem implements GameSystem, GameListener {
                     noSeeT += dt;
                     if (noSeeT >= 1.5f) {
                         contact = false; searching = true; searchTimer = 0;
-                        w.toast("Sichtkontakt verloren - Polizei sucht dich", 3f, new Color(1f, 0.85f, 0.3f, 1));
+                        w.toast("Sichtkontakt verloren, die Polizei sucht dich", 3f, new Color(1f, 0.85f, 0.3f, 1));
                     }
                 }
                 if (!contact) {

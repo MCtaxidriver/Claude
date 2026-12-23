@@ -20,6 +20,10 @@ public class PoliceHeli extends Actor {
     public PoliceHeli(GameWorld w, float x, float z) {
         PoliceModels.ensure(w.models);
         instance = new ModelInstance(w.models.get("police_heli"));
+        if (w.wantedLevel >= 5) { // bei fünf Sternen fliegt die Armee
+            instance.getMaterial("paint").set(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.createDiffuse(0.3f, 0.34f, 0.19f, 1f));
+            instance.getMaterial("white").set(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.createDiffuse(0.2f, 0.23f, 0.13f, 1f));
+        }
         rotor = instance.getNode("rotor");
         tail = instance.getNode("tailrotor");
         pos.set(x, 32f, z);

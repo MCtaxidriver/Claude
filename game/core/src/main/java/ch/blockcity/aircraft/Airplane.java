@@ -131,7 +131,7 @@ public class Airplane extends Aircraft {
             while (d > MathUtils.PI) d -= MathUtils.PI2;
             while (d < -MathUtils.PI) d += MathUtils.PI2;
             yawRate = MathUtils.clamp(d * 2f, -1.2f, 1.2f);
-            if (driven && stallToastCd <= 0) { w.toast("KARTENRAND - KEHRE UM!", 2f, new Color(1f, 0.8f, 0.2f, 1f)); stallToastCd = 3f; }
+            if (driven && stallToastCd <= 0) { w.toast("KARTENRAND, KEHRE UM!", 2f, new Color(1f, 0.8f, 0.2f, 1f)); stallToastCd = 3f; }
         }
         yaw += yawRate * dt;
 

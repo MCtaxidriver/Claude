@@ -51,7 +51,22 @@ public class Car extends Vehicle {
     private final Node[] wheels = new Node[4];
     private final Node[] smoke = new Node[3];
     private final Node[] flame = new Node[2];
-    private Node barR, barB;
+    private Node barR, barB, turm;
+    /** Richtung des Panzerturms in Weltkoordinaten. */
+    public float turmYaw;
+    public boolean panzer() { return type != null && type.style == VehicleType.STYLE_PANZER; }
+    /** Dreht den Turm mit begrenztem Tempo. Gibt den restlichen Winkel zurück. */
+    public float turmNach(float ziel, float dt) {
+        float d = ziel - turmYaw;
+        while (d > MathUtils.PI) d -= MathUtils.PI2;
+        while (d < -MathUtils.PI) d += MathUtils.PI2;
+        float s = MathUtils.clamp(d, -1.5f * dt, 1.5f * dt);
+        turmYaw += s;
+        return Math.abs(d - s);
+    }
+    /** Mündung der Kanone. */
+    public Vector3 muendung(Vector3 out) { return out.set(pos.x - forwardX() * 0.25f + MathUtils.sin(turmYaw) * 5f, pos.y + 1.8f, pos.z - forwardZ() * 0.25f + MathUtils.cos(turmYaw) * 5f); }
+    @Override public void damage(float menge, Actor quelle) { super.damage(panzer() && menge < 30f ? menge * 0.12f : menge, quelle); }
     private boolean burntApplied;
     // Aussehen: Schaden, Licht
     private final Color basePaint = new Color(0.8f, 0.1f, 0.1f, 1f);
@@ -90,6 +105,7 @@ public class Car extends Vehicle {
         for (int i = 0; i < 4; i++) wheels[i] = instance.getNode("wheel" + i);
         for (int i = 0; i < 3; i++) smoke[i] = instance.getNode("smoke" + i);
         for (int i = 0; i < 2; i++) flame[i] = instance.getNode("flame" + i);
+        turm = instance.getNode("turm");
         barR = instance.getNode("barR");
         barB = instance.getNode("barB");
         paintM = instance.getMaterial("paint");
@@ -439,6 +455,7 @@ public class Car extends Vehicle {
                 n.rotation.set(qb).mul(qa);
             } else n.rotation.set(qa);
         }
+        if (turm != null) turm.rotation.set(Vector3.Y, (turmYaw - yaw) * MathUtils.radiansToDegrees);
         // Rauch
         float hp = maxHealth > 0 ? health / maxHealth : 1f;
         boolean smoking = !exploded && hp < 0.4f && hp > 0;

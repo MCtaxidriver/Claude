@@ -420,6 +420,8 @@ public class TrafficSystem implements GameSystem {
                 float rr = (a.length + b.length) * 0.5f + 0.5f;
                 if (dx * dx + dz * dz > rr * rr || Math.abs(a.pos.y - b.pos.y) > 2.5f) continue;
                 float wucht = Car.collide(ca, (Car) b);
+                // Was unter die Ketten kommt, geht kaputt
+                if (wucht > 1.5f && ca.panzer() != ((Car) b).panzer()) { Car opfer = ca.panzer() ? (Car) b : ca, pz = ca.panzer() ? ca : (Car) b; if (Math.abs(pz.speed) > 1.5f) opfer.damage(30f + wucht * 25f, pz.driver != null ? pz.driver : pz); }
                 if (wucht > 3f && (ca.driver == pl || ((Car) b).driver == pl)) gerammt(w, ca.driver == pl ? (Car) b : ca);
             }
             if (Math.abs(ca.speed) > 2.5f && !ca.dead) hitCharacters(w, ca, pl);
@@ -452,23 +454,53 @@ public class TrafficSystem implements GameSystem {
         }
     }
 
-    /** Zu Fuss laufe ich um Autos und Töffs herum statt hindurch. */
+    private static final com.badlogic.gdx.math.Vector2 schub = new com.badlogic.gdx.math.Vector2();
+    /** Wie weit ein Kreis aus dem Umriss eines Fahrzeugs hinaus muss. Der Umriss ist ein Rechteck, von hinten bis vorn in Fahrtrichtung. */
+    private static boolean raus(Vehicle v, float hinten, float vorn, float breite, float x, float z, float r) {
+        float fx = v.forwardX(), fz = v.forwardZ(), mitte = (vorn + hinten) * .5f, hl = (vorn - hinten) * .5f, hw = breite * .5f;
+        float rx = x - v.pos.x, rz = z - v.pos.z, f = rx * fx + rz * fz - mitte, q = rx * fz - rz * fx;
+        float df = Math.max(0, Math.abs(f) - hl), dq = Math.max(0, Math.abs(q) - hw), d = (float) Math.sqrt(df * df + dq * dq);
+        if (d >= r) return false;
+        float vf = 0, vq = 0;
+        if (d > 1e-3f) { float k = (r - d) / d; vf = df * k * Math.signum(f); vq = dq * k * Math.signum(q); }
+        else if (hw - Math.abs(q) < hl - Math.abs(f)) vq = (hw - Math.abs(q) + r) * (q < 0 ? -1 : 1);
+        else vf = (hl - Math.abs(f) + r) * (f < 0 ? -1 : 1);
+        schub.set(fx * vf + fz * vq, fz * vf - fx * vq);
+        return true;
+    }
+
+    /** Rumpf eines Flugzeugs oder Helis, der Heckausleger des Helis ist schmal. */
+    private static boolean rumpf(Vehicle v, float x, float z, float r) {
+        float hl = v.length * .5f;
+        if (!(v instanceof ch.blockcity.aircraft.Helicopter)) return raus(v, -hl, hl, v.width, x, z, r);
+        return raus(v, -hl * .35f, hl * .6f, v.width, x, z, r) || raus(v, -hl, -hl * .35f, 0.6f, x, z, r);
+    }
+
+    /** Zu Fuss laufe ich um Autos, Töffs, Boote und Flugzeuge herum statt hindurch. Auch mein Auto fährt nicht durch ein Flugzeug. */
     private static void anWagen(GameWorld w, Player pl) {
-        if (pl.vehicle != null || pl.dead || w.city.innen != null && w.city.innen.drin(pl.pos)) return;
+        if (pl.dead || w.city.innen != null && w.city.innen.drin(pl.pos)) return;
+        Car meins = pl.vehicle instanceof Car c ? c : null;
+        if (pl.vehicle != null && meins == null) return;
         for (int i = 0; i < w.vehicles.size; i++) {
-            if (!(w.vehicles.get(i) instanceof Car car) || car.removed || Math.abs(car.speed) > 4) continue;
-            float rx = pl.pos.x - car.pos.x, rz = pl.pos.z - car.pos.z, y = pl.pos.y - car.pos.y;
-            if (rx * rx + rz * rz > 100 || y > 1.2f || y < -1.6f) continue;
-            float fx = car.forwardX(), fz = car.forwardZ(), f = rx * fx + rz * fz, q = rx * fz - rz * fx;
-            float hl = car.length * .5f, hw = car.width * .5f;
-            float df = Math.max(0, Math.abs(f) - hl), dq = Math.max(0, Math.abs(q) - hw), d = (float) Math.sqrt(df * df + dq * dq), r = pl.radius;
-            if (d >= r) continue;
-            float vf = 0, vq = 0;
-            if (d > 1e-3f) { float k = (r - d) / d; vf = df * k * Math.signum(f); vq = dq * k * Math.signum(q); }
-            else if (hw - Math.abs(q) < hl - Math.abs(f)) vq = (hw - Math.abs(q) + r) * (q < 0 ? -1 : 1);
-            else vf = (hl - Math.abs(f) + r) * (f < 0 ? -1 : 1);
-            pl.pos.x += fx * vf + fz * vq; pl.pos.z += fz * vf - fx * vq;
-            w.city.resolveCircle(pl.pos, r, null);
+            Vehicle v = w.vehicles.get(i);
+            if (v == meins || v.removed || Math.abs(v.speed) > 4) continue;
+            float rx = pl.pos.x - v.pos.x, rz = pl.pos.z - v.pos.z, weit = v.length * .5f + 8;
+            if (rx * rx + rz * rz > weit * weit) continue;
+            float unten = v instanceof ch.blockcity.aircraft.Aircraft a ? a.pos.y - a.gearH : v.pos.y, y = pl.pos.y - unten;
+            if (v.isAircraft()) {
+                if (y > 2f || y < -1.6f || v.isAircraftAirborne()) continue;
+                if (meins == null) { if (rumpf(v, pl.pos.x, pl.pos.z, pl.radius)) { pl.pos.x += schub.x; pl.pos.z += schub.y; w.city.resolveCircle(pl.pos, pl.radius, null); } continue; }
+                float r = meins.bumperRadius(), o = Math.max(0, meins.length * .5f - r);
+                for (int k = -1; k <= 1; k++) if (rumpf(v, meins.pos.x + meins.forwardX() * o * k, meins.pos.z + meins.forwardZ() * o * k, r)) {
+                    meins.pos.x += schub.x; meins.pos.z += schub.y;
+                    schub.nor();
+                    float vx = meins.worldVx(), vz = meins.worldVz(), an = vx * schub.x + vz * schub.y;
+                    if (an < 0) meins.setWorldVel(vx - 1.2f * an * schub.x, vz - 1.2f * an * schub.y);
+                }
+            } else if (meins == null && y <= 1.2f && y >= -1.6f && raus(v, -v.length * .5f, v.length * .5f, v.width, pl.pos.x, pl.pos.z, pl.radius)) {
+                pl.pos.x += schub.x; pl.pos.z += schub.y;
+                w.city.resolveCircle(pl.pos, pl.radius, null);
+            }
         }
     }
 

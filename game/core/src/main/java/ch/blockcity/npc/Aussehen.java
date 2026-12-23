@@ -261,6 +261,10 @@ public final class Aussehen {
                 mensch(k, r, nr % 3 == 1, 0);
                 k.hemd = 0x1c2e6a; k.hose = 0x121830; k.weste = -3; k.hut = POLIZEI; k.hutfarbe = 0x101634; k.schuh = 0x101014; k.stiefel = true; k.guertel = 0x0c0c10; k.emblem = 0xf0c830; k.streifen = -1; k.rock = -1; k.kurzeHose = false; k.kurzeAermel = nr % 2 == 0; k.brille = nr % 4 == 2 ? 2 : 0; k.groesse = 0.96f + 0.01f * (nr % 5); k.bauch = 0; k.ohrring = false; if (k.frau) k.frisur = DUTT;
             }
+            case SOLDAT -> {
+                mensch(k, r, nr % 4 == 1, 0);
+                k.hemd = 0x5a6238; k.hose = 0x4a5030; k.weste = 0x3c4428; k.hut = HELM; k.hutfarbe = 0x465030; k.schuh = 0x18160f; k.stiefel = true; k.guertel = 0x2a2a1c; k.rucksack = nr % 2 == 0 ? 0x444a2c : -1; k.jacke = -1; k.streifen = -1; k.krawatte = -1; k.rock = -1; k.kurzeHose = false; k.kurzeAermel = false; k.brille = nr % 3 == 2 ? 2 : 0; k.bauch = 0; k.ohrring = false; k.breite += 0.06f; if (k.frau) k.frisur = DUTT;
+            }
             case RAEUBER -> { mensch(k, r, false, 0); k.hemd = k.jacke = 0x1c1c20; k.hose = 0x202026; k.hut = SKIMASKE; k.hutfarbe = 0x18181c; k.rucksack = 0x5a5230; k.streifen = -1; k.bart = 0; k.brille = 0; k.kurzeAermel = false; }
             case WACHE -> { mensch(k, r, nr == 2, 0); k.hemd = 0x282c34; k.hose = 0x16181e; k.krawatte = nr == 2 ? -1 : 0x101014; k.weste = -3; k.hut = nr % 2 == 0 ? CAP : OHNE; k.hutfarbe = 0x16181e; k.emblem = 0xe8e8e8; k.breite += 0.08f; k.streifen = -1; k.rock = -1; k.kurzeAermel = false; k.stiefel = true; k.schuh = 0x101014; k.guertel = 0x0c0c10; k.brille = nr == 1 ? 2 : 0; }
             case HAEFTLING -> { mensch(k, r, nr == 1, 0); k.hemd = k.hose = 0xf07818; k.streifen = 0xf4f0e8; k.jacke = k.rock = k.guertel = -1; k.kurzeAermel = true; k.schuh = 0xf0f0f0; k.brille = 0; k.kurzeHose = false; }

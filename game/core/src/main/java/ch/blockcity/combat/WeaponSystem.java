@@ -617,9 +617,33 @@ public class WeaponSystem implements GameSystem, GameListener {
 
     // ---------- Drive-by ----------
 
+    /** Am Steuer eines Panzers: Der Turm folgt der Kamera, FEUER schiesst die Kanone ab. */
+    private void panzer(GameWorld w, Player p, ch.blockcity.entity.Car pz, Controls c) {
+        pz.turmNach(w.camera.yaw, Math.min(0.05f, com.badlogic.gdx.Gdx.graphics.getDeltaTime()));
+        crosshair = true;
+        if (!c.fire || cooldown > 0) return;
+        cooldown = 1.5f;
+        pz.muendung(muzzle);
+        crosshairAim(w, p, pz, muzzle, 160f);
+        kanone(pz, p, muzzle, dir, 170f, 6.5f);
+        reportShot(w, pz.pos, 3);
+    }
+
+    /** Eine Panzergranate. Schütze ist, wer am Steuer sitzt, sein Panzer steht der Granate nicht im Weg. */
+    public void kanone(ch.blockcity.entity.Car pz, Actor schuetze, Vector3 von, Vector3 richtung, float schaden, float radius) {
+        Weapon wpn = Weapon.ALL[Weapon.ROCKET_LAUNCHER];
+        v3.set(richtung);
+        Projectile pr = launchRocket(world, schuetze, von, v3, wpn);
+        pr.vel.scl(1.5f); pr.damage = schaden; pr.radius = radius; pr.ownerVehicle = pz; pr.life = 3f;
+        effects.muzzleFlash(von, v3, Weapon.ROCKET_LAUNCHER);
+        effects.smokePuff(von);
+        world.camera.shakeAt(von, 0.4f, 40f);
+    }
+
     private void updateDriveBy(GameWorld w, Player p, Controls c) {
         Vehicle veh = p.vehicle;
         target = null;
+        if (veh instanceof ch.blockcity.entity.Car pz && pz.panzer()) { panzer(w, p, pz, c); return; }
         if (true) return; // Schiessen aus dem Fahrzeug ist abgeschaltet
         if (veh.isAircraft()) return;
         if (c.reloadPressed) manualReload(w);
@@ -668,7 +692,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         return projectiles[0];
     }
 
-    private void launchRocket(GameWorld w, Actor owner, Vector3 from, Vector3 direction, Weapon wpn) {
+    private Projectile launchRocket(GameWorld w, Actor owner, Vector3 from, Vector3 direction, Weapon wpn) {
         Projectile pr = obtainProjectile();
         pr.active = true; pr.rocket = true;
         pr.pos.set(from);
@@ -680,6 +704,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         }
         ((ColorAttribute) pr.inst.materials.get(0).get(ColorAttribute.Diffuse)).color.set(0.3f, 0.35f, 0.2f, 1);
         ((ColorAttribute) pr.inst.materials.get(0).get(ColorAttribute.Emissive)).color.set(0, 0, 0, 1);
+        return pr;
     }
 
     /** Öffentlich für NPCs/Missionen: Rakete von from in Richtung direction. */
@@ -963,7 +988,8 @@ public class WeaponSystem implements GameSystem, GameListener {
         for (int i = 0, n = w.npcs.size; i < n; i++) {
             Character c = w.npcs.get(i);
             int wid;
-            if (c instanceof ch.blockcity.police.Officer) wid = ((ch.blockcity.police.Officer) c).variant % 4 == 0 ? Weapon.SMG : Weapon.PISTOL;
+            if (c instanceof ch.blockcity.police.Officer so && so.soldat) wid = Weapon.RIFLE;
+            else if (c instanceof ch.blockcity.police.Officer) wid = ((ch.blockcity.police.Officer) c).variant % 4 == 0 ? Weapon.SMG : Weapon.PISTOL;
             else if (c instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) c).armed) wid = (System.identityHashCode(c) >> 4) % 3 == 0 ? Weapon.SMG : Weapon.PISTOL;
             else if (c instanceof ch.blockcity.innen.Insasse && ((ch.blockcity.innen.Insasse) c).kaempft()) wid = Weapon.PISTOL;
             else if (c instanceof ch.blockcity.story.Figur f && f.bewaffnet()) wid = Weapon.PISTOL;
@@ -971,7 +997,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             if (c.dead || c.removed || c.vehicle != null || c.instance == null || c.knockdownTimer > 0 || ch.blockcity.render.WorldRenderer.vorDerLinse(w, c, ctx.cam.position)) continue;
             float dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z;
             if (dx * dx + dz * dz > 3600f) continue;
-            c.twoHanded = wid == Weapon.SMG;
+            c.twoHanded = wid == Weapon.SMG || wid == Weapon.RIFLE;
             ModelInstance wi = weaponInstances[wid];
             Node arm = c.instance.getNode("armR");
             if (wi == null || arm == null) continue;

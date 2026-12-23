@@ -20,6 +20,7 @@ final class HitboxScenario {
         if (name.equals("hitdach")) dach(w, c, arg);
         else if (name.equals("hitbruecke")) bruecke(w, c, arg);
         else if (name.equals("hitauto")) zuFuss(w, c, dt);
+        else if (name.equals("hitflug")) flug(w, c, arg);
         else if (name.equals("hitlm")) wahrzeichen(w, arg);
         else verkehr(w);
     }
@@ -47,6 +48,41 @@ final class HitboxScenario {
             c.jump = seit > 3 && seit < 3.2f;
             if (seit > 5) { System.out.println("[HIT] nach dem Sprung: Abstand " + (ziel.z - w.player.pos.z) + " Höhe " + (w.player.pos.y - ziel.y)); schritt = 3; }
         }
+    }
+
+    private static final com.badlogic.gdx.utils.Array<Vehicle> liste = new com.badlogic.gdx.utils.Array<>();
+    /** Zu Fuss (0) oder im Auto (1) von allen Seiten gegen Flugzeuge, Helis und Boote. Gemessen wird, wie nah ich der Mitte komme. */
+    private static void flug(GameWorld w, Controls c, int arg) {
+        if (schritt == 0) {
+            if (seit < 1.5f) return;
+            for (Vehicle v : w.vehicles) if (v.pos.y < 6 && (v.isAircraft() || arg == 0 && v instanceof ch.blockcity.boats.Boat)) {
+                boolean da = false; for (Vehicle o : liste) da |= o.displayName.equals(v.displayName);
+                if (!da) liste.add(v);
+            }
+            if (arg == 0) { var b = ch.blockcity.boats.Boat.create(w, 0, 1500, 60, 0.4f); liste.add(b); }
+            schritt = 1; seit = 9;
+        }
+        if (schritt > 9999) return;
+        int n = (schritt - 1) / 4, k = (schritt - 1) % 4;
+        if (seit > 2.6f) {
+            if (seit < 9) {
+                Vehicle v = liste.get(n); float rx = w.player.pos.x - v.pos.x, rz = w.player.pos.z - v.pos.z;
+                System.out.println("[HIT] " + v.displayName + " von Seite " + k + ": längs " + (rx * v.forwardX() + rz * v.forwardZ()) + " quer " + (rx * v.forwardZ() - rz * v.forwardX()) + " Masse " + v.length + "x" + v.width + " y " + w.player.pos.y);
+                schritt++; n = (schritt - 1) / 4; k = (schritt - 1) % 4;
+            }
+            seit = 0;
+            if (n >= liste.size) { schritt = 100000; return; }
+            Vehicle v = liste.get(n);
+            float a = v.yaw + k * MathUtils.HALF_PI, d = (k % 2 == 0 ? v.length : v.width) * .5f + (arg == 0 ? 5 : 11);
+            float x = v.pos.x + MathUtils.sin(a) * d, z = v.pos.z + MathUtils.cos(a) * d;
+            if (arg == 1) { if (auto == null) { auto = VehicleFactory.create(w, "sedan", x, z, a + MathUtils.PI); w.player.enterVehicle(w, auto); } auto.pos.set(x, w.groundHeight(x, z, v.pos.y), z); auto.yaw = a + MathUtils.PI; auto.speed = 0; auto.health = auto.maxHealth; }
+            else { w.player.pos.set(x, v instanceof ch.blockcity.boats.Boat ? -.6f : w.groundHeight(x, z, v.pos.y), z); w.player.vel.setZero(); }
+        }
+        if (schritt > 9999 || n >= liste.size) return;
+        Vehicle v = liste.get(n);
+        w.player.health = w.player.maxHealth;
+        w.camera.yaw = MathUtils.atan2(v.pos.x - w.player.pos.x, v.pos.z - w.player.pos.z);
+        c.moveY = 1; c.sprint = true;
     }
 
     /** Mit Vollgas in mehreren Winkeln gegen beide Geländer der Brücke zur Wüste. */

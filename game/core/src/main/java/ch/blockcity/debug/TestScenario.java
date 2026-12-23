@@ -201,6 +201,7 @@ public class TestScenario implements GameSystem {
             case "shoot": shoot(c); break;
             case "newweap": newWeap(c); break;
             case "wanted5": wanted5(c); break;
+            case "armee": armee(c); break;
             case "westflug": westflug(c); break;
             case "fly": fly(c); break;
             case "heli": heli(c); break;
@@ -209,7 +210,7 @@ public class TestScenario implements GameSystem {
             case "evade": evade(c); break;
             case "carjack": carjack(c); break;
             case "loot": loot(c); break;
-            case "hitdach": case "hitbruecke": case "hitverkehr": case "hitlm": case "hitauto": HitboxScenario.lauf(w, c, name, Integer.parseInt(System.getenv().getOrDefault("BLOCKCITY_SCN_ARG", "0")), dt); break;
+            case "hitdach": case "hitbruecke": case "hitverkehr": case "hitlm": case "hitauto": case "hitflug": HitboxScenario.lauf(w, c, name, Integer.parseInt(System.getenv().getOrDefault("BLOCKCITY_SCN_ARG", "0")), dt); break;
             case "berg": if (berg == null) berg = new BergScenario(w); berg.lauf(c, dt); break;
             default: TestScenario2.run(name, w, c, dt); break;
         }
@@ -360,6 +361,29 @@ public class TestScenario implements GameSystem {
     }
 
     // ---------------- wanted5 ----------------
+    private Car pz;
+    /** Armee bei fünf Sternen. BLOCKCITY_ARG: fuss (zu Fuss stehen), panzer (selber einen fahren), modell (nur anschauen). */
+    private void armee(Controls c) {
+        String art = System.getenv().getOrDefault("BLOCKCITY_ARG", "fuss");
+        var p = w.player;
+        if (step == 0 && stepT > 1) {
+            pz = enterCar(art.equals("panzer") || art.equals("modell") ? "panzer" : null);
+            if (!art.equals("panzer")) p.exitVehicle(w);
+            if (art.equals("modell")) { pz.turmYaw = pz.yaw + 0.7f; VehicleFactory.create(w, "armee", pz.pos.x + pz.forwardX() * 8, pz.pos.z + pz.forwardZ() * 8, pz.yaw); }
+            if (!art.equals("modell")) WantedSystem.addHeat(w, 500);
+            next();
+        } else if (step == 1) {
+            if (System.getenv("BLOCKCITY_STERBLICH") == null) p.health = p.maxHealth;
+            if (!art.equals("modell") && w.wantedLevel < 5) WantedSystem.addHeat(w, 100);
+            if (art.equals("panzer")) { c.fire = stepT > 5 && stepT % 3 < 0.1f; w.camera.yaw += 0.004f; c.moveY = stepT % 12 < 4 ? 0.6f : 0; }
+            if (System.getenv("BLOCKCITY_WEIT") != null) {
+                w.camera.override = true; w.camera.overrideFov = 60;
+                w.camera.overridePos.set(p.pos.x + (art.equals("modell") ? 7 : 13), p.pos.y + (art.equals("modell") ? 4 : 13), p.pos.z + (art.equals("modell") ? 9 : 17)); w.camera.overrideLook.set(p.pos.x, p.pos.y + 0.8f, p.pos.z);
+            }
+            if (stepT % 4 < 0.02f) System.out.println("[SCN] " + w.system(ch.blockcity.police.PoliceSystem.class).armee() + " Leben " + (int) p.health + (p.dead ? " tot" : "") + " Sterne " + w.wantedLevel);
+        }
+    }
+
     private void wanted5(Controls c) {
         if (step == 0 && stepT > 1) {
             WantedSystem.addHeat(w, 500);
