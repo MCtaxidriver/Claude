@@ -97,6 +97,7 @@ final class TestScenario2 {
         else if (name.equals("casino")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.PhoneHud.debugCasino(arg()); if (arg() == 1) { ch.blockcity.activities.PhoneHud.debugHands(8); ch.blockcity.activities.PhoneHud.debugCasino(arg()); } } }
         else if (name.equals("missions")) missions(w);
         else if (name.equals("apps")) apps(w);
+        else if (name.equals("storyapp")) { if (step == 0 && t > 1.5f) { step = 1; ch.blockcity.activities.PhoneHud.debugApp(ch.blockcity.activities.PhoneHud.debugAppCount() - 1); } }
         else if (name.equals("story")) ch.blockcity.story.StorySystem.get(w).probe(c, dt, System.getenv("BLOCKCITY_MISSION"));
         else if (name.startsWith("innen")) InnenScenario.lauf(w, c, name, t, dt);
         else if (name.equals("immo")) immo(w);

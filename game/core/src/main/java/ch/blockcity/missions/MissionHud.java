@@ -14,6 +14,9 @@ public class MissionHud implements Hud.Overlay {
     private MissionSystem ms;
     private int lastSec = -1, lastDist = -1;
     private String timerStr = "", distStr = "";
+    private String auftrag = "";
+    private String[] zeilen = {""};
+    private float auftragBreite;
     private final Color tmp = new Color();
     private static float fit(Hud hud, String t, float mul, float maxW) {
         float wd = hud.textWidth(t, mul);
@@ -53,12 +56,15 @@ public class MissionHud implements Hud.Overlay {
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         float lh = hud.textHeight(0.85f) * 1.45f;
         if (m != null) {
-            float bw = Math.min(W * 0.5f, 520f * s), bh = lh * (m.info != null ? 3.6f : 2.7f) + (m.progress >= 0 ? lh * 0.5f : 0);
-            float bx = (W - bw) / 2f, by = H - bh - 6 * s;
+            float bw = Math.min(W * 0.5f, 520f * s), bx = (W - bw) / 2f;
             // Nicht ueber Geld/Sterne (rechts oben, Anker W-0.53H) und Minimap (links) legen
             float moneyLeft = W - hud.safeX() - 0.53f * H - hud.textWidth("CHF 0'000'000", 1.25f) - 8 * s;
             float minX = Math.max(hud.miniX + hud.miniSize, Math.max(30 * s, hud.safeX() + 14 * s) + 100 * s) + 10 * s;
             if (bx + bw > moneyLeft) { bx = Math.max(minX, moneyLeft - bw); bw = Math.min(bw, moneyLeft - bx); }
+            // Lange Aufträge brechen um, statt unlesbar klein zu werden
+            if (!m.objective.equals(auftrag) || bw != auftragBreite) { auftrag = m.objective; auftragBreite = bw; zeilen = ch.blockcity.story.StoryHud.umbruch(hud, m.objective, bw - 16 * s, 0.75f); }
+            boolean unten = m.timer >= 0 || m.hasTarget;
+            float bh = lh * (1.5f + zeilen.length + (unten ? 1 : 0) + (m.info != null ? 1 : 0)) + (m.progress >= 0 ? lh * 0.5f : 0), by = H - bh - 6 * s;
             hud.box(bx, by, bw, bh, 0, 0, 0, 0.55f);
             hud.box(bx, by + bh - lh * 0.2f, bw, lh * 0.2f, gold.r, gold.g, gold.b, 1f);
             if (m.progress >= 0) {
@@ -66,10 +72,9 @@ public class MissionHud implements Hud.Overlay {
                 hud.box(bx + 6 * s, by + 5 * s, (bw - 12 * s) * Math.min(1f, m.progress), lh * 0.35f, 0.4f, 1f, 0.45f, 0.9f);
             }
             float y = by + bh - lh * 0.4f;
-            hud.drawText(m.title, bx + 8 * s, y, 0.85f, gold, 0);
+            hud.drawText(m.title, bx + 8 * s, y, fit(hud, m.title, 0.85f, bw - 16 * s), gold, 0);
             y -= lh;
-            hud.drawText(m.objective, bx + 8 * s, y, fit(hud, m.objective, 0.8f, bw - 16 * s), Color.WHITE, 0);
-            y -= lh;
+            for (String z : zeilen) { hud.drawText(z, bx + 8 * s, y, fit(hud, z, 0.75f, bw - 16 * s), Color.WHITE, 0); y -= lh; }
             // Timer + Distanz
             if (m.timer >= 0) {
                 int sec = (int) Math.ceil(m.timer);
@@ -84,7 +89,7 @@ public class MissionHud implements Hud.Overlay {
                 hud.drawText(distStr, bx + bw - 8 * s, y, 0.75f, tmp, 2);
             }
             if (m.info != null) {
-                y -= lh;
+                if (unten) y -= lh;
                 tmp.set(0.8f, 0.8f, 0.8f, 1);
                 hud.drawText(m.info, bx + 8 * s, y, fit(hud, m.info, 0.7f, bw - 16 * s), tmp, 0);
             }

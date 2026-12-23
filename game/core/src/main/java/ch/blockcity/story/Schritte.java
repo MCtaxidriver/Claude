@@ -61,6 +61,7 @@ final class Schritte {
         Rede(Object... saetze) { this.saetze = saetze; }
         @Override void start() { m.sys.sage(saetze); m.objective = "Hör zu (antippen für weiter)"; }
         @Override boolean lauf(float dt) { return m.sys.saetze.size == 0; }
+        @Override void probe(Controls c, float dt) { if (t % 1.5f < dt && t > 1.5f) m.sys.weiter(); }
     }
 
     /** Entscheidung, die sich die Geschichte merkt. Je Antwort: Beschriftung, Zusatz, Wert. */

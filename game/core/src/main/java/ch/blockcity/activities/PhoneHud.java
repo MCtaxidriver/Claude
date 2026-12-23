@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final CameraApp camera = new CameraApp();
     private final Casino casino = new Casino();
     private final GarageApp garageApp = new GarageApp();
-    private final PhoneApp[] apps = {new StoryApp(), new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), new MissionenApp(), new EggRaceApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), new MissionenApp(), new EggRaceApp(), new StoryApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;

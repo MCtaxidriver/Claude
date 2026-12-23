@@ -68,12 +68,12 @@ public class StoryApp extends PhoneApp {
         if (offen) StoryHud.portraet(hud, a.von, dx, dy - g, g); else hud.box(dx, dy - g, g, g, 0.15f, 0.17f, 0.22f, 1);
         fit(hud, offen ? a.title : "Noch gesperrt", dx + g + m * 0.7f, dy, db - g - m * 0.7f, 0.9f, WHITE, 0);
         if (offen) {
-            hud.drawText(a.von.name, dx + g + m * 0.7f, dy - zh * 1.5f, 0.7f, a.von.farbe, 0);
-            hud.drawText(MenuUi.chf(s.fertig(a) ? a.reward / 4 : a.reward), dx + g + m * 0.7f, dy - zh * 2.8f, 0.7f, GREEN, 0);
+            hud.drawText(a.von.name, dx + g + m * 0.7f, dy - zh * 1.5f, 0.85f, a.von.farbe, 0);
+            hud.drawText(MenuUi.chf(s.fertig(a) ? a.reward / 4 : a.reward), dx + g + m * 0.7f, dy - zh * 2.8f, 0.85f, GREEN, 0);
         }
-        float ty = dy - g - m * 0.6f, th = hud.textHeight(0.7f) * 1.45f;
-        String[] t = StoryHud.umbruch(hud, offen ? s.fertig(a) ? a.successText : a.intro : "Spiel zuerst die Missionen davor.", db, 0.7f);
-        for (int k = 0; k < t.length && k < 7; k++) hud.drawText(t[k], dx, ty - k * th, 0.7f, GRAY, 0);
+        float ty = dy - g - m * 0.6f, th = hud.textHeight(0.85f) * 1.45f;
+        String[] t = StoryHud.umbruch(hud, offen ? s.fertig(a) ? a.successText : a.intro : "Spiel zuerst die Missionen davor.", db, 0.85f);
+        for (int k = 0; k < t.length && k < 7; k++) hud.drawText(t[k], dx, ty - k * th, 0.85f, GRAY, 0);
         if (!offen) return;
 
         float kh = zh * 2.1f, ky = y + m * 0.9f;

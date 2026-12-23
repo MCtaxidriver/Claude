@@ -66,6 +66,9 @@ public final class StoryMission extends Mission {
         x.los(this);
     }
 
+    /** Nur für Tests: direkt zu einem Schritt springen. */
+    void springe(int schritt) { sys.stoppe(); nr = schritt; beginne(); }
+
     @Override public void update(float dt) {
         Schritt x = schritt();
         x.t += dt;
