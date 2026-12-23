@@ -211,6 +211,8 @@ public class TestScenario implements GameSystem {
             case "carjack": carjack(c); break;
             case "loot": loot(c); break;
             case "hitdach": case "hitbruecke": case "hitverkehr": case "hitlm": case "hitauto": case "hitflug": HitboxScenario.lauf(w, c, name, Integer.parseInt(System.getenv().getOrDefault("BLOCKCITY_SCN_ARG", "0")), dt); break;
+            case "foto": NeulandScenario.foto(w, c, dt); break;
+            case "neuland": NeulandScenario.lauf(w, c, dt); break;
             case "berg": if (berg == null) berg = new BergScenario(w); berg.lauf(c, dt); break;
             default: TestScenario2.run(name, w, c, dt); break;
         }

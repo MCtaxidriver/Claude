@@ -36,8 +36,35 @@ public class AndroidLauncher extends AndroidApplication {
             finishAffinity();
             Runtime.getRuntime().exit(0);
         });
+        ch.blockcity.ui.Fotomodus.ablage = this::fotoAblegen;
         initialize(new BlockCityGame(), config);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    /** Ab Android 10 lege ich Fotos ohne Berechtigung in die Galerie, vorher in den Bilderordner der App. */
+    private boolean fotoAblegen(String name, byte[] png) throws java.io.IOException {
+        if (android.os.Build.VERSION.SDK_INT < 29) {
+            java.io.File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES);
+            if (dir == null) throw new java.io.IOException("kein Speicher");
+            try (java.io.OutputStream o = new java.io.FileOutputStream(new java.io.File(dir, name))) { o.write(png); }
+            return false;
+        }
+        android.content.ContentValues v = new android.content.ContentValues();
+        v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name);
+        v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+        v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/Block City");
+        v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
+        android.content.ContentResolver r = getContentResolver();
+        android.net.Uri uri = r.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        if (uri == null) throw new java.io.IOException("Galerie nimmt nichts an");
+        try (java.io.OutputStream o = r.openOutputStream(uri)) {
+            if (o == null) throw new java.io.IOException("Galerie nimmt nichts an");
+            o.write(png);
+        } catch (java.io.IOException | RuntimeException e) { r.delete(uri, null, null); throw e; }
+        v.clear();
+        v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
+        r.update(uri, v, null, null);
+        return true;
     }
 
     /**

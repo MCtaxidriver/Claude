@@ -24,6 +24,7 @@ public class GameScreen extends ScreenAdapter {
     public final WorldRenderer renderer;
     public final Hud hud;
     public final GameMenu menu;
+    public final ch.blockcity.ui.Fotomodus foto;
     /** Für Desktop-Tests: Spieler läuft/fährt automatisch (Env BLOCKCITY_AUTOPILOT=1). */
     private final boolean autopilot;
 
@@ -48,6 +49,8 @@ public class GameScreen extends ScreenAdapter {
         UiHooks.install(this);
         menu = new GameMenu(this);
         hud.overlays.add(menu);
+        foto = new ch.blockcity.ui.Fotomodus(this);
+        hud.overlays.add(foto);
         menu.apply();
         ch.blockcity.ui.Tutorial.install(this);
         if (autopilot || System.getenv("BLOCKCITY_NOTITLE") != null) menu.startNow();
@@ -66,6 +69,7 @@ public class GameScreen extends ScreenAdapter {
         if (autopilot) { controls.moveY = 1f; controls.lookDX += 1.5f; }
         ch.blockcity.debug.TestScenario.pre(world, controls, dt); // [DEBUG]
         if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK) && !ch.blockcity.activities.CameraApp.photoMode) controls.menuPressed = true;
+        foto.update(dt);
         menu.update();
         if (controls.mapPressed) hud.showBigMap = !hud.showBigMap;
         long p0 = ch.blockcity.debug.Profiler.t();
@@ -74,6 +78,7 @@ public class GameScreen extends ScreenAdapter {
         ch.blockcity.debug.Profiler.addUpdate(p0);
         p0 = ch.blockcity.debug.Profiler.t();
         renderer.render(world);
+        foto.nachWelt();
         ch.blockcity.debug.Profiler.addRender(p0);
         p0 = ch.blockcity.debug.Profiler.t();
         if (!bilderreihe) hud.render(world);

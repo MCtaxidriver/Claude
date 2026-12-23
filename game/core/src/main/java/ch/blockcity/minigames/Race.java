@@ -235,7 +235,7 @@ final class Race {
         if (n < N) { w.toast("Hier ist kein Rennen möglich, fahr auf eine grössere Strasse", 3f); return; }
         float base = total * 1.35f;
         gold = base / 21f; silver = base / 15f; bronze = base / 10.5f;
-        if (rundkurs) { gold = total / 25f; silver = total / 20f; bronze = total / 14f; }
+        if (rundkurs) { gold = total / 32f; silver = total / 27f; bronze = total / 21f; }
         active = true; phase = COUNT; countT = 3.99f; cp = 0; t = 0; medal = 0; reward = 0; goT = 0;
         MenuClose();
         place = 1; hP = -1;

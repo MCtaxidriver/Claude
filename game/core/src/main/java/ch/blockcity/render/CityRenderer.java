@@ -771,6 +771,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         if (!ort && (neben == PARKPLATZ || neben == VORFELD || neben == WERKHOF || neben == PLAZA || neben == ROLLWEG || neben == HOF || neben == EINFAHRT || neben == BUILDING)) return;
         if (n.andereFahrbahn(e, ox, oz, .1f) || n.andereFahrbahn(e, qx, qz, .1f) || n.andereFahrbahn(e, ix, iz, .1f) || n.andereFahrbahn(e, jx, jz, .1f)) return;
         if (ort) { float f = .7f + ((i & 1) == 0 ? .02f : -.02f); p.setColor(f, f, f - .02f, 1); } else p.setColor(.45f, .42f, .34f, 1);
+        if (n.strecke(e) && e < n.streckeBis - 1) { y = .07f; if (i % 2 == 0) p.setColor(.86f, .16f, .12f, 1); else p.setColor(.95f, .95f, .93f, 1); } // Randsteine der Rennstrecke
         quadXZ(ix, iz, jx, jz, qx, qz, ox, oz, y);
         if (!ort) return;
         p.setColor(.8f, .8f, .78f, 1);

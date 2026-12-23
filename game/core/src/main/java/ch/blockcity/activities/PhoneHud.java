@@ -359,7 +359,6 @@ public class PhoneHud implements Hud.Overlay {
             float a = fade > 0.85f ? (1f - fade) / 0.15f : fade < 0.2f ? fade / 0.2f : 1f;
             hud.box(0, 0, hud.W(), hud.H(), 0f, 0f, 0f, Math.max(0f, Math.min(1f, a)));
         }
-        camera.tick(hud);
         if (!open) {
             if (Cheats.any() && !hud.hideHud) hud.drawText("CHEAT", hud.W() - 8f * hud.scale, hud.H() * 0.5f, 0.6f, RED, 2);
             act.events.drawHud(w, hud);

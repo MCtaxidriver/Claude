@@ -66,6 +66,8 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     final ZombieMode zombies;
     final ChopShop chop;
     final Race race;
+    /** Test: Stand des Rennens in einer Zeile. */
+    public String rennstand() { return "aktiv " + race.active + ", Checkpoint " + race.cp + "/" + Race.N + ", Platz " + race.place + ", Medaille " + race.medal; }
     final Pizza pizza;
     final Range range;
     final Color tmpC = new Color();

@@ -15,7 +15,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 public class GameMenu implements Hud.Overlay {
     public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6, WORLDS = 7, NEWWORLD = 8;
     private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_ZOMBIE = 10, B_SET0 = 20,
-            B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63;
+            B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63, B_FOTO = 64;
     private static final String[] QUALITY = {"NIEDRIG", "MITTEL", "HOCH"};
 
     public int screen = TITLE;
@@ -169,6 +169,7 @@ public class GameMenu implements Hud.Overlay {
                 break;
             case B_STATS: backTo = screen; screen = STATS; buildStats(); break;
             case B_MAP: close(); gs.hud.showBigMap = true; break;
+            case B_FOTO: close(); gs.foto.oeffnen(); break;
             case B_BACK: back(); break;
             case B_ZOMBIE: close(); { ch.blockcity.minigames.Minigames mg = ch.blockcity.minigames.Minigames.get(gs.world); if (mg != null) mg.routeToLab(); } break;
             default:
@@ -238,7 +239,7 @@ public class GameMenu implements Hud.Overlay {
             {"STEUERUNG",
                     "LINKS: JOYSTICK (RAND = RENNEN). WISCHEN: KAMERA",
                     "FEUER SCHIESST, AIM: ZIELMODUS MIT ZOOM",
-                    "AIM MIT FÄUSTEN: DECKUNG, JEDER DRITTE TREFFER SITZT",
+                    "FÄUSTE: WEITERTIPPEN GIBT KOMBOS. AIM: DECKUNG UND KONTER",
                     "PFEILE OBEN RECHTS: WAFFE WECHSELN, FELD TIPPEN: LADEN",
                     "AUTO: PFEILE, GAS, BREMSE, HANDBREMSE-SCHEIBE",
                     "AUTORADIO: TACHO ANTIPPEN WECHSELT DEN SENDER",
@@ -295,6 +296,15 @@ public class GameMenu implements Hud.Overlay {
                     "ZIEHEN = STEIGEN, NACH VORNE = SINKEN",
                     "TÜR-KNOPF IN DER LUFT = FALLSCHIRM",
                     "LANDEN: LANGSAM, GERADE, FLACH"},
+            {"NEUE GEGENDEN",
+                    "HOCHWIL IM NORDOSTEN: HOCHHÄUSER AM MEER",
+                    "SCHNEEHORN: BERGDORF UNTER DEM VIERTEN GIPFEL",
+                    "KURVENTAL IM SÜDEN: RENNSTRECKE.",
+                    "INS GOLDENE ZEICHEN FAHREN, EINE RUNDE AUF ZEIT",
+                    "KASERNE WEHRAU: PANZER UND JEEPS.",
+                    "WER SIE KLAUT, HAT DIE ARMEE AM HALS",
+                    "BEI 5 STERNEN KOMMEN SOLDATEN UND EIN PANZER",
+                    "FOTOMODUS: PAUSE ODER HANDY, APP KAMERA"},
             {"BERGE",
                     "TANNHORN UND ROTSTOCK BEI TANNFELS,",
                     "NEBELGRAT AUF DER WALDINSEL IM NORDWESTEN",
@@ -352,12 +362,13 @@ public class GameMenu implements Hud.Overlay {
                 break;
             }
             case PAUSE: {
-                float h = H * 0.1f, g = H * 0.025f, w = H * 0.8f, y = H * 0.7f;
+                float h = H * 0.095f, g = H * 0.02f, w = H * 0.8f, y = H * 0.72f;
                 btn(B_RESUME, "WEITER", cx - w / 2, y, w, h, false);
-                btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - (h + g), w, h, false);
-                btn(B_HELP, "HILFE", cx - w / 2, y - 2 * (h + g), w, h, false);
-                btn(B_STATS, "STATISTIK", cx - w / 2, y - 3 * (h + g), w, h, false);
-                btn(B_MAINMENU, "HAUPTMENÜ (WELTEN)", cx - w / 2, y - 4 * (h + g), w, h, false);
+                btn(B_FOTO, "FOTOMODUS", cx - w / 2, y - (h + g), w, h, false);
+                btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - 2 * (h + g), w, h, false);
+                btn(B_HELP, "HILFE", cx - w / 2, y - 3 * (h + g), w, h, false);
+                btn(B_STATS, "STATISTIK", cx - w / 2, y - 4 * (h + g), w, h, false);
+                btn(B_MAINMENU, "HAUPTMENÜ (WELTEN)", cx - w / 2, y - 5 * (h + g), w, h, false);
                 break;
             }
             case SETTINGS: {

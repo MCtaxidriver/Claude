@@ -116,7 +116,7 @@ public class GameWorld {
         ch.blockcity.activities.Sprungschanzen schanzen = new ch.blockcity.activities.Sprungschanzen(this);
         systems.add(schanzen);
         systems.add(new ch.blockcity.world.Gipfel());
-        systems.add(new ch.blockcity.world.Aussenposten());
+        systems.add(new ch.blockcity.world.Aussenposten(this));
         systems.add(new ch.blockcity.npc.Tiere());
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }

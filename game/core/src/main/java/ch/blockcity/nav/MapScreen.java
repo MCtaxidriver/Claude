@@ -70,8 +70,8 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     private final TouchControls touch;
     private final MapXf xf = new MapXf();
     private static final float[] VERSATZ = {0f, 2.2f, -2.2f, 4.4f, -4.4f, 6.6f, -6.6f};
-    private static final String[] ORTE = {"SEEBURG","TANNFELS","EISENAU","KORNRIED","WESTFELD"};
-    private static final int[] ORT_X = {637,600,443,645,173}, ORT_Z = {135,397,555,594,633};
+    private static final String[] ORTE = {"SEEBURG","TANNFELS","EISENAU","KORNRIED","WESTFELD","HOCHWIL","SCHNEEHORN","KURVENTAL","WEHRAU"};
+    private static final int[] ORT_X = {637,600,443,645,173,828,836,640,450}, ORT_Z = {135,397,555,594,633,165,500,832,830};
     private float[] gangX, gangZ;
     private final Color gangC = new Color();
     private static final String[] GANG_UP = new String[ch.blockcity.activities.Gangs.MAP_NAMES.length];
