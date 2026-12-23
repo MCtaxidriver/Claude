@@ -9,6 +9,8 @@ import com.badlogic.gdx.math.Vector3;
 
 /** Die Spielfigur. Laufen relativ zur Kamera, Ein-/Aussteigen, Tod und Respawn. */
 public class Player extends Character {
+    /** Läuft ab, nachdem ich einen Schlag abgefangen habe. Schlage ich in dieser Zeit zurück, ist es ein Konter. */
+    public float konterZeit;
     /** So viele Fallschirme trage ich bei mir. */
     public int fallschirme;
     private boolean jumpHeld;
@@ -89,7 +91,7 @@ public class Player extends Character {
         if (nahkampf == 1 && aiming && punchTimer <= 0f && source instanceof Character && source != this && source.pos.dst2(pos) < 6.5f) {
             // Deckung mit den Fäusten: Schläge von vorn kommen nur noch schwach durch
             float dx = source.pos.x - pos.x, dz = source.pos.z - pos.z;
-            if (dx * forwardX() + dz * forwardZ() > 0.4f * (float) Math.sqrt(dx * dx + dz * dz)) amount *= 0.35f;
+            if (dx * forwardX() + dz * forwardZ() > 0.4f * (float) Math.sqrt(dx * dx + dz * dz)) { amount *= 0.35f; konterZeit = 0.7f; }
         }
         if (armor > 0) {
             float absorbed = Math.min(armor, amount * 0.6f);

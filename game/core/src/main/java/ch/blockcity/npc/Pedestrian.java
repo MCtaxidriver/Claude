@@ -561,7 +561,7 @@ public class Pedestrian extends Character {
             yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1, 10 * dt));
             if (punchCooldown <= 0) {
                 punchCooldown = 0.75f + world.rnd.nextFloat() * 0.5f;
-                punchTimer = 0.28f;
+                schlagen(ch.blockcity.activities.Gangster.NAHKAMPF[world.rnd.nextInt(4)]);
                 if (world.rnd.nextFloat() < 0.75f) t.damage(4f + world.rnd.nextFloat() * 4f, this);
             }
         }

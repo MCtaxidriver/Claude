@@ -22,7 +22,19 @@ public class Character extends Actor {
     public float punchTimer;
     /** Nahkampf beim Zielen: 1 = Fäuste, 2 = Schlagwaffe. */
     public int nahkampf;
-    public boolean schlagLinks;
+    /** Laufender Schlag, null = einfacher Schlag mit rechts (Würfe und Ähnliches). */
+    private Schlag schlag;
+    /** Läuft ab, solange ein Treffer den Körper zurückwirft. */
+    private float zuckZeit, zuckSeite;
+
+    /** Startet einen Schlag oder Tritt. Den Schaden verrechnet, wer zuschlägt. */
+    public void schlagen(Schlag s) { schlag = s; punchTimer = s.dauer; }
+    public Schlag schlag() { return punchTimer > 0 ? schlag : null; }
+
+    @Override public void damage(float menge, Actor quelle) {
+        super.damage(menge, quelle);
+        if (menge >= 2f && zuckZeit <= 0.1f) { zuckZeit = 0.3f; zuckSeite = MathUtils.randomSign(); }
+    }
     /** Läuft ab (s), Rückstoss des Zielarms nach einem Schuss. */
     public float recoilTimer;
     /** Langwaffe: beide Hände. */
@@ -112,7 +124,7 @@ public class Character extends Actor {
     // ---------------------------------------------------------------- Haltung
 
     /** Winkel in Grad. Beine, Arme: negativ = nach vorn. Knie positiv und Ellbogen negativ beugen. SEIT spreizt den Arm vom Körper ab, HOCH hebt den Körper in Metern. */
-    protected static final int BEIN_L = 0, BEIN_R = 1, KNIE_L = 2, KNIE_R = 3, ARM_L = 4, ARM_R = 5, SEIT_L = 6, SEIT_R = 7, ELL_L = 8, ELL_R = 9, BEUGE = 10, DREH = 11, NICK = 12, BLICK = 13, HOCH = 14, KIPP = 15, WERTE = 16;
+    protected static final int BEIN_L = 0, BEIN_R = 1, KNIE_L = 2, KNIE_R = 3, ARM_L = 4, ARM_R = 5, SEIT_L = 6, SEIT_R = 7, ELL_L = 8, ELL_R = 9, BEUGE = 10, DREH = 11, NICK = 12, BLICK = 13, HOCH = 14, KIPP = 15, GANZ = 16, WERTE = 17;
     private static final int STEHT = 0, ZIELT = 1, SITZT = 2, SCHWIMMT = 3, LUFT = 4;
     /** Ab hier zählen die Haltungen der Unterklassen. */
     protected static final int EIGENE = 10;
@@ -189,10 +201,18 @@ public class Character extends Actor {
             for (int i = 0; i < WERTE; i++) pose[i] = vorher[i] + (pose[i] - vorher[i]) * b;
         }
         if (punchTimer > 0f) { // Schlag: Oberkörper dreht mit
-            float k = MathUtils.sin(MathUtils.PI * (1f - punchTimer / 0.28f));
-            if (nahkampf == 2) { pose[ARM_R] = -150f + 95f * k; pose[ELL_R] = -45f * (1f - k); pose[DREH] = 34f - 60f * k; }
-            else if (schlagLinks) { pose[ARM_L] = -20f - 70f * k; pose[ELL_L] = -70f * (1f - k); pose[DREH] = -22f * k; }
-            else { pose[ARM_R] = -20f - 70f * k; pose[ELL_R] = -70f * (1f - k); pose[DREH] = 22f * k; }
+            if (schlag != null) schlag.stellen(pose, MathUtils.clamp(1f - punchTimer / schlag.dauer, 0f, 1f));
+            else {
+            float k = MathUtils.sin(MathUtils.PI * (1f - Math.min(1f, punchTimer / 0.28f)));
+            pose[ARM_R] = -20f - 70f * k; pose[ELL_R] = -70f * (1f - k); pose[DREH] = 22f * k;
+            }
+        } else schlag = null;
+        if (zuckZeit > 0f) {
+            zuckZeit -= dt;
+            if (!down && !sitPose && vehicle == null && punchTimer <= 0f) { // Treffer: Kopf und Oberkörper geben nach
+                float k = MathUtils.sin(MathUtils.PI * MathUtils.clamp(zuckZeit / 0.3f, 0f, 1f));
+                pose[KIPP] -= 13f * k; pose[GANZ] += 16f * k * zuckSeite; pose[NICK] -= 16f * k; pose[KNIE_L] += 16f * k; pose[SEIT_L] += 14f * k; pose[SEIT_R] += 14f * k;
+            }
         }
         blickIst += (blickZiel - blickIst) * Math.min(1f, 7f * dt); nickIst += (nickZiel - nickIst) * Math.min(1f, 7f * dt);
         float ease = fallT * fallT * (3f - 2f * fallT);
@@ -204,6 +224,7 @@ public class Character extends Actor {
         }
 
         instance.transform.setToTranslation(pos).rotate(Vector3.Y, yaw * MathUtils.radiansToDegrees);
+        if (pose[GANZ] != 0f && ease == 0f) instance.transform.rotate(Vector3.Y, pose[GANZ]);
         if (pose[HOCH] != 0f) instance.transform.translate(0, pose[HOCH] * groesse, 0);
         if (ease > 0f) {
             // kippt um die Fussachse, der Körper sinkt dabei auf den Boden

@@ -201,6 +201,8 @@ final class LeuteScenario {
         }
     }
 
+    private static ch.blockcity.entity.Schlag letzterSchlag;
+    private static final com.badlogic.gdx.utils.Array<Pedestrian> boxer = new com.badlogic.gdx.utils.Array<>();
     private static void sag(String s) { System.out.println("[LEUTE] " + s); }
 
     /** arg 0 zielen, 1 kleine Tat mit Anruf, 2 Blechschaden, 3 Kind unter Beschuss und Auto, 4 REDEN, 5 anrempeln, 6 Auto klauen. */
@@ -224,6 +226,27 @@ final class LeuteScenario {
             case 9 -> sprung(w);
             case 10 -> { sturz(w); if ("FALLSCHIRM".equals(w.player.actionContextLabel) && w.player.actionContext) c.actionPressed = true; }
             case 11 -> toeffs(w);
+            case 12 -> { // alle Schläge nebeneinander, von der Seite, im gleichen Takt
+                var alle = ch.blockcity.entity.Schlag.values();
+                if (schritt == 0) { platz(w); schritt = 1; for (int i = 0; i < alle.length; i++) { p = vor(w, 6, Rolle.PASSANT); p.setScripted(true); boxer.add(p); } }
+                float y = w.groundHeight(ox, oz, 1);
+                w.player.pos.set(ox, w.player.pos.y, oz - 25);
+                String e = System.getenv("BLOCKCITY_PHASE"); float ph = e == null ? 0.42f : Float.parseFloat(e);
+                for (int i = 0; i < boxer.size; i++) {
+                    var q = boxer.get(i); int n = i % 6;
+                    q.pos.set(ox + (n - 2.5f) * 1.9f, y, oz - i / 6 * 3.2f); q.yaw = 1.1f; q.vel.setZero(); q.nahkampf = i >= 9 ? 2 : 1;
+                    q.schlagen(alle[i]); q.punchTimer = alle[i].dauer * (1 - ph) + 0.016f;
+                }
+                kamera(w, ox, y + 3.4f, oz + 6.2f, ox, y + 0.6f, oz - 1.5f, 48);
+            }
+            case 13 -> { // Kombo am lebenden Gegner
+                var ws = ch.blockcity.combat.WeaponSystem.get(w);
+                if (schritt == 0) { schritt = 1; p = vor(w, 2.6f, Rolle.PASSANT); p.setScripted(true); p.maxHealth = p.health = 900; ws.select(0); }
+                if (schritt == 1 && seit > 1) { schritt = 2; if (System.getenv("BLOCKCITY_FREI") == null) c.aimPressed = true; }
+                if (seit > 2) { c.fire = true; w.camera.yaw = MathUtils.atan2(p.pos.x - x, p.pos.z - z); if (p.pos.dst(w.player.pos) > 2.4f) c.moveY = 1; c.sprint = true; }
+                var s = w.player.schlag();
+                if (s != letzterSchlag) { letzterSchlag = s; if (s != null) sag(s + " Kombo " + ws.kombo() + " Leben " + (int) p.health + " Abstand " + w.player.pos.dst(p.pos) + " liegt " + p.knockdownTimer); }
+            }
             case 1 -> {
                 if (schritt == 0) { schritt = 1; p = vor(w, 9, Rolle.PASSANT); p.startIdleDebug(); w.reportCrime("carjack", w.player.pos, 1); }
                 protokoll("Sterne=" + w.wantedLevel + " Zeuge=" + (ps(w).zeuge() == null ? "-" : ps(w).zeuge().state + " " + ps(w).zeuge().stateTimer));

@@ -164,6 +164,8 @@ public class CombatHud implements Hud.Overlay {
                 upName = wpn.shortName;
             }
             hud.batch.begin();
+            int kombo = ws.kombo();
+            if (kombo > 1 && w.player.vehicle == null) hud.drawText("KOMBO " + kombo, W * WeaponSystem.CROSS_X, H * WeaponSystem.CROSS_Y + 48 * s, 0.9f, hud.tmpColor.set(1f, 0.85f, 0.3f, 0.95f), 1);
             if (panel) {
                 ch.blockcity.input.TouchControls.TouchButton pb = touch.get("wammo");
                 hud.drawText(upName, pb.x, pb.y + pb.rh - 5 * s, 0.6f, hud.tmpColor.set(1f, 1f, 1f, 0.95f), 1);

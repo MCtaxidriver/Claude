@@ -12,8 +12,10 @@ import com.badlogic.gdx.math.MathUtils;
 public class Gangster extends Character {
     public Gangs.Group group;
     public boolean armed;
+    /** Damit prügeln sich die Leute auf der Strasse. */
+    public static final ch.blockcity.entity.Schlag[] NAHKAMPF = {ch.blockcity.entity.Schlag.LINKS, ch.blockcity.entity.Schlag.RECHTS, ch.blockcity.entity.Schlag.HAKEN, ch.blockcity.entity.Schlag.TRITT};
     public final NpcNav nav = new NpcNav();
-    public float fireTimer, punchTimer, deadTimer, aimTimer, losTimer, lookTimer;
+    public float fireTimer, schlagPause, deadTimer, aimTimer, losTimer, lookTimer;
     public boolean los;
     private float idleYaw;
 
@@ -31,7 +33,7 @@ public class Gangster extends Character {
     public boolean feindlich() { return group != null && group.hostile && !dead; }
 
     @Override
-    protected boolean aimingPose() { return aimTimer > 0; }
+    protected boolean aimingPose() { return aimTimer > 0 || !armed && feindlich(); }
 
     @Override
     protected void onDeath(Actor source) { deadTimer = 0; }
@@ -73,14 +75,18 @@ public class Gangster extends Character {
             if (los || !armed) yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
         }
         fireTimer -= dt;
-        punchTimer -= dt;
+        nahkampf = armed ? 0 : 1;
+        schlagPause -= dt;
         if (armed && los && d < 45f && fireTimer <= 0f) {
             fireTimer = 1.0f + w.rnd.nextFloat() * 0.9f;
             aimTimer = 0.4f;
             CombatUtil.shootAt(w, this, p, 3.5f, 0.05f + d * 0.002f);
-        } else if (!armed && d < 1.7f && Math.abs(p.pos.y - pos.y) < 1.5f && p.vehicle == null && punchTimer <= 0f) {
-            punchTimer = 0.9f;
-            p.damage(6f, this);
+        } else if (!armed && d < 1.7f && Math.abs(p.pos.y - pos.y) < 1.5f && p.vehicle == null && schlagPause <= 0f) {
+            schlagPause = 0.9f;
+            ch.blockcity.entity.Schlag s = NAHKAMPF[MathUtils.random(NAHKAMPF.length - 1)];
+            schlagen(s);
+            ch.blockcity.audio.AudioSystem.playAt("faust", p.pos, 0.8f);
+            p.damage(5f * s.kraft, this);
             p.vel.x += dx / Math.max(d, 0.1f) * 2f; p.vel.z += dz / Math.max(d, 0.1f) * 2f;
         }
     }

@@ -5,6 +5,7 @@ import ch.blockcity.city.CityMap;
 import ch.blockcity.entity.Actor;
 import ch.blockcity.entity.Character;
 import ch.blockcity.entity.Player;
+import ch.blockcity.entity.Schlag;
 import ch.blockcity.entity.Vehicle;
 import ch.blockcity.input.Controls;
 import ch.blockcity.render.RenderContext;
@@ -368,6 +369,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             // Beim Zielen zählt genauer, was im Fadenkreuz steht, und ich komme mit einem Satz etwas weiter
             target = aimMode ? findTarget(w, v1, fx, fz, wpn.range + 0.8f + SATZ, 0.86f, null, true) : findTarget(w, v1, fx, fz, wpn.range + 0.8f, 0.5f, null, false);
             satz(w, p, dt);
+            if (trefferIn >= 0 && (trefferIn -= dt) < 0) treffen(w, p, wpn);
         }
         lastTarget = target;
         if (wantFire) aimTimer = wpn.isMelee() ? 0.25f : 0.9f;
@@ -492,11 +494,20 @@ public class WeaponSystem implements GameSystem, GameListener {
     /** So weit springe ich beim Zielen auf den Gegner zu, in Metern. */
     private static final float SATZ = 1.7f;
     private float satzZeit, serieZeit;
-    private int serie;
+    private int serie, kombo;
+    private float trefferIn = -1f;
+    private Schlag schlag;
+    private boolean konter;
+    /** Treffer in Folge, für die Anzeige beim Fadenkreuz. */
+    public int kombo() { return serieZeit > 0 ? serie : 0; }
+    /** Drei Abfolgen für die Fäuste, eine für Schlagwaffen. Der letzte Schlag wirft den Gegner um. */
+    static final Schlag[][] KOMBOS = {{Schlag.LINKS, Schlag.RECHTS, Schlag.HAKEN, Schlag.AUFWAERTS}, {Schlag.LINKS, Schlag.RECHTS, Schlag.TRITT, Schlag.DREHKICK}, {Schlag.RECHTS, Schlag.HAKEN, Schlag.KNIE, Schlag.AUFWAERTS}};
+    static final Schlag[] HIEBE = {Schlag.HIEB, Schlag.RUECKHAND, Schlag.UEBERKOPF};
+    private int folge;
     private Actor satzZiel;
 
     private void satz(GameWorld w, Player p, float dt) {
-        serieZeit -= dt;
+        serieZeit -= dt; p.konterZeit -= dt;
         if (satzZeit <= 0) return;
         satzZeit -= dt;
         float dx = satzZiel.pos.x - p.pos.x, dz = satzZiel.pos.z - p.pos.z, d = (float) Math.sqrt(dx * dx + dz * dz), nah = satzZiel instanceof Vehicle ? 2.2f : 1.15f;
@@ -506,34 +517,57 @@ public class WeaponSystem implements GameSystem, GameListener {
         w.city.resolveCircle(p.pos, p.radius, null);
     }
 
+    /** Welcher Schlag jetzt passt. Aus dem Rennen und aus der Luft springe ich hinein, auf Liegende trete ich, nach einer Deckung kontere ich. */
+    private Schlag naechster(Player p, Weapon wpn, Actor t) {
+        if (serieZeit <= 0) { serie = 0; folge = 0; }
+        boolean mensch = t instanceof Character;
+        if (wpn.id != Weapon.FISTS) return HIEBE[folge++ % HIEBE.length];
+        if (mensch && ((Character) t).knockdownTimer > 0.25f) return Schlag.STAMPFER;
+        if (konter && mensch) { folge = 0; return Schlag.AUFWAERTS; }
+        float v2 = p.vel.x * p.vel.x + p.vel.z * p.vel.z;
+        if (!p.onGround || folge == 0 && v2 > 4.6f * 4.6f) return Schlag.SPRUNGTRITT;
+        if (folge == 0) kombo = (kombo + 1) % KOMBOS.length;
+        Schlag s = KOMBOS[kombo][folge];
+        folge = (folge + 1) % KOMBOS[kombo].length;
+        return s;
+    }
+
     private void melee(GameWorld w, Player p, Weapon wpn) {
-        cooldown = wpn.interval;
-        aimTimer = 0.25f;
-        p.punchTimer = 0.28f;
-        boolean faust = wpn.id == Weapon.FISTS;
-        p.schlagLinks = faust && !p.schlagLinks; // links und rechts abwechselnd
-        ch.blockcity.audio.AudioSystem.play(w, wpn.id == Weapon.BAT ? "schwung_schwer" : "schwung", 0.8f);
         Actor t = target;
-        if (t == null) return;
         float weit = wpn.range + 0.8f + (aimMode ? SATZ : 0);
-        if (t.pos.dst2(p.pos) > weit * weit) return;
-        if (aimMode) { satzZiel = t; satzZeit = 0.15f; }
-        // Jeder dritte Treffer in Folge sitzt richtig
-        serie = serieZeit > 0 ? serie + 1 : 1; serieZeit = 1.3f;
-        boolean voll = faust && serie % 3 == 0 && t instanceof Character;
-        if (voll) p.schlagLinks = false;
+        if (t != null && t.pos.dst2(p.pos) > weit * weit) t = null;
+        konter = p.konterZeit > 0; p.konterZeit = 0;
+        schlag = naechster(p, wpn, t);
+        cooldown = Math.max(wpn.interval * 0.8f, schlag.dauer * 0.92f);
+        aimTimer = Math.max(0.25f, schlag.dauer);
+        p.schlagen(schlag);
+        ch.blockcity.audio.AudioSystem.play(w, wpn.id == Weapon.BAT || schlag == Schlag.DREHKICK || schlag == Schlag.SPRUNGTRITT ? "schwung_schwer" : "schwung", 0.8f);
+        serieZeit = Math.max(serieZeit, schlag.dauer + 0.7f);
+        satzZiel = t;
+        if (t == null) { trefferIn = -1; if (schlag == Schlag.SPRUNGTRITT) { p.vel.x += p.forwardX() * 2f; p.vel.z += p.forwardZ() * 2f; } return; }
+        if (aimMode || schlag == Schlag.SPRUNGTRITT) satzZeit = 0.16f;
+        trefferIn = schlag.dauer * Schlag.TREFFPUNKT;
+    }
+
+    /** Der Schlag kommt an, falls der Gegner noch da steht. */
+    private void treffen(GameWorld w, Player p, Weapon wpn) {
+        Actor t = satzZiel;
+        float weit = wpn.range + 1.2f;
+        if (t == null || t.removed || t.dead || p.dead || t.pos.dst2(p.pos) > weit * weit) return;
+        serie++; serieZeit = 1.2f;
         aimCenter(t, v3);
-        ch.blockcity.audio.AudioSystem.playAt(wpn.id == Weapon.KATANA ? "klinge" : wpn.id == Weapon.BAT ? "knueppel" : "faust", v3, 1.2f);
+        ch.blockcity.audio.AudioSystem.playAt(wpn.id == Weapon.KATANA ? "klinge" : wpn.id == Weapon.BAT ? "knueppel" : "faust", v3, schlag.boden > 0 ? 1.4f : 1.1f);
         dir.set(v3).sub(p.pos.x, p.pos.y + 1.3f, p.pos.z).nor();
-        if (t instanceof Character) {
-            Character ch = (Character) t;
-            boolean killed = CombatUtil.applyDamage(w, ch, wpn.damage * (voll ? 2f : 1f) * MathUtils.random(0.85f, 1.15f), p);
-            float push = voll ? 6f : wpn.id == Weapon.KATANA ? 4.5f : wpn.id == Weapon.BAT ? 6f : 3.5f;
-            ch.vel.x += dir.x * push; ch.vel.z += dir.z * push;
-            if (!ch.dead && (wpn.id == Weapon.BAT || wpn.id == Weapon.KATANA || voll || !aimMode && MathUtils.randomBoolean(0.25f))) ch.knockdownTimer = Math.max(ch.knockdownTimer, wpn.id == Weapon.BAT ? 1.4f : wpn.id == Weapon.KATANA ? 1.0f : voll ? 1.3f : 0.8f);
-            v3.set(ch.pos).add(0, 1.3f, 0);
-            effects.blood(v3, dir, killed ? 8 : 3);
+        if (t instanceof Character ch) {
+            boolean killed = CombatUtil.applyDamage(w, ch, wpn.damage * schlag.kraft * (konter ? 1.4f : 1f) * MathUtils.random(0.88f, 1.12f), p);
+            float hl = (float) Math.sqrt(dir.x * dir.x + dir.z * dir.z) + 1e-4f;
+            ch.vel.x += dir.x / hl * schlag.stoss; ch.vel.z += dir.z / hl * schlag.stoss;
+            if (!ch.dead && (schlag.boden > 0 || wpn.id == Weapon.BAT || wpn.id == Weapon.KATANA)) ch.knockdownTimer = Math.max(ch.knockdownTimer, schlag.boden > 0 ? schlag.boden : 0.9f);
+            if (schlag.boden > 0) w.camera.shake(schlag == Schlag.STAMPFER ? 0.08f : 0.16f);
+            v3.set(ch.pos).add(0, ch.knockdownTimer > 0 ? 0.4f : 1.3f, 0);
+            effects.blood(v3, dir, killed ? 8 : schlag.boden > 0 ? 5 : 2);
             onPlayerHit(ch, killed);
+            if (konter) w.toast("Konter!", 0.9f, new Color(1f, 0.85f, 0.3f, 1));
             if (sinceCrime > 1f) { w.reportCrime("assault", p.pos, 1); sinceCrime = 0; }
         } else if (t instanceof Vehicle) {
             CombatUtil.applyDamage(w, t, wpn.id == Weapon.BAT || wpn.id == Weapon.KATANA ? 6f : 1f, p);
