@@ -55,6 +55,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
             Pedestrian dp = peds.get(i);
             if (dp.dogType >= 0 && ch.blockcity.ui.Settings.quality > 0) renderDog(w, ctx, dp, rdt);
         }
+        schirme(w, ctx);
         for (int i = 0; i < peds.size; i++) {
             Pedestrian p = peds.get(i);
             if (p.accessory == 0 || p.dead || p.knockdownTimer > 0 || p.instance == null) continue;
@@ -70,6 +71,37 @@ public class PedestrianSystem implements GameSystem, GameListener {
             else mi.transform.translate(-0.05f, -0.68f, 0.0f);
             ptmp.set(p.pos).add(0, 1f, 0);
             ctx.draw(mi, ptmp, 1f);
+        }
+    }
+
+    private ModelInstance[] schirm;
+    /** Bei Regen spannt gut die Hälfte der Leute einen Schirm auf. */
+    private void schirme(GameWorld w, RenderContext ctx) {
+        if (ch.blockcity.weather.WeatherSystem.rain < 0.3f) return;
+        if (schirm == null) {
+            int[] farben = {0xc03030, 0x2858a8, 0x202228, 0xe0b830, 0x3a8a50};
+            schirm = new ModelInstance[farben.length];
+            for (int i = 0; i < farben.length; i++) {
+                com.badlogic.gdx.graphics.g3d.utils.ModelBuilder mb = w.models.builder();
+                mb.begin();
+                var b = mb.part("schirm", com.badlogic.gdx.graphics.GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, new com.badlogic.gdx.graphics.g3d.Material(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.createDiffuse(Color.WHITE)));
+                b.setColor(0.3f, 0.3f, 0.32f, 1);
+                com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(b, 0.32f, 1.55f, 0.2f, 0.04f, 1.2f, 0.04f);
+                int f = farben[i];
+                b.setColor((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1);
+                for (int k = 0; k < 3; k++) com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(b, 0.2f, 2.1f + k * 0.08f, 0.1f, 1.25f - k * 0.36f, 0.08f, 1.25f - k * 0.36f);
+                schirm[i] = new ModelInstance(mb.end());
+            }
+        }
+        for (int i = 0; i < peds.size; i++) {
+            Pedestrian p = peds.get(i);
+            int h = p.hashCode() >>> 4;
+            if (h % 5 > 2 || p.dead || p.knockdownTimer > 0 || p.jogger || p.vehicle != null || p.state != Pedestrian.State.WALK && p.state != Pedestrian.State.WAIT && p.state != Pedestrian.State.IDLE && p.state != Pedestrian.State.CHAT && !p.standWait) continue;
+            if (p.pos.dst2(ctx.cam.position) > 70f * 70f || w.city.innen != null && w.city.innen.drin(p.pos)) continue;
+            ModelInstance mi = schirm[h / 5 % schirm.length];
+            mi.transform.setToTranslation(p.pos).rotate(Vector3.Y, p.yaw * MathUtils.radiansToDegrees);
+            ptmp.set(p.pos).add(0, 1.8f, 0);
+            ctx.draw(mi, ptmp, 1.2f);
         }
     }
 

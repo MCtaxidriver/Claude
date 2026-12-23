@@ -29,7 +29,7 @@ public final class StorySystem implements GameSystem {
     /** Blitz nach einem Foto, 1..0. */
     float blitz;
     private Orte orte;
-    private StoryMission lief;
+    private StoryMission lief, verloren;
     private float frageIn = -1, hinweis = 25;
     private int fertigVorher = -1;
 
@@ -93,7 +93,8 @@ public final class StorySystem implements GameSystem {
     }
 
     private float probeLog, ende;
-    private static final int AB = zahl("BLOCKCITY_AB"), HALT = zahl("BLOCKCITY_HALT");
+    private static final int AB = zahl("BLOCKCITY_AB"), HALT = zahl("BLOCKCITY_HALT"), TOD = zahl("BLOCKCITY_TOD");
+    private boolean gestorben;
     private static int zahl(String s) { String e = System.getenv(s); return e == null ? 0 : Integer.parseInt(e); }
     /** Nur für Tests: spielt die laufende Mission über die echten Bedingungen durch. */
     public void probe(ch.blockcity.input.Controls c, float dt, String id) {
@@ -101,6 +102,12 @@ public final class StorySystem implements GameSystem {
             System.out.println("[STORY] Start " + id); starte(m, true); if (AB > 0) m.springe(AB); probeLog = welt.time + 0.01f; return;
         }
         StoryMission m = laeuft();
+        // Test für Misserfolg: beim Schritt BLOCKCITY_TOD sterben und danach den Zwischenstand wählen
+        if (TOD > 0 && !gestorben && m != null && m.schrittNr() == TOD) { gestorben = true; welt.player.damage(99999, null); System.out.println("[STORY] gestorben bei " + TOD + ", Zwischenstand " + stand(m)); }
+        if (m == null && gestorben && !ms().isCompleted(id)) {
+            if (MenuUi.isOpen() && welt.player.health > 0) { System.out.println("[STORY] Menü: " + MenuUi.current().text + " / " + MenuUi.current().items.first().label); MenuUi.current().select(0); if (laeuft() != null) System.out.println("[STORY] weiter bei " + laeuft().schrittNr() + " mit " + laeuft().figuren.size + " Leuten"); }
+            return;
+        }
         if (m == null) { if (probeLog > 0) { System.out.println("[STORY] Ende " + id + " fertig=" + ms().isCompleted(id) + " Geld=" + welt.money + " Grund=" + ms().bannerText); probeLog = -1; ende = welt.time; } if (probeLog < 0 && welt.time > ende + 12 && System.getenv("BLOCKCITY_ENDE") != null) Gdx.app.exit(); return; }
         Schritt x = m.schritt();
         if (x.t == 0 || welt.time > probeLog + 5) { probeLog = welt.time; System.out.println("[STORY] " + id + " " + m.schrittNr() + "/" + m.anzahl() + " " + x.getClass().getSimpleName() + " t=" + (int) x.t + " '" + m.objective + "' Sterne=" + welt.wantedLevel + " Truppe=" + m.figuren.size); }
@@ -128,13 +135,12 @@ public final class StorySystem implements GameSystem {
 
         Mission a = ms().active;
         if (lief != null && a != lief) {
-            if (lief.state == Mission.State.FAILED) frageIn = w.player.dead ? 5 : 2.5f;
+            if (lief.state == Mission.State.FAILED && a == null) { verloren = lief; frageIn = 2.5f; }
             else if (lief.state == Mission.State.SUCCESS) erledigt(lief);
-            if (lief.state != Mission.State.FAILED) lief = null;
-            else if (a != null) lief = null; // schon etwas Neues angefangen
+            lief = null;
         }
-        if (frageIn > 0 && !w.player.dead && (frageIn -= dt) <= 0) nochmal();
-        else if (frageIn > 0 && w.player.dead) frageIn = 2.5f;
+        if (a != null) frageIn = -1; // schon etwas Neues angefangen
+        if (frageIn > 0) { if (w.player.dead) frageIn = 2.5f; else if ((frageIn -= dt) <= 0) nochmal(); }
 
         int n = fertigVorher < 0 ? fertigVorher = anzahlFertig() : fertigVorher;
         if (n == 0 && a == null && hinweis > 0 && (hinweis -= dt) <= 0) w.toast("Nadia hat dir geschrieben. Handy, App STORY", 5f, Person.NADIA.farbe);
@@ -150,8 +156,8 @@ public final class StorySystem implements GameSystem {
 
     private void nochmal() {
         frageIn = -1;
-        StoryMission m = lief;
-        lief = null;
+        StoryMission m = verloren;
+        verloren = null;
         if (m == null || MenuUi.isOpen() || ms().active != null) return;
         int s = stand(m);
         MenuPanel p = new MenuPanel(m.title);

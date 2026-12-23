@@ -20,7 +20,7 @@ import com.badlogic.gdx.math.Vector3;
 
 /** Weitere Strassen-Ereignisse: Verfolgungsjagd, Bankräuber, Strassenmusiker, Unfall. Wird von StreetEvents gesteuert. */
 final class StreetEvents2 {
-    static final int NONE = 0, CHASE = 1, ROBBERS = 2, BUSKER = 3, CRASH = 4;
+    static final int NONE = 0, CHASE = 1, ROBBERS = 2, BUSKER = 3, CRASH = 4, DIEB = 5;
     private static final Color GOLD = new Color(1f, 0.85f, 0.2f, 1), RED = new Color(1f, 0.4f, 0.35f, 1), WHITEC = new Color(1, 1, 1, 1);
     private static final int NOTE = Boxes.rgba(1f, 0.9f, 0.3f);
 
@@ -126,6 +126,21 @@ final class StreetEvents2 {
                 w.toast("Ein Strassenmusiker spielt in der Nähe. Gib ihm Trinkgeld!", 5f, GOLD);
                 return true;
             }
+            case DIEB: {
+                if (!Places.randomCurbAround(w.city, w.rnd, p.pos.x, p.pos.z, 22, 45, tmp) || !Places.randomCurbAround(w.city, w.rnd, tmp.x, tmp.z, 130, 200, tmp2)) return false;
+                PedestrianSystem ps = w.system(PedestrianSystem.class);
+                if (ps == null) return false;
+                npc = ps.spawnAt(w, tmp.x, tmp.z);
+                npc.setScripted(true); npc.dogType = -1;
+                Pedestrian r = ps.spawnAt(w, tmp.x + 1.4f, tmp.z);
+                r.setScripted(true); r.cash = 0; r.dogType = -1; r.accessory = 3; // die gestohlene Tasche
+                r.setColors(new Color(0.15f, 0.17f, 0.15f, 1), new Color(0.12f, 0.12f, 0.14f, 1), null);
+                r.scriptMoveTo(tmp2.x, tmp2.z, 4.3f);
+                rob[0] = r;
+                state = DIEB;
+                w.toast("\"Haltet den Dieb!\" Stell den Taschendieb: +120 CHF", 5f, GOLD);
+                return true;
+            }
             default: {
                 if (!Places.randomRoadAround(w.city, w.rnd, p.pos.x, p.pos.z, 45, 90, tmp)) return false;
                 float yaw = Places.roadYaw(w.city, tmp.x, tmp.z);
@@ -154,6 +169,7 @@ final class StreetEvents2 {
             case CHASE: updateChase(w, dt); break;
             case ROBBERS: updateRobbers(w, dt); break;
             case BUSKER: updateBusker(w, dt); break;
+            case DIEB: updateDieb(w); break;
             default: updateCrash(w, dt); break;
         }
     }
@@ -230,6 +246,28 @@ final class StreetEvents2 {
             }
         }
         if (time > 150f || d > 160f) end();
+    }
+
+    private void updateDieb(GameWorld w) {
+        Player p = w.player;
+        Pedestrian r = rob[0];
+        if (npc == null || npc.removed || r == null || r.removed) { end(); return; }
+        npc.yaw = MathUtils.atan2(r.pos.x - npc.pos.x, r.pos.z - npc.pos.z);
+        float d = Places.dist2d(r.pos, p.pos.x, p.pos.z);
+        act.marker(r.pos.x, r.pos.z, 1f, 0.3f, 0.3f);
+        if (r.dead || r.knockdownTimer > 0 || d < 1.9f && p.vehicle == null && !p.dead) {
+            if (!r.dead && r.knockdownTimer <= 0) r.knockdownTimer = 3f;
+            r.accessory = 0;
+            w.addMoney(120, null);
+            act.addRespect(5);
+            if (w.wantedLevel <= 1) WantedSystem.clear(w); // wer einen Dieb stellt, bekommt keinen Ärger
+            w.toast("Tasche zurück! Finderlohn +120 CHF", 4f, GOLD);
+            rob[0] = null; // er rappelt sich auf und rennt davon
+            if (!r.dead) r.setScripted(false);
+            npc.setScripted(false); npc = null;
+            end(); return;
+        }
+        if (r.scriptDistance() < 2f || time > 60f || d > 170f) { w.toast("Der Taschendieb ist entwischt.", 3f); end(); }
     }
 
     private void updateCrash(GameWorld w, float dt) {
@@ -317,6 +355,11 @@ final class StreetEvents2 {
                 for (int i = 0; i < 2; i++) if (rob[i] != null && !rob[i].dead) { rob[i].health = 0; rob[i].dead = true; }
                 if (dbgT > 9f && rob[0] != null) { p.pos.set(rob[0].pos.x, rob[0].pos.y, rob[0].pos.z); }
                 break;
+            case DIEB: { // so schnell hinterher, wie ich im Spiel rennen kann
+                float hx = rob[0].pos.x - p.pos.x, hz = rob[0].pos.z - p.pos.z, hl = Math.max(0.1f, (float) Math.sqrt(hx * hx + hz * hz));
+                p.pos.add(hx / hl * 6.5f * dt, 0, hz / hl * 6.5f * dt);
+                break;
+            }
             case BUSKER: if (npc != null) { p.pos.set(npc.pos.x + 1.5f, npc.pos.y, npc.pos.z); w.controls.actionPressed = dbgT > 7.3f && dbgT < 7.4f; } break;
             default: if (npc != null) { p.pos.set(npc.pos.x + 1.5f, npc.pos.y, npc.pos.z); w.controls.actionPressed = dbgT > 7.3f && dbgT < 7.5f; } break;
         }

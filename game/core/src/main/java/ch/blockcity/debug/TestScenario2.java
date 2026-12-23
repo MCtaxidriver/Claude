@@ -98,6 +98,22 @@ final class TestScenario2 {
         else if (name.equals("missions")) missions(w);
         else if (name.equals("apps")) apps(w);
         else if (name.equals("storyapp")) { if (step == 0 && t > 1.5f) { step = 1; ch.blockcity.activities.PhoneHud.debugApp(ch.blockcity.activities.PhoneHud.debugAppCount() - 1); } }
+        else if (name.equals("leute")) { // Nach zehn Sekunden vor die nächste laufende Person stellen
+            if (step == 0 && t > 10) { step = 1;
+                ch.blockcity.npc.Pedestrian n = null; int viele = -1;
+                var ps = w.system(ch.blockcity.npc.PedestrianSystem.class).peds;
+                for (var q : ps) { int k = 0; for (var r : ps) if (r.pos.dst2(q.pos) < 400) k++; if (k > viele && q.state == ch.blockcity.npc.Pedestrian.State.WALK) { viele = k; n = q; } }
+                if (n != null) { w.player.pos.set(n.pos.x + com.badlogic.gdx.math.MathUtils.sin(n.yaw) * 7, 0, n.pos.z + com.badlogic.gdx.math.MathUtils.cos(n.yaw) * 7); w.player.yaw = n.yaw + com.badlogic.gdx.math.MathUtils.PI; w.camera.snapTo(w); }
+                System.out.println("[STAND] Leute " + viele); }
+        }
+        else if (name.equals("stand")) { // Vor den Stand Nummer BLOCKCITY_SCN_ARG stellen und nach einer Weile etwas kaufen
+            var alle = ch.blockcity.npc.Staende.get(w).alle;
+            var q = alle.get(Integer.parseInt(System.getenv().getOrDefault("BLOCKCITY_SCN_ARG", "0")) % alle.size);
+            if (step == 0 && t > 0.5f) { step = 1; System.out.println("[STAND] " + alle.size + " Stände, Art " + q.art + " bei " + (int) q.x + "," + (int) q.z);
+                w.player.pos.set(q.x + com.badlogic.gdx.math.MathUtils.sin(q.yaw) * 2.1f + com.badlogic.gdx.math.MathUtils.cos(q.yaw) * 0.8f, 0, q.z + com.badlogic.gdx.math.MathUtils.cos(q.yaw) * 2.1f - com.badlogic.gdx.math.MathUtils.sin(q.yaw) * 0.8f); w.player.yaw = q.yaw + com.badlogic.gdx.math.MathUtils.PI; w.camera.snapTo(w); w.player.health = 50; }
+            if (step == 1 && t > 4) { step = 2; c.actionPressed = true; System.out.println("[STAND] Knopf " + w.player.actionContextLabel + " Leben " + w.player.health + " Geld " + w.money); }
+            if (step == 2 && t > 4.5f) { step = 3; System.out.println("[STAND] danach Leben " + w.player.health + " Geld " + w.money); }
+        }
         else if (name.equals("story")) ch.blockcity.story.StorySystem.get(w).probe(c, dt, System.getenv("BLOCKCITY_MISSION"));
         else if (name.startsWith("innen")) InnenScenario.lauf(w, c, name, t, dt);
         else if (name.equals("immo")) immo(w);

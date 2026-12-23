@@ -81,6 +81,7 @@ public class GameWorld {
         // [NPCS]
         systems.add(new ch.blockcity.npc.PickupSystem());
         systems.add(new ch.blockcity.npc.PedestrianSystem());
+        systems.add(new ch.blockcity.npc.Staende());
         // [COMBAT]
         systems.add(new ch.blockcity.combat.WeaponSystem(this));
         // [POLICE]
@@ -127,6 +128,7 @@ public class GameWorld {
             // In die Werkstatt fahre ich mit dem Auto, ihr Kreis bleibt auf der Strasse
             if (t.ort != null && !t.ort.type.equals("tuning_shop")) t.ort.pos.set(t.x - t.nx * 2.2f, 0, t.z - t.nz * 2.2f);
         }
+        ch.blockcity.npc.Staende.get(this).aufstellen(this);
     }
 
     /** Liefert ein registriertes System nach Klasse (oder null). */
