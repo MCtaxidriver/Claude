@@ -13,10 +13,19 @@ import com.badlogic.gdx.utils.Array;
 /** Schauplätze der Story. Ich suche sie aus der Karte heraus, darum passt die Story zu jeder Welt. */
 final class Orte {
     final GameWorld w;
+    private static final java.util.Set<Vorlage> BUEROS = java.util.EnumSet.of(Vorlage.BUERO, Vorlage.GROSSRAUM, Vorlage.CHEFBUERO, Vorlage.ARCHIV, Vorlage.SITZUNG, Vorlage.STUDIO);
+    private boolean istBuero(Tuer t, int stock) { return BUEROS.contains(Stockwerke.vorlage(t, stock, w.city.seed)); }
+    /** Stock mit Büros, möglichst auf der gewünschten Höhe. */
+    private int stock(Tuer t, float hoch) {
+        int[] h = Stockwerke.halte(t);
+        int best = h[0]; float bw = 1e9f;
+        for (int i = 0; i < h.length - 1; i++) { float wert = Math.abs(i / (h.length - 1f) - hoch) + (istBuero(t, h[i]) ? 0 : 5); if (wert < bw) { bw = wert; best = h[i]; } }
+        return best;
+    }
     private final Vector3 tmp = new Vector3();
     private final Array<Tuer> besetzt = new Array<>();
     final Tuer basis, werkstatt, trudi, pfand, elektro, museum, polizei, bank, buero, versteck, turm;
-    final int bueroStock, turmStock;
+    final int bueroStock, turmStock, planStock;
     final Vector3 hafen = new Vector3();
 
     Orte(GameWorld w) {
@@ -32,12 +41,20 @@ final class Orte {
         versteck = haus(x, z, 80, Vorlage.VERSTECK, Vorlage.LAGER);
         turm = hochhaus(x, z, 60);
         buero = hochhaus(turm.x, turm.z, 20);
-        int[] h = Stockwerke.halte(buero), k = Stockwerke.halte(turm);
-        bueroStock = h[h.length * 2 / 3]; turmStock = k[k.length - 1];
+        int[] k = Stockwerke.halte(turm);
+        bueroStock = stock(buero, 0.7f); planStock = stock(turm, 0.5f); turmStock = k[k.length - 1];
+        if (ch.blockcity.debug.TestScenario.env() != null) System.out.println("[STORY] Orte: Bar " + basis.vorlage + ", Werkstatt " + werkstatt.vorlage + ", Trudi " + trudi.vorlage + ", Lüthi " + pfand.vorlage + ", Laden " + elektro.vorlage + ", Museum " + museum.vorlage + ", Versteck " + versteck.vorlage + ", Büro " + buero.vorlage + "/" + Stockwerke.vorlage(buero, bueroStock, w.city.seed) + ", Turm " + turm.vorlage + "/" + Stockwerke.vorlage(turm, planStock, w.city.seed) + "/" + Stockwerke.vorlage(turm, turmStock, w.city.seed) + " " + (int) turm.haus.height + " m"); // [DEBUG]
         CityMap.PointOfInterest s = w.city.nearestPoi("boat_slot", w.city.playerSpawn);
         hafen.set(s != null ? s.pos : w.city.playerSpawn);
     }
 
+    /** Stelle auf einer Strasse, min bis max Meter weg von einem Punkt. */
+    Vector3 fahrbahn(float x, float z, float min, float max, long schluessel) {
+        Vector3 v = new Vector3();
+        java.util.Random r = new java.util.Random(w.city.seed * 31 + schluessel);
+        if (!Places.randomRoadAround(w.city, r, x, z, min, max, v)) Places.nearestRoad(w.city, x + min, z, v);
+        return Places.nearestRoad(w.city, v.x, v.z, v);
+    }
     /** Fahrbares Wasser beim Hafen. */
     Vector3 anleger() {
         Vector3 v = new Vector3(hafen);
@@ -118,7 +135,7 @@ final class Orte {
             CityMap.Building b = t.haus;
             if (t.ort != null || b.kind != CityMap.D_DOWNTOWN || besetzt.contains(t, true) || !Stockwerke.dach(t) || b.x1 - b.x0 < 3 || b.z1 - b.z0 < 3) continue;
             float d = Places.dist2d(b(t), x, z);
-            float wert = b.height * 8 - d;
+            float wert = b.height * 8 - d + (t.vorlage == Vorlage.LOBBY ? 300 : 0) + (istBuero(t, stock(t, 0.6f)) ? 300 : 0);
             if (d > min && wert > bw) { bw = wert; best = t; }
         }
         besetzt.add(best);

@@ -45,6 +45,9 @@ final class Schritte {
     private static boolean zuFuss(GameWorld w) { return w.player.vehicle == null && !w.player.dead; }
     private static void raus(GameWorld w) { if (w.player.vehicle != null) w.player.exitVehicle(w); }
 
+    /** Eingang des geladenen Raums. Oben zeigt er in die Gegenrichtung der Haustür. */
+    private static Tuer innen(GameWorld w) { return InnenSystem.get(w).raum().t; }
+
     /** Etwas sofort erledigen: Truppe ändern, Tageszeit setzen, Fahndung auslösen. */
     static final class Tu extends Schritt {
         private final Runnable was;
@@ -172,7 +175,7 @@ final class Schritte {
             if (!da) {
                 da = true;
                 if (tuer != null) InnenSystem.get(w).punkt(0.55f, z); else { z.set(wo.get()); z.y = w.groundHeight(z.x, z.z, 0); }
-                m.stelle(wer, z.x, z.y, z.z).yaw = tuer != null ? tuer.yaw() + MathUtils.PI : 0;
+                m.stelle(wer, z.x, z.y, z.z).yaw = tuer != null ? innen(w).yaw() + MathUtils.PI : 0;
             }
             Figur f = m.figur(wer);
             if (f != null) z.set(f.pos);
@@ -183,7 +186,7 @@ final class Schritte {
         }
         @Override void probe(Controls c, float dt) {
             raus(w);
-            if (da && t > 1) hin(w, z.x + (tuer != null ? -tuer.nx * 1.8f : 1.8f), z.y, z.z + (tuer != null ? -tuer.nz * 1.8f : 0));
+            if (da && t > 1) hin(w, z.x + (tuer != null ? -innen(w).nx * 1.8f : 1.8f), z.y, z.z + (tuer != null ? -innen(w).nz * 1.8f : 0));
         }
     }
 
@@ -233,7 +236,8 @@ final class Schritte {
         @Override void probe(Controls c, float dt) {
             if (w.player.vehicle == null) { w.player.enterVehicle(w, VehicleSpawner.spawnCar(w, "car", w.player.pos.x, w.player.pos.z, 0, null)); return; }
             float x = auto.pos.x - auto.forwardX() * 38, z = auto.pos.z - auto.forwardZ() * 38;
-            if (m.weit(auto.pos.x, auto.pos.z) > 60) { Vector3 q = Places.nearestRoad(w.city, x, z, new Vector3()); hin(w, q.x, 0, q.z); }
+            float d = m.weit(auto.pos.x, auto.pos.z);
+            if (d > 60 || d < 16) { Vector3 q = Places.nearestRoad(w.city, x, z, new Vector3()); hin(w, q.x, 0, q.z); }
         }
     }
 
@@ -291,10 +295,12 @@ final class Schritte {
                 return false;
             }
             if (haus == null && z == null) z = wo.get();
-            if (welle == 0) {
+            if (leute.size == 0) {
                 if (haus == null && m.weit(z.x, z.z) > 75) { m.objective = text; m.ziel(z.x, z.z, 6); return false; }
                 neueWelle();
             }
+            // Wer zu weit wegläuft, muss die Welle nochmal spielen
+            for (Gangster g : leute) if (g.removed && !g.dead) { for (Gangster q : leute) q.removed = true; leute.clear(); welle--; return false; }
             int leben = 0; Gangster nah = null; float best = 1e9f;
             m.extra.clear();
             for (Gangster g : leute) {
@@ -316,7 +322,7 @@ final class Schritte {
         @Override void ende() { m.info = null; }
         @Override void probe(Controls c, float dt) {
             w.player.health = w.player.maxHealth;
-            if (welle == 0) { if (z != null && t > 1) hin(w, z.x + 14, 0, z.z); return; }
+            if (leute.size == 0) { if (z != null && t > 1) hin(w, z.x + 14, 0, z.z); return; }
             if (t % 1.2f < dt) for (Gangster g : leute) if (!g.dead) { CombatUtil.applyDamage(w, g, 40, w.player); break; }
         }
     }
@@ -355,7 +361,9 @@ final class Schritte {
         @Override void probe(Controls c, float dt) {
             raus(w);
             if (t > 1 && t % 1 < dt) {
-                if (m.weit(z.x, z.z) > weit * 0.85f) { Vector3 q = Places.nearestWalkable(w.city, z.x + weit * 0.5f, z.z, new Vector3()); hin(w, q.x, 0, q.z); }
+                InnenSystem in = InnenSystem.get(w);
+                if (statue) { if (in.raum() != null) { Tuer q = in.raum().t; if (m.weit(z.x, z.z) > 4 || !in.spielerDrin()) hin(w, z.x - q.nx * 3, z.y, z.z - q.nz * 3); } }
+                else if (m.weit(z.x, z.z) > weit * 0.85f) { Vector3 q = Places.nearestWalkable(w.city, z.x + weit * 0.5f, z.z, new Vector3()); hin(w, q.x, 0, q.z); }
                 w.camera.yaw = MathUtils.atan2(z.x - w.player.pos.x, z.z - w.player.pos.z);
             }
             if (blick() > 0.86f && t > 1.5f) c.actionPressed = true;
@@ -403,7 +411,7 @@ final class Schritte {
         }
         @Override void probe(Controls c, float dt) {
             raus(w); w.player.health = w.player.maxHealth;
-            if (da && t > 1) { if (w.player.pos.dst(z) > 1.8f) { float dx = haus != null ? -haus.nx : 1, dz = haus != null ? -haus.nz : 0; hin(w, z.x + dx * 1.3f, z.y, z.z + dz * 1.3f); } else c.actionPressed = true; }
+            if (da && t > 1) { if (w.player.pos.dst(z) > 1.8f) { float dx = haus != null ? -innen(w).nx : 1, dz = haus != null ? -innen(w).nz : 0; hin(w, z.x + dx * 1.3f, z.y, z.z + dz * 1.3f); } else c.actionPressed = true; }
         }
     }
 
@@ -436,13 +444,14 @@ final class Schritte {
         @Override void ende() { m.sys.knacken = null; }
         @Override void zeichne(RenderContext ctx, MarkerRenderer mr) {
             if (!da || haus == null || !InnenSystem.get(w).spielerDrin()) return;
-            mr.box(ctx, z.x, z.y + 0.6f, z.z, haus.yaw(), 0.8f, 1.2f, 0.6f, grau);
-            mr.box(ctx, z.x - haus.nx * 0.31f, z.y + 0.85f, z.z - haus.nz * 0.31f, haus.yaw(), 0.3f, 0.22f, 0.04f, rot);
+            Tuer q = innen(w);
+            mr.box(ctx, z.x, z.y + 0.6f, z.z, q.yaw(), 0.8f, 1.2f, 0.6f, grau);
+            mr.box(ctx, z.x - q.nx * 0.31f, z.y + 0.85f, z.z - q.nz * 0.31f, q.yaw(), 0.3f, 0.22f, 0.04f, rot);
         }
         @Override void probe(Controls c, float dt) {
             raus(w); w.player.health = w.player.maxHealth;
             if (k == null) {
-                if (da && t > 1) { if (w.player.pos.dst(z) > 2f) hin(w, z.x + (haus != null ? -haus.nx * 1.6f : 1), z.y, z.z + (haus != null ? -haus.nz * 1.6f : 0)); else c.actionPressed = true; }
+                if (da && t > 1) { if (w.player.pos.dst(z) > 2f) hin(w, z.x + (haus != null ? -innen(w).nx * 1.6f : 1), z.y, z.z + (haus != null ? -innen(w).nz * 1.6f : 0)); else c.actionPressed = true; }
                 return;
             }
             if (t < 3) return; // kurz stehen lassen, damit das Spiel im Bild ist

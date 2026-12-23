@@ -92,14 +92,14 @@ public final class StorySystem implements GameSystem {
         lief = m;
     }
 
-    private float probeLog;
+    private float probeLog, ende;
     /** Nur für Tests: spielt die laufende Mission über die echten Bedingungen durch. */
     public void probe(ch.blockcity.input.Controls c, float dt, String id) {
         if (laeuft() == null && lief == null && probeLog == 0) for (StoryMission m : missionen) if (m.id.equals(id)) {
             System.out.println("[STORY] Start " + id); starte(m, true); probeLog = welt.time + 0.01f; return;
         }
         StoryMission m = laeuft();
-        if (m == null) { if (probeLog > 0) { System.out.println("[STORY] Ende " + id + " fertig=" + ms().isCompleted(id) + " Geld=" + welt.money + " Grund=" + ms().bannerText); probeLog = -1; } return; }
+        if (m == null) { if (probeLog > 0) { System.out.println("[STORY] Ende " + id + " fertig=" + ms().isCompleted(id) + " Geld=" + welt.money + " Grund=" + ms().bannerText); probeLog = -1; ende = welt.time; } if (probeLog < 0 && welt.time > ende + 12 && System.getenv("BLOCKCITY_ENDE") != null) Gdx.app.exit(); return; }
         Schritt x = m.schritt();
         if (x.t == 0 || welt.time > probeLog + 5) { probeLog = welt.time; System.out.println("[STORY] " + id + " " + m.schrittNr() + "/" + m.anzahl() + " " + x.getClass().getSimpleName() + " t=" + (int) x.t + " '" + m.objective + "' Sterne=" + welt.wantedLevel + " Truppe=" + m.figuren.size); }
         x.probe(c, dt);

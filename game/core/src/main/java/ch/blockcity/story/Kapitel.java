@@ -113,7 +113,7 @@ final class Kapitel {
 
         a.add(new StoryMission("s2_auto", 2, false, "Probefahrt", BENI, 2500,
                 "Beni braucht für den Coup ein schnelles Auto. Der Besitzer weiss noch nichts davon.", "Der Wagen steht in Benis Werkstatt. Neue Farbe, neue Nummer, altes Problem.", (m, o) -> {
-            Vector3 q = Places.nearestRoad(o.w.city, o.rand(o.werkstatt.x, o.werkstatt.z, 200, 330, 21).x, o.rand(o.werkstatt.x, o.werkstatt.z, 200, 330, 21).z, new Vector3());
+            Vector3 q = o.fahrbahn(o.werkstatt.x, o.werkstatt.z, 200, 330, 21);
             m.s(new Hol(auto(m, "supercar", q, 0x1c5fd0), "Klau den Föhn Orkan").dazu(BENI, "Föhn Orkan, 250 Sachen. Der Besitzer parkiert immer halb auf dem Trottoir.", BENI, "Moralisch gesehen ist das also gar kein Diebstahl."))
                 .s(new Weg(2.2f).halt().dazu(BENI, "Der hat ja eine Alarmanlage! Wer macht denn so was?"))
                 .s(new Sammle(() -> o.strecke(q, o.strasse(o.werkstatt), 7, 22), "Testfahrt: fahr durch die Ringe", 9, 170, true, true).dazu(BENI, "Und jetzt zeig, was er kann. Ich stoppe die Zeit."))
@@ -155,7 +155,7 @@ final class Kapitel {
         a.add(new StoryMission("s3_zbinden", 3, false, "Der nette Inspektor", NADIA, 3000,
                 "Inspektor Zbinden hat Luca verhaftet. Nadia glaubt, dass er für Rocco arbeitet.", "Zbinden steht auf Roccos Lohnliste. Jetzt haben wir Bilder davon.", (m, o) -> {
             Vector3 treff = o.rand(o.polizei.x, o.polizei.z, 150, 260, 31);
-            Beschatten b = new Beschatten(() -> o.strasse(o.polizei), "Inspektor Zbinden", 45);
+            Beschatten b = new Beschatten(() -> o.fahrbahn(o.polizei.x, o.polizei.z, 45, 80, 32), "Inspektor Zbinden", 45);
             m.s(new Gehe(() -> o.strasse(o.polizei), 60, "Fahr zum Polizeiposten").dazu(NADIA, "Zbinden macht jeden Abend eine Spazierfahrt. Ich will wissen, wohin.", NADIA, "Folge ihm, aber kleb ihm nicht an der Stossstange."))
                 .s(b.halt())
                 .s(new Tu(() -> { m.stelle(ZBINDEN, treff.x, 0, treff.z); Vector3 r = Places.nearestWalkable(m.welt().city, treff.x + 1.6f, treff.z, new Vector3()); m.stelle(ROCCO, r.x, 0, r.z + 0.8f); }))
@@ -199,8 +199,7 @@ final class Kapitel {
         // ================================================================ 4. Die Bank
         a.add(new StoryMission("s4_plaene", 4, false, "Baupläne", TRUDI, 4000,
                 "Der Tresorraum der Bank wurde umgebaut. Die Pläne liegen beim Architekten, weit oben im Turm.", "Trudi hat die Pläne an den Kühlschrank gehängt.", (m, o) -> {
-            int[] h = ch.blockcity.innen.Stockwerke.halte(o.turm);
-            int stock = h[h.length / 2];
+            int stock = o.planStock;
             m.s(new Haus(o.turm, 0, "Geh in den Turm").dazu(TRUDI, "Der Architekt hat den Tresor von 1974 ersetzt. Das nehme ich persönlich.", TRUDI, "Bring mir die Pläne. Und schau, ob er Nussgipfel hat."))
                 .s(new Haus(o.turm, stock, "Fahr zum Architekturbüro"))
                 .s(new Knack(o.turm, stock, false, 2, 4, "den Planschrank").halt())
@@ -223,7 +222,7 @@ final class Kapitel {
 
         a.add(new StoryMission("s4_heli", 4, false, "Luftpost", BENI, 6000,
                 "Falls in der Bank alles schiefgeht, brauchen wir einen zweiten Weg hinaus. Der führt nach oben.", "Der Heli steht bereit. Hoffentlich brauchen wir ihn nicht.", (m, o) -> {
-            Vector3 q = Places.nearestRoad(o.w.city, o.rand(o.basis.x, o.basis.z, 120, 220, 43).x, o.rand(o.basis.x, o.basis.z, 120, 220, 43).z, new Vector3());
+            Vector3 q = o.fahrbahn(o.basis.x, o.basis.z, 120, 220, 43);
             m.s(new Kampf(punkt(q), NEBELWOELFE, 4, 1, "Nimm den Nebelwölfen den Heli ab").dazu(BENI, "Die Nebelwölfe haben einen Heli auf der Strasse stehen. Auf der Strasse! Mit Parkscheibe!"))
                 .s(new Hol(heli(m, q), "Steig in den Heli").halt())
                 .s(new Dach(o.buero, "Lande auf dem Dach des Bürohochhauses und steig aus").dazu(BENI, "Hoch mit HOCH, runter mit RUNTER. Mehr weiss ich auch nicht, ich fahre Autos."))

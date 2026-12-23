@@ -18,11 +18,12 @@ final class ProbeHand {
         Ding d = null;
         for (Ding q : in.raum().dinge) if (q.art == art && !q.weg) { d = q; break; }
         if (d == null) return;
-        if (in.ziel != d && t % 0.5f < dt) {
+        boolean da = in.ziel != null && in.ziel.art == art;
+        if (!da && t % 0.5f < dt) {
             var r = in.raum().t;
             w.player.pos.set(r.weltX(d.vorU, d.vorV), r.basis, r.weltZ(d.vorU, d.vorV)); w.player.vel.setZero();
             w.player.yaw = w.camera.yaw = MathUtils.atan2(d.x - w.player.pos.x, d.z - w.player.pos.z);
         }
-        if (in.ziel == d) { c.actionHeld = true; if (t % 0.4f < dt) c.actionPressed = true; }
+        if (da) { c.actionHeld = true; if (t % 0.4f < dt) c.actionPressed = true; }
     }
 }
