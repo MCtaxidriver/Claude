@@ -32,6 +32,9 @@ public final class SpieleApp extends PhoneApp {
     private String lohnText = "";
     // Lage des Spielfelds in Pixeln
     private float fx, fy, fk;
+    private String[] umbruch;
+    private float umbruchB;
+    private int umbruchFuer = -1;
     private final String[] rekordText = new String[spiele.length];
     private String punkteText = "0", hoechstText = "0", stufeText = "1";
     private int punkteAlt = -1, hoechstAlt = -1, stufeAlt = -1;
@@ -54,7 +57,7 @@ public final class SpieleApp extends PhoneApp {
         if (!geladen) laden();
         aktiv = -1; rekordTexte();
     }
-    private void rekordTexte() { for (int i = 0; i < spiele.length; i++) rekordText[i] = spiele[i].rekord > 0 ? "REKORD " + spiele[i].rekord : "NOCH NIE GESPIELT"; }
+    private void rekordTexte() { for (int i = 0; i < spiele.length; i++) rekordText[i] = spiele[i].rekord > 0 ? "REKORD " + spiele[i].rekord : "NEU"; }
 
     /** Zurück im Spiel führt zur Liste. Die Runde bleibt stehen, bis ich sie wieder öffne. */
     @Override public boolean back() {
@@ -179,14 +182,15 @@ public final class SpieleApp extends PhoneApp {
         p.r(x + 2, o - 1.4f, w - 4, 1.4f, 0xffc34b);
         p.text(ende ? s.grund : start ? s.titel() : "PAUSE", m, o - 5, start ? 9 : 7, w - 8, 0xffe27a, 1);
         if (start) {
-            String[] z = s.anleitung();
-            for (int i = 0; i < z.length; i++) p.text(z[i], m, o - 21 - i * 8.5f, 4.2f, w - 8, 0xffffff, 1);
-            p.text(rekordText[aktiv], m, u + 28, 4.2f, w - 8, 0x9fe8a8, 1);
+            if (umbruchB != w || umbruchFuer != aktiv) { umbruchB = w; umbruchFuer = aktiv; umbruch = p.umbrechen(s.anleitung(), 3.6f, w - 8); }
+            float hoehe = Math.min(8, (o - 21 - u - 30) / umbruch.length);
+            for (int i = 0; i < umbruch.length; i++) p.text(umbruch[i], m, o - 20 - i * hoehe, 3.6f, w - 6, 0xffffff, 1);
+            if (s.rekord > 0) p.text(rekordText[aktiv], m, u + 28, 4.2f, w - 8, 0x9fe8a8, 1);
         } else {
             p.text(punkteText, m, o - 17, 13, w - 8, 0xffffff, 1);
             p.text(ende && neuerRekord ? "NEUER REKORD" : "PUNKTE", m, o - 33, 5, w - 8, ende && neuerRekord ? 0x7dff9a : 0xa9b6c8, 1);
             if (ende && belohnt) p.text(lohnText, m, o - 42, 4.2f, w - 8, 0x7dff9a, 1);
-            else { p.text("REKORD", m - 2, o - 42, 4.2f, w / 2, 0xa9b6c8, 2); p.text(hoechstText, m + 2, o - 42, 4.2f, w / 2, 0xffffff, 0); }
+            else if (!ende || !neuerRekord) { p.text("REKORD", m - 2, o - 42, 4.2f, w / 2, 0xa9b6c8, 2); p.text(hoechstText, m + 2, o - 42, 4.2f, w / 2, 0xffffff, 0); }
         }
         float kw = (w - 9) / 2;
         if (start) knopf(p, m - w * 0.3f, u + 3, w * 0.6f, 18, "START", 7, 0x2f9a50, NEU);
@@ -210,8 +214,8 @@ public final class SpieleApp extends PhoneApp {
             float kx = 3 + i % sp * (kw + g), ky = 88 - (i / sp + 1) * kh - i / sp * g + 1, s = kh - 5;
             p.kiste(kx, ky, kw, kh, 1.4f, 0x232e3e); p.kiste(kx, ky, s + 5, kh, 1.4f, bilder[i].grund());
             float tx = kx + s + 7.5f, tb = kw - s - 9.5f;
-            p.text(spiele[i].titel(), tx, ky + kh - 5, 4.8f, tb, 0xffffff, 0);
-            p.text(rekordText[i], tx, ky + kh - 13, 3.6f, tb, spiele[i].rekord > 0 ? 0xffe27a : 0xa9b6c8, 0);
+            p.text(spiele[i].titel(), tx, ky + kh - 5, 3.6f, tb, 0xffffff, 0);
+            p.text(rekordText[i], tx, ky + kh - 13.5f, 3.2f, tb, spiele[i].rekord > 0 ? 0xffe27a : 0xa9b6c8, 0);
             if (spiele[i].zustand == Spiel.PAUSE) p.text("PAUSIERT", tx, ky + 7, 3.6f, tb, 0x7dff9a, 0);
             region(x + kx * k, y + ky * k, kw * k, kh * k, SPIEL0 + i);
         }

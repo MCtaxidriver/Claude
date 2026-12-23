@@ -98,6 +98,7 @@ final class TestScenario2 {
         else if (name.equals("missions")) missions(w);
         else if (name.equals("apps")) apps(w);
         else if (name.startsWith("innen")) InnenScenario.lauf(w, c, name, t, dt);
+        else if (name.equals("handy")) HandyScenario.lauf(w, arg());
         else if (name.equals("immo")) immo(w);
         else if (name.equals("qa")) qa(w);
         else if (name.equals("hudtest")) {
@@ -117,7 +118,7 @@ final class TestScenario2 {
                 }
             }
         }
-        else if (name.equals("tasks")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.Challenges.get(w).debugComplete(0); ch.blockcity.activities.PhoneHud.debugOpen(); ch.blockcity.activities.PhoneHud.debugScreen(7); } }
+        else if (name.equals("tasks")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.Challenges.get(w).debugComplete(0); ch.blockcity.activities.PhoneHud.openAuftraege(); ((ch.blockcity.activities.AuftraegeApp) ch.blockcity.activities.PhoneHud.debugNach("AUFTRÄGE")).debugReiter(3); } }
         else if (name.equals("saveload")) { if (step == 0 && t > 2f) { step = 1; saveload(w); } }
         else if (name.equals("home")) ch.blockcity.home.HomeSystem.get(w).debugRun(w, dt);
     }

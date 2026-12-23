@@ -35,7 +35,7 @@ final class Abriss extends Spiel {
         java.util.Arrays.fill(stein, (byte) 0);
         java.util.Arrays.fill(ga, -1);
         uebrig = 0;
-        int reihen = Math.min(REIHEN, 4 + (level + 1) / 2);
+        int reihen = Math.min(REIHEN, 3 + level / 2);
         for (int r = 0; r < reihen; r++) for (int s = 0; s < SPALTEN; s++) {
             boolean auf = switch ((level - 1) % 5) {
                 case 1 -> (s % 4) != 3;
@@ -49,7 +49,7 @@ final class Abriss extends Spiel {
             stein[r * SPALTEN + s] = (byte) (beton ? 2 : 1);
             uebrig++;
         }
-        tempo = Math.min(112, 66 + level * 6);
+        tempo = Math.min(125, 84 + level * 6);
     }
 
     private void kleben() {
@@ -116,7 +116,7 @@ final class Abriss extends Spiel {
         if (s >= 0) { schlage(s); ky[i] -= vy[i] * dt; vy[i] = -vy[i]; }
         float halb = baggerBreite() / 2 + R * 0.6f;
         if (vy[i] < 0 && ky[i] < PY + 1.7f + R && ky[i] > PY - 2 && Math.abs(kx[i] - bagger) < halb) {
-            float w = (kx[i] - bagger) / halb * 1.05f, v = Math.min(125, tempo + kette * 0.4f);
+            float w = (kx[i] - bagger) / halb * 1.05f, v = Math.min(138, tempo + kette * 0.4f);
             vx[i] = (float) Math.sin(w) * v; vy[i] = (float) Math.cos(w) * v;
             ky[i] = PY + 1.7f + R; kette = 0;
             ton("hit", 0.25f, 1.4f);

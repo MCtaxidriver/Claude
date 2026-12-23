@@ -95,6 +95,10 @@ public class ScreenshotListener implements ApplicationListener {
         frames++;
         if (exiting || next >= times.length) return;
         float elapsed = (System.nanoTime() - startNanos) / 1e9f;
+        // Szenarien lösen Fotos selber aus und melden, wenn sie fertig sind
+        String foto = System.getProperty("blockcity.foto");
+        if (foto != null) { System.clearProperty("blockcity.foto"); write(path.replaceAll("\\.png$", "") + "-" + foto + ".png", elapsed); }
+        if (System.getProperty("blockcity.fertig") != null) elapsed = Float.MAX_VALUE;
         // always render at least a few frames before the first shot
         if (elapsed >= times[next] && frames >= 3 && (tour == null || ++bilder >= 26)) {
             String out = times.length == 1 ? path : numbered(path, next + 1);

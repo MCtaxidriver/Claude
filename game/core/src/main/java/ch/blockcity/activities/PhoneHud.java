@@ -384,7 +384,7 @@ public class PhoneHud implements Hud.Overlay {
         float W = hud.W(), H = hud.H(), s = hud.scale;
         boolean gross = screen >= APP0 && apps[screen - APP0].gross();
         // Spiele bekommen fast den ganzen Bildschirm, der Rand bleibt für Kameraloch und runde Ecken frei
-        pw = gross ? W - 2 * Math.max(8 * s, W * 0.035f) : W * 0.84f; ph = H * (gross ? 0.97f : 0.92f);
+        pw = gross ? W - 2 * Math.max(8 * s, W * 0.035f) : W * 0.87f; ph = H * (gross ? 0.97f : 0.92f);
         px = (W - pw) / 2; py = (H - ph) / 2;
         nb = 0;
         boolean lief = hud.batch.isDrawing();
@@ -403,7 +403,7 @@ public class PhoneHud implements Hud.Overlay {
         else {
             float bkw = 90f * s;
             PhoneApp.box(hud, sx + m * 0.5f, by0 + 3 * s, bkw, bar - 6 * s, 0.25f, 0.3f, 0.4f, 1f);
-            hud.drawText("ZURÜCK", sx + m * 0.5f + bkw / 2, tcy, 0.7f, WHITE, 1);
+            hud.drawText("ZURÜCK", sx + m * 0.5f + bkw / 2, tcy, 0.8f, WHITE, 1);
             add(sx + m * 0.5f, by0 + 3 * s, bkw, bar - 6 * s, B_BACK);
         }
         // Uhrzeit, Geld, Akku
@@ -437,6 +437,8 @@ public class PhoneHud implements Hud.Overlay {
         if (!lief) hud.batch.end();
     }
 
+    /** Der längste Name würde alle anderen klein machen. */
+    private static String kurz(String n) { return n.equals("SCHATZSUCHE") ? "SCHÄTZE" : n; }
     private float schrift, schriftW;
     private void drawHome(Hud hud, float x, float y, float w, float h, float m) {
         int total = startName.length, cols = 6, rows = 3, perPage = cols * rows, pages = (total + perPage - 1) / perPage;
@@ -445,7 +447,7 @@ public class PhoneHud implements Hud.Overlay {
         float cellW = (w - m * 2) / cols, cellH = (h - navH - m * 2) / rows;
         if (schriftW != cellW) { // eine Grösse für alle Namen, sonst sieht es unruhig aus
             schriftW = cellW; schrift = 0.95f;
-            for (String n : startName) while (schrift > 0.4f && hud.textWidth(n, schrift) > cellW - 6f) schrift -= 0.05f;
+            for (String n : startName) while (schrift > 0.4f && hud.textWidth(kurz(n), schrift) > cellW - 4f) schrift -= 0.05f;
         }
         float th = hud.textHeight(schrift), ic = Math.min(cellW * 0.8f, cellH - th - m * 2.2f);
         for (int k = 0; k < perPage && homePage * perPage + k < total; k++) {
@@ -453,7 +455,7 @@ public class PhoneHud implements Hud.Overlay {
             float cx = x + m + (k % cols) * cellW, cy = y + h - m - (k / cols + 1) * cellH;
             float ix = cx + (cellW - ic) / 2, iy = cy + cellH - ic - m * 0.4f;
             grund(hud, startName[i], ix, iy, ic);
-            hud.drawText(startName[i], cx + cellW / 2, iy - m * 0.6f, schrift, WHITE, 1);
+            hud.drawText(kurz(startName[i]), cx + cellW / 2, iy - m * 0.6f, schrift, WHITE, 1);
             add(cx, cy, cellW, cellH, startId[i]);
         }
         ch.blockcity.ui.Icons.start(hud); // alle Symbole in einem Durchgang

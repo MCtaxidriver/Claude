@@ -145,6 +145,7 @@ public class AuftraegeApp extends PhoneApp {
     }
     private void miniStart(Minigames mg, Eintrag e, int typ) {
         String t = mg.startText(typ);
+        if (t == null && typ == Minigames.A_RENNEN) e.meta = "AUTO NÖTIG   " + e.meta;
         if (t != null) { e.start = S_MINI; e.nr = typ; e.startText = t; }
     }
 
@@ -285,24 +286,24 @@ public class AuftraegeApp extends PhoneApp {
         com.badlogic.gdx.graphics.glutils.HdpiUtils.glScissor(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
         float ic = zh * 0.6f, bw = w * 0.19f, tx = x + m + ic + m * 1.4f, rechts = x + w - m - rand;
         float tb = rechts - bw - m * 1.2f - tx;
-        if (brichZeilen != Math.round(tb)) { brichZeilen = Math.round(tb); for (Eintrag e : liste) e.zeilen = umbruch(hud, e.info, 0.65f, tb); }
+        if (brichZeilen != Math.round(tb)) { brichZeilen = Math.round(tb); for (Eintrag e : liste) e.zeilen = umbruch(hud, e.info, 0.75f, tb); }
         int erst = Math.max(0, (int) (rolle / (zh + g))), letzt = Math.min(liste.size - 1, (int) ((rolle + h) / (zh + g)));
         for (int i = erst; i <= letzt; i++) {
             Eintrag e = liste.get(i);
             float zy = y + h + rolle - i * (zh + g) - zh, r = (e.farbe >> 16 & 255) / 255f, gr = (e.farbe >> 8 & 255) / 255f, b = (e.farbe & 255) / 255f;
             box(hud, x + m, zy, w - m - rand, zh, 0.17f, 0.21f, 0.29f, 1f);
             box(hud, x + m * 1.5f, zy + (zh - ic) / 2, ic, ic, r, gr, b, 1f);
-            float t65 = hud.textHeight(0.65f);
+            float t65 = hud.textHeight(0.75f);
             fit(hud, e.titel, tx, zy + zh - zh * 0.09f, e.sterne > 0 ? tb * 0.72f : tb, 0.85f, GOLD, 0);
             if (e.sterne > 0) { float q = hud.textHeight(0.7f); for (int k = 0; k < 5; k++) box(hud, tx + tb - (5 - k) * (q + 3), zy + zh - zh * 0.09f - q, q, q, k < e.sterne ? 1f : 0.3f, k < e.sterne ? 0.8f : 0.33f, k < e.sterne ? 0.2f : 0.4f, 1f); }
             if (e.fortschritt >= 0) {
                 box(hud, tx, zy + zh * 0.4f, tb, zh * 0.16f, 0.06f, 0.08f, 0.11f, 1f);
                 box(hud, tx, zy + zh * 0.4f, tb * e.fortschritt, zh * 0.16f, 0.3f, 0.8f, 0.4f, 1f);
-            } else for (int k = 0; k < e.zeilen.length; k++) fit(hud, e.zeilen[k], tx, zy + zh * 0.66f - k * t65 * 1.45f, tb, 0.65f, WHITE, 0);
+            } else for (int k = 0; k < e.zeilen.length; k++) fit(hud, e.zeilen[k], tx, zy + zh * 0.7f - k * t65 * 1.4f, tb, 0.75f, WHITE, 0);
             float my = zy + zh * 0.08f + t65;
-            float lb = hud.textWidth(e.lohn, 0.7f);
-            hud.drawText(e.lohn, tx, zy + zh * 0.08f + hud.textHeight(0.7f), 0.7f, GREEN, 0);
-            fit(hud, e.meta, tx + lb + (lb > 0 ? m * 1.4f : 0), my, tb - lb - m * 1.4f, 0.65f, GRAY, 0);
+            float lb = hud.textWidth(e.lohn, 0.75f);
+            hud.drawText(e.lohn, tx, my, 0.75f, GREEN, 0);
+            fit(hud, e.meta, tx + lb + (lb > 0 ? m * 1.4f : 0), my, tb - lb - m * 1.4f, 0.75f, GRAY, 0);
             // Knöpfe rechts: Start gross, GPS darunter oder allein
             float bx = rechts - bw - m * 0.5f, hoch = zh * 0.42f;
             boolean start = e.start != 0, gps = e.ort;
@@ -368,5 +369,6 @@ public class AuftraegeApp extends PhoneApp {
     public void debugReiter(int i) { reiter = i; baue(); }
     public int debugZeilen() { return liste.size; }
     public String debugTitel(int i) { return liste.get(i).titel; }
-    public static final int D_GPS = B_GPS, D_START = B_START, D_REITER = B_REITER;
+    public static final int D_GPS = B_GPS, D_START = B_START, D_REITER = B_REITER, D_ABBRUCH = B_ABBRUCH;
+    public float debugRolle() { return rolle; }
 }

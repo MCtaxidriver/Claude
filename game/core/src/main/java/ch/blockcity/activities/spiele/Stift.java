@@ -102,6 +102,21 @@ final class Stift {
         f.draw(b, s, l, t, px, farbe, deck);
     }
 
+    /** Bricht Sätze um, jeder Satz beginnt auf einer neuen Zeile. Nur beim Öffnen aufrufen. */
+    String[] umbrechen(String[] saetze, float hoch, float maxB) {
+        int px = Math.max(1, Math.round(hoch * k / PixelFont.GH));
+        java.util.ArrayList<String> aus = new java.util.ArrayList<>();
+        for (String s : saetze) {
+            String z = "";
+            for (String w : s.split(" ")) {
+                String n = z.isEmpty() ? w : z + " " + w;
+                if (!z.isEmpty() && hud.pf.width(n, px) > maxB * k) { aus.add(z); z = w; } else z = n;
+            }
+            aus.add(z);
+        }
+        return aus.toArray(new String[0]);
+    }
+
     static int misch(int a, int c, float t) {
         int r = Math.round((a >> 16 & 255) * (1 - t) + (c >> 16 & 255) * t), g = Math.round((a >> 8 & 255) * (1 - t) + (c >> 8 & 255) * t),
                 bl = Math.round((a & 255) * (1 - t) + (c & 255) * t);
