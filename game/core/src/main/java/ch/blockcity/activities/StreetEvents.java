@@ -68,7 +68,7 @@ public class StreetEvents {
     private void end(float nextIn) { state = NONE; timer = nextIn; eventTime = 0; van = null; rival = null; shop = null; }
 
     private void start(GameWorld w) {
-        int pick = dbgPick >= 0 ? dbgPick : new int[] {0, 2, 3, 4, 5, 6, 7, 7}[w.rnd.nextInt(8)]; // Rennen entfernt: Strassenrennen ist jetzt Minigame
+        int pick = dbgPick >= 0 ? dbgPick : new int[] {0, 2, 3, 4, 5, 6}[w.rnd.nextInt(6)]; // Rennen entfernt: Strassenrennen ist jetzt Minigame
         Player p = w.player;
         eventTime = 0;
         timer = 150f + w.rnd.nextFloat() * 90f;

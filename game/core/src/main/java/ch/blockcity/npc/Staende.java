@@ -47,7 +47,7 @@ public final class Staende implements GameSystem {
     public void aufstellen(GameWorld w) {
         CityMap c = w.city;
         Random r = new Random(c.seed * 7 + 5);
-        float[] o = new float[3];
+        float[] o = new float[4];
         for (int versuch = 0; versuch < 60000 && alle.size < 70; versuch++) {
             int cx = 3 + r.nextInt(CityMap.SIZE - 6), cz = 3 + r.nextInt(CityMap.SIZE - 6), dir = -1;
             if (c.tile(cx, cz) != CityMap.SIDEWALK) continue;
@@ -59,11 +59,12 @@ public final class Staende implements GameSystem {
             for (int i = -1; i <= 1 && frei; i++) for (int k = -1; k <= 1; k++) if (CityRenderer.busStopSpot(c, cx + i, cz + k, o) || CityRenderer.sidewalkBenchSeat(c, cx + i, cz + k, o)) frei = false;
             float x = CityMap.cellCenter(cx) - Pedestrian.DX[dir] * 0.4f, z = CityMap.cellCenter(cz) - Pedestrian.DZ[dir] * 0.4f;
             for (Tuer t : c.tueren.alle) if (Math.abs(t.x - x) < 7 && Math.abs(t.z - z) < 7) { frei = false; break; }
+            for (int i = -1; i <= 1 && frei; i++) for (int k = -1; k <= 1; k++) if (ch.blockcity.city.Mobiliar.art(c, cx + i, cz + k, o) != 0 && Math.abs(o[0] - x) < 3 && Math.abs(o[1] - z) < 3) frei = false;
             for (CityMap.PointOfInterest p : c.pois) if (Math.abs(p.pos.x - x) < 9 && Math.abs(p.pos.z - z) < 9) { frei = false; break; }
             for (Stand s : alle) if (Math.abs(s.x - x) < 90 && Math.abs(s.z - z) < 90) { frei = false; break; }
             for (int i = 0; i + 4 < c.extraBoxes.size && frei; i += 5)
                 if (x > c.extraBoxes.get(i) - 2 && x < c.extraBoxes.get(i + 2) + 2 && z > c.extraBoxes.get(i + 1) - 2 && z < c.extraBoxes.get(i + 3) + 2) frei = false;
-            if (!frei) continue;
+            if (!frei || !ch.blockcity.city.Mobiliar.frei(c, x, z, 1.4f)) continue;
             Stand s = new Stand();
             s.art = c.districtAt(x, z) == CityMap.D_BEACH || c.districtAt(x, z) == CityMap.D_RESORT ? 2 : r.nextInt(NAME.length);
             s.x = x; s.z = z; s.yaw = MathUtils.atan2(Pedestrian.DX[dir], Pedestrian.DZ[dir]); // Theke schaut zur Strasse

@@ -73,7 +73,7 @@ public class StoryApp extends PhoneApp {
         }
         float ty = dy - g - m * 0.6f, th = hud.textHeight(0.85f) * 1.45f;
         String[] t = StoryHud.umbruch(hud, offen ? s.fertig(a) ? a.successText : a.intro : "Spiel zuerst die Missionen davor.", db, 0.85f);
-        for (int k = 0; k < t.length && k < 7; k++) hud.drawText(t[k], dx, ty - k * th, 0.85f, GRAY, 0);
+        for (int k = 0; k < t.length && k < 7; k++) hud.drawText(t[k], dx, ty - k * th, 0.95f, WHITE, 0);
         if (!offen) return;
 
         float kh = zh * 2.1f, ky = y + m * 0.9f;
