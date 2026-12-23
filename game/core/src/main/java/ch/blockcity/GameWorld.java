@@ -115,6 +115,7 @@ public class GameWorld {
         ch.blockcity.activities.Sprungschanzen schanzen = new ch.blockcity.activities.Sprungschanzen(this);
         systems.add(schanzen);
         systems.add(new ch.blockcity.world.Gipfel());
+        systems.add(new ch.blockcity.npc.Tiere());
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }
         // [UI]
@@ -125,6 +126,7 @@ public class GameWorld {
         for (int i = 0; i < schanzen.n; i++) city.fest(schanzen.rx[i], schanzen.rz[i], 4);
         ch.blockcity.city.Gelaende.anwenden(city);
         ch.blockcity.world.Gipfel.get(this).aufstellen(this);
+        ch.blockcity.npc.Tiere.get(this).aufstellen(city);
     }
 
     /** Türen erst setzen, wenn alle Orte und Mauern stehen. Kartenziele rücken vor die richtige Tür. */

@@ -225,6 +225,7 @@ public class NpcNav {
             float x = x0 + dx * t, y = y0 + dy * t, z = z0 + dz * t;
             int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
             if (city.tile(cx, cz) == CityMap.BUILDING && city.isSolid(cx, cz, y)) return false;
+            if (y < city.boden(x, z) - 0.2f) return false; // ein Hang steht dazwischen
         }
         if (city.innen != null && city.innen.strahl(x0, y0, z0, dx / len, dy / len, dz / len, len, true, city.innenZu) < len - 0.3f) return false;
         // Hauswände und Wahrzeichen (keine Zellen-Gebäude)

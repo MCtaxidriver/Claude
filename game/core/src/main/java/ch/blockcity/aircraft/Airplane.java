@@ -153,8 +153,10 @@ public class Airplane extends Aircraft {
         // Bodenkontakt / Landung
         float g = w.groundHeight(pos.x, pos.z, pos.y - gearH);
         if (pos.y - gearH <= g) {
-            if (wasAir && vy < 0) {
-                float sink = -vy;
+            // Am Hang zählt, wie schnell der Boden auf mich zukommt
+            float steig = (w.city.boden(pos.x + forwardX() * 4, pos.z + forwardZ() * 4) - w.city.boden(pos.x - forwardX() * 4, pos.z - forwardZ() * 4)) / 8;
+            if (wasAir && vy < steig * Math.abs(speed)) {
+                float sink = steig * Math.abs(speed) - vy;
                 if (g < -0.1f || sink > s.sinkLimit || pitch < -0.4f || Math.abs(roll) > 0.6f) { crash(null); return; }
             }
             pos.y = g + gearH;

@@ -408,7 +408,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         // Polizei im Raum verliert mich kurz und nimmt danach den nächsten Lift
         for (int i = 0; i < w.npcs.size; i++) {
             Character q = w.npcs.get(i);
-            if (raum != null && !(q instanceof Insasse) && !q.dead && raum.drin(q.pos)) q.pos.set(erd.weltX(MathUtils.random(-1.5f, 1.5f), -2f), 0, erd.weltZ(MathUtils.random(-1.5f, 1.5f), -2f));
+            if (raum != null && !(q instanceof Insasse) && !(q instanceof ch.blockcity.story.Figur) && !q.dead && raum.drin(q.pos)) q.pos.set(erd.weltX(MathUtils.random(-1.5f, 1.5f), -2f), 0, erd.weltZ(MathUtils.random(-1.5f, 1.5f), -2f));
         }
         Player p = w.player;
         nachTimer = 7f;

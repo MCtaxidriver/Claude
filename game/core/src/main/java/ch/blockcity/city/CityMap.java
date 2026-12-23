@@ -280,6 +280,10 @@ public class CityMap {
 
     /** Ist die Zelle für einen Körper auf Höhe y blockiert? (Gebäude höher als y, Wasser zählt nicht als Wand). */
     public boolean isSolid(int cx, int cz, float y) {
+        return fest(cx, cz, gelaende == null || !inside(cx, cz) ? y : y - gelaende.mitte(cx, cz));
+    }
+    /** Wie isSolid, aber y zählt ab dem Boden der Zelle. */
+    private boolean fest(int cx, int cz, float y) {
         if (!inside(cx, cz)) return true;
         int i = idx(cx, cz);
         byte t = tiles[i];
@@ -327,7 +331,7 @@ public class CityMap {
         int cz0 = cellOf(pos.z - radius), cz1 = cellOf(pos.z + radius);
         for (int cz = cz0; cz <= cz1; cz++) {
             for (int cx = cx0; cx <= cx1; cx++) {
-                if (!isSolid(cx, cz, hoch)) continue;
+                if (!fest(cx, cz, hoch)) continue;
                 boolean tree = inside(cx, cz) && tiles[idx(cx, cz)] == TREE;
                 float minX, maxX, minZ, maxZ;
                 float[][] u = tree ? null : umriss(cx, cz);
@@ -419,7 +423,7 @@ public class CityMap {
                 float tg = dy < 0 ? -oy / dy : tOut;
                 return Math.max(tIn, Math.min(tg, maxDist));
             }
-            if (isSolid(cx, cz, yLow)) {
+            if (fest(cx, cz, yLow)) {
                 float[][] u = umriss(cx, cz);
                 if (u == null) return tIn;
                 Building b = buildings.get(buildingId[idx(cx, cz)]);

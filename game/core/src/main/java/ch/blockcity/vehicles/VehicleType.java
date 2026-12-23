@@ -163,6 +163,12 @@ public final class VehicleType {
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 200; t.health = 55; t.grip = 30; t.turnRate = 2.7f;
         t.paints = BRIGHT; t.trafficWeight = 0.3f;
 
+        // Der Schlitten steht nur im Register, nicht in der Liste der kaufbaren Fahrzeuge
+        t = new VehicleType("schlitten", "Davoser Schlitten", 120, 105, 1.6f, 1.5f, 0.6f, 0.3f, 0f);
+        t.style = STYLE_BIKE; t.wheelR = 0.05f; t.mass = 60; t.health = 60; t.grip = 17; t.turnRate = 2.4f; t.brake = 9;
+        t.paints = new Color[]{c(0.72f, 0.5f, 0.28f)}; t.trafficWeight = 0; t.buyable = false;
+        TYPES.put(t.id, t);
+
         t = add(new VehicleType("flink", "Limmat Flink", 4200, 124, 4.7f, 3.15f, 1.62f, .61f, .8f));
         t.wheelR=.28f; t.cabinLen=.65f; t.mass=820; t.health=77; t.grip=21; t.turnRate=2.58f;
         t.paints=BRIGHT; t.trafficWeight=1.1f;

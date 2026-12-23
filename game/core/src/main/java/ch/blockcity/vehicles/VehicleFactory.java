@@ -56,6 +56,7 @@ public final class VehicleFactory {
         c.wheelRadius = t.wheelR;
         c.police = t.police;
         if (t.style == VehicleType.STYLE_BIKE) { c.riderY = 0.09f; c.riderZ = -0.25f; c.riderLegDeg = -60f; c.riderArmDeg = -55f; }
+        if (t.id.equals("schlitten")) { c.riderY = -0.32f; c.riderZ = -0.3f; c.riderLegDeg = -82f; c.riderArmDeg = -40f; c.rollwiderstand = 0.05f; c.hangkraft = 10.5f; }
         c.radius = MathUtils.clamp(Math.max(t.width * 0.5f + 0.15f, t.length * 0.26f), 0.8f, 2.2f);
         if (findSafeSpot(w, x, z, c.radius, spot)) { x = spot.x; z = spot.z; }
         c.pos.set(x, w.groundHeight(x, z, 0f), z);
@@ -277,6 +278,17 @@ public final class VehicleFactory {
                 break;
             }
             case VehicleType.STYLE_BIKE: {
+                if (t.id.equals("schlitten")) {
+                    for (int k = -1; k <= 1; k++) s.box(paint, k * 0.17f, 0.4f, -0.05f, 0.13f, 0.05f, 1.25f); // Latten
+                    for (int sx = -1; sx <= 1; sx += 2) {
+                        s.box(paint, sx * 0.25f, 0.05f, 0, 0.07f, 0.08f, 1.5f);  // Kufen
+                        s.box(chrome, sx * 0.25f, 0.01f, 0, 0.05f, 0.03f, 1.5f);
+                        s.box(paint, sx * 0.25f, 0.2f, 0.78f, 0.07f, 0.32f, 0.08f);
+                        for (int k = -1; k <= 1; k++) s.box(paint, sx * 0.25f, 0.22f, k * 0.45f, 0.06f, 0.32f, 0.07f);
+                    }
+                    s.box(paint, 0, 0.36f, 0.78f, 0.56f, 0.06f, 0.07f);
+                    break;
+                }
                 if (t.id.equals("scooter")) {
                     s.box(paint, 0, y0 + 0.22f, -0.2f, 0.34f, 0.3f, 0.8f);      // Heck
                     s.box(paint, 0, y0 + 0.12f, 0.18f, 0.3f, 0.1f, 0.5f);       // Trittbrett

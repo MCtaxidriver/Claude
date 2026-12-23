@@ -187,6 +187,10 @@ final class Schritte {
         }
         @Override void probe(Controls c, float dt) {
             raus(w);
+            if (tuer != null && !Haus.drin(w, tuer, stock)) { // hinausgedrängt: wieder hinein
+                if (t % 2 < dt) { if (Haus.drin(w, tuer.unten == null ? tuer : tuer.unten, 0) && stock > 0) InnenSystem.get(w).fahre(tuer, stock); else hin(w, tuer.weltX(0, 1.3f), 0, tuer.weltZ(0, 1.3f)); }
+                return;
+            }
             if (da && t > 1) hin(w, z.x + (tuer != null ? -innen(w).nx * 1.8f : 1.8f), z.y, z.z + (tuer != null ? -innen(w).nz * 1.8f : 0));
         }
     }

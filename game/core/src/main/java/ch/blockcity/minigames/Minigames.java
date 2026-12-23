@@ -527,6 +527,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             if (active != null) active.draw(hud);
             return;
         }
+        ch.blockcity.world.Gipfel.get(world).rennen.drawHud(world, hud);
         zombies.drawHud(hud);
         race.drawHud(hud);
         pizza.drawHud(hud);

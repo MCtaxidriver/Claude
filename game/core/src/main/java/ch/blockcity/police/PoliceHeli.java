@@ -41,7 +41,7 @@ public class PoliceHeli extends Actor {
         boolean contact = ws == null || ws.contact;
         float cx = contact || ws == null ? p.pos.x : ws.targetX, cz = contact || ws == null ? p.pos.z : ws.targetZ;
         ang += (contact ? 0.3f : 0.15f) * dt;
-        float tx = cx + MathUtils.cos(ang) * (contact ? 30f : 45f), tz = cz + MathUtils.sin(ang) * (contact ? 30f : 45f), ty = p.pos.y + 26f;
+        float tx = cx + MathUtils.cos(ang) * (contact ? 30f : 45f), tz = cz + MathUtils.sin(ang) * (contact ? 30f : 45f), ty = Math.max(p.pos.y + 26f, w.city.boden(pos.x, pos.z) + 18f);
         float k = Math.min(1f, 1.2f * dt);
         float ox = pos.x, oz = pos.z;
         float sx = (tx - pos.x) * k, sz = (tz - pos.z) * k, sy = (ty - pos.y) * k;

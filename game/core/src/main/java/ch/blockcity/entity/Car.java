@@ -136,7 +136,7 @@ public class Car extends Vehicle {
         } else if (throttle < -0.05f) {
             if (speed > 0.5f) speed -= brakeDecel * dt * -throttle; else speed += accel * 0.6f * dt * throttle;
         } else {
-            speed *= Math.max(0, 1 - 0.5f * dt);
+            speed *= Math.max(0, 1 - rollwiderstand * dt);
         }
         if (speed > maxSpeed) speed -= (speed - maxSpeed) * Math.min(1f, 2f * dt);
         if (handbrake) speed *= Math.max(0, 1 - 0.9f * dt);
@@ -172,13 +172,14 @@ public class Car extends Vehicle {
         animate(world, dt);
     }
 
+    public float rollwiderstand = 0.5f, hangkraft = 7f;
     /** Bergauf verliere ich Tempo, bergab gewinne ich welches. */
     private void bergkraft(GameWorld world, float dt) {
         float fx = forwardX(), fz = forwardZ();
         float g = (world.city.boden(pos.x + fx, pos.z + fz) - world.city.boden(pos.x - fx, pos.z - fz)) / 2;
         if (stAir || g == 0) return;
         if (Math.abs(speed) < 1 && Math.abs(g) < .5f) return; // stehende Autos rollen nicht weg
-        speed -= MathUtils.clamp(g, -1, 1) * 7f * dt;
+        speed -= MathUtils.clamp(g, -1, 1) * hangkraft * dt;
     }
 
     protected void integrate(GameWorld world, float dt) {

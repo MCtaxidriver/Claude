@@ -132,9 +132,12 @@ public final class Gipfel implements GameSystem {
     }
     private boolean haelt() { float t = uhr % (FAHRT + HALT); return t < HALT; }
 
+    public final Schlittelrennen rennen = new Schlittelrennen();
+
     @Override public void update(GameWorld w, float dt) {
         uhr += dt;
         Player p = w.player;
+        if (rennen.update(w, dt)) return;
         if (dabei >= 0) { fahren(w, p); return; }
         if (p.dead || p.vehicle != null || !p.onGround) return;
         for (int i = 0; i < alle.size; i++) {
@@ -249,6 +252,7 @@ public final class Gipfel implements GameSystem {
 
     @Override public void render3d(GameWorld w, RenderContext ctx) {
         if (alle.size == 0) return;
+        rennen.render3d(w, ctx);
         if (alle.first().kreuz == null) bauen(w);
         float weit = ctx.viewDistance * ctx.viewDistance;
         for (Berg b : alle) {

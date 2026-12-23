@@ -44,6 +44,33 @@ final class BergScenario {
             }
             return;
         }
+        if (was.equals("schlitten")) {
+            var r = g.rennen;
+            if (schritt == 0 && t > 1) { p.pos.set(r.startX(), w.groundHeight(r.startX(), r.startZ(), 0), r.startZ()); w.camera.snapTo(w); schritt = 1; t = 0; }
+            else if (schritt == 1 && t > 1) { r.los(w); schritt = 2; t = 0; }
+            else if (schritt == 2) {
+                if (!r.aktiv) { foto("unten"); fertig("Schlitten: Tor " + r.naechstes + "/" + r.tore().length / 2 + " Zeit " + r.zeit + " Ziele " + r.ziel(3) + " " + r.ziel(2) + " " + r.ziel(1)); return; }
+                Car s = r.schlitten();
+                float dx = r.tore()[r.naechstes * 2] - s.pos.x, dz = r.tore()[r.naechstes * 2 + 1] - s.pos.z;
+                float d = MathUtils.atan2(dx, dz) - s.yaw; d = MathUtils.atan2(MathUtils.sin(d), MathUtils.cos(d));
+                c.moveX = MathUtils.clamp(-d * 2, -1, 1); c.moveY = Math.abs(d) > .6f && s.speed > 9 ? -1 : 1;
+                if (t > naechstes) { naechstes += 5; foto("s" + bild++); System.out.printf("[BERG] Tor %d Tempo %.0f km/h%n", r.naechstes, s.speed * 3.6f); }
+                if (t > 95) fertig("FEHLER Schlitten nicht im Tal, Tor " + r.naechstes);
+            }
+            return;
+        }
+        if (was.equals("tiere")) {
+            var h = ch.blockcity.npc.Tiere.get(w).herden;
+            if (schritt == 0) { int[] z = new int[3]; for (var o : h) z[o.art]++; System.out.println("[BERG] Herden Kuh/Schaf/Steinbock " + z[0] + " " + z[1] + " " + z[2]); schritt = 1; }
+            if (schritt < 4 && t > naechstes) {
+                int art = schritt - 1;
+                for (var o : h) if (o.art == art) { p.pos.set(o.x - 9, w.groundHeight(o.x - 9, o.z, 0), o.z); p.yaw = w.camera.yaw = MathUtils.HALF_PI; w.camera.snapTo(w); break; }
+                schritt++; naechstes = t + 11; bild = 0;
+            } else if (schritt < 4 && schritt > 1 && bild == 0 && t > naechstes - 1) { bild = 1; foto("tier" + (schritt - 1));
+            } else if (schritt == 4 && t > naechstes) { foto("tier3"); schritt = 5; naechstes = t + 1.5f; }
+            else if (schritt == 5) { c.fire = true; if (t > naechstes) { foto("flucht"); fertig("Tiere gezeigt"); } }
+            return;
+        }
         // Weg hinauf, ab dem Tal
         int nr = System.getenv("BLOCKCITY_WEG") == null ? 0 : Integer.parseInt(System.getenv("BLOCKCITY_WEG"));
         int[] weg = w.city.gelaende.wege.get(nr);
