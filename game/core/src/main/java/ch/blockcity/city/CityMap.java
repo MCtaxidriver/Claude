@@ -121,45 +121,31 @@ public class CityMap {
         return id < 0 ? 0f : buildings.get(id).height;
     }
 
-    /** Umrisse schmaler Bauten um ihre Mitte: {x, z, halbe Breite, halbe Tiefe, Höhe}. So hängt niemand an unsichtbaren Wänden. */
-    private static float[][] umriss(String name) {
-        if (name == null) return null;
-        switch (name) {
-            case "Windrad": return new float[][]{{0, 0, 1.25f, 1.25f, 30}};
-            case "Holzlager": return new float[][]{{0, 2.2f, 10.3f, 2.7f, 4}};
-            case "Brecher": return new float[][]{{-8, -8, .7f, .7f, 16}, {8, -8, .7f, .7f, 16}, {-8, 8, .7f, .7f, 16}, {8, 8, .7f, .7f, 16}, {0, 0, 15, 2, 1.65f}, {0, 0, 2, 2, 7.5f}, {0, 0, 12, 12, 21, 7}};
-            case "Camping": return new float[][]{{-8, 4, 4, 1.7f, 2.9f}, {8, 4, 4, 1.7f, 2.9f}, {-7, -5, 3, 2.5f, 2.7f}, {7, -5, 3, 2.5f, 2.7f}, {0, 0, 1.8f, .65f, 1.2f}};
-            case "Leuchtturm": return new float[][]{{0, 0, 6, 6, 33}};
-            case "Hochkamin": return new float[][]{{0, 0, 5.5f, 5.5f, 39}};
-            case "Getreidesilo": return new float[][]{{0, 0, 5.2f, 5.2f, 18}, {6, 0, .35f, .35f, 16}};
-            case "Funkfeuer": return new float[][]{{0, 0, 6, 5, 4}, {0, 0, .65f, .65f, 21}};
-            case "Crane": return new float[][]{{-3.2f, -3.2f, .5f, .5f, 22}, {3.2f, -3.2f, .5f, .5f, 22}, {-3.2f, 3.2f, .5f, .5f, 22}, {3.2f, 3.2f, .5f, .5f, 22}, {0, 0, 4.2f, 4.2f, 24, 21.7f}};
-            default: return null;
-        }
+    /** Bauten, die ihr Grundstück nicht ausfüllen. */
+    static boolean schmal(String name) {
+        if (name == null) return false;
+        return switch (name) {
+            case "Windrad", "Holzlager", "Brecher", "Camping", "Leuchtturm", "Flugleitung", "Hochkamin", "Getreidesilo", "Funkfeuer", "Crane", "Öltank", "Rebberg", "Kieshalde", "Fernsehturm" -> true;
+            default -> false;
+        };
     }
-    private float[][][] umrisse;
-    /** Umriss des Gebäudes in dieser Zelle oder null, wenn es die Zelle ganz ausfüllt. */
-    public float[][] umriss(int cx, int cz) {
-        int nr = inside(cx, cz) ? buildingId[idx(cx, cz)] : -1;
-        if (nr < 0) return null;
-        if (umrisse == null || umrisse.length != buildings.size) {
-            float[][][] u = new float[buildings.size][][];
-            for (int i = 0; i < u.length; i++) u[i] = umriss(buildings.get(i).name);
-            umrisse = u;
-        }
-        if (umrisse[nr] == null || tueren != null && tueren.nachHaus[nr] != null) return null;
-        return umrisse[nr];
+    public boolean schmal(Building b) { return schmal(b.name); }
+
+    private Koerper koerper;
+    /** Alle festen Körper der Karte. Kommen Häuser dazu, baue ich sie neu. */
+    public Koerper koerper() {
+        if (koerper == null || koerper.haeuser() != buildings.size || koerper.tueren != tueren) koerper = new Koerper(this);
+        return koerper;
     }
-    /** Steht über (x,z) wirklich ein Dach? */
-    public boolean aufDach(float x, float z) {
-        int cx = cellOf(x), cz = cellOf(z);
-        float[][] u = umriss(cx, cz);
-        if (u == null) return true;
-        Building b = buildings.get(buildingId[idx(cx, cz)]);
-        float mx = (b.x0 + b.x1) * CELL / 2, mz = (b.z0 + b.z1) * CELL / 2;
-        for (float[] k : u) if (k[4] > b.height - 9 && Math.abs(x - mx - k[0]) <= k[2] && Math.abs(z - mz - k[1]) <= k[3]) return true;
-        return false;
-    }
+    /** Nach dem Setzen der Türen rufe ich das einmal auf, damit auch die Lifthäuser auf den Dächern stehen. */
+    public void koerperNeu() { koerper = new Koerper(this); }
+    /** Haus, auf dessen Dach das Lifthäuschen gerade sichtbar ist, sonst -1. */
+    public int lifthaus = -1;
+
+    /** Höchste feste Fläche unter Füssen auf Höhe y (Dach, Kasten, Terrasse) oder -1000. */
+    public float oben(float x, float z, float y) { return koerper().oben(x, z, y); }
+    /** Steht an (x,z) wirklich ein Dach? */
+    public boolean aufDach(float x, float z) { return oben(x, z, 1e6f) > 0; }
 
     public boolean hofMauer(int x, int z) {
         byte t=tile(x,z);
@@ -221,6 +207,8 @@ public class CityMap {
     /** Geschlossene Haustür des nächsten Safehouses (x0,y0,z0,x1,y1,z1) oder null. */
     public float[] haustuer;
 
+    /** Ist das Haus auf dieser Höhe gerade begehbar? Dann gelten Wände und Möbel des Raums. */
+    boolean hohlesHaus(int nr, float y) { return innen != null && innen.t.nr == nr && y < buildings.get(nr).height - .6f && innen.hohl(y); }
     private boolean imInnenhaus(int cx, int cz, float y) {
         return innen != null && innen.hohl(y) && buildingId[idx(cx, cz)] == innen.t.nr;
     }
@@ -258,7 +246,7 @@ public class CityMap {
         propBoxes.add(minX); propBoxes.add(minZ); propBoxes.add(maxX); propBoxes.add(maxZ); propBoxes.add(top);
         propIdx.put(idx(cx, cz), propBoxes.size / 5);
     }
-    private boolean boxPush(Vector3 pos, float radius, float minX, float minZ, float maxX, float maxZ) {
+    boolean boxPush(Vector3 pos, float radius, float minX, float minZ, float maxX, float maxZ) {
         if (pos.x < minX - radius || pos.x > maxX + radius || pos.z < minZ - radius || pos.z > maxZ + radius) return false;
         float qx = MathUtils.clamp(pos.x, minX, maxX), qz = MathUtils.clamp(pos.z, minZ, maxZ);
         float dx = pos.x - qx, dz = pos.z - qz, d2 = dx * dx + dz * dz;
@@ -291,6 +279,11 @@ public class CityMap {
         if (t == TREE) return y < 5f;
         return false;
     }
+
+    /** Halbe Dicke eines Baumstamms. */
+    public static final float STAMM = .3f;
+    /** Position des Spielers. Nur ihn halten auch Laternen, Bänke und andere Kleinteile auf, Passanten gehen daran vorbei. */
+    public Vector3 ich;
 
     /**
      * Schiebt einen Kreis (Spieler, Auto, NPC) aus Gebäuden heraus. Gibt true zurück, wenn es eine Kollision gab.
@@ -326,52 +319,18 @@ public class CityMap {
         }
         if (innen != null && pos.y < innen.oben() && (innen.treppe != null || innen.t.stock == 0 || pos.y > innen.t.basis - 0.7f)) hit |= innenStoss(pos, radius);
         if (haustuer != null && pos.y < haustuer[4]) hit |= boxPush(pos, radius, haustuer[0], haustuer[2], haustuer[3], haustuer[5]);
-        nx = pnx; nz = pnz;
+        if (koerper().stoss(pos, radius, pos == ich)) hit = true;
         int cx0 = cellOf(pos.x - radius), cx1 = cellOf(pos.x + radius);
         int cz0 = cellOf(pos.z - radius), cz1 = cellOf(pos.z + radius);
-        for (int cz = cz0; cz <= cz1; cz++) {
-            for (int cx = cx0; cx <= cx1; cx++) {
-                if (!fest(cx, cz, hoch)) continue;
-                boolean tree = inside(cx, cz) && tiles[idx(cx, cz)] == TREE;
-                float minX, maxX, minZ, maxZ;
-                float[][] u = tree ? null : umriss(cx, cz);
-                if (u != null) {
-                    Building b = buildings.get(buildingId[idx(cx, cz)]);
-                    float mx = (b.x0 + b.x1) * CELL / 2, mz = (b.z0 + b.z1) * CELL / 2;
-                    pnx = 0; pnz = 0;
-                    for (float[] k : u) if (pos.y < k[4] - .3f && (k.length < 6 || pos.y + 1.8f > k[5]) && boxPush(pos, radius, mx + k[0] - k[2], mz + k[1] - k[3], mx + k[0] + k[2], mz + k[1] + k[3])) hit = true;
-                    nx += pnx; nz += pnz;
-                    continue;
-                }
-                if (tree) { // Baumstamm: kleines Quadrat, wo ich den Stamm zeichne
-                    float c = 0.6f, bx = cellCenter(cx) + Mobiliar.baumX(this, cx, cz), bz = cellCenter(cz) + Mobiliar.baumZ(this, cx, cz);
-                    minX = bx - c; maxX = bx + c;
-                    minZ = bz - c; maxZ = bz + c;
-                } else {
-                    minX = cx * CELL; maxX = minX + CELL; minZ = cz * CELL; maxZ = minZ + CELL;
-                }
-                float qx = MathUtils.clamp(pos.x, minX, maxX);
-                float qz = MathUtils.clamp(pos.z, minZ, maxZ);
-                float dx = pos.x - qx, dz = pos.z - qz;
-                float d2 = dx * dx + dz * dz;
-                if (d2 >= radius * radius) continue;
-                if (d2 < 1e-6f) {
-                    // Mittelpunkt im Block: zur nächsten Kante raus
-                    float l = pos.x - minX, r = maxX - pos.x, b = pos.z - minZ, f = maxZ - pos.z;
-                    float m = Math.min(Math.min(l, r), Math.min(b, f));
-                    if (m == l) { pos.x = minX - radius; nx -= 1; }
-                    else if (m == r) { pos.x = maxX + radius; nx += 1; }
-                    else if (m == b) { pos.z = minZ - radius; nz -= 1; }
-                    else { pos.z = maxZ + radius; nz += 1; }
-                } else {
-                    float d = (float) Math.sqrt(d2);
-                    float push = radius - d;
-                    pos.x += dx / d * push; pos.z += dz / d * push;
-                    nx += dx / d; nz += dz / d;
-                }
-                hit = true;
+        for (int cz = cz0; cz <= cz1; cz++) for (int cx = cx0; cx <= cx1; cx++) {
+            if (!inside(cx, cz)) { // Rand der Welt
+                hit |= boxPush(pos, radius, cx * CELL, cz * CELL, (cx + 1) * CELL, (cz + 1) * CELL);
+            } else if (tiles[idx(cx, cz)] == TREE && hoch < 3f) { // Stamm, wo ich ihn zeichne
+                float bx = cellCenter(cx) + Mobiliar.baumX(this, cx, cz), bz = cellCenter(cz) + Mobiliar.baumZ(this, cx, cz), c = district[idx(cx, cz)] == D_DESERT ? .45f : STAMM;
+                hit |= boxPush(pos, radius, bx - c, bz - c, bx + c, bz + c);
             }
         }
+        nx = pnx; nz = pnz;
         if (normalOut != null) {
             float l = (float) Math.sqrt(nx * nx + nz * nz);
             if (l > 0) normalOut.set(nx / l, 0, nz / l); else normalOut.setZero();
@@ -382,16 +341,16 @@ public class CityMap {
     /** Einfacher Raycast gegen Gebäude (für Schüsse/Kamera). Gibt die Distanz bis zum Treffer zurück oder maxDist. */
     public float raycast(Vector3 origin, Vector3 dir, float maxDist) {
         if (innen != null) maxDist = innen.strahl(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, maxDist, false, innenZu);
-        return raycastZellen(origin, dir, maxDist);
+        return raycastZellen(origin, dir, maxDist, false);
     }
 
     /** Sichtstrahl der Kamera: niedrige Möbel im Raum halten sie nicht auf. */
     public float raycastKamera(Vector3 origin, Vector3 dir, float maxDist) {
         if (innen != null) maxDist = innen.strahl(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, maxDist, true, innenZu);
-        return raycastZellen(origin, dir, maxDist);
+        return raycastZellen(origin, dir, maxDist, true);
     }
 
-    private float raycastZellen(Vector3 origin, Vector3 dir, float maxDist) {
+    private float raycastZellen(Vector3 origin, Vector3 dir, float maxDist, boolean kamera) {
         float[] ht = haustuer;
         if (ht != null) maxDist = Math.min(maxDist, ch.blockcity.innen.Raum.quader(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, ht[0], ht[1], ht[2], ht[3], ht[4], ht[5], maxDist));
         // DDA ueber Zellen (statt 0.5-m-Schritten): pro Zelle ein Test mit der tiefsten Strahlhoehe in der Zelle.
@@ -405,10 +364,17 @@ public class CityMap {
         float tmx = Math.abs(dx) < 1e-6f ? Float.MAX_VALUE : ((dx > 0 ? (cx + 1) * CELL - ox : ox - cx * CELL)) / Math.abs(dx);
         float tmz = Math.abs(dz) < 1e-6f ? Float.MAX_VALUE : ((dz > 0 ? (cz + 1) * CELL - oz : oz - cz * CELL)) / Math.abs(dz);
         float tIn = 0f;
+        int altesHaus = -1;
+        Koerper feste = koerper();
         while (tIn < maxDist) {
+            if (!inside(cx, cz)) return tIn;
+            int zelle = idx(cx, cz);
+            maxDist = feste.strahl(zelle, altesHaus, Math.min(oy + dy * tIn, oy + dy * Math.min(Math.min(tmx, tmz), maxDist)), ox, oy, oz, dx, dy, dz, maxDist, kamera);
+            if (maxDist <= tIn) return maxDist;
+            altesHaus = buildingId[zelle];
+            if (tiles[zelle] == TREE) maxDist = baumStrahl(cx, cz, ox, oy, oz, dx, dy, dz, maxDist, kamera);
             float tOut = Math.min(Math.min(tmx, tmz), maxDist);
-            float yIn = oy + dy * tIn, yOut = oy + dy * tOut;
-            float yLow = Math.min(yIn, yOut);
+            float yIn = oy + dy * tIn, yLow = Math.min(yIn, oy + dy * tOut);
             if (gelaende != null && !gelaende.flach(cx, cz)) {
                 float t0 = tIn, a = yIn - boden(ox + dx * tIn, oz + dz * tIn);
                 if (a < -.02f) return tIn;
@@ -417,24 +383,25 @@ public class CityMap {
                     if (b < 0) return Math.min(maxDist, t0 + (t1 - t0) * Math.max(0, a) / Math.max(1e-4f, a - b));
                     a = b; t0 = t1;
                 }
-                yLow -= gelaende.mitte(cx, cz);
             } else if (yLow < 0) { // Boden: Schnittpunkt mit y=0 oder Zelleneintritt
                 if (yIn < 0) return tIn;
                 float tg = dy < 0 ? -oy / dy : tOut;
                 return Math.max(tIn, Math.min(tg, maxDist));
             }
-            if (fest(cx, cz, yLow)) {
-                float[][] u = umriss(cx, cz);
-                if (u == null) return tIn;
-                Building b = buildings.get(buildingId[idx(cx, cz)]);
-                float mx = (b.x0 + b.x1) * CELL / 2, mz = (b.z0 + b.z1) * CELL / 2, best = maxDist;
-                for (float[] k : u) best = Math.min(best, ch.blockcity.innen.Raum.quader(ox, oy, oz, dx, dy, dz, mx + k[0] - k[2], k.length < 6 ? 0 : k[5], mz + k[1] - k[3], mx + k[0] + k[2], k[4], mz + k[1] + k[3], best));
-                if (best < tOut) return best;
-            }
             tIn = tOut;
             if (tmx < tmz) { cx += sx; tmx += tdx; } else { cz += sz; tmz += tdz; }
         }
         return maxDist;
+    }
+
+    /** Kugeln bleiben im Stamm stecken, die Kamera auch in der Krone. */
+    private float baumStrahl(int cx, int cz, float ox, float oy, float oz, float dx, float dy, float dz, float best, boolean kamera) {
+        float x = cellCenter(cx) + Mobiliar.baumX(this, cx, cz), z = cellCenter(cz) + Mobiliar.baumZ(this, cx, cz), y = boden(x, z);
+        byte d = district[idx(cx, cz)];
+        boolean schlank = d == D_DESERT || d == D_RESORT || d == D_BEACH; // Kaktus und Palme
+        float c = d == D_DESERT ? .45f : STAMM;
+        if (!kamera) return ch.blockcity.innen.Raum.quader(ox, oy, oz, dx, dy, dz, x - c, y, z - c, x + c, y + (schlank ? 3.6f : 3f), z + c, best);
+        return schlank ? best : ch.blockcity.innen.Raum.quader(ox, oy, oz, dx, dy, dz, x - 1.7f, y + 2.2f, z - 1.7f, x + 1.7f, y + 6.8f, z + 1.7f, best);
     }
 
     /** Nächster Punkt eines bestimmten Typs. */

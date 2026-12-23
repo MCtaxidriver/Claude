@@ -64,6 +64,7 @@ public class GameWorld {
         this.camera = new CameraController();
         this.player = new Player(this);
         player.pos.set(city.playerSpawn);
+        city.ich = player.pos;
         player.yaw = (float) Math.PI; // Blick zur Strasse (Norden)
         camera.snapTo(this);
         // Ein Startauto neben dem Spawn
@@ -127,6 +128,7 @@ public class GameWorld {
         ch.blockcity.city.Gelaende.anwenden(city);
         ch.blockcity.world.Gipfel.get(this).aufstellen(this);
         ch.blockcity.npc.Tiere.get(this).aufstellen(city);
+        city.koerperNeu();
     }
 
     /** Türen erst setzen, wenn alle Orte und Mauern stehen. Kartenziele rücken vor die richtige Tür. */
@@ -175,8 +177,8 @@ public class GameWorld {
     /** Bodenhöhe an (x,z) für einen Körper auf Höhe y (Dächer zählen, wenn man darüber ist). */
     public float groundHeight(float x, float z, float y) {
         int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
-        float h = city.heightAt(cx, cz);
-        if (h > 0 && y >= h - 0.6f && city.aufDach(x, z)) return h;
+        float h = city.oben(x, z, y);
+        if (h > -500f) return Math.max(h, city.tile(cx, cz) == CityMap.WATER ? -0.6f : city.boden(x, z));
         if (city.innen != null) { float b = city.innen.bodenhoehe(x, y, z); if (b >= 0) return b; }
         if (city.tile(cx, cz) == CityMap.WATER) return -0.6f;
         return city.boden(x, z);

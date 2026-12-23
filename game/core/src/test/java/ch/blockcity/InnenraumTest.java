@@ -21,6 +21,7 @@ class InnenraumTest {
         Tueren tueren = new Tueren(m);
         System.out.println("[INNEN] seed=" + seed + " Häuser=" + tueren.haeuser + " Türen=" + tueren.alle.size + " ohne Zugang=" + tueren.ohneZugang);
         assertTrue(tueren.ohneZugang <= tueren.haeuser / 50, "Zu viele Häuser ohne Tür: " + tueren.ohneZugang + " von " + tueren.haeuser);
+        m.tueren = tueren;
         StringBuilder fehler = new StringBuilder();
         EnumMap<Vorlage, Integer> anzahl = new EnumMap<>(Vorlage.class);
         Vector3 p = new Vector3();

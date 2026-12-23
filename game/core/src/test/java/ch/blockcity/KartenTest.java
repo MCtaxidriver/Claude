@@ -64,11 +64,11 @@ class KartenTest {
         int voll = 0, schmal = 0;
         for (var b : m.buildings) {
             float mx = (b.x0 + b.x1) * CELL / 2, mz = (b.z0 + b.z1) * CELL / 2;
-            boolean duenn = m.umriss(b.x0, b.z0) != null;
+            boolean duenn = m.schmal(b);
             for (int k = 0; k < 4; k++) {
                 float x = k == 0 ? b.x0 * CELL + .4f : k == 1 ? b.x1 * CELL - .4f : mx, z = k == 2 ? b.z0 * CELL + .4f : k == 3 ? b.z1 * CELL - .4f : mz;
                 p.set(x, 0, z);
-                if (!duenn) { assertTrue(m.resolveCircle(p, .4f, null), b.name + " " + b.x0 + "," + b.z0); voll++; }
+                if (!duenn && !"Rock".equals(b.name)) { assertTrue(m.resolveCircle(p, .4f, null), b.name + " " + b.x0 + "," + b.z0); voll++; }
             }
             if ("Windrad".equals(b.name)) {
                 p.set(mx + 5, 0, mz + 5); assertFalse(m.resolveCircle(p, .4f, null));

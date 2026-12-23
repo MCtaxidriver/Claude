@@ -1,16 +1,15 @@
-package ch.blockcity.render;
+package ch.blockcity.city;
 
-import ch.blockcity.city.CityMap;
 import static ch.blockcity.city.CityMap.*;
 
 /** Ich zeichne die Silhouetten in den Grundmesh und Kleinteile nur in den nahen Chunks. */
-final class InselBauten {
-    private final CityRenderer r;
+public final class InselBauten {
+    private final Stift r;
     private static final int WEISS=0xf4f0df, STAHL=0x4a6272, GLAS=0x195579,
             DUNKEL=0x263443, ROT=0xd94232, GELB=0xffbf20, HOLZ=0x965430;
 
-    InselBauten(CityRenderer r) { this.r=r; }
-    private void farbe(int c) { r.col((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f); }
+    public InselBauten(Stift r) { this.r=r; }
+    private void farbe(int c) { r.farbe((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f); }
     private void b(int c,float x,float y,float z,float w,float h,float d) {
         farbe(c);
         r.box(x,y,z,w,h,d);
@@ -19,7 +18,7 @@ final class InselBauten {
         farbe(c);
         r.flat(x-w*.5f,z-d*.5f,x+w*.5f,z+d*.5f,y);
     }
-    boolean eigen(Building h) {
+    public boolean eigen(Building h) {
         if (h.name==null || h.x0<512 && h.z0<512) return false;
         return switch(h.name) {
             case "Scheune","Windrad","Getreidesilo","Berghütte","Sägerei","Holzlager","Seilbahnstation","Leuchtturm","Villa","Rebberg","Camping","Uferkiosk","Hochkamin","Öltank","Brecher","Kieshalde","Funkfeuer","Empfang","Flugleitung","Flughalle" -> true;
@@ -252,7 +251,7 @@ final class InselBauten {
         b(GELB,x,h,z-.45f,w,.42f,.9f);
     }
 
-    void boden(CityMap m,int i,int j,boolean nah) {
+    public void boden(CityMap m,int i,int j,boolean nah) {
         float x=cellCenter(i),z=cellCenter(j);
         byte t=m.tile(i,j);
         if (i>=535 && j>=523) {

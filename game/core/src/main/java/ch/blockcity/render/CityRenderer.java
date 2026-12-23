@@ -27,7 +27,7 @@ import static ch.blockcity.city.CityMap.*;
  * "base" (Boden, Gebaeude-Koerper, Baeume) fuer alle Distanzen und "detail" (Strassenmobiliar, Fenster, Lampen,
  * Dachdetails) nur in der Naehe (LOD). Fenster und Lampen nutzen je EIN gemeinsames Material (Tag/Nacht).
  */
-public class CityRenderer implements Disposable {
+public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     public static final int CHUNK = 16;
     public static final int CHUNKS = SIZE / CHUNK;
     private static final int BL = 9, BO = 6; // wie CityGenerator.BLOCK / BORDER
@@ -62,7 +62,8 @@ public class CityRenderer implements Disposable {
     public float lodDistance = 190f;
     public long lastBuildNanos, maxBuildNanos;
     private MeshPartBuilder p;
-    private final InselBauten inseln = new InselBauten(this);
+    private final ch.blockcity.city.InselBauten inseln = new ch.blockcity.city.InselBauten(this);
+    private final ch.blockcity.city.Bauplan plan = new ch.blockcity.city.Bauplan(this);
     private final int[] segBuf = new int[2048];
     private Model seaModel;
     private ModelInstance seaInst;
@@ -226,7 +227,7 @@ public class CityRenderer implements Disposable {
         if (city.roads != null) roadRibbons(x0, z0);
         if (city.gelaende != null) gipfelwege(x0 * CELL, z0 * CELL, (x0 + CHUNK) * CELL, (z0 + CHUNK) * CELL);
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
-        if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); shell(bl.get(k)); tuer = null; }
+        if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); plan.koerper(bl.get(k)); tuer = null; }
         models[i] = mb.end();
         instances[i] = new ModelInstance(models[i]);
         baseVerts[i] = vertsOf(models[i]);
@@ -249,7 +250,7 @@ public class CityRenderer implements Disposable {
         if (city.roads != null) roadProps(x0, z0);
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); extraGround(x, z); gerade(); }
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
-        if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); buildingProps(bl.get(k)); extraRoof(bl.get(k)); haustuer(bl.get(k)); }
+        if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); buildingProps(bl.get(k)); plan.dach(bl.get(k)); if (ch.blockcity.ui.Settings.quality > 0) plan.tafel(bl.get(k)); haustuer(bl.get(k)); }
         dunkel = true; // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
         if (bl != null) for (int k = 0; k < bl.size(); k++) windows(bl.get(k));
         dunkel = false;
@@ -352,8 +353,17 @@ public class CityRenderer implements Disposable {
     private boolean ort(int x, int z) { return city.fusswege != null && city.fusswege.dichte(x, z) > 0; }
 
     void col(float r, float g, float b) { p.setColor(r, g, b, 1); }
+    @Override public void farbe(float r, float g, float b) { p.setColor(r, g, b, 1); }
+    @Override public void roh(float cx, float cy, float cz, float w, float h, float d) { BoxShapeBuilder.build(p, cx, cy, cz, w, h, d); }
+    @Override public void huelle(float cx, float cy, float cz, float w, float h, float d) { boxNB(cx, cy, cz, w, h, d); }
+    @Override public void stumpf(float u, float v, float a, float b, float y, float nx, float nz, float na, float nb, float ny) {
+        p.rect(u-a,y,v+b,u+a,y,v+b,nx+na,ny,nz+nb,nx-na,ny,nz+nb,0,.4f,.92f);
+        p.rect(u+a,y,v-b,u-a,y,v-b,nx-na,ny,nz-nb,nx+na,ny,nz-nb,0,.4f,-.92f);
+        p.rect(u+a,y,v+b,u+a,y,v-b,nx+na,ny,nz-nb,nx+na,ny,nz+nb,.92f,.4f,0);
+        p.rect(u-a,y,v-b,u-a,y,v+b,nx-na,ny,nz+nb,nx-na,ny,nz-nb,-.92f,.4f,0);
+    }
 
-    void rotor(float x,float y,float z,float dx,float dy) {
+    @Override public void rotor(float x,float y,float z,float dx,float dy) {
         for (int i=0;i<2;i++) {
             float a=i==0?0:12,b=i==0?12:14;
             col(1,i==0?.97f:.24f,i==0?.89f:.12f);
@@ -373,7 +383,7 @@ public class CityRenderer implements Disposable {
     }
 
     /** Quader. Bretter, Tore und Schaufenster vor der Haustür schneide ich auf, damit sie den Eingang nicht verdecken. */
-    void box(float cx, float cy, float cz, float w, float h, float d) {
+    @Override public void box(float cx, float cy, float cz, float w, float h, float d) {
         ch.blockcity.innen.Tuer t = tuer;
         if (t != null) {
             // Sockel und Zwischenböden, die im Raum enden, spare ich dort aus
@@ -391,24 +401,12 @@ public class CityRenderer implements Disposable {
                     return;
                 }
             }
-            boolean x = t.tx != 0;
-            float um = t.u(cx, cz), vm = t.v(cx, cz) + ch.blockcity.innen.Tuer.WAND, hu = (x ? w : d) / 2, hv = (x ? d : w) / 2;
-            float a = t.breite / 2 + 0.2f, oben = t.hoehe + 0.2f, y0 = cy - h / 2, y1 = cy + h / 2;
-            if (vm + hv < 0.6f && vm - hv > -2.4f && vm + hv > -2f && um - hu < a && um + hu > -a && y0 < oben) {
-                if (um - hu < -a) stueck(x, um - hu, -a, y0, y1, cx, cz, w, d, um);
-                if (um + hu > a) stueck(x, a, um + hu, y0, y1, cx, cz, w, d, um);
-                if (y1 > oben) stueck(x, Math.max(um - hu, -a), Math.min(um + hu, a), oben, y1, cx, cz, w, d, um);
-                return;
-            }
+            if (ch.blockcity.city.Bauplan.vorDerTuer(t, this, cx, cy, cz, w, h, d)) return;
         }
         BoxShapeBuilder.build(p, cx, cy, cz, w, h, d);
     }
     private void teil(float x0, float x1, float y0, float y1, float z0, float z1) {
         if (x1 - x0 > 0.02f && y1 - y0 > 0.005f && z1 - z0 > 0.02f) box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0);
-    }
-    private void stueck(boolean x, float u0, float u1, float y0, float y1, float cx, float cz, float w, float d, float um) {
-        float m = (u0 + u1) / 2 - um;
-        BoxShapeBuilder.build(p, x ? cx + m * tuer.tx : cx, (y0 + y1) / 2, x ? cz : cz + m * tuer.tz, x ? u1 - u0 : w, y1 - y0, x ? d : u1 - u0);
     }
 
     /** Rahmen und geschlossenes Türblatt. Das Blatt ist nur von aussen sichtbar, innen steht der bewegliche Flügel. */
@@ -462,7 +460,7 @@ public class CityRenderer implements Disposable {
         }
     }
 
-    void flat(float x0, float z0, float x1, float z1, float y) {
+    @Override public void flat(float x0, float z0, float x1, float z1, float y) {
         p.rect(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0, 0, 1, 0);
     }
 
@@ -930,85 +928,9 @@ public class CityRenderer implements Disposable {
 
     private static final int SIGN_NONE = 0;
 
-    private void shell(CityMap.Building bd) {
-        if (inseln.eigen(bd)) { inseln.bau(bd); return; }
-        wandfarbe(bd);
-        float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
-        float cx = bd.x0 * CELL + w / 2, cz = bd.z0 * CELL + d / 2;
-        String nm = bd.name;
-        if (nm != null) {
-            switch (nm) {
-                case "Silo":
-                    for (int k=0;k<3;k++) {
-                        float f=k/3f;
-                        box(cx,bd.height*.5f,cz,w*(1-f*.53f),bd.height,d*(.64f+.18f*k),.79f,.76f,.65f);
-                    }
-                    box(cx,bd.height+.6f,cz,w*.8f,1.2f,d*.82f,.28f,.42f,.48f);
-                    box(cx,bd.height+1.65f,cz,w*.5f,.9f,d*.55f,.7f,.29f,.2f);
-                    return;
-                case "Stadion": stadium(bd, cx, cz, w, d); return;
-                case "Fernsehturm": tvTower(cx, cz); return;
-                case "Crane": crane(cx, cz); return;
-                case "Ship": ship(bd, cx, cz, w, d); return;
-                case "Container": containers(bd, cx, cz, w, d); return;
-                case "Rock": rock(bd, cx, cz, w, d); return;
-                default: break;
-            }
-        }
-        float[][] tiers = tiers(bd, w, d);
-        float cr = c.r, cg = c.g, cb = c.b;
-        for (int k = 0; k < tiers.length; k++) {
-            float inset = tiers[k][0], y0 = tiers[k][1], y1 = tiers[k][2];
-            float tw = w - 2 * inset, td = d - 2 * inset;
-            float shade = 1f - 0.05f * k;
-            p.setColor(cr * shade, cg * shade, cb * shade, 1);
-            boxNB(cx, (y0 + y1) / 2, cz, tw, y1 - y0, td);
-            p.setColor(cr * 0.7f, cg * 0.7f, cb * 0.7f, 1);
-            boxNB(cx, y1 + 0.3f, cz, tw - 0.6f, 0.6f, td - 0.6f);
-        }
-        if (altstadt(bd)) {
-            float rot=.47f+hash(bd.x0,bd.z0,27)*.3f;
-            if (hash(bd.x0,bd.z0,28)<.55f) {
-                p.setColor(rot,.23f+rot*.1f,.17f,1);
-                giebel(cx,bd.height+.1f,cz,w+1.2f,4.6f,d+1.2f,true);
-            } else for (int i=0;i<4;i++) {
-                float dach=d+1-i*(d*.23f);
-                box(cx,bd.height+.65f+i*1.1f,cz,w+.6f,1.1f,dach,rot,.23f,.16f);
-            }
-            box(cx+w*.29f,bd.height+4,cz,1.3f,4,1.3f,.44f,.31f,.24f);
-        } else if (bd.kind == D_SUBURB || bd.kind == D_FOREST) { // Satteldach aus Stufen
-            float h = bd.height;
-            float r = 0.55f + hash(bd.x0, bd.z0, 7) * 0.2f;
-            int[] q = ZIEGEL[(int) (hash(bd.x0, bd.z0, 8) * ZIEGEL.length) % ZIEGEL.length];
-            p.setColor(r * q[0] / 100f, r * q[1] / 100f, r * q[2] / 100f, 1);
-            float form = hash(bd.x0, bd.z0, 29);
-            if (h < 12 && form < .5f) giebel(cx, h + .1f, cz, w + 1.6f, 3.6f, d + 1.6f, w >= d);
-            else if (h < 12 && form < .72f) {
-                boolean q2 = w >= d;
-                for (int k = 0; k < 3; k++) { float f = 1 - k * .33f; BoxShapeBuilder.build(p, cx, h + .8f + k, cz, q2 ? w + 1.2f : (w + 1.2f) * f, 1, q2 ? (d + 1.2f) * f : d + 1.2f); }
-            } else {
-            BoxShapeBuilder.build(p, cx, h + 0.9f, cz, w + 1.2f, 1.2f, d + 1.2f);
-            BoxShapeBuilder.build(p, cx, h + 1.9f, cz, w - 2f, 1.0f, d - 2f);
-            BoxShapeBuilder.build(p, cx, h + 2.8f, cz, w - 5f, 0.9f, d - 5f);
-            }
-        }
-    }
-
-    /** Dachziegel als Anteile von Rot, Grün und Blau. */
-    private static final int[][] ZIEGEL = {{100, 45, 35}, {100, 45, 35}, {78, 52, 40}, {58, 60, 66}, {92, 62, 42}, {55, 62, 56}, {72, 38, 36}};
-    private static final int[] PUTZ = {0xe9dfc8, 0xd9b48a, 0xc77d5c, 0xb9c7cc, 0xdedfda, 0xa9b89a, 0xe2c677, 0x9fb4c8, 0xcf9a94};
-
-    /** Farbe der Aussenwand: Ich mische den Grundton des Hauses mit einem hellen Putz oder Stein. */
-    private void wandfarbe(CityMap.Building b) {
-        Color.rgba8888ToColor(c, b.color);
-        if (b.name != null || b.kind == D_FOREST) return;
-        int q = PUTZ[(int) (hash(b.x0, b.z0, 24) * PUTZ.length) % PUTZ.length];
-        float k = b.kind == D_INDUSTRIAL ? .25f : .3f + hash(b.x0, b.z0, 25) * .4f;
-        c.r += ((q >> 16 & 255) / 255f - c.r) * k; c.g += ((q >> 8 & 255) / 255f - c.g) * k; c.b += ((q & 255) / 255f - c.b) * k;
-    }
 
     /** Satteldach mit schrägen Flächen. laengs: Der First läuft in X-Richtung. */
-    private void giebel(float cx, float y, float cz, float w, float h, float d, boolean laengs) {
+    @Override public void giebel(float cx, float y, float cz, float w, float h, float d, boolean laengs) {
         float x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, o = y + h;
         float l = (float) Math.sqrt(h * h + (laengs ? d * d : w * w) / 4), ny = (laengs ? d : w) / 2 / l, nh = h / l;
         if (laengs) {
@@ -1030,134 +952,6 @@ public class CityRenderer implements Disposable {
         return ch.blockcity.innen.Stockwerke.stufen(bd);
     }
 
-
-    private void rock(CityMap.Building bd, float cx, float cz, float w, float d) {
-        Color.rgba8888ToColor(c, bd.color);
-        float h = bd.height;
-        float j = hash(bd.x0, bd.z0, 21);
-        p.setColor(c.r, c.g, c.b, 1);
-        if (bd.x0>=535 && bd.z0>265 && bd.z0<510 && h>=12) {
-            float u=cx,v=cz,a=w*.5f,b=d*.5f,y=0;
-            for (int k=1;k<=5;k++) {
-                float f=k*.2f, ny=h*f;
-                float na=w*(.5f-.45f*f*f), nb=d*(.5f-.46f*f*f);
-                float nx=cx+(j-.5f)*w*.54f*f, nz=cz+(hash(bd.z0,bd.x0,k)-.5f)*d*.19f*f;
-                float grau=.34f+k*.052f;
-                if (h>54 && k>=4) p.setColor(.91f,.94f,.98f,1);
-                else p.setColor(grau*.93f,grau,grau*1.05f,1);
-                p.rect(u-a,y,v+b,u+a,y,v+b,nx+na,ny,nz+nb,nx-na,ny,nz+nb,0,.4f,.92f);
-                p.rect(u+a,y,v-b,u-a,y,v-b,nx-na,ny,nz-nb,nx+na,ny,nz-nb,0,.4f,-.92f);
-                p.rect(u+a,y,v+b,u+a,y,v-b,nx+na,ny,nz-nb,nx+na,ny,nz+nb,.92f,.4f,0);
-                p.rect(u-a,y,v-b,u-a,y,v+b,nx-na,ny,nz+nb,nx-na,ny,nz-nb,-.92f,.4f,0);
-                u=nx; v=nz; a=na; b=nb; y=ny;
-            }
-            flat(u-a,v-b,u+a,v+b,h);
-            return;
-        }
-        BoxShapeBuilder.build(p, cx, h * 0.3f, cz, w - 0.5f - j, h * 0.6f, d - 0.5f);
-        if (bd.x0>520 && h>=12) {
-            for (int k=0; k<4; k++) {
-                float grau=0.49f+k*.055f;
-                if (h>60 && k>=2) p.setColor(.91f,.94f,.98f,1);
-                else p.setColor(grau*.93f,grau,grau*1.05f,1);
-                float sk=.87f-.18f*k;
-                BoxShapeBuilder.build(p,cx+(j-.5f)*w*k*.09f,h*(.65f+.1f*k),cz,w*sk,h*.1f,d*sk);
-            }
-            return;
-        }
-        if (h > 4f) {
-            p.setColor(c.r * 0.92f, c.g * 0.9f, c.b * 0.88f, 1);
-            BoxShapeBuilder.build(p, cx + (j - 0.5f), h * 0.72f, cz, Math.max(1.5f, w - 2.4f), h * 0.44f, Math.max(1.5f, d - 2.0f));
-        }
-        if (h > 9f && Math.min(w, d) > 5f) {
-            p.setColor(c.r * 0.85f, c.g * 0.83f, c.b * 0.8f, 1);
-            BoxShapeBuilder.build(p, cx, h * 0.9f, cz, Math.max(1.5f, w - 4.8f), h * 0.2f, Math.max(1.5f, d - 4.4f));
-        }
-    }
-
-    private void stadium(CityMap.Building bd, float cx, float cz, float w, float d) {
-        // Rasen mit Streifen
-        for (int s = 0; s < 8; s++) {
-            float f = (s % 2 == 0) ? 0.3f : 0.34f;
-            p.setColor(f, 0.62f + (s % 2) * 0.04f, 0.28f, 1);
-            flat(cx - 13 + s * 3.25f, cz - 13, cx - 13 + (s + 1) * 3.25f, cz + 13, 0.2f);
-        }
-        p.setColor(1, 1, 1, 1);
-        flat(cx - 13, cz - 13, cx + 13, cz - 12.7f, 0.22f);
-        flat(cx - 13, cz + 12.7f, cx + 13, cz + 13, 0.22f);
-        flat(cx - 0.15f, cz - 13, cx + 0.15f, cz + 13, 0.22f);
-        // Tribuenen: drei Ringe
-        float[][] rings = {{0, 15f}, {4, 11f}, {8, 7f}};
-        for (int k = 0; k < 3; k++) {
-            float in = rings[k][0], h = rings[k][1], th = 4.2f;
-            float shade = 0.78f - k * 0.1f;
-            p.setColor(shade, shade, shade + 0.03f, 1);
-            box(cx, h / 2, cz - d / 2 + in + th / 2, w - 2 * in, h, th);
-            box(cx, h / 2, cz + d / 2 - in - th / 2, w - 2 * in, h, th);
-            box(cx - w / 2 + in + th / 2, h / 2, cz, th, h, d - 2 * (in + th));
-            box(cx + w / 2 - in - th / 2, h / 2, cz, th, h, d - 2 * (in + th));
-        }
-    }
-
-    private void tvTower(float cx, float cz) {
-        p.setColor(0.55f, 0.55f, 0.58f, 1);
-        BoxShapeBuilder.build(p, cx, 5, cz, 16, 10, 16);
-        p.setColor(0.8f, 0.8f, 0.82f, 1);
-        BoxShapeBuilder.build(p, cx, 55, cz, 4.5f, 100, 4.5f);
-        BoxShapeBuilder.build(p, cx, 20, cz, 7, 20, 7);
-        p.setColor(0.7f, 0.2f, 0.18f, 1);
-        BoxShapeBuilder.build(p, cx, 102, cz, 13, 5, 13);
-        BoxShapeBuilder.build(p, cx, 106.5f, cz, 9, 4, 9);
-        p.setColor(0.85f, 0.85f, 0.88f, 1);
-        BoxShapeBuilder.build(p, cx, 118, cz, 2f, 20, 2f);
-        for (int k = 0; k < 4; k++) {
-            p.setColor(k % 2 == 0 ? 0.85f : 0.9f, k % 2 == 0 ? 0.15f : 0.9f, k % 2 == 0 ? 0.12f : 0.9f, 1);
-            BoxShapeBuilder.build(p, cx, 130 + k * 6.5f, cz, 1.2f - k * 0.2f, 6.5f, 1.2f - k * 0.2f);
-        }
-    }
-
-    private void crane(float cx, float cz) {
-        p.setColor(0.92f, 0.55f, 0.1f, 1);
-        for (int a = -1; a <= 1; a += 2)
-            for (int b = -1; b <= 1; b += 2) BoxShapeBuilder.build(p, cx + a * 3.2f, 11, cz + b * 3.2f, 1f, 22, 1f);
-        BoxShapeBuilder.build(p, cx, 22.5f, cz, 8.4f, 1.6f, 8.4f);
-        BoxShapeBuilder.build(p, cx, 24.5f, cz + 10, 3f, 2.4f, 36f); // Ausleger ueber die Mole
-        p.setColor(0.4f, 0.4f, 0.42f, 1);
-        BoxShapeBuilder.build(p, cx, 24.5f, cz - 8, 4f, 3f, 6f);
-        p.setColor(0.2f, 0.2f, 0.22f, 1);
-        BoxShapeBuilder.build(p, cx, 20.5f, cz + 20, 0.3f, 6f, 0.3f);
-    }
-
-    private void ship(CityMap.Building bd, float cx, float cz, float w, float d) {
-        Color.rgba8888ToColor(c, bd.color);
-        p.setColor(c);
-        BoxShapeBuilder.build(p, cx, 1.3f, cz, w - 1.5f, 3.6f, d - 1f);
-        BoxShapeBuilder.build(p, cx, 1.0f, cz + d / 2 - 0.2f, w - 5f, 3f, 3f); // Bug
-        p.setColor(0.25f, 0.25f, 0.28f, 1);
-        BoxShapeBuilder.build(p, cx, 3.2f, cz, w - 2f, 0.4f, d - 2f);
-        p.setColor(0.93f, 0.93f, 0.95f, 1);
-        BoxShapeBuilder.build(p, cx, 6.5f, cz - d / 2 + 8, w - 4f, 6f, 8f);
-        p.setColor(c.r * 0.8f, c.g * 0.8f, c.b * 0.8f, 1);
-        BoxShapeBuilder.build(p, cx, 11f, cz - d / 2 + 8, 3f, 3.5f, 3f);
-        for (int k = 0; k < 3; k++)
-            for (int j = 0; j < 2; j++) {
-                float r = hash(bd.x0 + k, bd.z0 + j, 9);
-                p.setColor(0.3f + r * 0.6f, 0.25f + (1 - r) * 0.4f, 0.2f + r * 0.2f, 1);
-                BoxShapeBuilder.build(p, cx - 3.2f + j * 6.4f, 5.2f, cz + 4 + k * 5.5f, 5.6f, 2.4f, 4.8f);
-            }
-    }
-
-    private void containers(CityMap.Building bd, float cx, float cz, float w, float d) {
-        int layers = Math.max(1, Math.round(bd.height / 3f));
-        float[][] pal = {{0.75f, 0.2f, 0.15f}, {0.15f, 0.35f, 0.7f}, {0.2f, 0.55f, 0.3f}, {0.9f, 0.55f, 0.1f},
-                {0.85f, 0.85f, 0.8f}, {0.9f, 0.8f, 0.2f}, {0.45f, 0.3f, 0.2f}};
-        for (int l = 0; l < layers; l++)
-            for (int j = 0; j < 2; j++) {
-                float[] q = pal[(int) (hash(bd.x0 + j, bd.z0 * 3 + l, 11) * pal.length)];
-                p.setColor(q[0], q[1], q[2], 1);
-                BoxShapeBuilder.build(p, cx, 1.4f + l * 2.9f, cz - d / 4 + j * d / 2, w - 0.6f, 2.8f, d / 2 - 0.5f);
-            }
-    }
 
     // ------------------------------------------------------------------ detail: Boden-Props
 
@@ -1344,32 +1138,6 @@ public class CityRenderer implements Disposable {
         }
     }
 
-    private boolean altstadt(CityMap.Building b) {
-        return b.x0>520 && b.z0<260 && b.kind==D_RESIDENTIAL;
-    }
-
-    private void extraRoof(CityMap.Building bd) {
-        if (inseln.eigen(bd)) { return; }
-        if (altstadt(bd)) return;
-        if (ch.blockcity.ui.Settings.quality <= 0 || bd.name != null || bd.kind == D_SUBURB || bd.height < 9) return;
-        if (bd.kind != D_DOWNTOWN && bd.kind != D_RESIDENTIAL && bd.kind != D_INDUSTRIAL) return;
-        float hh = hash(bd.x0, bd.z0, 80);
-        if (hh > 0.4f) return;
-        float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
-        float cx = bd.x0 * CELL + w / 2, cz = bd.z0 * CELL + d / 2;
-        float h = bd.height;
-        boolean alongX = w >= d;
-        float pw = Math.min(10f, (alongX ? w : d) * 0.55f);
-        float oz = alongX ? 0 : 0;
-        float[][] pal = {{0.9f, 0.2f, 0.2f}, {0.2f, 0.55f, 0.9f}, {0.98f, 0.8f, 0.15f}, {0.25f, 0.75f, 0.4f}, {0.9f, 0.4f, 0.8f}};
-        float[] q = pal[(int) (hash(bd.x0, bd.z0, 81) * 5) % 5];
-        float px = alongX ? cx : cx + w * 0.3f, pz = alongX ? cz + d * 0.3f : cz;
-        float sx = alongX ? pw : 0.4f, sz = alongX ? 0.4f : pw;
-        box(px, h + 1.2f, pz, sx, 2.4f, sz, 0.25f, 0.25f, 0.28f);
-        box(px, h + 4.2f, pz, sx, 4f, sz, q[0], q[1], q[2]);
-        box(px + (alongX ? 0 : 0.25f), h + 4.2f, pz + (alongX ? 0.25f : 0), alongX ? pw * 0.7f : 0.15f, 2.6f, alongX ? 0.15f : pw * 0.7f, 1f, 1f, 1f);
-    }
-
     private static final float[] out4 = new float[4];
 
     /** Sitzbank auf dem Trottoir in Zelle (x,z)? out = {sitzX, sitzZ, blickYaw}. Gleiche Regeln wie beim Zeichnen. */
@@ -1425,9 +1193,6 @@ public class CityRenderer implements Disposable {
         float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
         float cx = bd.x0 * CELL + w / 2, cz = bd.z0 * CELL + d / 2;
         if (nm != null && (nm.equals("Stadion") || nm.equals("Fernsehturm") || nm.equals("Crane") || nm.equals("Ship") || nm.equals("Container") || nm.equals("Rock"))) {
-            if (nm.equals("Stadion"))
-                for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2)
-                    box(cx + a * (w / 2 + 1.2f), 11f, cz + b * (d / 2 + 1.2f), 1.1f, 22f, 1.1f, 0.5f, 0.5f, 0.55f);
             if (nm.equals("Stadion")) for (int dir = 0; dir < 4; dir++) { // Eingänge, Fensterreihe und Vereinsfarbe an der Aussenwand
                 float f = dir == 0 ? cz + d / 2 + .06f : dir == 1 ? cz - d / 2 - .06f : dir == 2 ? cx + w / 2 + .06f : cx - w / 2 - .06f;
                 float a = dir < 2 ? cx : cz, b = (dir < 2 ? w : d) / 2;
@@ -1445,7 +1210,7 @@ public class CityRenderer implements Disposable {
         float[] top = tiers[tiers.length - 1];
         float tw = w - 2 * top[0], td = d - 2 * top[0];
         if ("Silo".equals(nm)) return;
-        if (altstadt(bd) || bd.kind==D_FOREST && bd.x0>520) {
+        if (ch.blockcity.city.Bauplan.altstadt(bd) || bd.kind==D_FOREST && bd.x0>520) {
             float v=bd.z0*CELL;
             box(cx,1.45f,v-.13f,2.6f,2.9f,.26f,.29f,.18f,.13f);
             for (int seite=-1;seite<=1;seite+=2) {
@@ -1483,31 +1248,7 @@ public class CityRenderer implements Disposable {
         laeden(bd);
         balkone(bd, tuer);
         if (bd.kind == D_INDUSTRIAL && nm == null && bd.sign == 0) halle(bd, cx, cz, w, d);
-        // Dach-Aufbauten: Klimaanlagen, Wassertank, Antenne
-        if (bd.kind != D_SUBURB && bd.kind != D_FOREST) {
-            int n = 1 + (int) (hash(bd.x0, bd.z0, 31) * 3);
-            for (int k = 0; k < n; k++) {
-                float fx = (hash(bd.x0, bd.z0, 32 + k) < 0.5f ? -1 : 1) * 0.3f, fz = (hash(bd.x0, bd.z0, 40 + k) < 0.5f ? -1 : 1) * 0.3f;
-                if (tw < 14) fx = fz = 0.28f;
-                box(cx + fx * tw, h + 1.5f, cz + fz * td, 2.4f, 1.8f, 2.4f, 0.7f, 0.72f, 0.74f);
-            }
-            if (bd.kind == D_DOWNTOWN && h >= 33 && tw >= 14) {
-                box(cx + tw * 0.38f, h + 4f, cz - td * 0.38f, 0.3f, 7f, 0.3f, 0.3f, 0.3f, 0.32f);
-                box(cx + tw * 0.38f, h + 6.5f, cz - td * 0.38f, 2f, 0.2f, 0.2f, 0.3f, 0.3f, 0.32f);
-            }
-            if (bd.kind == D_RESIDENTIAL && hash(bd.x0, bd.z0, 50) < 0.45f) { // Wassertank
-                box(cx, h + 2.4f, cz - td * 0.3f, 2.6f, 2.8f, 2.6f, 0.5f, 0.35f, 0.25f);
-                box(cx, h + 4.1f, cz - td * 0.3f, 3f, 0.5f, 3f, 0.35f, 0.25f, 0.2f);
-            }
-        }
-        if (bd.kind == D_INDUSTRIAL && h >= 11 && hash(bd.x0, bd.z0, 51) < 0.7f) {
-            float chx = cx + w * 0.3f, chz = cz - d * 0.25f;
-            box(chx, h + 7f, chz, 2.6f, 14f, 2.6f, 0.62f, 0.3f, 0.25f);
-            box(chx, h + 13.2f, chz, 3f, 1.2f, 3f, 0.25f, 0.25f, 0.27f);
-            box(chx, h + 11f, chz, 2.8f, 0.8f, 2.8f, 0.9f, 0.9f, 0.9f);
-        }
         if (bd.kind == D_SUBURB) {
-            box(cx + w * 0.25f, h + 3.6f, cz, 1.2f, 2.4f, 1.2f, 0.5f, 0.3f, 0.25f);
             if (tuer == null) box(cx, 1.2f, bd.z0 * CELL - 0.06f, 1.4f, 2.4f, 0.12f, 0.4f, 0.25f, 0.15f); // Haustuer
             if (city.tile(bd.x0 - 1, bd.z0) == LOT || city.tile(bd.x1, bd.z0) == LOT || city.tile(bd.x0, bd.z0 - 1) == LOT || city.tile(bd.x0, bd.z1) == LOT) fence(bd);
         }
@@ -1753,7 +1494,7 @@ public class CityRenderer implements Disposable {
             }
             return;
         }
-        if (altstadt(bd) || bd.kind==D_FOREST && bd.x0>520 && !"Rock".equals(nm)) {
+        if (ch.blockcity.city.Bauplan.altstadt(bd) || bd.kind==D_FOREST && bd.x0>520 && !"Rock".equals(nm)) {
             p.setColor(.85f,.9f,1,1);
             for (int dir=0;dir<4;dir++) {
                 float f=dir==0 ? cz+d/2+.06f : dir==1 ? cz-d/2-.06f : dir==2 ? cx+w/2+.06f : cx-w/2-.06f;
