@@ -75,7 +75,7 @@ class HandyspieleTest {
         assertTrue(t.ox >= 0 && t.oy >= 0);
     }
 
-    @Test void notenVerschmelzenNurEinmalProZug() {
+    @org.junit.jupiter.api.RepeatedTest(60) void notenVerschmelzenNurEinmalProZug() {
         Geldstapel g = new Geldstapel(); g.masse(160); g.neu();
         java.util.Arrays.fill(g.feld, 0);
         g.feld[0] = 1; g.feld[1] = 1; g.feld[2] = 2; g.feld[3] = 2;
@@ -87,8 +87,9 @@ class HandyspieleTest {
         g.feld[0] = 4; g.feld[1] = -2; g.feld[2] = 4;
         assertTrue(g.ziehe(0));
         assertEquals(4, g.feld[3]); assertEquals(-1, g.feld[2]); assertEquals(4, g.feld[1]);
-        g.ziehe(2);
-        for (int v : g.feld) assertNotEquals(-1, v); // zufällig kann schon die nächste Rechnung liegen
+        for (int i = 0; i < 16; i++) if (i < 1 || i > 3) g.feld[i] = 0; // Liegt die neue Note zufällig ganz links, wäre der nächste Zug nicht möglich
+        assertTrue(g.ziehe(2));
+        for (int v : g.feld) assertNotEquals(-1, v);
     }
 
     @Test void vollesBrettOhnePaarIstDasEnde() {
