@@ -48,7 +48,11 @@ public final class Stockwerke {
 
     /** Ab drei Obergeschossen gibt es einen Lift, darunter eine Treppe. */
     public static boolean lift(Tuer t) { return anzahl(t) > 2; }
-    public static boolean dach(Tuer t) { return lift(t) && t.haus.height >= 12; }
+    public static boolean dach(Tuer t) {
+        Building b = t.haus;
+        boolean schraeg = b.kind == CityMap.D_SUBURB || b.kind == CityMap.D_FOREST || ch.blockcity.city.Bauplan.altstadt(b); // unter Ziegeln steht niemand
+        return lift(t) && b.height >= 12 && !schraeg;
+    }
 
     /** Halte, die ich im Lift anwählen kann, von unten nach oben ohne Erdgeschoss und Dach. */
     public static int[] halte(Tuer t) {

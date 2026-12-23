@@ -150,8 +150,21 @@ final class HouseBuilder {
         return mb.end();
     }
 
+    private static void dach(CityMap m, float x, float y, float z0, float z1, float breite, float dick) {
+        m.fest(x - breite / 2, y, z0, x + breite / 2, y + dick, z1);
+    }
+
     /** Wände von Haus und Garage als Kollision (Welt-Ursprung ox, oz). Tür und Garagentor bleiben offen. */
     static void colliders(CityMap m, Spec s, float ox, float oy, float oz) {
+        float mx = ox + s.x0() + s.w / 2f, vz = oz + s.zf(), hz = vz + s.d;
+        dach(m, mx, oy + H, vz - .2f, hz + .4f, s.w + .6f, .3f);
+        dach(m, mx, oy + H, vz - .9f, vz + .3f, s.w + .6f, .25f); // Vordach
+        dach(m, ox + s.garX(), oy + 3f, vz - .15f, vz + 7.15f, s.gw + .4f, .25f);
+        if (s.upper) {
+            float rz = vz + s.d * .45f;
+            dach(m, mx, oy + H + .3f, rz + .2f, hz - .2f, s.w - .4f, 2.8f);
+            dach(m, mx, oy + H + 3.1f, rz - .15f, hz + .15f, s.w + .3f, .3f);
+        }
         float x0 = ox + s.x0(), zf = oz + s.zf(), W = s.w, D = s.d, top = oy + H;
         float dl = ox + s.doorX() - 0.9f, dr = ox + s.doorX() + 0.9f;
         m.addBox(x0, zf, dl, zf + 0.3f, top);

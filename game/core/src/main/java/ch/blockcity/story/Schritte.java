@@ -576,11 +576,11 @@ final class Schritte {
         Dach(Tuer t, String text) { t0 = t; this.text = text; }
         @Override boolean lauf(float dt) {
             CityMap.Building b = t0.haus; Vector3 p = w.player.pos;
-            m.objective = text; m.ziel(Stockwerke.dachX(t0), b.height, Stockwerke.dachZ(t0), 8);
+            m.objective = text; m.ziel(Stockwerke.dachX(t0), b.height + .6f, Stockwerke.dachZ(t0), 8);
             boolean drauf = p.x > b.x0 * CityMap.CELL && p.x < b.x1 * CityMap.CELL && p.z > b.z0 * CityMap.CELL && p.z < b.z1 * CityMap.CELL && p.y > b.height - 1 && p.y < b.height + 4;
             return drauf && zuFuss(w) && w.player.onGround;
         }
-        @Override void zeichne(RenderContext ctx, MarkerRenderer mr) { mr.groundRing(ctx, Stockwerke.dachX(t0), t0.haus.height, Stockwerke.dachZ(t0), 7, GOLD); }
+        @Override void zeichne(RenderContext ctx, MarkerRenderer mr) { mr.groundRing(ctx, Stockwerke.dachX(t0), t0.haus.height + .6f, Stockwerke.dachZ(t0), 7, GOLD); }
         @Override void probe(Controls c, float dt) { if (t < 2) return; if (w.player.vehicle != null) { hin(w, Stockwerke.dachX(t0), t0.haus.height + 2, Stockwerke.dachZ(t0)); if (t > 3) raus(w); } else hin(w, Stockwerke.dachX(t0) + 3, t0.haus.height, Stockwerke.dachZ(t0) + 3); }
     }
 

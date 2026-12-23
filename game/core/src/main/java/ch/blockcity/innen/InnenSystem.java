@@ -3,6 +3,7 @@ package ch.blockcity.innen;
 import ch.blockcity.GameWorld;
 import ch.blockcity.audio.AudioSystem;
 import ch.blockcity.city.CityMap;
+import static ch.blockcity.city.Koerper.*;
 import ch.blockcity.combat.WeaponSystem;
 import ch.blockcity.economy.MenuUi;
 import ch.blockcity.entity.Actor;
@@ -419,6 +420,8 @@ public final class InnenSystem implements GameSystem, GameListener {
             entladen();
             float hx = (erd.haus.x1 - erd.haus.x0) * CityMap.CELL / 2f, hz = (erd.haus.z1 - erd.haus.z0) * CityMap.CELL / 2f;
             p.pos.set(Stockwerke.dachX(erd) + Math.min(3f, hx - 1), erd.haus.height, Stockwerke.dachZ(erd) + Math.min(2.5f, hz - 1)); p.yaw = 0;
+            w.city.lifthaus = erd.nr;
+            for (int i = 0; i < 3; i++) { p.pos.y = w.groundHeight(p.pos.x, p.pos.z, erd.haus.height); w.city.resolveCircle(p.pos, p.radius, null); } // neben Klimakasten und Werbetafel
             ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.DACH);
         } else if (Treppenhaus.fuer(erd) != null) { // der Lift hält auf dem Podest im Treppenhaus
             laden(fahrtZiel == 0 ? erd : Stockwerke.tuer(erd, fahrtZiel, w.city.seed));
@@ -490,14 +493,14 @@ public final class InnenSystem implements GameSystem, GameListener {
     }
 
     private void dach(GameWorld w) {
-        dachTuer = null;
+        dachTuer = null; w.city.lifthaus = -1;
         Player p = w.player;
         if (p.pos.y < 8f) return;
         int cx = CityMap.cellOf(p.pos.x), cz = CityMap.cellOf(p.pos.z);
         int nr = CityMap.inside(cx, cz) ? w.city.buildingId[CityMap.idx(cx, cz)] : -1;
         Tuer e = nr < 0 ? null : w.city.tueren.nachHaus[nr];
         if (e == null || !Stockwerke.dach(e) || p.pos.y > e.haus.height + 12f || p.pos.y < e.haus.height - 1f) return;
-        dachTuer = e;
+        dachTuer = e; w.city.lifthaus = nr;
         titel = detail = null; ziel = null;
         float dx = p.pos.x - Stockwerke.dachX(e), dz = p.pos.z - Stockwerke.dachZ(e);
         if (p.vehicle != null || p.reachVehicle != null || p.dead || MenuUi.isOpen() || dx * dx + dz * dz > 5.5f * 5.5f || p.pos.y > e.haus.height + 1.5f) return;
@@ -514,11 +517,11 @@ public final class InnenSystem implements GameSystem, GameListener {
             var mb = new com.badlogic.gdx.graphics.g3d.utils.ModelBuilder();
             mb.begin();
             var q = mb.part("dach", GL20.GL_TRIANGLES, com.badlogic.gdx.graphics.VertexAttributes.Usage.Position | com.badlogic.gdx.graphics.VertexAttributes.Usage.Normal | com.badlogic.gdx.graphics.VertexAttributes.Usage.ColorPacked, new com.badlogic.gdx.graphics.g3d.Material(ColorAttribute.createDiffuse(com.badlogic.gdx.graphics.Color.WHITE)));
-            float[][] k = {{0, 1.5f, 0, 2.4f, 3f, 2f, .72f, .7f, .66f}, {0, 3.1f, 0, 2.8f, .2f, 2.4f, .35f, .37f, .4f}, {0, 1.2f, 1.02f, 1.7f, 2.4f, .06f, .3f, .33f, .37f}, {-.4f, 1.15f, 1.06f, .76f, 2.2f, .06f, .64f, .68f, .71f}, {.4f, 1.15f, 1.06f, .76f, 2.2f, .06f, .64f, .68f, .71f}, {0, 2.6f, 1.06f, .8f, .25f, .08f, 1f, .5f, .18f}};
+            float[][] k = {{0, LIFT_H / 2, 0, LIFT_B, LIFT_H, LIFT_T, .72f, .7f, .66f}, {0, 3.1f, 0, 2.8f, .2f, 2.4f, .35f, .37f, .4f}, {0, 1.2f, 1.02f, 1.7f, 2.4f, .06f, .3f, .33f, .37f}, {-.4f, 1.15f, 1.06f, .76f, 2.2f, .06f, .64f, .68f, .71f}, {.4f, 1.15f, 1.06f, .76f, 2.2f, .06f, .64f, .68f, .71f}, {0, 2.6f, 1.06f, .8f, .25f, .08f, 1f, .5f, .18f}};
             for (float[] b : k) { q.setColor(b[6], b[7], b[8], 1); com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(q, b[0], b[1], b[2], b[3], b[4], b[5]); }
             dachModell = mb.end(); dachInstanz = new ModelInstance(dachModell);
         }
-        dachInstanz.transform.setToTranslation(Stockwerke.dachX(dachTuer), dachTuer.haus.height + 0.5f, Stockwerke.dachZ(dachTuer));
+        dachInstanz.transform.setToTranslation(Stockwerke.dachX(dachTuer), dachTuer.haus.height + LIFT_Y, Stockwerke.dachZ(dachTuer));
         ctx.batch.render(dachInstanz, ctx.env);
     }
 

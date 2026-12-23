@@ -355,8 +355,9 @@ final class Erweiterung {
         }
         for (int x:new int[]{138,150,156,168}) {
             float a=cellCenter(x), b=cellCenter(599);
-            m.addBox(a-1.5f,b-7,a+1.5f,b+7,4);
-            m.addBox(a-9,b-1,a+9,b+1,3);
+            // Nur als Platzhalter für die Planung, fest sind die gezeichneten Teile
+            m.addBox(a-1.5f,b-7,a+1.5f,b+7,CityMap.PLAN);
+            m.addBox(a-9,b-1,a+9,b+1,CityMap.PLAN);
         }
     }
 

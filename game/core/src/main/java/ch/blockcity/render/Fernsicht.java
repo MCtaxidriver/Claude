@@ -61,7 +61,7 @@ final class Fernsicht {
             Color.rgba8888ToColor(farbe, b.color);
             float f1 = Color.toFloatBits(farbe.r * .8f, farbe.g * .8f, farbe.b * .8f, 1), f2 = Color.toFloatBits(farbe.r * .6f, farbe.g * .6f, farbe.b * .6f, 1);
             float x0 = b.x0 * CELL + 1, x1 = b.x1 * CELL - 1, z0 = b.z0 * CELL + 1, z1 = b.z1 * CELL - 1;
-            boolean schmal = m.umriss(b.x0, b.z0) != null;
+            boolean schmal = m.schmal(b);
             if (schmal) { float mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; x0 = mx - 1.5f; x1 = mx + 1.5f; z0 = mz - 1.5f; z1 = mz + 1.5f; }
             teil((x0 + x1) / 2, (z0 + z1) / 2);
             wand(x0, z0, x1, z0, b.height, f1); wand(x1, z0, x1, z1, b.height, f2); wand(x1, z1, x0, z1, b.height, f1); wand(x0, z1, x0, z0, b.height, f2);
