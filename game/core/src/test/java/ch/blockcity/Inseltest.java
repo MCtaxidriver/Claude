@@ -33,7 +33,7 @@ class Inseltest {
                     }
             }
             var start = karte.playerSpawn;
-            int[] weg = new int[1536];
+            int[] weg = new int[4096];
             boolean[] erreichbar = erreichbar(karte, cellOf(start.x), cellOf(start.z),false);
             boolean[] meer = erreichbar(karte,0,0,true);
             int stege=0,garagen=0;
@@ -56,8 +56,8 @@ class Inseltest {
                 else assertTrue(erreichbar[idx(cellOf(x), cellOf(z))], ort.name);
             }
             assertEquals(3,stege);
-            assertEquals(5,garagen);
-            assertTrue(anzahl >= 59);
+            assertTrue(garagen >= 6, garagen + " Spritzwerke");
+            assertTrue(anzahl >= 100, anzahl + " Orte");
         }
     }
 

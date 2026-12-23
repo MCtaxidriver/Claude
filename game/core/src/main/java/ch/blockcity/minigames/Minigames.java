@@ -76,7 +76,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     final float[] courtPos = new float[2], lanePos = new float[2];
     boolean courtOk, laneOk;
     // Mehrere Standorte pro Ort: courtPos/lanePos zeigen jeweils auf den naechsten
-    static final int MAX_SITES = 3;
+    static final int MAX_SITES = 9, HAUPT = 3;
     final float[] courtXs = new float[MAX_SITES], courtZs = new float[MAX_SITES], laneXs = new float[MAX_SITES], laneZs = new float[MAX_SITES];
     int nCourt, nLane;
     private final ModelInstance[] courtI = new ModelInstance[MAX_SITES], hoopI = new ModelInstance[MAX_SITES], hallI = new ModelInstance[MAX_SITES];
@@ -88,12 +88,14 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     // Casino-Gebaeude (Spiele wie in der Handy-App)
     boolean casOk;
     float casX, casZ;
-    private ModelInstance casI;
+    int nCas;
+    final float[] casXs = new float[3], casZs = new float[3];
+    private final ModelInstance[] casI = new ModelInstance[3];
 
     // GPS
     int gpsType = -1; // 0 Taxi(Fahrzeug) 1 Autoverwertung 2 Basketball 3 Bowling
     Vehicle gpsVehicle;
-    private final float[][] markerPool = new float[16][5];
+    private final float[][] markerPool = new float[40][5];
     private int markerUsed;
     private final Color gpsColor = new Color(1f, 0.85f, 0.1f, 1);
     private boolean wasZEnd;
@@ -135,28 +137,13 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (sp != null) anchor.set(sp.pos);
         float[] o = new float[2];
         float[][] an = anchors(city, anchor);
-        for (int i = 0; i < an.length && nCourt < MAX_SITES; i++) {
+        for (int i = 0; i < an.length && nCourt < HAUPT; i++) {
             if (!Sites.find(city, an[i][0], an[i][1], 3, 3, i == 0 ? 3 : 2, 140, -1, o) || tooClose(courtXs, courtZs, nCourt, o)) continue;
-            Sites.belegen(city,o,3,3,false);
-            int k = nCourt++;
-            courtXs[k] = o[0]; courtZs[k] = o[1];
-            city.pois.add(new CityMap.PointOfInterest("basketball", "Basketballplatz", o[0], o[1]));
-            courtI[k] = new ModelInstance(Sites.court); hoopI[k] = new ModelInstance(Sites.hoop);
-            courtI[k].transform.setToTranslation(o[0], Sites.ground(w, o[0], o[1]), o[1]);
-            hoopI[k].transform.set(courtI[k].transform);
+            platzBauen(city, o);
         }
-        for (int i = 0; i < an.length && nLane < MAX_SITES; i++) {
+        for (int i = 0; i < an.length && nLane < HAUPT; i++) {
             if (!Sites.find(city, an[i][0], an[i][1], 3, 3, 4, 160, -1, o) || tooClose(laneXs, laneZs, nLane, o)) continue;
-            Sites.belegen(city,o,3,3,false);
-            int k = nLane++;
-            float hx = o[0], hz = o[1] - Sites.HALL_D / 2f; // Halle fuellt den Block (24 m), Eingang bei -Z
-            hallX[k] = hx; hallZ[k] = hz;
-            laneXs[k] = hx + Sites.HALL_LANE_X; laneZs[k] = hz + Sites.HALL_FOUL;
-            city.pois.add(new CityMap.PointOfInterest("bowling", "Bowlinghalle", laneXs[k], laneZs[k]));
-            float gy = Sites.ground(w, hx, o[1]);
-            hallI[k] = new ModelInstance(Sites.hall);
-            hallI[k].transform.setToTranslation(hx, gy, hz);
-            Sites.hallColliders(city, hx, gy, hz);
+            halleBauen(city, o);
         }
         for (int i = 0; i < an.length && !labOk; i++) {
             int i3 = (i + 3) % an.length;
@@ -171,14 +158,9 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         }
         // Casino: im Zentrum (Downtown), sonst nahe Start
         if (Sites.find(city, anchor.x, anchor.z, 3, 3, 3, 200, CityMap.D_DOWNTOWN, o) || Sites.find(city, anchor.x, anchor.z, 3, 3, 3, 200, -1, o)) {
-            Sites.belegen(city,o,3,3,false);
-            casOk = true; casX = o[0]; casZ = o[1] + 1f;
-            city.pois.add(new CityMap.PointOfInterest("casino", "Casino Goldklee", casX, casZ - Sites.CAS_D / 2f));
-            float gy = Sites.ground(w, casX, casZ);
-            casI = new ModelInstance(Sites.casino);
-            casI.transform.setToTranslation(casX, gy, casZ);
-            Sites.casinoColliders(city, casX, gy, casZ);
+            casinoBauen(city, o, "Casino Goldklee");
         }
+        inseln(city, o);
         courtOk = nCourt > 0; laneOk = nLane > 0;
         if (courtOk) { courtPos[0] = courtXs[0]; courtPos[1] = courtZs[0]; }
         if (laneOk) { lanePos[0] = laneXs[0]; lanePos[1] = laneZs[0]; }
@@ -189,8 +171,57 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         range = new Range(this);
         CityMap.PointOfInterest ws0 = city.nearestPoi("weapon_shop", anchor);
         if (ws0 != null) range.init(ws0.pos.x, ws0.pos.z); else range.init(anchor.x, anchor.z);
+        for (int[] p : new int[][]{{444, 808}, {620, 210}, {804, 474}}) range.init(CityMap.cellCenter(p[0]), CityMap.cellCenter(p[1]));
+        if (System.getenv("BLOCKCITY_SCENARIO") != null) for (CityMap.PointOfInterest q : city.pois)
+            if ("basketball bowling casino range lab".contains(q.type)) System.out.println("[ORT] " + q.type + " " + CityMap.cellOf(q.pos.x) + "," + CityMap.cellOf(q.pos.z));
         basketball = new Basketball(this);
         bowling = new Bowling(this);
+    }
+
+    private void platzBauen(CityMap city, float[] o) {
+        Sites.belegen(city,o,3,3,false);
+        int k = nCourt++;
+        courtXs[k] = o[0]; courtZs[k] = o[1];
+        city.pois.add(new CityMap.PointOfInterest("basketball", "Basketballplatz", o[0], o[1]));
+        courtI[k] = new ModelInstance(Sites.court); hoopI[k] = new ModelInstance(Sites.hoop);
+        courtI[k].transform.setToTranslation(o[0], Sites.ground(w, o[0], o[1]), o[1]);
+        hoopI[k].transform.set(courtI[k].transform);
+    }
+    private void halleBauen(CityMap city, float[] o) {
+        Sites.belegen(city,o,3,3,false);
+        int k = nLane++;
+        float hx = o[0], hz = o[1] - Sites.HALL_D / 2f; // Halle fuellt den Block (24 m), Eingang bei -Z
+        hallX[k] = hx; hallZ[k] = hz;
+        laneXs[k] = hx + Sites.HALL_LANE_X; laneZs[k] = hz + Sites.HALL_FOUL;
+        city.pois.add(new CityMap.PointOfInterest("bowling", "Bowlinghalle", laneXs[k], laneZs[k]));
+        float gy = Sites.ground(w, hx, o[1]);
+        hallI[k] = new ModelInstance(Sites.hall);
+        hallI[k].transform.setToTranslation(hx, gy, hz);
+        Sites.hallColliders(city, hx, gy, hz);
+    }
+    private void casinoBauen(CityMap city, float[] o, String name) {
+        Sites.belegen(city,o,3,3,false);
+        int k = nCas++;
+        casXs[k] = o[0]; casZs[k] = o[1] + 1f;
+        if (k == 0) { casOk = true; casX = casXs[0]; casZ = casZs[0]; }
+        city.pois.add(new CityMap.PointOfInterest("casino", name, casXs[k], casZs[k] - Sites.CAS_D / 2f));
+        float gy = Sites.ground(w, casXs[k], casZs[k]);
+        casI[k] = new ModelInstance(Sites.casino);
+        casI[k].transform.setToTranslation(casXs[k], gy, casZs[k]);
+        Sites.casinoColliders(city, casXs[k], gy, casZs[k]);
+    }
+
+    /** Auf den äusseren Inseln stelle ich die gleichen Orte nochmals auf, damit ich nicht immer zurück in die Stadt muss. */
+    private void inseln(CityMap city, float[] o) {
+        for (int[] p : new int[][]{{650, 655}, {170, 690}, {830, 190}, {810, 456}, {592, 440}, {400, 415}})
+            if (nCourt < MAX_SITES && frei(city, p, o) && !tooClose(courtXs, courtZs, nCourt, o)) platzBauen(city, o);
+        for (int[] p : new int[][]{{660, 640}, {180, 676}, {820, 160}, {815, 462}})
+            if (nLane < MAX_SITES && frei(city, p, o) && !tooClose(laneXs, laneZs, nLane, o)) halleBauen(city, o);
+        if (frei(city, new int[]{640, 180}, o)) casinoBauen(city, o, "Casino Seerose");
+        if (frei(city, new int[]{836, 170}, o)) casinoBauen(city, o, "Casino Hochwil");
+    }
+    private static boolean frei(CityMap city, int[] p, float[] o) {
+        return Sites.find(city, CityMap.cellCenter(p[0]), CityMap.cellCenter(p[1]), 3, 3, 1, 70, -1, o);
     }
 
     /** Ankerpunkte fuer mehrere Standorte: Start, dann Autohaeuser und Spitaeler (verteilt ueber Stadt und Inseln). */
@@ -213,6 +244,8 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     /** Waehlt fuer Basketball/Bowling jeweils den naechsten Standort. */
     private void pickNearest() {
         float px = w.player.pos.x, pz = w.player.pos.z, best = Float.MAX_VALUE;
+        for (int i = 0; i < nCas; i++) { float dx = casXs[i] - px, dz = casZs[i] - pz, d = dx * dx + dz * dz; if (d < best) { best = d; casX = casXs[i]; casZ = casZs[i]; } }
+        best = Float.MAX_VALUE;
         for (int i = 0; i < nCourt; i++) { float dx = courtXs[i] - px, dz = courtZs[i] - pz, d = dx * dx + dz * dz; if (d < best) { best = d; courtPos[0] = courtXs[i]; courtPos[1] = courtZs[i]; } }
         best = Float.MAX_VALUE;
         for (int i = 0; i < nLane; i++) { float dx = laneXs[i] - px, dz = laneZs[i] - pz, d = dx * dx + dz * dz; if (d < best) { best = d; lanePos[0] = laneXs[i]; lanePos[1] = laneZs[i]; } }
@@ -556,9 +589,9 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             ctx.draw(hoopI[i], tmp3(courtXs[i], courtZs[i] + 8f), 8f);
             marker(hud, courtXs[i], courtZs[i], 1f, 0.55f, 0.15f);
         }
-        if (casOk) {
-            ctx.draw(casI, tmp3(casX, casZ), 16f);
-            marker(hud, casX, casZ - Sites.CAS_D / 2f, 1f, 0.8f, 0.2f);
+        for (int i = 0; i < nCas; i++) {
+            ctx.draw(casI[i], tmp3(casXs[i], casZs[i]), 16f);
+            marker(hud, casXs[i], casZs[i] - Sites.CAS_D / 2f, 1f, 0.8f, 0.2f);
         }
         if (labOk) {
             ctx.draw(labI, tmp3(labX, labZ), 12f);

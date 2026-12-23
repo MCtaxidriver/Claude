@@ -51,10 +51,35 @@ public final class Tueren {
             case "hospital" -> Vorlage.SPITAL;
             case "police" -> Vorlage.POLIZEI;
             case "tuning_shop" -> Vorlage.TUNING;
-            case "property" -> p.name.startsWith("Kiosk") ? Vorlage.KIOSK : p.name.startsWith("Wasch") ? Vorlage.WASCHSTRASSE
-                    : p.name.startsWith("Nacht") ? Vorlage.CLUB : Vorlage.HOTEL;
+            case "food" -> essen(p.name);
+            case "property" -> geschaeft(p.name);
             default -> null;
         };
+    }
+
+    /** Kaufbare Geschäfte richte ich nach ihrem Namen ein. */
+    private static Vorlage geschaeft(String n) {
+        if (n.startsWith("Kiosk")) return Vorlage.KIOSK;
+        if (n.startsWith("Wasch")) return Vorlage.WASCHSTRASSE;
+        if (n.startsWith("Nacht")) return Vorlage.CLUB;
+        if (n.startsWith("Brauerei")) return Vorlage.BRAUEREI;
+        if (n.startsWith("Kino")) return Vorlage.KINO;
+        if (n.startsWith("Weingut")) return Vorlage.WEINKELLER;
+        if (n.startsWith("Spielsalon")) return Vorlage.SPIELSALON;
+        if (n.startsWith("Boxclub")) return Vorlage.BOXCLUB;
+        if (n.startsWith("Wellness")) return Vorlage.WELLNESS;
+        if (n.startsWith("Schreinerei")) return Vorlage.SCHREINEREI;
+        if (n.startsWith("Galerie")) return Vorlage.GALERIE;
+        return Vorlage.HOTEL;
+    }
+
+    /** Beim Essen sagt der Name, was drin ist. */
+    private static Vorlage essen(String n) {
+        if (n.startsWith("Bäckerei")) return Vorlage.BAECKEREI;
+        if (n.startsWith("Pizzeria")) return Vorlage.PIZZERIA;
+        if (n.startsWith("Kaffee")) return Vorlage.CAFE;
+        if (n.startsWith("Bar") || n.startsWith("Strandbar")) return Vorlage.BAR;
+        return n.contains("laden") || n.startsWith("Markthalle") ? Vorlage.SUPERMARKT : Vorlage.RESTAURANT;
     }
 
     /** Ort und Haus gehören zusammen, wenn der Name stimmt. Sonst nehme ich das nächste freie Haus mit Eingang. */

@@ -455,6 +455,11 @@ public final class Icons {
                 tri(0.78f, 0.9f, 0.68f, 0.66f, 0.92f, 0.72f, 1f, 1f, 1f);
                 tri(0.62f, 0.76f, 0.9f, 0.82f, 0.76f, 0.6f, 1f, 1f, 1f);
                 break;
+            case MAP + 27: // Essen: Gabel und Messer
+                for (int i = 0; i < 3; i++) r(0.2f + i * 0.09f, 0.6f, 0.05f, 0.3f, 1f, 1f, 1f);
+                r(0.2f, 0.54f, 0.23f, 0.1f, 1f, 1f, 1f); r(0.28f, 0.1f, 0.07f, 0.48f, 1f, 1f, 1f);
+                r(0.62f, 0.1f, 0.08f, 0.8f, 1f, 1f, 1f); tri(0.7f, 0.9f, 0.7f, 0.45f, 0.84f, 0.5f, 1f, 1f, 1f);
+                break;
             case MAP + 23: // Strassenrennen: Zielflagge (Schachbrett) an Stange
                 r(0.2f, 0.1f, 0.08f, 0.8f, 1f, 1f, 1f);
                 for (int yy = 0; yy < 3; yy++) for (int xx = 0; xx < 4; xx++) {

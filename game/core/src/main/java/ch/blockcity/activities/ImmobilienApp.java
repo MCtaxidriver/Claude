@@ -12,10 +12,20 @@ public class ImmobilienApp extends PhoneApp {
 
     /** Debug: Starttab (1 = Häuser in der Stadt). */
     public static int startTab;
-    private int tab;
+    private int tab, seite;
+    private static final int PRO_SEITE = 5;
+    private int seiten(int n) { return (n + PRO_SEITE - 1) / PRO_SEITE; }
+    /** Blättern unten rechts, nur wenn es mehr als eine Seite gibt. */
+    private void blaettern(Hud hud, float x, float y, float w, float m, int n) {
+        if (seiten(n) < 2) return;
+        btn(hud, x + w - m - w * 0.3f, y + m * 0.3f, w * 0.3f, m * 2.6f, "SEITE " + (seite + 1) + "/" + seiten(n) + "  >", 0.8f, 0.25f, 0.3f, 0.45f, 110);
+    }
     private String[] pRow;
 
-    @Override public void onOpen() { super.onOpen(); tab = startTab; startTab = 0; }
+    @Override public void onOpen() { super.onOpen(); tab = startTab; startTab = 0; seite = 0;
+        String s = System.getenv("BLOCKCITY_IMMO"); // nur zum Testen am PC: Reiter und Seite, etwa 21
+        if (s != null) { tab = s.charAt(0) - '0'; seite = s.charAt(1) - '0'; }
+    }
 
     private void drawCity(Hud hud, float x, float y, float w, float h, float m, float top, float bottom) {
         EconomySystem es = EconomySystem.get(world);
@@ -26,10 +36,11 @@ public class ImmobilienApp extends PhoneApp {
             for (int i = 0; i < n; i++)
                 pRow[i] = "CHF " + es.propPrice(i) + "  ->  CHF " + es.propIncome(i) * 20 + " PRO TAG";
         }
-        float gap = m * 0.3f, rh = Math.min((top - bottom - gap * (n - 1)) / n, m * 6.5f);
+        float gap = m * 0.3f, rh = Math.min((top - bottom - gap * (PRO_SEITE - 1)) / PRO_SEITE, m * 6.5f);
+        blaettern(hud, x, y, w, m, n);
         float bw = w * 0.2f;
-        for (int i = 0; i < n; i++) {
-            float ry = top - (i + 1) * rh - i * gap;
+        for (int i = seite * PRO_SEITE; i < Math.min(n, (seite + 1) * PRO_SEITE); i++) {
+            float ry = top - (i % PRO_SEITE + 1) * rh - i % PRO_SEITE * gap;
             boolean own = es.propOwned(i);
             box(hud, x + m, ry, w - 2 * m, rh, own ? 0.15f : 0.18f, own ? 0.35f : 0.22f, own ? 0.25f : 0.3f, 1f);
             float tx = x + m * 1.5f, mw = w - 2 * m - bw - m * 2.5f;
@@ -45,11 +56,12 @@ public class ImmobilienApp extends PhoneApp {
         ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
         if (hs == null) return;
         int n = hs.homes.length;
-        float gap = m * 0.3f, rh = Math.min((top - bottom - gap * (n - 1)) / n, m * 6.5f);
+        float gap = m * 0.3f, rh = Math.min((top - bottom - gap * (PRO_SEITE - 1)) / PRO_SEITE, m * 6.5f);
+        blaettern(hud, x, y, w, m, n);
         float bw = w * 0.2f;
-        for (int i = 0; i < n; i++) {
+        for (int i = seite * PRO_SEITE; i < Math.min(n, (seite + 1) * PRO_SEITE); i++) {
             ch.blockcity.home.HomeSystem.Home hm = hs.homes[i];
-            float ry = top - (i + 1) * rh - i * gap;
+            float ry = top - (i % PRO_SEITE + 1) * rh - i % PRO_SEITE * gap;
             box(hud, x + m, ry, w - 2 * m, rh, hm.owned ? 0.15f : 0.18f, hm.owned ? 0.28f : 0.22f, hm.owned ? 0.42f : 0.3f, 1f);
             float tx = x + m * 1.5f, mw = w - 2 * m - bw - m * 2.5f;
             fit(hud, hm.name.toUpperCase(java.util.Locale.ROOT), tx, ry + rh - rh * 0.14f, mw, 0.8f, WHITE, 0);
@@ -78,13 +90,14 @@ public class ImmobilienApp extends PhoneApp {
             boolean on = tab == t, home = t == 2;
             btn(hud, x + m + t * (tabW + m * 0.2f), tabY, tabW, tabH, tl[t], 0.8f, on ? (home ? 0.25f : 0.25f) : 0.15f, on ? (home ? 0.4f : 0.5f) : 0.2f, on ? (home ? 0.65f : 0.35f) : 0.25f, 100 + t);
         }
-        if (tab == 1) { drawCity(hud, x, y, w, h, m, tabY - m * 0.4f, y + m * 1.6f); return; }
-        if (tab == 2) { drawHomes(hud, x, y, w, h, m, tabY - m * 0.4f, y + m * 1.6f); return; }
-        float top = tabY - m * 0.4f, bottom = y + m * 1.6f;
-        float gap = m * 0.3f, rh = (top - bottom - gap * (Immobilien.N - 1)) / Immobilien.N;
+        if (tab == 1) { drawCity(hud, x, y, w, h, m, tabY - m * 0.4f, y + m * 3.2f); return; }
+        if (tab == 2) { drawHomes(hud, x, y, w, h, m, tabY - m * 0.4f, y + m * 3.2f); return; }
+        float top = tabY - m * 0.4f, bottom = y + m * 3.2f;
+        float gap = m * 0.3f, rh = (top - bottom - gap * (PRO_SEITE - 1)) / PRO_SEITE;
+        blaettern(hud, x, y, w, m, Immobilien.N);
         float bw = w * 0.2f;
-        for (int i = 0; i < Immobilien.N; i++) {
-            float ry = top - (i + 1) * rh - i * gap;
+        for (int i = seite * PRO_SEITE; i < Math.min(Immobilien.N, (seite + 1) * PRO_SEITE); i++) {
+            float ry = top - (i % PRO_SEITE + 1) * rh - i % PRO_SEITE * gap;
             boolean own = im.owns(i);
             box(hud, x + m, ry, w - 2 * m, rh, own ? 0.15f : 0.18f, own ? 0.35f : 0.22f, own ? 0.25f : 0.3f, 1f);
             float tx = x + m * 1.5f, mw = w - 2 * m - bw - m * 2.5f;
@@ -100,7 +113,12 @@ public class ImmobilienApp extends PhoneApp {
 
     @Override
     protected void press(int id) {
-        if (id >= 100 && id <= 102) { tab = id - 100; return; }
+        if (id >= 100 && id <= 102) { tab = id - 100; seite = 0; return; }
+        if (id == 110) {
+            int n = tab == 1 ? EconomySystem.get(world).propCount() : tab == 2 ? ch.blockcity.home.HomeSystem.get(world).homes.length : Immobilien.N;
+            seite = (seite + 1) % seiten(n);
+            return;
+        }
         if (id >= 300) { // Wohnhaus: Route (kaufen vor Ort an der Haustür)
             ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
             Navigator nav = Navigator.get(world);

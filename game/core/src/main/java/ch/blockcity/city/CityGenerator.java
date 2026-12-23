@@ -86,6 +86,7 @@ public class CityGenerator {
         werkstatt(460,625,"Tuning Eisenau");
         m.altHaeuser = m.buildings.size; m.altOrte = m.pois.size;
         new Neuland(this, m, neu).bauen();
+        new Laeden(this, m).bauen();
         return m;
     }
 
@@ -1041,6 +1042,7 @@ public class CityGenerator {
             case "clothes_shop": return Color.rgba8888(0.85f, 0.2f, 0.65f, 1);
             case "bank": return Color.rgba8888(0.9f, 0.7f, 0.1f, 1);
             case "tuning_shop": return Color.rgba8888(0.95f, 0.45f, 0.05f, 1);
+            case "food": return Color.rgba8888(0.3f, 0.65f, 0.25f, 1);
             default: return Color.rgba8888(0.95f, 0.85f, 0.15f, 1);
         }
     }

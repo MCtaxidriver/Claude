@@ -22,7 +22,9 @@ import java.util.HashSet;
 public class EconomySystem implements GameSystem {
     static final class Prop {
         final String id, name, desc; final int price, income; final float fx, fz; final int side;
+        int cx, cz; // Zelle auf den äusseren Inseln, 0 = Anteil der Hauptinsel
         CityMap.PointOfInterest poi;
+        Prop(String id, String name, String desc, int price, int income, int cx, int cz) { this(id, name, desc, price, income, 0, 0, 0); this.cx = cx; this.cz = cz; }
         Prop(String id, String name, String desc, int price, int income, float fx, float fz, int side) {
             this.id = id; this.name = name; this.desc = desc; this.price = price; this.income = income; this.fx = fx; this.fz = fz; this.side = side;
         }
@@ -33,6 +35,18 @@ public class EconomySystem implements GameSystem {
             new Prop("carwash", "Waschstrasse Blitzblank", "Autos rein, Seifenschaum raus.", 40000, 85, 0.62f, 0.55f, Places.W),
             new Prop("club", "Nachtclub Zebra", "Laute Musik, teure Getränke, treue Gäste.", 110000, 230, 0.52f, 0.62f, Places.E),
             new Prop("hotel", "Hotel Edelweiss", "Fünf Sterne, drei Kakerlaken, null Beschwerden.", 280000, 580, 0.35f, 0.68f, Places.N),
+            new Prop("kiosk_see", "Kiosk Seeburg", "Glace, Sonnencreme und die Zeitung von gestern.", 18000, 38, 628, 180),
+            new Prop("weingut", "Weingut Seeburg", "Der Rebberg liegt gleich hinter dem Haus.", 95000, 200, 652, 160),
+            new Prop("spa", "Wellness Tannfels", "Heisses Wasser, kalte Luft, müde Wanderer.", 130000, 270, 604, 424),
+            new Prop("schreinerei", "Schreinerei Tannfels", "Aus Tannen werden Tische.", 48000, 100, 580, 448),
+            new Prop("brauerei", "Brauerei Eisenau", "Das Bier fliesst schneller als der Verkehr.", 150000, 312, 440, 600),
+            new Prop("boxen", "Boxclub Eisenau", "Hier trainiert, wer in der Fabrik nicht müde wird.", 70000, 146, 480, 610),
+            new Prop("spielsalon", "Spielsalon Kornried", "Die einzige Unterhaltung zwischen zwei Ernten.", 58000, 120, 650, 640),
+            new Prop("hotel_west", "Hotel Westfeld", "Schallschutzfenster sind im Preis inbegriffen.", 175000, 365, 168, 670),
+            new Prop("kino", "Kino Hochwil", "Vier Säle, eine Popcornmaschine.", 210000, 437, 820, 190),
+            new Prop("club_hoch", "Nachtclub Hochwil", "Offen, bis die Sonne aufgeht.", 260000, 541, 838, 150),
+            new Prop("galerie", "Galerie Hochwil", "Niemand versteht die Bilder, alle kaufen sie.", 120000, 250, 846, 212),
+            new Prop("hotel_schnee", "Hotel Schneehorn", "Jedes Zimmer mit Bergblick, auch die Besenkammer.", 230000, 479, 822, 448),
     };
 
     public int propCount() { return props.length; }
@@ -68,7 +82,7 @@ public class EconomySystem implements GameSystem {
     public EconomySystem(GameWorld w) {
         this.world = w;
         for (Prop p : props) {
-            Vector3 v = Places.blockSide(w.city, p.fx, p.fz, p.side, new Vector3());
+            Vector3 v = p.cx > 0 ? Places.nearestWalkable(w.city, CityMap.cellCenter(p.cx), CityMap.cellCenter(p.cz), new Vector3()) : Places.blockSide(w.city, p.fx, p.fz, p.side, new Vector3());
             p.poi = new CityMap.PointOfInterest("property", p.name, v.x, v.z);
             w.city.pois.add(p.poi);
         }

@@ -9,15 +9,15 @@ import com.badlogic.gdx.math.MathUtils;
 /** Handy-App AUTOS: eigene Autos verwalten (holen, zurück in die Garage, verschieben, verkaufen) und Händler finden. */
 public class GarageApp extends PhoneApp {
     private static final int LIST = 0, DETAIL = 1, MOVE = 2, BUY = 3;
-    private static final int B_PREV = 1, B_NEXT = 2, B_BUY = 3, B_BACK = 4, B_FETCH = 5, B_RETURN = 6, B_MOVE = 7, B_SELL = 8, B_ROW0 = 100, B_HOME0 = 200;
+    private static final int B_PREV = 1, B_NEXT = 2, B_BUY = 3, B_BACK = 4, B_FETCH = 5, B_RETURN = 6, B_MOVE = 7, B_SELL = 8, B_MOVESEITE = 9, B_ROW0 = 100, B_HOME0 = 200;
     private static final int ROWS = 5;
     final CarShopApp shop = new CarShopApp();
     void zumKatalog() { press(B_BUY); }
     private int mode = LIST, page, selHome, selSlot;
     private boolean sellConfirm;
     // Liste: (Haus, Platz) aller eigenen Autos
-    private final int[] lh = new int[40], lk = new int[40];
-    private int ln;
+    private final int[] lh = new int[80], lk = new int[80];
+    private int ln, movePage;
     private final Color sw = new Color();
 
     @Override public String title() { return "AUTOS"; }
@@ -120,10 +120,13 @@ public class GarageApp extends PhoneApp {
     private void drawMove(Hud hud, HomeSystem hs, float x, float y, float w, float h, float m, float bb) {
         hud.drawText("VERSCHIEBEN NACH", x + m, y + h - m * 0.5f, 0.9f, GOLD, 0);
         float top = y + h - m * 0.5f - hud.textHeight(0.9f) * 2.2f, gap = m * 0.4f;
-        int n = 0;
+        int n = 0, alle = 0, pro = Math.max(1, (int) ((top - y - bb - m * 0.7f) / (bb + gap)));
+        for (int i = 0; i < hs.homes.length; i++) if (hs.homes[i].owned && i != selHome) alle++;
+        int seiten = Math.max(1, (alle + pro - 1) / pro), k = -1;
+        if (movePage >= seiten) movePage = 0;
         for (int i = 0; i < hs.homes.length; i++) {
             HomeSystem.Home hm = hs.homes[i];
-            if (!hm.owned || i == selHome) continue;
+            if (!hm.owned || i == selHome || ++k / pro != movePage) continue;
             boolean free = hm.count < hm.cap;
             float ry = top - (n + 1) * (bb + gap);
             sb.setLength(0); sb.append(hm.name.toUpperCase()).append("  ").append(hm.count).append("/").append(hm.cap);
@@ -131,7 +134,9 @@ public class GarageApp extends PhoneApp {
             n++;
         }
         if (n == 0) fit(hud, "DU HAST KEIN ANDERES HAUS. HÄUSER KANNST DU VOR ORT KAUFEN.", x + w / 2, top - bb, w - 2 * m, 0.8f, GRAY, 1);
-        btn(hud, x + m, y + m * 0.3f, w - 2 * m, bb, "ZURÜCK", 0.8f, 0.3f, 0.3f, 0.35f, B_BACK);
+        float zw = seiten > 1 ? (w - 3 * m) / 2 : w - 2 * m;
+        btn(hud, x + m, y + m * 0.3f, zw, bb, "ZURÜCK", 0.8f, 0.3f, 0.3f, 0.35f, B_BACK);
+        if (seiten > 1) btn(hud, x + 2 * m + zw, y + m * 0.3f, zw, bb, "SEITE " + (movePage + 1) + "/" + seiten + "  >", 0.8f, 0.25f, 0.3f, 0.45f, B_MOVESEITE);
     }
 
     @Override
@@ -162,7 +167,8 @@ public class GarageApp extends PhoneApp {
                 if (closePhone != null) closePhone.run();
                 return;
             case B_RETURN: hs.returnToGarage(hm, selSlot); say("Zurück in der Garage", 2f); return;
-            case B_MOVE: mode = MOVE; return;
+            case B_MOVE: mode = MOVE; movePage = 0; return;
+            case B_MOVESEITE: movePage++; return;
             case B_SELL:
                 if (!sellConfirm) { sellConfirm = true; return; }
                 sellConfirm = false;

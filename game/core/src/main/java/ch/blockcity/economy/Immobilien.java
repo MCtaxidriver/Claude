@@ -6,9 +6,10 @@ import com.badlogic.gdx.graphics.Color;
 
 /** Handy-Immobilien: kaufbare Objekte mit Tageseinkommen (einmal pro Spieltag, Tageswechsel = dayTime laeuft ueber 24 h). */
 public class Immobilien implements GameSystem {
-    public static final String[] NAMES = {"MIETWOHNUNG ALTSTADT", "MIET-LOFT BAHNHOF", "FERIENVILLA SEE", "MIET-PENTHOUSE", "EINKAUFSZENTRUM", "HOTEL AM STRAND"};
-    public static final int[] PRICE = {25000, 60000, 120000, 200000, 300000, 400000};
-    public static final int[] INCOME = {1050, 2500, 5000, 8300, 12500, 16700}; // pro Spieltag (20 min), amortisiert in ca. 8 h wie die Geschäfte
+    public static final String[] NAMES = {"MIETWOHNUNG ALTSTADT", "MIET-LOFT BAHNHOF", "FERIENVILLA SEE", "MIET-PENTHOUSE", "EINKAUFSZENTRUM", "HOTEL AM STRAND",
+            "ALTBAU SEEBURG", "LAGERHALLE EISENAU", "FERIENHOF KORNRIED", "CHALETS SCHNEEHORN", "BÜROTURM HOCHWIL", "RENNSTRECKE KURVENTAL"};
+    public static final int[] PRICE = {25000, 60000, 120000, 200000, 300000, 400000, 45000, 90000, 150000, 250000, 600000, 900000};
+    public static final int[] INCOME = {1050, 2500, 5000, 8300, 12500, 16700, 1900, 3750, 6250, 10400, 25000, 37500}; // pro Spieltag (20 min), amortisiert in ca. 8 h wie die Geschäfte
     public static final int N = NAMES.length;
 
     private final GameWorld world;

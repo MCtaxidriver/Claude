@@ -43,6 +43,15 @@ final class HouseBuilder {
             case "penthouse": return new Spec(2, 8.5f, 9f, 5f, 0xeeeeee, 0x30363e, 0x2a2e36, 0xc8ccd2, true, false);
             case "villa": return new Spec(3, 12.5f, 11f, 8f, 0xf2e2c0, 0xffffff, 0xb2452e, 0xb88a5a, false, true);
             case "estate": return new Spec(3, 13f, 13f, 8f, 0xfafafa, 0xd8b040, 0x30343c, 0x8a6a4a, true, true);
+            case "seeburg": return new Spec(2, 8f, 9f, 5f, 0xf6efe0, 0x3a78a8, 0xc46a3e, 0xc8a070, true, false);
+            case "tannfels": return new Spec(2, 8.5f, 8.5f, 5f, 0x8a5a34, 0xe8d8b0, 0x5a3a28, 0xb07a48, true, false);
+            case "eisenau": return new Spec(2, 8.5f, 8f, 5f, 0x9c4f3a, 0xd8d0c0, 0x4a4a50, 0x8a7460, false, false);
+            case "kornried": return new Spec(3, 12f, 10f, 9f, 0xe8dcc0, 0x7a3a28, 0x8a3a2a, 0xa8784a, true, false);
+            case "westfeld": return new Spec(2, 8f, 8.5f, 5f, 0xb8d0dc, 0xffffff, 0x3a4a5a, 0xb09070, false, false);
+            case "hochwil": return new Spec(3, 13f, 12f, 8f, 0x2c3038, 0xd8dce2, 0x1c2026, 0xd0d0d0, true, true);
+            case "schneehorn": return new Spec(2, 8.5f, 9f, 5f, 0x6a4a30, 0xf4f4f0, 0xe8ecf0, 0xa07040, true, false);
+            case "kurvental": return new Spec(3, 13f, 13f, 8f, 0xf4f4f4, 0xd22a22, 0x202228, 0x3a3a40, true, true);
+            case "palmenhain": return new Spec(3, 12.5f, 10f, 8f, 0xfff4dc, 0x38b0a8, 0xe0a060, 0xe0c8a0, false, true);
             default: return new Spec(2, 8f, 7.5f, 5f, 0xd8c8a8, 0x8a7a64, 0x7a4a3a, 0xa08060, false, false);
         }
     }

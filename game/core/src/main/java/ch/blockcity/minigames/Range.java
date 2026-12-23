@@ -36,12 +36,23 @@ final class Range {
 
     Range(Minigames mg) { this.mg = mg; this.w = mg.w; }
 
+    /** Mehrere Stände, x und z zeigen immer auf den nächsten. */
+    private final com.badlogic.gdx.utils.FloatArray xs = new com.badlogic.gdx.utils.FloatArray(), zs = new com.badlogic.gdx.utils.FloatArray();
+    void naechster() {
+        float best = Float.MAX_VALUE;
+        for (int i = 0; i < xs.size && !active; i++) {
+            float d = com.badlogic.gdx.math.Vector2.dst2(xs.get(i), zs.get(i), w.player.pos.x, w.player.pos.z);
+            if (d < best) { best = d; x = xs.get(i); z = zs.get(i); }
+        }
+    }
+
     void init(float ax, float az) {
         float[] p = new float[2];
         if (Sites.find(w.city, ax, az, 3, 3, 3, 120, -1, p)) {
             Sites.belegen(w.city,p,3,3,false);
-            ok = true; x = p[0]; z = p[1];
-            w.city.pois.add(new ch.blockcity.city.CityMap.PointOfInterest("range", "Schiessstand", x, z));
+            xs.add(p[0]); zs.add(p[1]);
+            if (!ok) { ok = true; x = p[0]; z = p[1]; }
+            w.city.pois.add(new ch.blockcity.city.CityMap.PointOfInterest("range", "Schiessstand", p[0], p[1]));
         }
     }
 
@@ -95,6 +106,7 @@ final class Range {
 
     void update(float dt) {
         if (!active) {
+            naechster();
             if (!ok || mg.active != null || w.player.dead || w.player.vehicle != null) return;
             float dx = w.player.pos.x - x, dz = w.player.pos.z - z;
             if (dx * dx + dz * dz < 4f * 4f) {

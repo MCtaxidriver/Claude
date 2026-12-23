@@ -34,6 +34,8 @@ public class HomeSystem implements GameSystem {
 
     public static final class Home {
         public final String id, name, desc; public final int price, cap; final float fx, fz; final int side;
+        /** Zelle auf den äusseren Inseln, 0 = Anteil der Hauptinsel (fx, fz). */
+        int cx, cz;
         public boolean owned;
         public CityMap.PointOfInterest poi;
         final Vector3 garage = new Vector3();
@@ -54,6 +56,7 @@ public class HomeSystem implements GameSystem {
         Home(String id, String name, String desc, int price, int cap, float fx, float fz, int side) {
             this.id = id; this.name = name; this.desc = desc; this.price = price; this.cap = cap; this.fx = fx; this.fz = fz; this.side = side;
         }
+        Home(String id, String name, String desc, int price, int cap, int cx, int cz) { this(id, name, desc, price, cap, 0, 0, 0); this.cx = cx; this.cz = cz; }
     }
 
     public final Home[] homes = {
@@ -62,6 +65,16 @@ public class HomeSystem implements GameSystem {
             new Home("penthouse", "Stadthaus Zentrum", "Modernes Haus mit zwei Etagen mitten in der Stadt.", 160000, 3, 0.40f, 0.44f, Places.E),
             new Home("villa", "Villa Sonnenhügel", "Grosser Garten, grosse Garage, grosse Rechnung.", 90000, 4, 0.85f, 0.22f, Places.S),
             new Home("estate", "Anwesen am See", "Das grösste Haus der Stadt mit Garage für sechs Autos.", 320000, 6, 0.18f, 0.62f, Places.W),
+            // Neue Häuser nur hinten anhängen, die Garagen speichere ich nach Nummer
+            new Home("seeburg", "Kapitänshaus Seeburg", "Kalkwände, blaue Läden und das Meer vor der Nase.", 75000, 2, 640, 200),
+            new Home("tannfels", "Chalet Tannfels", "Viel Holz, viel Ruhe, gleich unter dem Tannhorn.", 65000, 2, 590, 440),
+            new Home("eisenau", "Backsteinhaus Eisenau", "Günstig, solide und mit Platz für drei Autos.", 38000, 3, 470, 630),
+            new Home("kornried", "Bauernhaus Kornried", "Die alte Scheune fasst fünf Autos.", 82000, 5, 660, 660),
+            new Home("westfeld", "Fliegerhaus Westfeld", "Fünf Minuten zu Fuss bis zur Startbahn.", 56000, 2, 160, 690),
+            new Home("hochwil", "Stadtvilla Hochwil", "Zwei Etagen zwischen den Hochhäusern.", 240000, 4, 830, 215),
+            new Home("schneehorn", "Berghaus Schneehorn", "Morgens Schnee vor dem Fenster, abends Fondue.", 110000, 3, 812, 470),
+            new Home("kurvental", "Rennfahrervilla Kurvental", "Direkt an der Strecke, mit Pool und sechs Garagenplätzen.", 380000, 6, 640, 806),
+            new Home("palmenhain", "Ferienhaus Palmenhain", "Pool, Palmen und sonst nichts zu tun.", 130000, 3, 400, 415),
     };
 
     private final GameWorld world;
@@ -86,6 +99,8 @@ public class HomeSystem implements GameSystem {
         for (Home h : homes) {
             if (h.id.equals("start")) {
                 Places.nearestWalkable(city, city.playerSpawn.x - 14f, city.playerSpawn.z, tmp);
+            } else if (h.cx > 0) {
+                Places.nearestWalkable(city, CityMap.cellCenter(h.cx), CityMap.cellCenter(h.cz), tmp);
             } else {
                 Places.blockSide(city, h.fx, h.fz, h.side, tmp);
             }

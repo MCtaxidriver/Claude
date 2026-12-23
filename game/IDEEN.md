@@ -1,6 +1,18 @@
 # Block City: Pläne für später
 
 ## Offen
+### 2.7 (versionCode 9)
+- [x] Läden, Restaurants und Spritzwerke auf allen Inseln (`city/Laeden.java`)
+- [x] Neun neue Häuser, zwölf Geschäfte und sechs Mietobjekte auf den anderen Inseln
+- [ ] Minigames auf den anderen Inseln: Basketball, Bowling, Casino, Schiessstand
+- [ ] Prüfen, APK bauen, pushen
+
+### 3.0 (versionCode 10)
+- [ ] Weltraum: Raketenbasis, Flug, Raumstation und Mond mit wenig Schwerkraft und Rover
+- [ ] Neue und bessere Minigames zum direkt Losspielen
+- [ ] Bessere Einrichtung in Häusern und Innenräumen
+- [ ] Weitere grosse Sachen, die ohne Erklärung funktionieren und die ich ignorieren kann
+- [ ] Alles prüfen lassen, APK bauen, pushen
 
 ## In Version 2 umgesetzt
 - Ich zahle am Handy 5 % Gebühr pro Einsatz, vor Ort keine. Beim Münzwurf erhalte ich bei einem Gewinn den doppelten Einsatz.
