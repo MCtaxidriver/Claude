@@ -4,6 +4,7 @@ import ch.blockcity.GameWorld;
 import ch.blockcity.entity.Vehicle;
 import ch.blockcity.input.TouchControls;
 import ch.blockcity.ui.Hud;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 /** Cockpit-Anzeige: Höhe, Tempo, Gas, Strömungsabriss; steuert die HOCH/RUNTER-Knöpfe. */
@@ -15,6 +16,9 @@ public class AircraftHud implements Hud.Overlay {
     private AircraftHud(TouchControls touch) { this.touch = touch; }
 
     public static void install(Hud hud, TouchControls touch) { hud.overlays.add(new AircraftHud(touch)); }
+
+    private String letzter = "";
+    private static final Color ROT = new Color(1f, 0.2f, 0.15f, 1f);
 
     @Override
     public void draw(GameWorld w, Hud hud) {
@@ -42,17 +46,10 @@ public class AircraftHud implements Hud.Overlay {
         sh.end();
 
         sb.setLength(0);
-        sb.append("HÖHE ").append(Math.round(a.altAgl)).append(" m   TEMPO ").append(Math.round(Math.abs(a.kmh()))).append(" km/h");
+        sb.append("HÖHE ").append(Math.round(a.altAgl)).append(" m   TEMPO ").append(Math.round(Math.abs(a.kmh()))).append(" KM/H");
         if (!heli) sb.append("   GAS ").append(Math.round(f * 100f)).append('%');
-        hud.batch.begin();
-        hud.font.setColor(1f, 1f, 1f, 0.95f);
-        hud.layout.setText(hud.font, sb);
-        hud.font.draw(hud.batch, sb, (W - hud.layout.width) * 0.5f, by + 28f * s);
-        if (a.stalled && ((int) (w.time * 5f) & 1) == 0) {
-            hud.font.setColor(1f, 0.2f, 0.15f, 1f);
-            hud.layout.setText(hud.font, "STRÖMUNGSABRISS");
-            hud.font.draw(hud.batch, "STRÖMUNGSABRISS", (W - hud.layout.width) * 0.5f, hud.H() * 0.62f);
-        }
-        hud.batch.end();
+        if (!letzter.contentEquals(sb)) letzter = sb.toString();
+        hud.drawText(letzter, W * 0.5f, by + 30f * s, 0.8f, Color.WHITE, 1);
+        if (a.stalled && ((int) (w.time * 5f) & 1) == 0) hud.drawText("STRÖMUNGSABRISS", W * 0.5f, hud.H() * 0.62f, 1.1f, ROT, 1);
     }
 }

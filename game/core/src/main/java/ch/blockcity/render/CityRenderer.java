@@ -309,11 +309,12 @@ public class CityRenderer implements Disposable {
         float h = g.mitte(x, z), st = g.steil(x, z), w = hash(x, z, 91);
         boolean wald = city.district[idx(x, z)] == D_FOREST;
         if (!wald) { if (st > .5f) c.lerp(.5f, .47f, .4f, 1, .5f); return; }
-        float schnee = 82 + 16 * w - (st > .75f ? -14 : 0);
-        if (h > schnee) { float w2 = .8f + hash(x, z, 92) * .1f + n * .3f - Math.min(.2f, st * .16f); c.set(w2, w2 + .03f, w2 + .08f, 1); return; }
         float fels = Math.min(1, Math.max(0, (st - .5f) * 3.4f) + Math.max(0, (h - 58) / 40f) * (.4f + w * .6f));
         float grau = .43f + (w - .5f) * .1f;
         c.lerp(grau, grau * .98f, grau * .97f, 1, fels);
+        // Grosse weiche Flecken statt Zelle für Zelle, sonst sieht die Schneegrenze wie ein Schachbrett aus
+        float grenze = 86 + (bodenton(x + 40, z + 40) - .1f) * 90 + (st > .75f ? 12 : 0), schnee = Math.min(1, Math.max(0, (h - grenze) / 16 + .5f));
+        if (schnee > 0) { float w2 = .93f + (w - .5f) * .03f - Math.min(.2f, st * .16f); c.lerp(w2, w2 + .03f, w2 + .08f, 1, schnee); }
     }
 
     static float hash(int a, int b, int s) {

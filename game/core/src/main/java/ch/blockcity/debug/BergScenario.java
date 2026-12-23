@@ -27,7 +27,8 @@ final class BergScenario {
         t += dt;
         Player p = w.player;
         Gipfel g = Gipfel.get(w);
-        if (was.equals("bahn")) {
+        if (was.equals("bahn") || was.equals("gleit")) {
+            if (was.equals("gleit") && schritt == 0) { if (t < 1) return; schritt = 3; t = 2; }
             if (schritt == 0 && t > 1) { Vector3 s = g.seil.first(); p.pos.set(s.x, w.groundHeight(s.x, s.z, 1), s.z + 1); w.camera.yaw = MathUtils.atan2(g.seil.peek().x - s.x, g.seil.peek().z - s.z); w.camera.snapTo(w); System.out.println("[BERG] Tal " + s + " Seilpunkte " + g.seil); schritt = 1; t = 0; }
             else if (schritt == 1 && t > 2) { if (bild++ == 0) foto("tal"); c.actionPressed = !g.faehrt(); if (g.faehrt()) { schritt = 2; t = 0; System.out.println("[BERG] steige ein"); } }
             else if (schritt == 2) {
