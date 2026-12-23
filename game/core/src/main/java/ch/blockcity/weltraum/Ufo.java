@@ -43,7 +43,9 @@ public final class Ufo extends Helicopter {
         if (kegel == null) {
             Bau b = new Bau();
             b.rohr(0x90ffc0, 0, -1, 0, 1, 0, .28f, 18);
-            kegel = b.modell(Bau.glas(.28f));
+            com.badlogic.gdx.graphics.g3d.Material m = Bau.leuchten(.45f, 1, .7f);
+            m.set(new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(true, .33f));
+            kegel = b.modell(m);
         }
         strahl = new ModelInstance(kegel);
         pos.set(x, w.groundHeight(x, z, 500) + gearH, z);

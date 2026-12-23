@@ -104,6 +104,8 @@ public class TouchControls extends InputAdapter {
         b = addButton("nitro", "", -0.33f, 0.56f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_FLAME; b.progress = 1f; b.visible = false;
         // Kanone, nur im Panzer sichtbar
         b = addButton("kanone", "", -0.53f, 0.2f, 0.09f, VEHICLE); b.driveOnly = true; b.icon = ICON_BULLET; b.visible = false;
+        // Hebestrahl, nur im UFO sichtbar
+        b = addButton("strahl", "STRAHL", -0.2f, 0.3f, 0.1f, VEHICLE); b.visible = false;
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
         addButton("down", "RUNTER", -0.66f, 0.12f, 0.065f, VEHICLE);
         addButton("menu", "II", -0.07f, 0.905f, 0.06f, ALWAYS);
@@ -163,7 +165,7 @@ public class TouchControls extends InputAdapter {
     public void update() {
         if (w != Gdx.graphics.getWidth() || h != Gdx.graphics.getHeight()) layout();
         // Auch ein ganz kurzer Tipp zählt, bei dem der Finger im selben Bild wieder oben ist
-        controls.fire |= held("fire") || pressed("fire") || held("kanone") || pressed("kanone");
+        controls.fire |= held("fire") || pressed("fire") || held("kanone") || pressed("kanone") || held("strahl");
         controls.reloadPressed |= pressed("wammo");
         controls.aimPressed |= pressed("aim");
         controls.weaponPrevPressed |= pressed("wprev");
@@ -237,6 +239,8 @@ public class TouchControls extends InputAdapter {
         if (was != driveMode) releaseAll();
         TouchButton kn = get("kanone");
         if (kn != null) kn.visible = p.vehicle instanceof ch.blockcity.entity.Car car && car.panzer();
+        TouchButton st = get("strahl");
+        if (st != null) st.visible = p.vehicle instanceof ch.blockcity.weltraum.Ufo;
         TouchButton cb = get("cam");
         if (cb != null) cb.label = ch.blockcity.ui.Settings.firstPerson ? "3P" : "1P"; // zeigt, wohin der Knopf umschaltet
         TouchButton a = get("action");

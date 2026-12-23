@@ -11,7 +11,7 @@ import com.badlogic.gdx.math.MathUtils;
  * BLOCKCITY_TUN: rover, rennen, golf, ufo, jagd, vor, drehen, kampf, heim, strahl.
  */
 public final class AllScenario {
-    private static boolean da;
+    private static boolean da, gedrueckt;
     private static float seit, logT;
     private static final String TUN = System.getenv("BLOCKCITY_TUN") == null ? "" : System.getenv("BLOCKCITY_TUN");
 
@@ -30,7 +30,7 @@ public final class AllScenario {
                 if (p.length > 4) w.camera.pitch = Float.parseFloat(p[4]);
                 w.camera.snapTo(w);
             }
-            if (TUN.equals("rover") || TUN.equals("rennen")) for (Vehicle v : w.vehicles) if (v instanceof Rover && w.player.vehicle == null) w.player.enterVehicle(w, v);
+            if (TUN.equals("rover")) for (Vehicle v : w.vehicles) if (v instanceof Rover && w.player.vehicle == null) w.player.enterVehicle(w, v);
             if (TUN.equals("ufo") || TUN.equals("strahl")) for (Vehicle v : w.vehicles) if (v instanceof Ufo && w.player.vehicle == null) w.player.enterVehicle(w, v);
             if (TUN.equals("kampf")) { WeaponSystem s = WeaponSystem.get(w); s.giveWeapon("rifle", 200); }
             if (TUN.equals("heim")) all.los(false, true);
@@ -43,11 +43,12 @@ public final class AllScenario {
         }
         switch (TUN) {
             case "rover" -> { c.moveY = 1; c.moveX = MathUtils.sin(seit * .5f) * .4f; }
-            case "rennen", "golf", "jagd" -> { if (seit > .5f && seit < .6f) c.actionPressed = true; all.testLenken(c, seit); }
+            case "rennen", "golf", "jagd" -> { if (seit > .5f && !gedrueckt) { gedrueckt = true; c.actionPressed = true; } all.testLenken(c, seit); }
             case "vor" -> c.moveY = 1;
+            case "raus" -> { c.moveY = seit < 7 ? 1 : 0; }
             case "drehen" -> c.lookDX = 260 * dt;
             case "ufo" -> { c.up = seit > 1; if (seit < 14) c.moveY = .3f; if (w.city.fremd == null) { c.up = false; } }
-            case "strahl" -> { c.up = seit < 2.5f; c.fire = seit > 3; }
+            case "strahl" -> { c.up = seit > 4 && seit < 6; c.fire = seit > 1 && seit < 12; }
             case "kampf" -> { if (seit < .1f) c.aimPressed = true; c.fire = seit > 1; }
             default -> { }
         }

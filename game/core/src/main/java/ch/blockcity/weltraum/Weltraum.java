@@ -232,7 +232,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         p.verreist = false;
         p.vel.setZero(); p.onGround = true; p.knockdownTimer = 0;
         if (weltall) { w.city.fremd.aufwachen(p.pos); p.yaw = 0; }
-        else { p.pos.set(f.x + 3.6f, 0, f.z + 5.2f); p.pos.y = w.groundHeight(p.pos.x, p.pos.z, f.y + 2); p.yaw = .7f; }
+        else { p.pos.set(f.x + 6.5f, 0, f.z + 9.5f); p.pos.y = w.groundHeight(p.pos.x, p.pos.z, f.y + 2); p.yaw = .7f; }
         if (w.city.fremd == null) { anzug.ausziehen(); w.toast("Zurück auf der Erde", 2.5f); }
         else { WeaponSystem ws = WeaponSystem.get(w); if (weltall && ws != null) ws.select(Weapon.FISTS); begruessen(); }
         w.camera.pitch = .3f;
@@ -386,10 +386,10 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         AudioSystem.play(w, "pickup", 1);
         if (++tor < TORE) return;
         rennen = 0;
-        int geld = rennZeit < 75 ? 2000 : rennZeit < 95 ? 1200 : rennZeit < 125 ? 600 : 200, ms = Math.round(rennZeit * 1000);
+        int geld = rennZeit < 62 ? 2000 : rennZeit < 76 ? 1200 : rennZeit < 98 ? 600 : 200, ms = Math.round(rennZeit * 1000);
         boolean neu = kraterMs == 0 || ms < kraterMs;
         if (neu) kraterMs = ms;
-        w.addMoney(geld, (rennZeit < 75 ? "Gold" : rennZeit < 95 ? "Silber" : rennZeit < 125 ? "Bronze" : "Im Ziel") + " in " + String.format(java.util.Locale.ROOT, "%.1f", rennZeit) + " s" + (neu ? ", Bestzeit!" : ""));
+        w.addMoney(geld, (rennZeit < 62 ? "Gold" : rennZeit < 76 ? "Silber" : rennZeit < 98 ? "Bronze" : "Im Ziel") + " in " + String.format(java.util.Locale.ROOT, "%.1f", rennZeit) + " s" + (neu ? ", Bestzeit!" : ""));
         AudioSystem.play(w, "erfolg", 1);
     }
 
@@ -409,7 +409,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         if (golf == 1) { // zielen
             ball.set(abschlag);
             zielX -= p.steuerX * .8f * dt;
-            zielX = MathUtils.clamp(zielX, -1.2f, 1.2f);
+            zielX = MathUtils.clamp(zielX, -1.6f, 1.4f);
             kraft = .5f - .5f * MathUtils.cos(golfT * 2.6f);
             p.claimAction("SCHLAG");
             if (w.controls.actionPressed || p.steuerFeuer) {
@@ -604,7 +604,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
                 hud.box(W / 2 - H * .15f, H * .58f, H * .3f, H * .03f, 0, 0, 0, .6f); hud.box(W / 2 - H * .15f, H * .58f, H * .3f * station.flicken, H * .03f, .3f, 1, .5f, 1);
             }
         }
-        if (w.player.vehicle instanceof Ufo && phase == RUHE) hud.drawText("FEUER: STRAHL     GANZ HOCH: " + (w.city.fremd == null ? "ZUM MOND" : "ZUR ERDE"), W / 2, H * .82f, .6f, GRUEN, 1);
+        if (w.player.vehicle instanceof Ufo && phase == RUHE) hud.drawText("GANZ HOCH FLIEGEN: " + (w.city.fremd == null ? "ZUM MOND" : "ZUR ERDE"), W / 2, H * .82f, .6f, GRUEN, 1);
         if (schwarz > .01f) hud.box(0, 0, W, H, 0, 0, 0, schwarz);
     }
 
@@ -650,11 +650,18 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
             while (a > MathUtils.PI) a -= MathUtils.PI2;
             while (a < -MathUtils.PI) a += MathUtils.PI2;
             c.moveX = MathUtils.clamp(-a * 2, -1, 1); c.moveY = Math.abs(a) > 1 && w.player.vehicle.speed > 8 ? 0 : 1;
-        } else if (golf == 1 && golfT > 1 && kraft > .8f) c.fire = true;
+        } else if (golf == 1 && golfT > 1 && kraft > .52f) c.fire = true;
     }
 
     /** Springt ohne Flug direkt an einen Ort: mond, station, flug, start. */
     public void test(String wohin) {
+        if (wohin.equals("ufo")) { // auf der Erde im UFO über der Stadt
+            ufoMein = true;
+            float x = w.city.playerSpawn.x, z = w.city.playerSpawn.z - 6;
+            ufo = new Ufo(w, x, z, 0); ufo.pos.y += 9;
+            w.player.enterVehicle(w, ufo); w.player.pos.set(ufo.pos); w.camera.snapTo(w);
+            return;
+        }
         phase = RUHE; hoehe = 0; blende = schwarz = 0;
         switch (wohin) {
             case "start" -> { w.player.pos.set(KAP_X + 4, 0, KAP_Z + 5); los(true, false); return; }
