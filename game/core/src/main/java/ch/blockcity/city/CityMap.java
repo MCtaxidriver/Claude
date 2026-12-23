@@ -113,6 +113,46 @@ public class CityMap {
         return id < 0 ? 0f : buildings.get(id).height;
     }
 
+    /** Umrisse schmaler Bauten um ihre Mitte: {x, z, halbe Breite, halbe Tiefe, Höhe}. So hängt niemand an unsichtbaren Wänden. */
+    private static float[][] umriss(String name) {
+        if (name == null) return null;
+        switch (name) {
+            case "Windrad": return new float[][]{{0, 0, 1.25f, 1.25f, 30}};
+            case "Holzlager": return new float[][]{{0, 2.2f, 10.3f, 2.7f, 4}};
+            case "Brecher": return new float[][]{{-8, -8, .7f, .7f, 16}, {8, -8, .7f, .7f, 16}, {-8, 8, .7f, .7f, 16}, {8, 8, .7f, .7f, 16}, {0, 0, 15, 2, 1.65f}, {0, 0, 2, 2, 7.5f}, {0, 0, 12, 12, 21, 7}};
+            case "Camping": return new float[][]{{-8, 4, 4, 1.7f, 2.9f}, {8, 4, 4, 1.7f, 2.9f}, {-7, -5, 3, 2.5f, 2.7f}, {7, -5, 3, 2.5f, 2.7f}, {0, 0, 1.8f, .65f, 1.2f}};
+            case "Leuchtturm": return new float[][]{{0, 0, 6, 6, 33}};
+            case "Hochkamin": return new float[][]{{0, 0, 5.5f, 5.5f, 39}};
+            case "Getreidesilo": return new float[][]{{0, 0, 5.2f, 5.2f, 18}, {6, 0, .35f, .35f, 16}};
+            case "Funkfeuer": return new float[][]{{0, 0, 6, 5, 4}, {0, 0, .65f, .65f, 21}};
+            case "Crane": return new float[][]{{-3.2f, -3.2f, .5f, .5f, 22}, {3.2f, -3.2f, .5f, .5f, 22}, {-3.2f, 3.2f, .5f, .5f, 22}, {3.2f, 3.2f, .5f, .5f, 22}, {0, 0, 4.2f, 4.2f, 24, 21.7f}};
+            default: return null;
+        }
+    }
+    private float[][][] umrisse;
+    /** Umriss des Gebäudes in dieser Zelle oder null, wenn es die Zelle ganz ausfüllt. */
+    public float[][] umriss(int cx, int cz) {
+        int nr = inside(cx, cz) ? buildingId[idx(cx, cz)] : -1;
+        if (nr < 0) return null;
+        if (umrisse == null || umrisse.length != buildings.size) {
+            float[][][] u = new float[buildings.size][][];
+            for (int i = 0; i < u.length; i++) u[i] = umriss(buildings.get(i).name);
+            umrisse = u;
+        }
+        if (umrisse[nr] == null || tueren != null && tueren.nachHaus[nr] != null) return null;
+        return umrisse[nr];
+    }
+    /** Steht über (x,z) wirklich ein Dach? */
+    public boolean aufDach(float x, float z) {
+        int cx = cellOf(x), cz = cellOf(z);
+        float[][] u = umriss(cx, cz);
+        if (u == null) return true;
+        Building b = buildings.get(buildingId[idx(cx, cz)]);
+        float mx = (b.x0 + b.x1) * CELL / 2, mz = (b.z0 + b.z1) * CELL / 2;
+        for (float[] k : u) if (k[4] > b.height - 9 && Math.abs(x - mx - k[0]) <= k[2] && Math.abs(z - mz - k[1]) <= k[3]) return true;
+        return false;
+    }
+
     public boolean hofMauer(int x, int z) {
         byte t=tile(x,z);
         return t!=HOF && t!=EINFAHRT && t!=BUILDING;
@@ -274,10 +314,19 @@ public class CityMap {
                 if (!isSolid(cx, cz, pos.y)) continue;
                 boolean tree = inside(cx, cz) && tiles[idx(cx, cz)] == TREE;
                 float minX, maxX, minZ, maxZ;
-                if (tree) { // Baumstamm: kleines Quadrat in der Zellmitte
-                    float c = 0.6f;
-                    minX = cellCenter(cx) - c; maxX = cellCenter(cx) + c;
-                    minZ = cellCenter(cz) - c; maxZ = cellCenter(cz) + c;
+                float[][] u = tree ? null : umriss(cx, cz);
+                if (u != null) {
+                    Building b = buildings.get(buildingId[idx(cx, cz)]);
+                    float mx = (b.x0 + b.x1) * CELL / 2, mz = (b.z0 + b.z1) * CELL / 2;
+                    pnx = 0; pnz = 0;
+                    for (float[] k : u) if (pos.y < k[4] - .3f && (k.length < 6 || pos.y + 1.8f > k[5]) && boxPush(pos, radius, mx + k[0] - k[2], mz + k[1] - k[3], mx + k[0] + k[2], mz + k[1] + k[3])) hit = true;
+                    nx += pnx; nz += pnz;
+                    continue;
+                }
+                if (tree) { // Baumstamm: kleines Quadrat, wo ich den Stamm zeichne
+                    float c = 0.6f, bx = cellCenter(cx) + Mobiliar.baumX(this, cx, cz), bz = cellCenter(cz) + Mobiliar.baumZ(this, cx, cz);
+                    minX = bx - c; maxX = bx + c;
+                    minZ = bz - c; maxZ = bz + c;
                 } else {
                     minX = cx * CELL; maxX = minX + CELL; minZ = cz * CELL; maxZ = minZ + CELL;
                 }
@@ -345,7 +394,14 @@ public class CityMap {
                 float tg = dy < 0 ? -oy / dy : tOut;
                 return Math.max(tIn, Math.min(tg, maxDist));
             }
-            if (isSolid(cx, cz, yLow)) return tIn;
+            if (isSolid(cx, cz, yLow)) {
+                float[][] u = umriss(cx, cz);
+                if (u == null) return tIn;
+                Building b = buildings.get(buildingId[idx(cx, cz)]);
+                float mx = (b.x0 + b.x1) * CELL / 2, mz = (b.z0 + b.z1) * CELL / 2, best = maxDist;
+                for (float[] k : u) best = Math.min(best, ch.blockcity.innen.Raum.quader(ox, oy, oz, dx, dy, dz, mx + k[0] - k[2], k.length < 6 ? 0 : k[5], mz + k[1] - k[3], mx + k[0] + k[2], k[4], mz + k[1] + k[3], best));
+                if (best < tOut) return best;
+            }
             tIn = tOut;
             if (tmx < tmz) { cx += sx; tmx += tdx; } else { cz += sz; tmz += tdz; }
         }
