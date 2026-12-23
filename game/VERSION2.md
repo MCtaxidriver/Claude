@@ -1,3 +1,30 @@
+# Block City 2 · Version 2.5: Fäuste, Sprünge und feste Hitboxen
+
+[APK](dist/BlockCity2.apk)
+
+Der Versionscode steigt von 6 auf 7. Kennung und Signaturschlüssel bleiben gleich.
+
+## Was neu ist
+
+| Bereich | Inhalt |
+|---|---|
+| Zielen ohne Waffe | AIM geht auch mit Fäusten und Schlagwaffen. Ich gehe in Deckung und springe auf den Gegner zu. Schläge von vorn kommen dabei nur schwach durch. Mit den Fäusten haut jeder dritte Treffer in Folge den Gegner um. |
+| Springen | Beim Rennen nehme ich den Schwung in den Sprung mit und mache einen grossen Schritt. Auch ein ganz kurzer Tipp auf SPRUNG oder FEUER zählt jetzt. |
+| Fallschaden | Stürze ab 4.5 m kosten Leben, ab 20 m sind sie tödlich. Nach einem harten Aufprall liege ich kurz am Boden. Wasser fängt mich auf. |
+| Fallschirm | Im Waffenladen und beim Flugzeughändler für CHF 250. Im freien Fall erscheint der Knopf FALLSCHIRM. |
+| Töffs | Neue Modelle mit runden Rädern, farbigen Felgen und mehr Lack. Ganz schwarze gibt es nicht mehr. |
+| Leute im Haus | In fremden Wohnungen werde ich mehrmals gebeten zu gehen, im Laden begrüsst mich das Personal passend zum Geschäft. |
+| Landschaft | Bäume in Hecken und Hainen stehen nicht mehr in schnurgeraden Reihen. |
+
+## Was ich geflickt habe
+
+HITBOXPLATZ
+- Polizisten standen ineinander und stauten sich auf den letzten Treppenstufen. Jetzt halten sie Abstand und kommen bis zu mir hinauf.
+
+## Was ich an Version 2.5 getestet habe
+
+TESTPLATZ
+
 # Block City 2 · Version 2.4: Berge, neue Töne und lebendigere Leute
 
 [APK](dist/BlockCity2.apk) · [Bilder](docs/version2/berge)

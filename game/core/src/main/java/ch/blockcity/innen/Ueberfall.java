@@ -58,6 +58,7 @@ public final class Ueberfall {
     private CityMap.PointOfInterest ort() { return haus.raum.t.ort; }
     private boolean gross() { return vorlage() == Vorlage.BANK || vorlage() == Vorlage.POLIZEI; }
     private boolean bereit() { return world.time - haus.stand.raub >= (gross() ? SPERRE_GROSS : SPERRE); }
+    boolean meins() { EconomySystem es = EconomySystem.get(world); return es != null && eigen(es); }
     private boolean eigen(EconomySystem es) { return ort() != null && es.gehoertMir(ort()); }
 
     // ---------- Angeschauter Gegenstand ----------

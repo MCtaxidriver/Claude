@@ -7,7 +7,8 @@ public final class Sprueche {
     private Sprueche() {}
 
     public enum Anlass { GRUSS, GRUSS_MORGEN, GRUSS_ABEND, REGEN, ANGEREMPELT, UMGERANNT, GAFFEN, POLIZEI, HAENDE, MUTIG, KAMPF, FLUCHT, KIND, KIND_WEG, PLAUDERN, BLECH, FAHRER_WEG, BEKLAUT, HUPE,
-        BAU, POST, KOCH, PFLEGE, BUERO, JUGEND, SENIOR, TOURIST, JOGGER, GAERTNER, BAUER, WANDERER, STRAND, HUND, STAND, FERTIG, KEIN_GELD, TSCHUESS }
+        BAU, POST, KOCH, PFLEGE, BUERO, JUGEND, SENIOR, TOURIST, JOGGER, GAERTNER, BAUER, WANDERER, STRAND, HUND, STAND, FERTIG, KEIN_GELD, TSCHUESS,
+        DAHEIM_WER, DAHEIM_RAUS, DAHEIM_LETZT, DAHEIM_EGAL, LADEN, BEIZ, ARZT, AMT, BANK, ARBEIT, SPORT, WAFFENLADEN, AUTOLADEN, GAST }
 
     private static final String[][] TEXTE = new String[Anlass.values().length][];
     private static final int[] zuletzt = new int[TEXTE.length];
@@ -51,6 +52,20 @@ public final class Sprueche {
         t(Anlass.STAND, "Einmal mit Senf.", "Ist das die Schlange?", "Das riecht gut.", "Mit scharf, bitte.", "Mittag ist mir heilig.");
         t(Anlass.FERTIG, "Gern geschehen.", "Viel Glück.", "Man hilft, wo man kann.", "Und immer schön grüssen.");
         t(Anlass.KEIN_GELD, "Ohne Geld kein Handel.", "Anschreiben lasse ich nicht.", "Komm wieder, wenn du Geld hast.");
+        t(Anlass.DAHEIM_WER, "Äh, hallo? Wer bist du?", "Bist du der Sanitär?", "Falsche Tür, glaub ich.", "Habe ich dich eingeladen?", "Schuhe ausziehen. Moment, wer bist du?", "Die Klingel ist übrigens neu.");
+        t(Anlass.DAHEIM_RAUS, "Das ist meine Wohnung. Raus bitte.", "Dort ist die Tür. Du kennst sie schon.", "Könntest du bitte gehen?", "Ich zähle bis drei. Langsam.", "Das ist kein Museum.", "Finger weg vom Kühlschrank.");
+        t(Anlass.DAHEIM_LETZT, "Jetzt aber hopp, hinaus.", "Ich sage es der Verwaltung.", "Meine Mutter kommt gleich. Willst du nicht.", "Ich wollte duschen. Allein.");
+        t(Anlass.DAHEIM_EGAL, "Gut, dann bleib halt. Kaffee?", "Wenn du schon da bist: Abwaschen wäre dran.", "Du zahlst aber Miete.", "Setz dich. Oder eben nicht.");
+        t(Anlass.LADEN, "Grüezi. Schau dich ruhig um.", "Kann ich helfen?", "Heute ist alles frisch. Fast alles.", "Bar oder Karte?", "Das Sonderangebot war gestern.", "Säckli kostet zehn Rappen.");
+        t(Anlass.BEIZ, "Hast du reserviert?", "Das Tagesmenü ist Rösti. Immer.", "Die Küche ist noch offen.", "Setz dich, wo es Platz hat.", "Der Kaffee kommt gleich.");
+        t(Anlass.ARZT, "Bitte Platz nehmen.", "Haben Sie einen Termin?", "Es tut fast nicht weh.", "Der Doktor kommt gleich. Seit neun Uhr.");
+        t(Anlass.AMT, "Bitte eine Nummer ziehen.", "Dafür brauchst du Formular B.", "Guten Tag. Alles in Ordnung?", "Der Drucker macht gerade Pause.");
+        t(Anlass.BANK, "Willkommen. Bitte diskret.", "Ihr Geld ist bei uns sicher. Meistens.", "Der Tresor? Der ist hinten. Vergiss es.", "Gebühren sind auch eine Art Zins.");
+        t(Anlass.ARBEIT, "Zutritt nur für Personal.", "Hast du einen Besucherausweis?", "Bist du der Neue?", "Achtung, frisch gewischt.", "Wenn der Chef fragt: Ich war hier.");
+        t(Anlass.SPORT, "Noch eine Runde.", "Das Tüchli nicht vergessen.", "Gewichte bitte zurücklegen.", "Montag fange ich richtig an.");
+        t(Anlass.WAFFENLADEN, "Nur anschauen, nicht zielen.", "Gutes Stück. Für die Sammlung, gell?", "Fallschirme sind neu. Kein Umtausch.", "Die Kasse ist übrigens videoüberwacht.");
+        t(Anlass.AUTOLADEN, "Probefahrt nur mit Helm.", "Der hat praktisch keine Kilometer.", "Leasing? Können wir alles.", "Bitte nicht auf den Lack fassen.");
+        t(Anlass.GAST, "Ich schaue nur.", "Stehst du auch an?", "Hier ist es wenigstens warm.", "Den Lift nehme ich immer. Prinzip.", "Schön hier, oder?");
         t(Anlass.TSCHUESS, "Dann halt nicht.", "Ich muss weiter.", "Adieu.", "Tschüss zäme.");
     }
 

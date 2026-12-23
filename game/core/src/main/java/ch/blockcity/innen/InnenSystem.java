@@ -67,6 +67,7 @@ public final class InnenSystem implements GameSystem, GameListener {
     /** Text zum angeschauten Gegenstand (HUD). */
     public String titel, detail;
     final Ueberfall ueberfall;
+    private final Hausgespraech gespraech = new Hausgespraech();
     private final Environment licht = new Environment();
     private final Vector3 v1 = new Vector3(), v2 = new Vector3();
     private final BoundingBox bb = new BoundingBox();
@@ -314,6 +315,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         }
         if (bereit && ziel == null) { tuerKnopf(w); liftKnopf(w); }
         ueberfall.update(w, dt);
+        gespraech.update(w, this, ueberfall.laeuft, ueberfall.meins(), dt);
     }
 
     // ---------- Für die Story ----------
