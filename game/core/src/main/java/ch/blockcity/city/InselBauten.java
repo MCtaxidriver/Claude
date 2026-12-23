@@ -254,8 +254,9 @@ public final class InselBauten {
     public void boden(CityMap m,int i,int j,boolean nah) {
         float x=cellCenter(i),z=cellCenter(j);
         byte t=m.tile(i,j);
+        r.art(t==GLEIS || t==SCHLEPPER || i<=300 && j>=520 ? Stift.FEST : Stift.LEICHT);
         if (i>=535 && j>=523) {
-            if (t==HECKE && !nah) b(0x466d29,x,.56f,z,m.tile(i+1,j)==HECKE||m.tile(i-1,j)==HECKE?7.95f:2,1.12f,m.tile(i,j+1)==HECKE||m.tile(i,j-1)==HECKE?7.95f:2);
+            if (t==HECKE && !nah && !Mobiliar.vorTuer(m,x,z,4)) b(0x466d29,x,.56f,z,m.tile(i+1,j)==HECKE||m.tile(i-1,j)==HECKE?7.95f:2,1.12f,m.tile(i,j+1)==HECKE||m.tile(i,j-1)==HECKE?7.95f:2);
             if (t==SCHLEPPER && !nah) {
                 b(0x389447,x,1,z,2.4f,1.5f,4.8f);
                 b(GLAS,x,2.2f,z+1,2.25f,1.5f,2);
@@ -396,6 +397,7 @@ public final class InselBauten {
     }
 
     private void zaun(float x,float z) {
+        r.art(Stift.LEICHT);
         b(STAHL,x,1.2f,z,.14f,2.4f,.14f);
         for(int i=0;i<3;i++) b(STAHL,x,.4f+.9f*i,z,8,.09f,.08f);
     }

@@ -137,7 +137,7 @@ public final class Tueren {
         }
         float ax = x - nx * 1.3f, az = z - nz * 1.3f;
         float bx0 = ax - 1.2f, bx1 = ax + 1.2f, bz0 = az - 1.2f, bz1 = az + 1.2f;
-        return kasten(m.extraBoxes, bx0, bz0, bx1, bz1) || kasten(m.propBoxes, bx0, bz0, bx1, bz1) ? -1 : zuschlag;
+        return kasten(m.extraBoxes, bx0, bz0, bx1, bz1) ? -1 : zuschlag;
     }
 
     private static boolean kasten(com.badlogic.gdx.utils.FloatArray b, float x0, float z0, float x1, float z1) {

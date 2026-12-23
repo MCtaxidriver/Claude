@@ -20,4 +20,10 @@ public interface Stift {
     void stumpf(float x, float z, float a, float b, float y, float nx, float nz, float na, float nb, float ny);
     void flat(float x0, float z0, float x1, float z1, float y);
     void rotor(float x, float y, float z, float dx, float dy);
+
+    /** Wie fest sind die nächsten Teile? FEST gilt für alle, LEICHT nur für mich und meinen Wagen, durch WEICH läuft man hindurch. */
+    int FEST = 0, LEICHT = 1, WEICH = 2;
+    default void art(int art) { }
+    /** Baum in dieser Zelle. Seinen Stamm kennt die Karte selber. */
+    default void baum(int x, int z) { }
 }

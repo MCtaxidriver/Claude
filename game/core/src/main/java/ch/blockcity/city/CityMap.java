@@ -168,6 +168,8 @@ public class CityMap {
 
     /** Zusaetzliche Kollisionsboxen (minX, minZ, maxX, maxZ, obereKante), z.B. Waende von Wahrzeichen. */
     public final com.badlogic.gdx.utils.FloatArray extraBoxes = new com.badlogic.gdx.utils.FloatArray();
+    /** Oberkante für Kästen, die nur Platz freihalten. Fest ist dort, was {@link Koerper} kennt. */
+    public static final float PLAN = -1000f;
     public void addBox(float minX, float minZ, float maxX, float maxZ, float top) {
         extraBoxes.add(minX); extraBoxes.add(minZ); extraBoxes.add(maxX); extraBoxes.add(maxZ); extraBoxes.add(top);
     }
@@ -245,15 +247,6 @@ public class CityMap {
     }
 
     private float pnx, pnz;
-    /** Ich speichere nur belegte Zellen und lese den Index ohne zusätzliche Objekte. */
-    private final com.badlogic.gdx.utils.IntIntMap propIdx = new com.badlogic.gdx.utils.IntIntMap(256);
-    public final com.badlogic.gdx.utils.FloatArray propBoxes = new com.badlogic.gdx.utils.FloatArray();
-    public void addPropBox(int cx, int cz, float minX, float minZ, float maxX, float maxZ, float top) {
-        if (!inside(cx, cz)) return;
-        if (propIdx.containsKey(idx(cx, cz))) return;
-        propBoxes.add(minX); propBoxes.add(minZ); propBoxes.add(maxX); propBoxes.add(maxZ); propBoxes.add(top);
-        propIdx.put(idx(cx, cz), propBoxes.size / 5);
-    }
     boolean boxPush(Vector3 pos, float radius, float minX, float minZ, float maxX, float maxZ) {
         if (pos.x < minX - radius || pos.x > maxX + radius || pos.z < minZ - radius || pos.z > maxZ + radius) return false;
         float qx = MathUtils.clamp(pos.x, minX, maxX), qz = MathUtils.clamp(pos.z, minZ, maxZ);
@@ -340,25 +333,6 @@ public class CityMap {
         for (int i = 0; i < extraBoxes.size; i += 5) {
             if (hoch >= extraBoxes.items[i + 4] - 0.3f) continue;
             if (boxPush(pos, radius, extraBoxes.items[i], extraBoxes.items[i + 1], extraBoxes.items[i + 2], extraBoxes.items[i + 3])) hit = true;
-        }
-        { // Ich prüfe Mauern und Strassenobjekte nur an den berührten Zellen. (Brunnen, Kiosk, Haltestelle): nur Zellen in der Naehe
-            int px0 = cellOf(pos.x - radius), px1 = cellOf(pos.x + radius), pz0 = cellOf(pos.z - radius), pz1 = cellOf(pos.z + radius);
-            for (int cz = pz0; cz <= pz1; cz++) for (int cx = px0; cx <= px1; cx++) {
-                if (!inside(cx, cz)) continue;
-                if (tile(cx,cz)==HOF && hoch<.86f) {
-                    float x=cx*CELL, z=cz*CELL;
-                    if (hofMauer(cx-1,cz)) hit |= boxPush(pos,radius,x,z,x+.25f,z+CELL);
-                    if (hofMauer(cx+1,cz)) hit |= boxPush(pos,radius,x+CELL-.25f,z,x+CELL,z+CELL);
-                    if (hofMauer(cx,cz-1)) hit |= boxPush(pos,radius,x,z,x+CELL,z+.25f);
-                    if (hofMauer(cx,cz+1)) hit |= boxPush(pos,radius,x,z+CELL-.25f,x+CELL,z+CELL);
-                }
-                int k = propIdx.get(idx(cx, cz), 0);
-                if (k <= 0) continue;
-                k = (k - 1) * 5;
-                float[] pb = propBoxes.items;
-                if (hoch >= pb[k + 4] - 0.3f) continue;
-                if (boxPush(pos, radius, pb[k], pb[k + 1], pb[k + 2], pb[k + 3])) hit = true;
-            }
         }
         if (innen != null && pos.y < innen.oben() && (innen.treppe != null || innen.t.stock == 0 || pos.y > innen.t.basis - 0.7f)) hit |= innenStoss(pos, radius);
         if (haustuer != null && pos.y < haustuer[4]) hit |= boxPush(pos, radius, haustuer[0], haustuer[2], haustuer[3], haustuer[5]);
