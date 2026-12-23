@@ -169,6 +169,7 @@ public class PhoneHud implements Hud.Overlay {
 
     private void setOpen(boolean o) {
         if (open && screen >= APP0) apps[screen - APP0].onClose();
+        if (open != o) ch.blockcity.audio.AudioSystem.play(world, o ? "handy_auf" : "handy_zu", 0.8f);
         open = o;
         world.paused = o;
         if (o) { screen = HOME; input.setLength(0); msg = ""; touch.menuHandler = handler; }
@@ -192,6 +193,7 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     private void press(int id) {
+        if (id != B_CLOSE) ch.blockcity.audio.AudioSystem.play(world, id >= B_APP0 && id < B_APP0 + apps.length ? "app_auf" : id == B_BACK ? "app_zu" : "tippen", 0.8f);
         if (id >= B_APP0 && id < B_APP0 + apps.length) { screen = APP0 + (id - B_APP0); apps[id - B_APP0].world = world; apps[id - B_APP0].onOpen(); return; }
         if (id == B_PREVPAGE) { homePage = Math.max(0, homePage - 1); return; }
         if (id == B_NEXTPAGE) { homePage++; return; }

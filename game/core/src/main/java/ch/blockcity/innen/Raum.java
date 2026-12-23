@@ -53,7 +53,7 @@ public final class Raum {
     private final int[] abstand, liste;
     private final Array<float[]> fest = new Array<>(), offen = new Array<>();
     /** Ein Zimmer der Wohnung, für Prüfungen und Rundgänge. */
-    public static final class Bereich { public String art, stil; public int wohnung; public float u0, v0, u1, v1, hoch; }
+    public static final class Bereich { public String art, stil; public int wohnung; public float u0, v0, u1, v1, hoch; Stil.Belag belag; }
     public final Array<Bereich> bereiche = new Array<>();
     /** Name des Grundrisses, leer bei Läden und Büros. */
     public String grundriss = "";
@@ -408,6 +408,25 @@ public final class Raum {
     }
     public boolean aufTreppe(Vector3 p) { return treppe != null && treppe.drin(p); }
     public float oben() { return t.basis + dach; }
+    /** Untergrund für den Schrittklang, Nummern wie in audio/Klaenge: 0 Beton, 4 Holz, 5 Teppich, 6 Fliesen. */
+    public int bodenklang(Vector3 p) {
+        if (aufTreppe(p)) return 6;
+        float u = t.u(p.x, p.z), v = t.v(p.x, p.z);
+        for (int i = 0; i < bereiche.size; i++) {
+            Bereich b = bereiche.get(i);
+            if (u < b.u0 || u > b.u1 || v < b.v0 || v > b.v1) continue;
+            if (b.art.startsWith("BAD") || b.art.contains("KUECHE") || b.art.equals("KORRIDOR")) return 6;
+            if (b.belag == null) for (Stil s : Stil.values()) if (s.titel.equals(b.stil)) b.belag = s.belag;
+            if (b.belag == null) return 4;
+            return switch (b.belag) { case TEPPICH, ORIENT -> 5; case MARMOR, TERRAKOTTA, SCHACHBRETT, PLAETTLI -> 6; case BETON -> 0; default -> 4; };
+        }
+        if (t.vorlage.halle()) return 0;
+        return switch (t.vorlage) {
+            case BUERO, GROSSRAUM, SITZUNG, CHEFBUERO, KINO, HOTEL, HOTELZIMMER, SUITE, BIBLIOTHEK, BUCHLADEN, KLEIDER, CLUB, KITA, STUDIO -> 5;
+            case SUPERMARKT, SPITAL, BANK, POLIZEI, PRAXIS, WASCHKUECHE, LOBBY, WARTEHALLE, POST, APOTHEKE, TANKSTELLE, KIOSK, STATION, OP, LABOR, WELLNESS, KANTINE, SERVER, MUSEUM, ELEKTRONIK, AUTOS, WAFFEN, BAECKEREI, COIFFEUR, PIZZERIA -> 6;
+            default -> 4;
+        };
+    }
     public boolean imHaus(float x, float zz) { return x > t.x0 && x < t.x1 && zz > t.z0 && zz < t.z1; }
     /** Steht jemand hinter der Türschwelle? */
     public boolean drin(Vector3 p) { return hier(p.y) && imHaus(p.x, p.z) && t.v(p.x, p.z) > -Tuer.WAND * 0.5f || aufTreppe(p); }

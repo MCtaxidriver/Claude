@@ -148,6 +148,7 @@ public class TuningShop implements GameSystem {
                 boostCar = car; boostT = 2f; cooldown = 12f;
                 car.maxSpeed = t.baseMax * MOTOR_SPEED[t.motor] * 1.35f;
                 car.accel = t.baseAcc * MOTOR_ACC[t.motor] * 2.4f;
+                ch.blockcity.audio.AudioSystem.play(w, "nitro", 0.9f);
                 w.toast("NITRO!", 1.2f, new Color(0.4f, 0.8f, 1f, 1));
             }
         }

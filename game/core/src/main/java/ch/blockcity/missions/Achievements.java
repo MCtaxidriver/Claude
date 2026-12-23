@@ -76,7 +76,7 @@ public class Achievements implements GameSystem, GameListener {
         if (done[i]) return;
         done[i] = true; dirty = true;
         world.toast("ERFOLG: " + NAME[i], 4f, new Color(1f, 0.85f, 0.2f, 1));
-        AudioSystem.play(world, "mission", 0.9f);
+        AudioSystem.play(world, "erfolg", 0.9f);
         save();
     }
 

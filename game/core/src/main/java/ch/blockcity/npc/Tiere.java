@@ -62,6 +62,15 @@ public final class Tiere implements GameSystem {
         }
     }
 
+    /** Eine zufällige Kuh in der Nähe, für Glocken und Muhen. */
+    public Tier naechsteKuh(Vector3 p, float weit) {
+        for (Herde h : herden) if (h.tiere != null && h.art == KUH) {
+            Tier t = h.tiere.random();
+            if ((t.x - p.x) * (t.x - p.x) + (t.z - p.z) * (t.z - p.z) < weit * weit) return t;
+        }
+        return null;
+    }
+
     private static boolean wiese(CityMap m, int x, int z) { return m.tile(x, z) == CityMap.GRASS; }
 
     @Override public void update(GameWorld w, float dt) {

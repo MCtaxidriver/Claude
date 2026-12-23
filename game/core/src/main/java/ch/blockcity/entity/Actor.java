@@ -17,6 +17,8 @@ public abstract class Actor {
     /** true = wird am Ende des Frames aus der Welt entfernt. */
     public boolean removed;
     public ModelInstance instance;
+    /** Notizen des Tonsystems zu diesem Objekt. */
+    public Object ton;
 
     public float forwardX() { return MathUtils.sin(yaw); }
     public float forwardZ() { return MathUtils.cos(yaw); }

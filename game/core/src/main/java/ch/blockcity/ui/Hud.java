@@ -367,6 +367,7 @@ public class Hud implements Disposable {
         float r = 0.1f * H;
         float cx = W - touch.safeX - 0.13f * H, cy = 0.745f * H;
         spX = cx; spY = cy;
+        ch.blockcity.audio.AudioSystem.tacho(cx, cy, r); // Antippen wechselt den Radiosender
         float ms = pv instanceof ch.blockcity.entity.Car ? ((ch.blockcity.entity.Car) pv).maxSpeed : pv instanceof ch.blockcity.boats.Boat ? ((ch.blockcity.boats.Boat) pv).maxSpeed : 38f;
         int mx = Math.round(ms * 3.6f);
         if (mx != speedMaxFor) { speedMaxFor = mx; speedMax = Math.max(80, (int) Math.ceil(mx * 1.3f / 40f) * 40); }

@@ -196,7 +196,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         if (!w.usesAmmo() || reserve[current] <= 0 || clip[current] >= w.clip) return;
         reloading = true;
         reloadTimer = w.reload;
-        ch.blockcity.audio.AudioSystem.play(world, "reload", 0.6f);
+        ch.blockcity.audio.AudioSystem.nachladen(current);
     }
 
     private void finishReload() {
@@ -490,11 +490,12 @@ public class WeaponSystem implements GameSystem, GameListener {
         cooldown = wpn.interval;
         aimTimer = 0.25f;
         p.punchTimer = 0.28f;
-        ch.blockcity.audio.AudioSystem.play(w, "punch", 0.8f);
+        ch.blockcity.audio.AudioSystem.play(w, wpn.id == Weapon.BAT ? "schwung_schwer" : "schwung", 0.8f);
         Actor t = target;
         if (t == null) return;
         if (t.pos.dst2(p.pos) > (wpn.range + 0.8f) * (wpn.range + 0.8f)) return;
         aimCenter(t, v3);
+        ch.blockcity.audio.AudioSystem.playAt(wpn.id == Weapon.KATANA ? "klinge" : wpn.id == Weapon.BAT ? "knueppel" : "faust", v3, 1.2f);
         dir.set(v3).sub(p.pos.x, p.pos.y + 1.3f, p.pos.z).nor();
         if (t instanceof Character) {
             Character ch = (Character) t;
@@ -509,6 +510,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         } else if (t instanceof Vehicle) {
             CombatUtil.applyDamage(w, t, wpn.id == Weapon.BAT || wpn.id == Weapon.KATANA ? 6f : 1f, p);
             effects.sparks(v3, dir);
+            ch.blockcity.audio.AudioSystem.playAt("treffer_blech", v3, 1f);
             onPlayerHit(t, false);
         }
     }
@@ -528,7 +530,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         cooldown = wpn.interval;
         if (wpn.kind == Weapon.ROCKET) {
             launchRocket(w, p, muzzle, dir, wpn);
-            effects.muzzleFlash(muzzle, dir);
+            effects.muzzleFlash(muzzle, dir, wpn.id);
             reportShot(w, p.pos, 4);
         } else if (wpn.kind == Weapon.THROWN) {
             throwGrenade(w, p, wpn);
@@ -538,7 +540,7 @@ public class WeaponSystem implements GameSystem, GameListener {
                 CombatUtil.scatter(v1, wpn.spread);
                 CombatUtil.fireBullet(w, p, v2, muzzle, v1, wpn.range, wpn.damage * MathUtils.random(0.9f, 1.1f), null);
             }
-            effects.muzzleFlash(muzzle, dir);
+            effects.muzzleFlash(muzzle, dir, wpn.id);
             reportShot(w, p.pos, wpn.crimeSeverity);
         }
         if (clip[current] == 0 && reserve[current] > 0) startReload();
@@ -593,7 +595,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         v3.set(dir);
         CombatUtil.scatter(v3, wpn.spread * 1.5f);
         CombatUtil.fireBullet(w, p, v2, muzzle, v3, wpn.range, wpn.damage, veh);
-        effects.muzzleFlash(muzzle, dir);
+        effects.muzzleFlash(muzzle, dir, wpn.id);
         reportShot(w, veh.pos, 2);
     }
 
@@ -621,7 +623,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     /** Öffentlich für NPCs/Missionen: Rakete von from in Richtung direction. */
     public void fireRocket(Actor owner, Vector3 from, Vector3 direction) {
         launchRocket(world, owner, from, direction, Weapon.ALL[Weapon.ROCKET_LAUNCHER]);
-        effects.muzzleFlash(from, direction);
+        effects.muzzleFlash(from, direction, Weapon.ROCKET_LAUNCHER);
     }
 
     private void throwGrenade(GameWorld w, Player p, Weapon wpn) {
@@ -642,6 +644,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         pr.owner = p; pr.ownerVehicle = null;
         pr.inst = weaponInstances[Weapon.GRENADE];
         pr.spin = 0;
+        ch.blockcity.audio.AudioSystem.play(w, "schwung", 0.8f);
         aimTimer = 0.4f;
     }
 
@@ -672,7 +675,7 @@ public class WeaponSystem implements GameSystem, GameListener {
                 float ground = w.groundHeight(nx, nz, pr.pos.y) + 0.06f;
                 if (ny < ground) {
                     ny = ground;
-                    if (pr.vel.y < -2f) pr.vel.y = -pr.vel.y * 0.35f; else pr.vel.y = 0;
+                    if (pr.vel.y < -2f) { pr.vel.y = -pr.vel.y * 0.35f; ch.blockcity.audio.AudioSystem.playAt("granate", pr.pos, 1f); } else pr.vel.y = 0;
                     pr.vel.x *= 0.6f; pr.vel.z *= 0.6f;
                 }
                 pr.pos.set(nx, ny, nz);

@@ -145,6 +145,8 @@ public final class Ueberfall {
                 if (drueckt) seit = 0;
                 fortschritt += dt / halten;
                 if (d.art == Art.KASSE) kasse(w);
+                else if (d.art == Art.TRESOR || d.art == Art.ZELLE) { if ((bohrt -= dt) <= 0) { bohrt = 0.7f; AudioSystem.play("bohren", 0.8f, 0.85f + 0.35f * fortschritt); } }
+                else if (d.art == Art.DURCHSUCHEN && (bohrt -= dt) <= 0) { bohrt = 0.55f; AudioSystem.play(w, "rascheln", 0.7f); }
                 if (fortschritt >= 1) { fortschritt = 0; seit = 1; fertig(w, d); }
             } else fortschritt = d.art == Art.KASSE ? fortschritt : Math.max(0, fortschritt - dt * 1.5f);
             seit += dt;
@@ -168,7 +170,7 @@ public final class Ueberfall {
                 case HUT, BRILLE -> es.aufsetzen(d.art == Art.HUT, d.wert, true);
                 default -> false;
             };
-            if (ok) { klau++; weg(d); AudioSystem.play(w, "pickup", 0.7f); w.toast("Geklaut: " + haus.titel, 2f, GOLD); }
+            if (ok) { klau++; weg(d); AudioSystem.play(w, "rascheln", 0.9f); w.toast("Geklaut: " + haus.titel, 2f, GOLD); }
             return;
         }
         switch (d.art) {
@@ -200,7 +202,7 @@ public final class Ueberfall {
                 if (x < 0.66f) w.toast("Verloren. Noch eine Runde?", 1.5f); else w.addMoney(x < 0.95f ? 20 : 60, "Gewonnen");
             }
             case KASSE -> { if (!laeuft && bewaffnet && bereit() && !eigen(es)) starten(w); else if (!laeuft) w.toast("Grüezi!", 1.5f); }
-            case BUENDEL -> { weg(d); int g = MathUtils.random(10, 30) * 10; w.addMoney(g, "Geldbündel"); AudioSystem.play(w, "cash", 0.6f); }
+            case BUENDEL -> { weg(d); int g = MathUtils.random(10, 30) * 10; w.addMoney(g, "Geldbündel"); AudioSystem.play(w, "rascheln", 0.8f); }
             default -> { }
         }
     }
@@ -228,6 +230,8 @@ public final class Ueberfall {
             default -> w.toast("Zum Wohl!", 2f, GOLD);
         }
     }
+    private float bohrt;
+    private final com.badlogic.gdx.math.Vector3 alarmOrt = new com.badlogic.gdx.math.Vector3();
     private void kasseTon(GameWorld w) { AudioSystem.play(w, "cash", 0.6f); }
 
     private void weg(Ding d) { d.weg = true; haus.stand.weg[haus.raum.dinge.indexOf(d, true)] = true; haus.stand.geraeumt = world.time; }
@@ -242,12 +246,12 @@ public final class Ueberfall {
             case TRESOR -> {
                 haus.stand.offen = true;
                 for (Ding q : haus.raum.dinge) if (q.art == Art.BUENDEL) q.weg = false;
-                AudioSystem.play(w, "crash", 0.7f);
+                AudioSystem.play(w, "tresor", 0.9f);
                 w.toast("Tresor offen! Sack die Bündel ein.", 3f, GOLD);
             }
             case ZELLE -> {
                 haus.stand.offen = true;
-                AudioSystem.play(w, "crash", 0.6f);
+                AudioSystem.play(w, "gitter", 0.9f);
                 for (Insasse q : haus.leute) if (q.platz.haeftling && !q.dead) {
                     q.pos.set(haus.raum.t.weltX(d.vorU, d.vorV), haus.raum.t.basis, haus.raum.t.weltZ(d.vorU, d.vorV));
                     q.wechsle(Zustand.FOLGT); haeftling = q; haeftlingLohn = MathUtils.random(50, 100) * 10; dankTimer = 0;
@@ -314,6 +318,7 @@ public final class Ueberfall {
         if (haus.ziel == null || haus.ziel != dran) { balken = -1; if (haus.ziel == null) { if (dran != null && dran.art != Art.KASSE) fortschritt = 0; } }
         if (haeftling != null) begleiten(w, dt);
         if (haus.raum == null) return;
+        if (gross() && w.time - haus.stand.raub < 45) AudioSystem.alarm(alarmOrt.set(haus.raum.t.x, haus.raum.t.basis + 2.5f, haus.raum.t.z));
         if (!haus.spielerDrin()) {
             drohen = 0;
             float d = (float) Math.hypot(haus.raum.t.x - p.pos.x, haus.raum.t.z - p.pos.z);

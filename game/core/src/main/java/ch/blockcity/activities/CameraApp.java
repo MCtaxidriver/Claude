@@ -26,6 +26,7 @@ public class CameraApp extends PhoneApp {
     @Override
     protected void press(int id) {
         active = true; age = 0f; photoMode = true; shots++;
+        ch.blockcity.audio.AudioSystem.play("foto", 0.8f, 1);
         ch.blockcity.GameScreen gs = ch.blockcity.GameScreen.current;
         if (gs != null) gs.hud.hideHud = true;
         if (closePhone != null) closePhone.run();

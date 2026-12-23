@@ -196,7 +196,8 @@ public class MenuPanel {
     public void select(int index) {
         if (index < 0 || index >= items.size) return;
         Item it = items.get(index);
-        if (!it.enabled || it.action == null) return;
+        if (!it.enabled || it.action == null) { ch.blockcity.audio.AudioSystem.play("verboten", 0.6f, 1); return; }
+        ch.blockcity.audio.AudioSystem.play("click", 0.7f, 1);
         it.action.run(this);
     }
 

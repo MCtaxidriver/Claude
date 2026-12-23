@@ -104,6 +104,7 @@ public class MissionSystem implements GameSystem, GameListener {
         m.start(this, world);
         active = m;
         world.toast(m.title, 3f, gold);
+        ch.blockcity.audio.AudioSystem.play(world, "auftrag", 0.8f);
     }
 
     public void cancelActive() {
@@ -114,6 +115,7 @@ public class MissionSystem implements GameSystem, GameListener {
         Mission m = active;
         active = null;
         bannerOk = ok;
+        ch.blockcity.audio.AudioSystem.play(world, ok ? "mission" : "gescheitert", 0.9f);
         bannerTimer = 5f;
         if (ok) {
             bannerTitle = m.isJob ? "AUFTRAG ERLEDIGT" : "MISSION ERFÜLLT";

@@ -191,7 +191,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         if (jemand) treppenZu = 0.35f; else treppenZu -= dt;
         float vor = treppe.offen;
         if (jemand && vor <= 0) {
-            AudioSystem.playAt("door", v1.set(treppe.a.x, raum.t.basis + 1, treppe.a.z), 0.6f);
+            AudioSystem.playAt("tuer_auf", v1.set(treppe.a.x, raum.t.basis + 1, treppe.a.z), 0.9f);
             treppenSinn = treppe.a.v(w.player.pos.x, w.player.pos.z) > -0.17f ? -1 : 1; // immer von mir weg
         }
         treppe.offen = MathUtils.clamp(vor + (treppenZu > 0 ? dt / 0.3f : -dt / 0.35f), 0, 1);
@@ -211,7 +211,7 @@ public final class InnenSystem implements GameSystem, GameListener {
             treppe.podest(0, 0.5f, nachStock.get(i), q.pos); q.vel.setZero();
             if (q instanceof ch.blockcity.police.Officer o) o.nav.reset();
             w.npcs.add(q);
-            AudioSystem.playAt("door", q.pos, 0.6f);
+            AudioSystem.playAt("tuer_auf", q.pos, 0.9f);
             nachzuegler.removeIndex(i); nachZeit.removeIndex(i); nachStock.removeIndex(i);
         }
         Player p = w.player;
@@ -359,7 +359,7 @@ public final class InnenSystem implements GameSystem, GameListener {
             Vector3 q = w.npcs.get(i).pos;
             if (Math.abs(t.u(q.x, q.z)) < t.breite && Math.abs(t.v(q.x, q.z)) < 1.3f && Math.abs(q.y - t.basis) < 2f) zuTimer = Math.max(zuTimer, 0.4f);
         }
-        if (auf && (zuTimer -= dt) <= 0) { auf = false; AudioSystem.playAt("door", v1.set(t.x, t.basis + 1, t.z), 0.5f); }
+        if (auf && (zuTimer -= dt) <= 0) { auf = false; AudioSystem.playAt(t.stock > 0 && t.lift ? "lift_tuer" : "tuer_zu", v1.set(t.x, t.basis + 1, t.z), 0.9f); }
         float vor = offen;
         offen = MathUtils.clamp(offen + (auf ? dt / 0.45f : -dt / 0.5f), 0, 1);
         if (vor != offen) modell.stellen(offen);
@@ -394,7 +394,8 @@ public final class InnenSystem implements GameSystem, GameListener {
     public void fahre(Tuer erd, int stock) {
         if (fahrtHaus != null) return;
         fahrtHaus = erd; fahrtZiel = stock; fahrtAn = false;
-        AudioSystem.play(world, "door", 0.6f);
+        AudioSystem.play(world, Stockwerke.lift(erd) ? "lift_tuer" : "treppe", 0.9f);
+        if (Stockwerke.lift(erd)) AudioSystem.play(world, "lift_fahrt", 0.9f);
     }
 
     private void fahrt(GameWorld w, float dt) {
@@ -438,7 +439,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         }
         p.vel.setZero();
         w.camera.snapTo(w);
-        AudioSystem.play(w, "pickup", 0.5f);
+        AudioSystem.play(w, Stockwerke.lift(erd) ? "lift_gong" : "tuer_zu", 0.9f);
         w.toast(Stockwerke.name(fahrtZiel) + (fahrtZiel == Stockwerke.DACH || fahrtZiel == 0 ? "" : ": " + raum.t.vorlage.titel), 2f);
     }
 
@@ -520,7 +521,7 @@ public final class InnenSystem implements GameSystem, GameListener {
     }
 
     void oeffnen(float dauer) {
-        if (!auf) { auf = true; AudioSystem.playAt("door", v1.set(raum.t.x, raum.t.basis + 1, raum.t.z), 0.7f); }
+        if (!auf) { auf = true; AudioSystem.playAt(raum.t.stock > 0 && raum.t.lift ? "lift_tuer" : "tuer_auf", v1.set(raum.t.x, raum.t.basis + 1, raum.t.z), 1f); }
         zuTimer = Math.max(zuTimer, dauer);
     }
 

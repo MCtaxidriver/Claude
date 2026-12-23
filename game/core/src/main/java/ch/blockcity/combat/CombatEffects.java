@@ -93,8 +93,8 @@ final class CombatEffects {
         t.r = r; t.g = g; t.b = bl;
     }
 
-    void muzzleFlash(Vector3 at, Vector3 dir) {
-        ch.blockcity.audio.AudioSystem.playAt("shot", at, 0.9f);
+    void muzzleFlash(Vector3 at, Vector3 dir, int waffe) {
+        ch.blockcity.audio.AudioSystem.schuss(at, waffe);
         spawn(at.x, at.y, at.z, dir.x * 2, dir.y * 2, dir.z * 2, 0.06f, 0.22f, 0.1f, 0, 0, 1f, 0.9f, 0.4f, true);
         spawn(at.x + dir.x * 0.15f, at.y + dir.y * 0.15f, at.z + dir.z * 0.15f, dir.x * 4, dir.y * 4, dir.z * 4,
                 0.05f, 0.14f, 0.05f, 0, 0, 1f, 0.6f, 0.15f, true);
@@ -127,7 +127,7 @@ final class CombatEffects {
 
     /** Feuerball + Rauch + Trümmer. */
     void explosion(Vector3 at, float radius) {
-        ch.blockcity.audio.AudioSystem.playAt("explosion", at, 1f);
+        ch.blockcity.audio.AudioSystem.explosion(at);
         int n = MathUtils.clamp((int) (radius * 3f), 10, 22);
         for (int i = 0; i < n; i++) {
             float a = rf(0, MathUtils.PI2), up = rf(0.2f, 1f);

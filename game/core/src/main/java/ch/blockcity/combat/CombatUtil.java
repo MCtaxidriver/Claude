@@ -162,6 +162,7 @@ public final class CombatUtil {
             } else if (a instanceof Vehicle) fx.sparks(h.point, dir);
             else if (h.solid) fx.impact(h.point, dir);
             if (shooter == w.player && a != null) ws.onPlayerHit(a, killed);
+            ch.blockcity.audio.AudioSystem.einschlag(w, shooter, h);
         }
         // Rückstoss bei Figuren
         if (a instanceof Character && !a.dead) {
@@ -216,8 +217,16 @@ public final class CombatUtil {
         scatter(d, spread);
         Hit h = fireBullet(w, shooter, o, m, d, Math.min(dist + 6f, 200f), damage, shooterVehicle);
         WeaponSystem ws = WeaponSystem.get(w);
-        if (ws != null) ws.effects.muzzleFlash(m, d);
+        if (ws != null) ws.effects.muzzleFlash(m, d, waffeVon(shooter, damage));
         return h.actor == tgt;
+    }
+
+    /** Womit ein NPC schiesst, nur für den Klang. */
+    private static int waffeVon(Actor a, float damage) {
+        if (a instanceof ch.blockcity.police.PoliceHeli) return Weapon.RIFLE;
+        if (a instanceof ch.blockcity.police.Officer) return damage > 5.5f ? Weapon.RIFLE : damage > 4.3f ? Weapon.SMG : Weapon.PISTOL;
+        int z = System.identityHashCode(a) >>> 4 & 7;
+        return z == 0 ? Weapon.SHOTGUN : z == 1 ? Weapon.REVOLVER : z < 4 ? Weapon.SMG : Weapon.PISTOL;
     }
 
     /** Streut eine normalisierte Richtung zufällig um maximal spread Radiant (Kegel). */

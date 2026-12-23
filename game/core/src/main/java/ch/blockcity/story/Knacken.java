@@ -59,19 +59,19 @@ final class Knacken {
     private void schloss(GameWorld w) {
         if (trifft()) {
             stift++;
-            AudioSystem.play(w, "pickup", 0.6f);
-            if (stift >= stifte()) { fertig = true; AudioSystem.play(w, "door", 0.8f); }
-        } else { fehler++; stift = Math.max(0, stift - 1); AudioSystem.play(w, "punch", 0.5f); }
+            AudioSystem.play(w, "schloss_ok", 0.7f);
+            if (stift >= stifte()) { fertig = true; AudioSystem.play(w, "schloss_auf", 0.9f); }
+        } else { fehler++; stift = Math.max(0, stift - 1); AudioSystem.play(w, "schloss_falsch", 0.8f); }
         neueZone();
     }
 
     void tippe(GameWorld w, int k) {
         if (zeigtNoch() || fertig) return;
         leuchtTaste = k; leuchtet = 0.18f;
-        if (folge[getippt] != k) { fehler++; AudioSystem.play(w, "punch", 0.5f); neueFolge(); return; }
-        AudioSystem.play(w, "pickup", 0.5f);
+        if (folge[getippt] != k) { fehler++; AudioSystem.play(w, "schloss_falsch", 0.8f); neueFolge(); return; }
+        AudioSystem.play("tippen", 0.8f, 0.8f + 0.1f * k);
         if (++getippt < laenge) return;
-        if (laenge - 2 >= runden()) { fertig = true; AudioSystem.play(w, "cash", 0.6f); return; }
+        if (laenge - 2 >= runden()) { fertig = true; AudioSystem.play(w, "schloss_auf", 0.9f); return; }
         laenge++; neueFolge();
     }
 

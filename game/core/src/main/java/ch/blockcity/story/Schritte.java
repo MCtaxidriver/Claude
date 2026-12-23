@@ -360,7 +360,7 @@ final class Schritte {
             m.objective = "Fotografiere " + was;
             w.player.claimAction("FOTO");
             if (!w.controls.actionPressed) return false;
-            w.controls.actionPressed = false; m.sys.blitz = 1; AudioSystem.play(w, "pickup", 0.8f);
+            w.controls.actionPressed = false; m.sys.blitz = 1; AudioSystem.play(w, "foto", 0.9f);
             return true;
         }
         @Override void probe(Controls c, float dt) {

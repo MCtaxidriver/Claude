@@ -143,7 +143,7 @@ public final class StorySystem implements GameSystem {
         if (frageIn > 0) { if (w.player.dead) frageIn = 2.5f; else if ((frageIn -= dt) <= 0) nochmal(); }
 
         int n = fertigVorher < 0 ? fertigVorher = anzahlFertig() : fertigVorher;
-        if (n == 0 && a == null && hinweis > 0 && (hinweis -= dt) <= 0) w.toast("Nadia hat dir geschrieben. Handy, App STORY", 5f, Person.NADIA.farbe);
+        if (n == 0 && a == null && hinweis > 0 && (hinweis -= dt) <= 0) { ch.blockcity.audio.AudioSystem.play(w, "nachricht", 0.8f); w.toast("Nadia hat dir geschrieben. Handy, App STORY", 5f, Person.NADIA.farbe); }
     }
 
     private void erledigt(StoryMission m) {
@@ -151,7 +151,8 @@ public final class StorySystem implements GameSystem {
         neueMission(m);
         StoryMission n = naechste();
         if (n == null) welt.toast("Du hast die Geschichte durchgespielt!", 6f, new Color(1f, 0.85f, 0.2f, 1));
-        else welt.toast("Weiter geht es in der App STORY: " + n.title, 5f, n.von.farbe);
+        else ch.blockcity.audio.AudioSystem.play(welt, "nachricht", 0.6f);
+        if (n != null) welt.toast("Weiter geht es in der App STORY: " + n.title, 5f, n.von.farbe);
     }
 
     private void nochmal() {

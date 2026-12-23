@@ -25,3 +25,6 @@ android/libs/
 
 # OS
 .DS_Store
+
+# Vom Spiel erzeugte Klänge
+/assets/sfx/

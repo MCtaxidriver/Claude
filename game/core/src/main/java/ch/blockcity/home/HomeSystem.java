@@ -642,7 +642,7 @@ public class HomeSystem implements GameSystem {
         if (nah == null) { w.city.haustuer = null; return; }
         float x = nah.ox + nah.spec.doorX(), z = nah.oz + nah.spec.zf() + 0.15f;
         if (auf && Math.abs(p.x - x) < 2.4f && Math.abs(p.z - z) < 2.8f && w.player.vehicle == null) zu = 0.8f;
-        if (auf && (zu -= dt) <= 0) { auf = false; AudioSystem.playAt("door", tmp.set(x, 1, z), 0.5f); }
+        if (auf && (zu -= dt) <= 0) { auf = false; AudioSystem.playAt("tuer_zu", tmp.set(x, 1, z), 0.9f); }
         offen = MathUtils.clamp(offen + (auf ? dt / 0.45f : -dt / 0.5f), 0, 1);
         sperre[0] = x - 0.95f; sperre[1] = nah.oy - 1; sperre[2] = z - 0.1f; sperre[3] = x + 0.95f; sperre[4] = nah.oy + 2.4f; sperre[5] = z + 0.1f;
         w.city.haustuer = offen < 0.55f ? sperre : null;
@@ -656,7 +656,7 @@ public class HomeSystem implements GameSystem {
         if (Math.abs(dx) > 1.9f || dz < -2.7f || dz > 1.4f || Math.abs(p.y - nah.oy) > 1.5f) return false;
         w.player.claimAction("ÖFFNEN");
         hint = dz > 0 ? "Hinaus" : nah.name;
-        if (w.controls.actionPressed) { w.controls.actionPressed = false; auf = true; zu = 3f; AudioSystem.play(w, "door", 0.7f); }
+        if (w.controls.actionPressed) { w.controls.actionPressed = false; auf = true; zu = 3f; AudioSystem.play(w, "tuer_auf", 0.9f); }
         return true;
     }
 
