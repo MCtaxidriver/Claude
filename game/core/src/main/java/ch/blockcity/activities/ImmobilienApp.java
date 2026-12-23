@@ -31,7 +31,7 @@ public class ImmobilienApp extends PhoneApp {
         for (int i = 0; i < n; i++) {
             float ry = top - (i + 1) * rh - i * gap;
             boolean own = es.propOwned(i);
-            hud.box(x + m, ry, w - 2 * m, rh, own ? 0.15f : 0.18f, own ? 0.35f : 0.22f, own ? 0.25f : 0.3f, 1f);
+            box(hud, x + m, ry, w - 2 * m, rh, own ? 0.15f : 0.18f, own ? 0.35f : 0.22f, own ? 0.25f : 0.3f, 1f);
             float tx = x + m * 1.5f, mw = w - 2 * m - bw - m * 2.5f;
             fit(hud, es.propName(i), tx, ry + rh - rh * 0.14f, mw, 0.75f, WHITE, 0);
             fit(hud, pRow[i], tx, ry + rh * 0.5f, mw, 0.6f, own ? GREEN : GRAY, 0);
@@ -50,7 +50,7 @@ public class ImmobilienApp extends PhoneApp {
         for (int i = 0; i < n; i++) {
             ch.blockcity.home.HomeSystem.Home hm = hs.homes[i];
             float ry = top - (i + 1) * rh - i * gap;
-            hud.box(x + m, ry, w - 2 * m, rh, hm.owned ? 0.15f : 0.18f, hm.owned ? 0.28f : 0.22f, hm.owned ? 0.42f : 0.3f, 1f);
+            box(hud, x + m, ry, w - 2 * m, rh, hm.owned ? 0.15f : 0.18f, hm.owned ? 0.28f : 0.22f, hm.owned ? 0.42f : 0.3f, 1f);
             float tx = x + m * 1.5f, mw = w - 2 * m - bw - m * 2.5f;
             fit(hud, hm.name.toUpperCase(java.util.Locale.ROOT), tx, ry + rh - rh * 0.14f, mw, 0.75f, WHITE, 0);
             sb.setLength(0);
@@ -86,13 +86,13 @@ public class ImmobilienApp extends PhoneApp {
         for (int i = 0; i < Immobilien.N; i++) {
             float ry = top - (i + 1) * rh - i * gap;
             boolean own = im.owns(i);
-            hud.box(x + m, ry, w - 2 * m, rh, own ? 0.15f : 0.18f, own ? 0.35f : 0.22f, own ? 0.25f : 0.3f, 1f);
+            box(hud, x + m, ry, w - 2 * m, rh, own ? 0.15f : 0.18f, own ? 0.35f : 0.22f, own ? 0.25f : 0.3f, 1f);
             float tx = x + m * 1.5f, mw = w - 2 * m - bw - m * 2.5f;
             fit(hud, Immobilien.NAMES[i], tx, ry + rh - rh * 0.14f, mw, 0.75f, WHITE, 0);
             sb.setLength(0); sb.append("CHF ").append(Immobilien.PRICE[i]).append("  ->  CHF ").append(Immobilien.INCOME[i]).append(" PRO TAG");
             fit(hud, sb.toString(), tx, ry + rh * 0.5f, mw, 0.6f, own ? GREEN : GRAY, 0);
             float bx = x + w - m * 1.5f - bw, bh = rh * 0.7f, by = ry + (rh - bh) / 2;
-            if (own) hud.box(bx, by, bw, bh, 0.1f, 0.2f, 0.15f, 1f);
+            if (own) box(hud, bx, by, bw, bh, 0.1f, 0.2f, 0.15f, 1f);
             else btn(hud, bx, by, bw, bh, "KAUFEN", 0.7f, world.money >= Immobilien.PRICE[i] ? 0.2f : 0.35f, world.money >= Immobilien.PRICE[i] ? 0.55f : 0.3f, world.money >= Immobilien.PRICE[i] ? 0.3f : 0.3f, i);
             if (own) fit(hud, "BESITZT", bx + bw / 2, by + bh / 2 + hud.textHeight(0.65f) / 2, bw - 8f, 0.65f, GREEN, 1);
         }

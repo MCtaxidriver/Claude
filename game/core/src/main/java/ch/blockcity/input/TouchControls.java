@@ -50,7 +50,13 @@ public class TouchControls extends InputAdapter {
     /** Wenn ein Menü offen ist, gehen Touches an das Menü (siehe menuTouch). */
     public MenuTouchHandler menuHandler;
 
-    public interface MenuTouchHandler { boolean touchDown(float x, float yUp); }
+    public interface MenuTouchHandler {
+        boolean touchDown(float x, float yUp);
+        /** Mit Fingernummer, damit ich Ziehen und Loslassen zuordnen kann. */
+        default boolean touchDown(float x, float yUp, int pointer) { return touchDown(x, yUp); }
+        default void drag(float x, float yUp, int pointer) { }
+        default void up(float x, float yUp, int pointer) { }
+    }
 
     /** Vollbild-Karte: bekommt alle Touches (Down/Drag/Up mit Pointer, y nach oben), solange gesetzt. */
     public interface MapTouchHandler { void down(float x, float yUp, int pointer); void drag(float x, float yUp, int pointer); void up(float x, float yUp, int pointer); }
@@ -240,7 +246,7 @@ public class TouchControls extends InputAdapter {
     public boolean touchDown(int sx, int sy, int pointer, int button) {
         float x = sx, y = h - sy;
         if (mapHandler != null) { mapHandler.down(x, y, pointer); return true; }
-        if (menuHandler != null && menuHandler.touchDown(x, y)) return true;
+        if (menuHandler != null && menuHandler.touchDown(x, y, pointer)) return true;
         if (clearHitW > 0 && x >= clearHitX && x <= clearHitX + clearHitW && y >= clearHitY && y <= clearHitY + clearHitH) { clearTap = true; return true; }
         if (mapHitS > 0 && x >= mapHitX && x <= mapHitX + mapHitS && y >= mapHitY && y <= mapHitY + mapHitS) { mapTap = true; return true; }
         for (TouchButton b : buttons) {
@@ -258,6 +264,7 @@ public class TouchControls extends InputAdapter {
     public boolean touchDragged(int sx, int sy, int pointer) {
         float x = sx, y = h - sy;
         if (mapHandler != null) { mapHandler.drag(x, y, pointer); return true; }
+        if (menuHandler != null) menuHandler.drag(x, y, pointer);
         if (pointer == joyPointer) { joyX = x; joyY = y; return true; }
         if (pointer == lookPointer) {
             controls.lookDX += x - lastLookX;
@@ -269,9 +276,14 @@ public class TouchControls extends InputAdapter {
         return true;
     }
 
+    /** Android bricht Berührungen ab, etwa bei einer Systemgeste. Das zählt wie Loslassen. */
+    @Override
+    public boolean touchCancelled(int sx, int sy, int pointer, int button) { return touchUp(sx, sy, pointer, button); }
+
     @Override
     public boolean touchUp(int sx, int sy, int pointer, int button) {
         if (mapHandler != null) { mapHandler.up(sx, h - sy, pointer); }
+        if (menuHandler != null) menuHandler.up(sx, h - sy, pointer);
         if (pointer == joyPointer) joyPointer = -1;
         if (pointer == lookPointer) lookPointer = -1;
         for (TouchButton b : buttons) if (b.pointer == pointer) { b.held = false; b.pointer = -1; }

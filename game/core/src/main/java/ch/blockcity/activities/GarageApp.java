@@ -73,9 +73,9 @@ public class GarageApp extends PhoneApp {
             VehicleType t = VehicleType.get(hm.gType[k]);
             boolean out = hm.gLive[k] != null;
             float ry = listTop - (r + 1) * (rowH + m * 0.4f) + m * 0.4f;
-            hud.box(x + m, ry, w - 2 * m, rowH, 0.18f, 0.24f, 0.32f, 1f);
+            box(hud, x + m, ry, w - 2 * m, rowH, 0.18f, 0.24f, 0.32f, 1f);
             Color.rgba8888ToColor(sw, hm.gPaint[k]);
-            hud.box(x + m * 1.4f, ry + m * 0.5f, rowH * 0.3f, rowH - m, sw.r, sw.g, sw.b, 1f);
+            box(hud, x + m * 1.4f, ry + m * 0.5f, rowH * 0.3f, rowH - m, sw.r, sw.g, sw.b, 1f);
             float tx = x + m * 1.4f + rowH * 0.3f + m * 0.8f;
             fit(hud, (t != null ? t.displayName : hm.gType[k]).toUpperCase(), tx, ry + rowH - m * 0.5f, w * 0.55f, 0.72f, WHITE, 0);
             fit(hud, hm.name.toUpperCase(), tx, ry + rowH * 0.42f, w * 0.5f, 0.5f, GRAY, 0);

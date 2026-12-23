@@ -9,6 +9,7 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Casino-App im Handy: Blackjack, Spielautomat, Roulette. Eigener Zustand, Zeichnen und Touch. */
 public class Casino extends PhoneApp {
+    @Override public boolean eigeneFormen() { return true; }
     private static final int LOBBY = 0, BJ = 1, SLOT = 2, ROU = 3, COIN = 4;
     // Blackjack-Zustände
     private static final int S_BET = 0, S_PLAY = 1, S_DEALER = 2, S_DONE = 3;
@@ -442,7 +443,7 @@ public class Casino extends PhoneApp {
             hud.box(cx, cy, cwd, chh, 0.5f - i * 0.12f, 0.12f + i * 0.2f, 0.25f + i * 0.15f, 1f);
             float picH = chh * 0.58f, picY = cy + chh - picH - m * 0.5f, pcx = cx + cwd / 2, pcy = picY + picH / 2;
             if (i == 0) {
-                float chh2 = picH * 0.9f, cw2 = chh2 / 1.4f;
+                float cw2 = Math.min(picH * 0.9f / 1.4f, cwd * 0.44f), chh2 = cw2 * 1.4f; // beide Karten bleiben in der Tafel
                 card(hud, 0, pcx - cw2 * 1.05f, pcy - chh2 / 2, cw2, chh2, false);
                 card(hud, 12 + 26, pcx + cw2 * 0.05f, pcy - chh2 / 2 - m * 0.3f, cw2, chh2, false);
             } else if (i == 1) {

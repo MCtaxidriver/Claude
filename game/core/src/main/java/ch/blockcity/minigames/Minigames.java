@@ -3,7 +3,6 @@ package ch.blockcity.minigames;
 import ch.blockcity.GameScreen;
 import ch.blockcity.GameWorld;
 import ch.blockcity.city.CityMap;
-import ch.blockcity.economy.MenuPanel;
 import ch.blockcity.economy.MenuUi;
 import ch.blockcity.entity.Actor;
 import ch.blockcity.entity.Vehicle;
@@ -367,100 +366,65 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (ms != null) { ms.begin(m); w.toast(msg, 3.5f); }
     }
 
-    // ---------------- Menue ----------------
+    // ---------------- Für die Handy-App AUFTRÄGE ----------------
+    public static final int A_TAXI = 0, A_CHOP = 1, A_BASKET = 2, A_BOWL = 3, A_ZOMBIE = 4, A_RENNEN = 5, A_PIZZA = 6, A_STAND = 7;
+
+    /** Taste M: Die Aktivitäten stehen jetzt in der Handy-App AUFTRÄGE. */
     public void openMenu() {
-        if (zombies.active || race.active || pizza.active || range.active) { w.toast("Aktivität läuft: Der X-Knopf beendet sie", 2.5f); return; }
-        MenuPanel p = new MenuPanel("Aktivitäten");
-        p.text = "Verdiene Geld und kaufe damit Autos im Autohaus und Waffen im Waffenladen. Wähle eine Aktivität:";
-        p.add("Taxi fahren", "ca. CHF 100 bis 400 pro Fahrt", pp -> detail(0)).highlight = VehicleSpawner.isTaxi(w.player.vehicle);
-        Vehicle pv = w.player.vehicle;
-        if (VehicleSpawner.isAmbulance(pv)) p.add("Ambulanz-Dienst", "Schicht starten", pp -> startJob(Jobs.ambulance(), "Ambulanz: Patienten ins Spital bringen")).highlight = true;
-        if (VehicleSpawner.isVan(pv)) p.add("Paketdienst", "Schicht starten", pp -> startJob(Jobs.parcel(), "Paketdienst: Pakete ausliefern")).highlight = true;
-        p.add("Autos stehlen & verkaufen", chop.ok ? distStr(chop.x, chop.z) + "  bis ca. CHF 500" : "–", pp -> detail(1)).enabled = chop.ok;
-        p.add("Basketball", courtOk ? distStr(courtPos[0], courtPos[1]) + "  bis CHF 300" : "–", pp -> detail(2)).enabled = courtOk;
-        p.add("Bowling", laneOk ? distStr(lanePos[0], lanePos[1]) + "  bis CHF 300" : "–", pp -> detail(3)).enabled = laneOk;
-        p.add("Strassenrennen", "Gold CHF 400, Auto nötig", pp -> detail(5));
-        p.add("Pizza-Kurier", "ca. CHF 400 pro Runde", pp -> detail(6));
-        p.add("Schiessstand", range.ok ? distStr(range.x, range.z) + "  Rekord " + bestRange : "Gratis Pistole", pp -> detail(7));
-        p.add("Zombie-Modus", "Rekord Welle " + bestWave, pp -> detail(4));
-        MenuUi.open(p);
+        if (isBusy()) { w.toast("Aktivität läuft: Der X-Knopf beendet sie", 2.5f); return; }
+        ch.blockcity.activities.PhoneHud.openAuftraege();
     }
 
-    void detailPublic(int t) { detail(t); }
-
-    private final StringBuilder dsb = new StringBuilder();
-    private String distStr(float x, float z) {
-        float dx = x - w.player.pos.x, dz = z - w.player.pos.z;
-        dsb.setLength(0);
-        ch.blockcity.nav.Navigator.fmtDist(dsb, (float) Math.sqrt(dx * dx + dz * dz));
-        return dsb.toString();
-    }
-
-    private void detail(int type) {
-        MenuPanel p;
-        if (type >= 1 && type <= 3 && (type != 1 || chop.ok) && (type != 2 || courtOk) && (type != 3 || laneOk)) {
-            String[] n = {"", "Autoverwertung", "Basketballplatz", "Bowlingbahn"};
-            ch.blockcity.nav.Navigator nv0 = ch.blockcity.nav.Navigator.get(w);
-            if (nv0 == null || !nv0.hasWp || !n[type].equals(nv0.wpName)) setGps(type, null);
+    /** Nächster Standort einer Aktivität, false wenn sie überall geht. */
+    public boolean ort(int typ, float[] xz) {
+        if (active == null) pickNearest();
+        switch (typ) {
+            case A_CHOP: xz[0] = chop.x; xz[1] = chop.z; return chop.ok;
+            case A_BASKET: xz[0] = courtPos[0]; xz[1] = courtPos[1]; return courtOk;
+            case A_BOWL: xz[0] = lanePos[0]; xz[1] = lanePos[1]; return laneOk;
+            case A_ZOMBIE: xz[0] = labX; xz[1] = labZ - Sites.LAB_S / 2f - 2f; return labOk;
+            case A_STAND: xz[0] = range.x; xz[1] = range.z; return range.ok;
+            default: return false;
         }
-        switch (type) {
-            case 0:
-                p = new MenuPanel("Taxi fahren");
-                p.text = "Steige in ein Taxi und starte hier die Schicht: Fahrgäste am Strassenrand abholen und zum Ziel bringen. Je schneller, desto mehr Trinkgeld.";
-                p.add("Taxi rufen", "Marker setzen", pp -> { callTaxi(); MenuUi.close(); });
-                if (VehicleSpawner.isTaxi(w.player.vehicle)) p.add("Schicht jetzt starten", "Los!", pp -> {
-                    MissionSystem ms = MissionSystem.get(w);
-                    MenuUi.close();
-                    if (ms != null) { ms.begin(Jobs.taxi()); w.toast("Taxi-Job: Fahrgäste abholen", 3.5f); }
-                });
-                break;
-            case 1:
-                p = new MenuPanel("Autos stehlen & verkaufen");
-                p.text = chop.menuText();
-                p.onRefresh = () -> { p.text = chop.menuText(); };
-                p.add("GPS-Route zur Autoverwertung", chop.ok ? distStr(chop.x, chop.z) : "–", pp -> { setGps(1, null); MenuUi.close(); }).enabled = chop.ok;
-                break;
-            case 2:
-                p = new MenuPanel("Basketball");
-                p.text = "60 Sekunden Körbe werfen. Halte den Wurf-Knopf, lass im grünen Bereich los. Nahe Würfe geben 2 Punkte, von weit weg 3. Belohnung: Punkte mal 5 CHF.\nRekord: " + bestBasket + " Punkte";
-                p.add("GPS-Route zum Basketballplatz", courtOk ? distStr(courtPos[0], courtPos[1]) : "–", pp -> { setGps(2, null); MenuUi.close(); }).enabled = courtOk;
-                break;
-            case 3:
-                p = new MenuPanel("Bowling");
-                p.text = "5 Runden. Ziele mit den Pfeilen, wähle Drall und Kraft mit je einem Tipp. Strike und Spare geben Bonus. Belohnung: 1 CHF pro Punkt.\nRekord: " + bestBowl + " Punkte";
-                p.add("GPS-Route zur Bowlingbahn", laneOk ? distStr(lanePos[0], lanePos[1]) : "–", pp -> { setGps(3, null); MenuUi.close(); }).enabled = laneOk;
-                break;
-            case 5:
-                p = new MenuPanel("Strassenrennen");
-                p.text = "Rennen gegen die Uhr in deinem Auto: 7 Checkpoints auf echten Strassen. Gold CHF 400, Silber 250, Bronze 120. Oben siehst du die Zeit und bis wann es noch Gold, Silber oder Bronze gibt. Der nächste Checkpoint ist dein GPS-Ziel.\nBestzeit: " + (bestRaceMs > 0 ? Race.fmt(bestRaceMs / 1000f) : "–");
-                p.add("Rennen starten", "Los!", pp -> race.start());
-                break;
-            case 6:
-                p = new MenuPanel("Pizza-Kurier");
-                p.text = "5 Pizzen an Adressen in der Stadt liefern, jede mit Zeitlimit. Fahre langsam in den orangen Kreis. CHF 60 pro Pizza plus bis CHF 40 Trinkgeld. Du bekommst eine Vespina.\nRekord: CHF " + bestPizza;
-                p.add("Schicht starten", "Los!", pp -> pizza.start());
-                break;
-            case 7:
-                p = new MenuPanel("Schiessstand");
-                p.text = "60 Sekunden Scheiben treffen: Mitte 3 Punkte, sonst 1. Zielen mit dem Fadenkreuz, FEUER drücken. Gratis Pistole mit unendlich Munition. CHF 8 pro Punkt.\nRekord: " + bestRange + " Punkte";
-                p.add("GPS-Route zum Schiessstand", range.ok ? distStr(range.x, range.z) : "–", pp -> {
-                    ch.blockcity.nav.Navigator n3 = ch.blockcity.nav.Navigator.get(w);
-                    if (n3 != null) { n3.setWaypoint(range.x, range.z, "Schiessstand"); n3.refresh(w); }
-                    MenuUi.close();
-                }).enabled = range.ok;
-                p.add("Sofort starten", "Los!", pp -> range.start());
-                break;
-            default:
-                p = new MenuPanel("Zombie-Modus");
-                p.text = "Im Zombie-Labor drückst du den roten Knopf am Pult. Dann bricht eine Zombie-Welle aus, die du bekämpfen musst. Erst schleichen sie, später rennen sie. Du bekommst eine Pistole mit Munition, Geld pro Zombie und pro Welle.\nRekord: Welle " + bestWave + ", " + bestKills + " Zombies";
-                p.add("GPS-Route zum Zombie-Labor", labOk ? distStr(labX, labZ) : "–", pp -> { routeToLab(); MenuUi.close(); }).enabled = labOk;
-                break;
-        }
-        ch.blockcity.nav.Navigator nv = ch.blockcity.nav.Navigator.get(w);
-        if (gpsType >= 0 || (nv != null && nv.hasWp)) p.add("Route entfernen", null, pp -> { gpsType = -1; gpsVehicle = null; ch.blockcity.nav.Navigator n2 = ch.blockcity.nav.Navigator.get(w); if (n2 != null) n2.clearWaypoint(); MenuUi.close(); });
-        p.add("Zurück", null, pp -> openMenu());
-        MenuUi.open(p);
     }
+
+    /** Beschriftung des Startknopfs oder null, wenn ich zuerst hinfahren muss. */
+    public String startText(int typ) {
+        switch (typ) {
+            case A_TAXI: return VehicleSpawner.isTaxi(w.player.vehicle) ? "STARTEN" : "TAXI SUCHEN";
+            case A_RENNEN: return w.player.vehicle != null && !w.player.vehicle.isAircraft() ? "STARTEN" : null;
+            case A_PIZZA: case A_STAND: return "STARTEN";
+            case A_BASKET: case A_BOWL: return ort(typ, naehe) && w.player.vehicle == null && Vector3.dst2(naehe[0], 0, naehe[1], w.player.pos.x, 0, w.player.pos.z) < 20f * 20f ? "STARTEN" : null;
+            default: return null;
+        }
+    }
+    private final float[] naehe = new float[2];
+
+    public void starte(int typ) {
+        switch (typ) {
+            case A_TAXI:
+                if (VehicleSpawner.isTaxi(w.player.vehicle)) startJob(Jobs.taxi(), "Taxi-Job: Fahrgäste abholen"); else callTaxi();
+                break;
+            case A_RENNEN: race.start(); break;
+            case A_PIZZA: pizza.start(); break;
+            case A_STAND: range.start(); break;
+            case A_BASKET: startBasketball(); break;
+            case A_BOWL: startBowling(); break;
+            default: break;
+        }
+    }
+
+    /** Welche Autos die Autoverwertung gerade besonders gut bezahlt. */
+    public String wunschliste() {
+        StringBuilder b = new StringBuilder();
+        for (String id : chop.wish) {
+            ch.blockcity.vehicles.VehicleType t = ch.blockcity.vehicles.VehicleType.get(id);
+            if (b.length() > 0) b.append(", ");
+            b.append(t != null ? t.displayName : id);
+        }
+        return b.toString();
+    }
+    public static String raceTime() { return Race.fmt(bestRaceMs / 1000f); }
 
     void setGps(int type, Vehicle v) {
         String[] n = {"Taxi", "Autoverwertung", "Basketballplatz", "Bowlingbahn"};

@@ -54,8 +54,8 @@ public class WaffenApp extends PhoneApp {
             int cost = WeaponShops.shopPrice(own ? wp.ammoPrice : wp.price);
             boolean ok = !done && world.money >= cost;
             float ry = listTop - (r + 1) * (rowH + m * 0.4f) + m * 0.4f;
-            hud.box(x + m, ry, w - 2 * m, rowH, own ? 0.17f : 0.2f, own ? 0.32f : 0.24f, own ? 0.22f : 0.3f, 1f);
-            hud.box(x + m, ry, m * 0.5f, rowH, wp.r, wp.g, wp.b, 1f);
+            box(hud, x + m, ry, w - 2 * m, rowH, own ? 0.17f : 0.2f, own ? 0.32f : 0.24f, own ? 0.22f : 0.3f, 1f);
+            box(hud, x + m, ry, m * 0.5f, rowH, wp.r, wp.g, wp.b, 1f);
             float tx = x + m * 2f;
             fit(hud, wp.name.toUpperCase(java.util.Locale.ROOT), tx, ry + rowH - m * 0.5f, w * 0.5f, 0.72f, WHITE, 0);
             sb.setLength(0);
