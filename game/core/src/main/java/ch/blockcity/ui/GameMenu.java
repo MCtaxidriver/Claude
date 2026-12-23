@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 /** Titelbildschirm, Pausemenü, Einstellungen, Hilfe, Statistik. Touch-freundlich (grosse Knöpfe). */
 public class GameMenu implements Hud.Overlay {
+    @Override public boolean zeigtImAll() { return true; }
     public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6, WORLDS = 7, NEWWORLD = 8;
     private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_ZOMBIE = 10, B_SET0 = 20,
             B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63, B_FOTO = 64;

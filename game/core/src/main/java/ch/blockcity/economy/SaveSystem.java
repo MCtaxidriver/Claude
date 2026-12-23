@@ -69,6 +69,8 @@ public class SaveSystem implements GameSystem {
         p.putInteger("mgBb", ch.blockcity.minigames.Minigames.bestBasket);
         p.putInteger("mgBowl", ch.blockcity.minigames.Minigames.bestBowl);
         p.putInteger("mgWave", ch.blockcity.minigames.Minigames.bestWave);
+        ch.blockcity.weltraum.Weltraum all = ch.blockcity.weltraum.Weltraum.get(w);
+        if (all != null) { p.putInteger("mondKristalle", all.kristalle); p.putBoolean("ufo", all.ufoMein); p.putInteger("mondRennen", all.kraterMs); p.putInteger("mondGolf", all.golfRekord); p.putInteger("schoggi", all.stationRekord); }
         p.putInteger("jobsDone", ch.blockcity.activities.MissionenApp.done);
         p.putInteger("haare", w.player.haarfarbe);
         WeaponSystem ws = WeaponSystem.get(w);
@@ -83,6 +85,14 @@ public class SaveSystem implements GameSystem {
             p.putString("weapons", sb.toString());
         }
         p.flush();
+    }
+
+    /** Fortschritt im All. Der Weltraum entsteht nach mir und holt sich seine Werte selber. */
+    public void ladeWeltraum(ch.blockcity.weltraum.Weltraum all) {
+        Preferences p = prefs();
+        if (p == null || !p.contains("version")) return;
+        all.kristalle = p.getInteger("mondKristalle", 0); all.ufoMein = p.getBoolean("ufo", false); all.kraterMs = p.getInteger("mondRennen", 0);
+        all.golfRekord = p.getInteger("mondGolf", 0); all.stationRekord = p.getInteger("schoggi", 0);
     }
 
     public void load() {

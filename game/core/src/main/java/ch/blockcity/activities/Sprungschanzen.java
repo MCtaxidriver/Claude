@@ -43,6 +43,7 @@ public class Sprungschanzen implements GameSystem {
     // ---------------------------------------------------------------- Physik-Hook (aus Car.integrate)
     /** Setzt pos.y eines Autos: Rampe, Flug (Schwerkraft), Landung. gh = normale Bodenhoehe. */
     public static void applyY(GameWorld w, Car car, float gh, float dt) {
+        if (w.city.fremd != null) { mondY(car, gh, w.city.fremd.schwerkraft(), dt); return; }
         Sprungschanzen s = get(w);
         if (s == null || s.n == 0) { car.pos.y = gh; return; }
         float rh = s.rampH(car.pos.x, car.pos.z, car.pos.y);
@@ -61,6 +62,18 @@ public class Sprungschanzen implements GameSystem {
         }
         car.stOnRamp = rh > 0.05f;
         car.pos.y = surf;
+    }
+
+    /** Auf dem Mond hebt der Rover an jeder Kuppe ab. */
+    private static void mondY(Car car, float gh, float g, float dt) {
+        float vorher = car.pos.y;
+        car.stVy -= g * dt;
+        car.pos.y += car.stVy * dt;
+        if (car.pos.y <= gh) {
+            car.stVy = Math.max(-8f, Math.min(7f, (gh - vorher) / Math.max(dt, 0.001f)));
+            car.pos.y = gh;
+        }
+        car.stAir = car.pos.y > gh + 0.5f;
     }
 
     /** Rampenhoehe an (x,z) fuer einen Koerper auf Hoehe y (0 = keine Rampe). */

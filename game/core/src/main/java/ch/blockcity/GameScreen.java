@@ -64,6 +64,8 @@ public class GameScreen extends ScreenAdapter {
         ch.blockcity.debug.Profiler.frameBegin();
         controls.beginFrame();
         keyboard.update();
+        ch.blockcity.weltraum.Weltraum all = ch.blockcity.weltraum.Weltraum.get(world);
+        touch.imAll = world.city.fremd != null; touch.kino = all != null && all.kino(); touch.film = all != null && all.imFlug(); touch.schwebt = all != null && all.schwebt();
         touch.configure(world);
         touch.update();
         if (autopilot) { controls.moveY = 1f; controls.lookDX += 1.5f; }
@@ -71,6 +73,7 @@ public class GameScreen extends ScreenAdapter {
         if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK) && !ch.blockcity.activities.CameraApp.photoMode) controls.menuPressed = true;
         foto.update(dt);
         menu.update();
+        if (world.city.fremd != null || world.player.verreist) controls.mapPressed = false; // im All gibt es keine Karte
         if (controls.mapPressed) hud.showBigMap = !hud.showBigMap;
         long p0 = ch.blockcity.debug.Profiler.t();
         world.update(dt);

@@ -126,8 +126,14 @@ public class TouchControls extends InputAdapter {
         return null;
     }
 
+    /** Im All fehlen manche Knöpfe: kein Handyempfang, im Flug kein Sprung, schwerelos keine Waffen. */
+    public boolean imAll, kino, film, schwebt;
+
     public boolean active(TouchButton b) {
-        if (!b.visible) return false;
+        if (!b.visible || kino) return false;
+        if (film && !b.id.equals("action") && !b.id.equals("menu") && !b.id.equals("fire")) return false;
+        if (imAll && b.id.equals("phone")) return false;
+        if (schwebt && !b.driveOnly && (b.icon == ICON_BULLET || b.icon == ICON_AIM || b.id.startsWith("w"))) return false;
         if (b.driveOnly) return driveMode;
         if (b.hideInDrive && driveMode) return false;
         if (b.mode == ALWAYS) return true;
@@ -235,7 +241,7 @@ public class TouchControls extends InputAdapter {
         if (cb != null) cb.label = ch.blockcity.ui.Settings.firstPerson ? "3P" : "1P"; // zeigt, wohin der Knopf umschaltet
         TouchButton a = get("action");
         if (a == null) return;
-        if (p.dead) { a.visible = false; return; }
+        if (p.dead || kino) { a.visible = false; return; }
         float wantFx = -0.14f, wantFy = inVehicle ? 0.55f : 0.60f;
         if (a.fx != wantFx || a.fy != wantFy) { a.fx = wantFx; a.fy = wantFy; layout(); }
         if (inVehicle && p.actionContext && p.actionContextLabel != null) { a.visible = true; a.icon = ICON_NONE; a.label = p.actionContextLabel; } // z.B. TUNING in der Werkstatt

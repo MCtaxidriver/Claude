@@ -118,6 +118,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.world.Gipfel());
         systems.add(new ch.blockcity.world.Aussenposten(this));
         systems.add(new ch.blockcity.npc.Tiere());
+        systems.add(new ch.blockcity.weltraum.Weltraum(this));
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }
         // [UI]
@@ -150,14 +151,17 @@ public class GameWorld {
     }
 
     public void update(float dt) {
+        boolean imAll = city.fremd != null;
         if (!paused) {
             time += dt;
             player.update(this, controls, dt);
             for (int i = 0; i < vehicles.size; i++) {
                 Vehicle v = vehicles.get(i);
+                if (imAll && v.pos.x < CityMap.WORLD_SIZE) continue; // auf der Erde steht alles still
                 if (v.driver == null) v.updateIdle(this, dt);
             }
             for (int i = 0; i < systems.size; i++) {
+                if (imAll && !systems.get(i).auchImAll()) continue;
                 long p0 = ch.blockcity.debug.Profiler.t();
                 systems.get(i).update(this, dt);
                 ch.blockcity.debug.Profiler.addSystem(systems.get(i), p0);
@@ -236,6 +240,13 @@ public class GameWorld {
     }
 
     public void respawnPlayer() {
+        if (city.fremd != null) { // Auf dem Mond gibt es kein Spital, dafür kostet es nichts
+            city.fremd.aufwachen(player.pos);
+            player.dead = false; player.health = player.maxHealth; player.knockdownTimer = 0;
+            toast("Die Bordapotheke hat dich zusammengeflickt.", 4f, new Color(0.6f, 0.9f, 1f, 1));
+            camera.snapTo(this);
+            return;
+        }
         CityMap.PointOfInterest h = city.nearestPoi("hospital", player.pos);
         player.pos.set(h != null ? h.pos : city.playerSpawn);
         player.dead = false;

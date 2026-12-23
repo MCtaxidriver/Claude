@@ -49,6 +49,7 @@ final class Umgebung {
 
     int boden(Vector3 p) {
         CityMap m = a.world.city;
+        if (m.fremd != null) return KIES;
         if (m.innen != null && m.innen.drin(p)) return m.innen.bodenklang(p);
         if (p.y - m.boden(p.x, p.z) > 3 && m.heightAt(CityMap.cellOf(p.x), CityMap.cellOf(p.z)) > 0) return KIES; // Flachdach
         if (m.gelaende != null) { // Gipfelwege, Schnee und Fels
@@ -170,6 +171,7 @@ final class Umgebung {
     private static boolean acker(byte b) { return b >= CityMap.D_ACKER; }
 
     private void gegend(GameWorld w, float dt) {
+        if (w.city.fremd != null) return; // im All ist es still
         Vector3 p = w.player.pos;
         CityMap c = w.city;
         if ((pruefen -= dt) <= 0) {

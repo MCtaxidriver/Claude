@@ -107,6 +107,18 @@ final class Motoren {
         return s.rund(o, 0.22f);
     }
 
+    /** Fliegende Untertasse: wabernder Doppelton mit leisem Flirren. */
+    static float[] ufo(Synth s) {
+        int n = s.sr * 2;
+        float[] o = new float[n];
+        for (int i = 0; i < n; i++) {
+            double t = i / (double) n;
+            float w = Synth.sin(t * 6);
+            o[i] = Synth.sin(t * 300 + 0.25 * w) * (0.7f + 0.3f * w) + 0.5f * Synth.sin(t * 452 + 0.4 * Synth.sin(t * 10)) + 0.16f * Synth.sin(t * 1210) * (0.5f + 0.5f * Synth.sin(t * 22));
+        }
+        return s.rund(o, 0.16f);
+    }
+
     // ---------- Räder ----------
     /** Rollgeräusch: asphalt, natur (Kies und Wiese), nass, wasser (Bugwelle). */
     static float[] rollen(Synth s, String art) {

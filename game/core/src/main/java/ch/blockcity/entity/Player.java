@@ -43,6 +43,10 @@ public class Player extends Character {
     public boolean swimming;
     public float swimTime;
     private boolean swimWarned;
+    /** Ich sitze in der Rakete oder spiele Mondgolf: unsichtbar für Treffer, die Eingaben landen in steuerX, steuerY und steuerFeuer. */
+    public boolean verreist;
+    public float steuerX, steuerY;
+    public boolean steuerFeuer;
     private final Vector3 tmp = new Vector3();
 
     public Player(GameWorld world) {
@@ -86,7 +90,7 @@ public class Player extends Character {
 
     @Override
     public void damage(float amount, Actor source) {
-        if (dead) return;
+        if (dead || verreist) return;
         if (ch.blockcity.activities.Cheats.god) return;
         if (nahkampf == 1 && aiming && punchTimer <= 0f && source instanceof Character && source != this && source.pos.dst2(pos) < 6.5f) {
             // Deckung mit den Fäusten: Schläge von vorn kommen nur noch schwach durch
@@ -123,6 +127,12 @@ public class Player extends Character {
         actionContext = claimed; actionContextLabel = actionLabel;
         actionClaimed = false; actionLabel = null;
         reachVehicle = null;
+        if (verreist) {
+            steuerX = c.moveX; steuerY = c.moveY; steuerFeuer = c.fire;
+            c.fire = c.aimPressed = c.weaponNextPressed = c.weaponPrevPressed = c.reloadPressed = c.jump = false;
+            vel.setZero();
+            return;
+        }
         if (dead) {
             if (vehicle != null) exitVehicle(world);
             respawnTimer -= dt;
@@ -147,6 +157,7 @@ public class Player extends Character {
             moveWithVelocity(world, 0, 0, dt);
             return;
         }
+        if (world.city.fremd != null && world.city.fremd.schwerkraft() == 0) { schweben(world, c, dt); return; }
         boolean drin = world.city.innen != null && world.city.innen.drin(pos);
         Vehicle reach = drin ? null : findEnterable(world); // im Haus erreiche ich kein Auto durch die Wand
         reachVehicle = reach;
@@ -190,6 +201,20 @@ public class Player extends Character {
             if (swimTime > 22f && !swimWarned) { swimWarned = true; world.toast("Deine Kräfte lassen nach! Schwimm ans Ufer!", 3f); }
             if (swimTime > 30f) damage(8f * dt, null);
         } else { swimTime = Math.max(0f, swimTime - 4f * dt); if (swimTime < 5f) swimWarned = false; }
+    }
+
+    /** Schwerelos: Der Joystick schiebt mich in Blickrichtung, SPRUNG hebt mich an. */
+    private void schweben(GameWorld world, Controls c, float dt) {
+        c.fire = c.aimPressed = c.weaponNextPressed = c.weaponPrevPressed = false;
+        float cy = world.camera.yaw, cp = -world.camera.pitch + (world.camera.firstPerson(world) ? 0 : .3f);
+        float fx = MathUtils.sin(cy), fz = MathUtils.cos(cy), schub = 9 * dt, vor = MathUtils.cos(cp) * c.moveY;
+        vel.add((fx * vor - fz * c.moveX) * schub, MathUtils.sin(cp) * c.moveY * schub + (c.jump ? schub * .8f : 0), (fz * vor + fx * c.moveX) * schub);
+        vel.scl(1 - Math.min(1, 1.1f * dt));
+        vel.limit(7);
+        pos.mulAdd(vel, dt);
+        world.city.fremd.schweben(pos, vel, .55f);
+        onGround = false; swimming = false; swimPose = false;
+        yaw = lerpAngle(yaw, cy, Math.min(1, 5 * dt));
     }
 
     public void enterVehicle(GameWorld world, Vehicle v) {

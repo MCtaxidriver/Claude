@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  */
 public class AudioSystem implements GameSystem, GameListener {
     /** Bei jeder Änderung an der Synthese hochzählen, dann entstehen die Dateien neu und die alten verschwinden. */
-    static final String VER = "v4";
+    static final String VER = "v5";
     static final int STIMMEN = 12, SCHLEIFEN = 8;
     private static final boolean LOG = System.getenv("BLOCKCITY_TON") != null; // Debug: jedes Ereignis protokollieren
     private static final Object BAUPLATZ = new Object();
@@ -405,7 +405,14 @@ public class AudioSystem implements GameSystem, GameListener {
     /** Alarmanlage: läuft, solange jemand sie jeden Frame ruft. */
     public static void alarm(Vector3 pos) { AudioSystem a = inst; if (a != null && a.enabled && a.ort(pos, 90)) a.schleife(ALARM, a.klang("alarm"), 0.4f * a.ortLaut, 1, a.ortPan); }
 
+    /** Triebwerk der Rakete, Klang des UFOs und seines Strahls. Jeden Frame rufen, solange sie laufen. */
+    public static void triebwerk(float laut) { AudioSystem a = inst; if (a != null && a.enabled) a.schleife(SCHUB, a.klang("duese"), 0.8f * laut, 0.7f, 0); }
+    public static void ufo(float tempo) { AudioSystem a = inst; if (a != null && a.enabled) a.schleife(SCHUB, a.klang("ufo"), 0.35f + 0.2f * tempo, 0.8f + 0.6f * tempo, 0); }
+    public static void ufoStrahl() { AudioSystem a = inst; if (a != null && a.enabled) a.schleife(ALARM, a.klang("ufo"), 0.5f, 1.9f, 0); }
+    public static void raumklang(float laut) { AudioSystem a = inst; if (a != null && a.enabled) a.schleife(GEGEND, a.klang("gegend_raum"), laut, 0.8f, 0); }
+
     // ---------- Ereignisse ----------
+    @Override public boolean auchImAll() { return true; }
     @Override public void update(GameWorld world, float dt) {}
 
     @Override public void onMoneyChanged(GameWorld w, int delta) { if (delta > 0) play("geld", 0.7f, 1); else if (delta < 0) play("kasse", 0.6f, 1); }

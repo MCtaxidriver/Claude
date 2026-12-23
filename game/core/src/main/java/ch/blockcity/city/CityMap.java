@@ -81,10 +81,12 @@ public class CityMap {
     /** Stellen, die eben bleiben sollen: Zelle x, Zelle z, Rand. */
     final com.badlogic.gdx.utils.IntArray feste = new com.badlogic.gdx.utils.IntArray();
     public void fest(float x, float z, int rand) { feste.addAll(cellOf(x), cellOf(z), rand); }
+    /** Mond oder Raumstation, solange ich dort bin. Dann gelten deren Boden und Wände. */
+    public ch.blockcity.weltraum.Fremdwelt fremd;
     /** Hügel und Berge, null solange die Karte noch gebaut wird. */
     public Gelaende gelaende;
     /** Bodenhöhe der Landschaft an dieser Stelle, ohne Häuser und Innenräume. */
-    public float boden(float x, float z) { return gelaende == null ? 0 : gelaende.hoehe(x, z); }
+    public float boden(float x, float z) { return fremd != null ? fremd.boden(x, z) : gelaende == null ? 0 : gelaende.hoehe(x, z); }
 
     public static class Building {
         public int x0, z0, x1, z1; // Zellen, x1/z1 exklusiv
@@ -114,7 +116,7 @@ public class CityMap {
     public static int cellOf(float w) { return MathUtils.floor(w / CELL); }
     public static float cellCenter(int c) { return (c + 0.5f) * CELL; }
 
-    public byte tile(int cx, int cz) { return inside(cx, cz) ? tiles[idx(cx, cz)] : WATER; }
+    public byte tile(int cx, int cz) { return inside(cx, cz) ? tiles[idx(cx, cz)] : fremd != null ? GRASS : WATER; }
     public byte tileAt(float x, float z) { return tile(cellOf(x), cellOf(z)); }
     public byte districtAt(float x, float z) {
         int cx = cellOf(x), cz = cellOf(z);
@@ -159,7 +161,7 @@ public class CityMap {
     public int lifthaus = -1;
 
     /** Höchste feste Fläche unter Füssen auf Höhe y (Dach, Kasten, Terrasse) oder -1000. */
-    public float oben(float x, float z, float y) { return koerper().oben(x, z, y); }
+    public float oben(float x, float z, float y) { return fremd != null ? fremd.oben(x, z, y) : koerper().oben(x, z, y); }
     /** Steht an (x,z) wirklich ein Dach? */
     public boolean aufDach(float x, float z) { return oben(x, z, 1e6f) > 0; }
 
@@ -277,6 +279,7 @@ public class CityMap {
 
     /** Ist die Zelle für einen Körper auf Höhe y blockiert? (Gebäude höher als y, Wasser zählt nicht als Wand). */
     public boolean isSolid(int cx, int cz, float y) {
+        if (fremd != null) return false;
         return fest(cx, cz, gelaende == null || !inside(cx, cz) ? y : y - gelaende.mitte(cx, cz));
     }
     /** Wie isSolid, aber y zählt ab dem Boden der Zelle. */
@@ -334,6 +337,7 @@ public class CityMap {
     void schub(Vector3 pos, float nx, float nz, float weg) { pos.x += nx * weg; pos.z += nz * weg; pnx += nx; pnz += nz; }
 
     private boolean loesen(Vector3 pos, float radius, Vector3 normalOut, boolean leicht, float ax, float az) {
+        if (fremd != null) return fremd.stoss(pos, radius, normalOut);
         boolean hit = false;
         float hoch = pos.y - boden(pos.x, pos.z); // Höhe über dem Hang
         float nx = 0, nz = 0;
@@ -377,6 +381,7 @@ public class CityMap {
     }
 
     private float raycastZellen(Vector3 origin, Vector3 dir, float maxDist, boolean kamera) {
+        if (fremd != null) return fremd.strahl(origin, dir, maxDist);
         float[] ht = haustuer;
         if (ht != null) maxDist = Math.min(maxDist, ch.blockcity.innen.Raum.quader(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, ht[0], ht[1], ht[2], ht[3], ht[4], ht[5], maxDist));
         // DDA ueber Zellen (statt 0.5-m-Schritten): pro Zelle ein Test mit der tiefsten Strahlhoehe in der Zelle.

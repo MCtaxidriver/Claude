@@ -96,6 +96,8 @@ public class TestScenario implements GameSystem {
         }
     }
 
+    @Override public boolean auchImAll() { return true; }
+
     @Override
     public void update(GameWorld world, float dt) {
         logT += dt;

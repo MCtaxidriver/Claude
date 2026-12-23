@@ -19,6 +19,7 @@ import java.io.ByteArrayOutputStream;
  * Linke Hälfte ziehen bewegt, rechte Hälfte ziehen schaut. Öffnen über die Handy-App KAMERA oder das Pausemenü.
  */
 public final class Fotomodus implements Hud.Overlay, TouchControls.MenuTouchHandler {
+    @Override public boolean zeigtImAll() { return true; }
     /** Legt das fertige Bild ab. Die App auf dem Handy schreibt es in die Galerie. */
     public interface Ablage { boolean galerie(String name, byte[] png) throws Exception; }
     public static Ablage ablage;

@@ -55,6 +55,9 @@ final class Waffen {
         s.hochpass(o, 160);
         return s.fertig(o, 0.6f);
     }
+    /** Laser: kurzer, schnell fallender Ton. */
+    static float[] laser(Synth s) { float[] o = s.neu(0.24f); s.ton(o, 0, 0.22f, 1900, 260, 9, 15, 1); s.ton(o, 0, 0.16f, 2900, 500, 9, 22, 0.5f); return s.fertig(o, 0.4f); }
+
     static float[] leer(Synth s) { float[] o = s.neu(0.09f); s.klick(o, 0, 2100, 0.8f); s.klick(o, 0.022f, 1300, 0.4f); return s.fertig(o, 0.45f); }
 
     /** Nachladen, zeitlich passend zur Dauer der Waffe. */

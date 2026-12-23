@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 /** Cockpit-Anzeige: Höhe, Tempo, Gas, Strömungsabriss; steuert die HOCH/RUNTER-Knöpfe. */
 public class AircraftHud implements Hud.Overlay {
+    @Override public boolean zeigtImAll() { return true; }
     private final TouchControls touch;
     private final StringBuilder sb = new StringBuilder(64);
     private int lastMode = -1;

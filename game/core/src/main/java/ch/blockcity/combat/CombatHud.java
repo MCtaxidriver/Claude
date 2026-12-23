@@ -16,6 +16,7 @@ import com.badlogic.gdx.math.Vector3;
  * Installation: {@code CombatHud.install(screen.hud, screen.touch)}.
  */
 public class CombatHud implements Hud.Overlay {
+    @Override public boolean zeigtImAll() { return !touch.film && !touch.kino && !touch.schwebt; }
     private String geldStr; private final StringBuilder geldTmp = new StringBuilder(24);
     private int geldShown;
     private final TouchControls touch;

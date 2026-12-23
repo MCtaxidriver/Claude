@@ -118,7 +118,34 @@ public class WorldRenderer implements Disposable {
     }
 
     
+    /** Mond, Raumstation und Flug: schwarzer Himmel, keine Stadt, kein Wetter. */
+    private void imAll(GameWorld w, ch.blockcity.weltraum.Weltraum all) {
+        all.szene(batch, ctx);
+        for (Vehicle v : w.vehicles) {
+            if (v.instance == null || v.pos.x < ch.blockcity.city.CityMap.WORLD_SIZE) continue;
+            v.syncInstance();
+            ctx.draw(v.instance, v.pos, Math.max(v.length, 4f));
+        }
+        for (Character c : w.npcs) {
+            if (c.instance == null || c.pos.x < ch.blockcity.city.CityMap.WORLD_SIZE || vorDerLinse(w, c, ctx.cam.position)) continue;
+            c.syncInstance();
+            ctx.draw(c.instance, c.pos, 2f);
+        }
+        ch.blockcity.entity.Player p = w.player;
+        if (!all.kino() && !all.imFlug()) {
+            if (p.vehicle == null) { p.syncInstance(); if (!w.camera.firstPerson(w)) batch.render(p.instance, ctx.env); }
+            else if (p.vehicle.showsRider() && p.vehicle.instance != null && !p.dead) renderRider(p, p.vehicle);
+        }
+        for (int i = 0; i < w.systems.size; i++) {
+            ch.blockcity.systems.GameSystem s = w.systems.get(i);
+            if (s.auchImAll() && (!(s instanceof ch.blockcity.combat.WeaponSystem) || !p.verreist && !all.schwebt())) s.render3d(w, ctx);
+        }
+        all.szeneFertig(batch, ctx);
+        ctx.env = env;
+    }
+
     public void render(GameWorld w) {
+        if (w.city.fremd != null) { imAll(w, ch.blockcity.weltraum.Weltraum.get(w)); return; }
         w.dayTime = (w.dayTime + Gdx.graphics.getDeltaTime() * HOURS_PER_SECOND) % 24f;
         applyDayNight(w.dayTime);
         applyWeather(ch.blockcity.weather.WeatherSystem.dark, ch.blockcity.weather.WeatherSystem.flash);
@@ -187,7 +214,8 @@ public class WorldRenderer implements Disposable {
             ctx.draw(c.instance, c.pos, 2f);
             ctx.env = env;
         }
-        if (w.player.vehicle == null) {
+        if (w.player.verreist) { /* sitzt in der Rakete */ }
+        else if (w.player.vehicle == null) {
             w.player.syncInstance(); // auch in der Ego-Perspektive: Waffenmodul braucht die Armstellung
             if (!w.camera.firstPerson(w) && !w.camera.figurWeg) batch.render(w.player.instance, innen.lichtFuer(w.player, env));
         } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
@@ -226,7 +254,7 @@ public class WorldRenderer implements Disposable {
         if ((n = mi.getNode("armL")) != null) n.rotation.set(Vector3.X, v.riderArmDeg);
         if ((n = mi.getNode("armR")) != null) n.rotation.set(Vector3.X, v.riderArmDeg);
         mi.calculateTransforms();
-        batch.render(mi, env);
+        batch.render(mi, ctx.env);
     }
 
     private void makeLod(Character c, GameWorld w, boolean far) {

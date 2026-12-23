@@ -147,6 +147,7 @@ final class TestScenario2 {
             if (step == 2 && t > 4.5f) { step = 3; System.out.println("[STAND] danach Leben " + w.player.health + " Geld " + w.money); }
         }
         else if (name.equals("story")) ch.blockcity.story.StorySystem.get(w).probe(c, dt, System.getenv("BLOCKCITY_MISSION"));
+        else if (name.equals("all")) ch.blockcity.weltraum.AllScenario.lauf(w, c, t, dt);
         else if (name.startsWith("innen")) InnenScenario.lauf(w, c, name, t, dt);
         else if (name.equals("handy")) HandyScenario.lauf(w, arg());
         else if (name.equals("immo")) immo(w);

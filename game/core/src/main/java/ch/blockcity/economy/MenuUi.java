@@ -30,8 +30,14 @@ public final class MenuUi {
         if (installed) return;
         installed = true;
         // Eingabe zuerst (vor anderen Overlays), damit z.B. "Zurück" nicht zusätzlich das Pausenmenü öffnet
-        s.hud.overlays.insert(0, (w, hud) -> handleInput(w));
-        s.hud.overlays.add((w, hud) -> { if (open != null) open.draw(w, hud); });
+        s.hud.overlays.insert(0, new Hud.Overlay() {
+            @Override public void draw(GameWorld w, Hud hud) { handleInput(w); }
+            @Override public boolean zeigtImAll() { return true; }
+        });
+        s.hud.overlays.add(new Hud.Overlay() {
+            @Override public void draw(GameWorld w, Hud hud) { if (open != null) open.draw(w, hud); }
+            @Override public boolean zeigtImAll() { return true; }
+        });
     }
 
     /** Für ein neues GameScreen (Neustart): erneut installieren erlauben. */

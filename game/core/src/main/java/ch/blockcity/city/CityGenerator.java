@@ -85,8 +85,10 @@ public class CityGenerator {
         werkstatt(462,215,"Wüsten-Tuning");
         werkstatt(460,625,"Tuning Eisenau");
         m.altHaeuser = m.buildings.size; m.altOrte = m.pois.size;
-        new Neuland(this, m, neu).bauen();
+        Neuland neuland = new Neuland(this, m, neu);
+        neuland.bauen();
         new Laeden(this, m).bauen();
+        neuland.kap();
         return m;
     }
 

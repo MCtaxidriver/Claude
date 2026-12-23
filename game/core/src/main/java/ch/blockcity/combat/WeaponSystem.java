@@ -216,6 +216,8 @@ public class WeaponSystem implements GameSystem, GameListener {
 
     // ---------- Hauptschleife ----------
 
+    @Override public boolean auchImAll() { return true; }
+
     @Override
     public void update(GameWorld w, float dt) {
         if (!handlersInstalled) installPickupHandlers(w);

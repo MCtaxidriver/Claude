@@ -74,7 +74,8 @@ public class Character extends Actor {
         float accel = onGround ? 12f : 3f;
         vel.x = MathUtils.lerp(vel.x, wx, Math.min(1f, accel * dt));
         vel.z = MathUtils.lerp(vel.z, wz, Math.min(1f, accel * dt));
-        vel.y -= 25f * dt;
+        float g = world.city.fremd == null ? 25f : world.city.fremd.schwerkraft();
+        vel.y -= g * dt;
         float vorY = pos.y;
         pos.mulAdd(vel, dt);
         // Im schnellen Fall suche ich den Boden ab der alten Höhe, sonst falle ich in einem Schritt durch ein Dach

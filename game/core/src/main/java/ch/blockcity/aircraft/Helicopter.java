@@ -11,6 +11,9 @@ import com.badlogic.gdx.math.MathUtils;
  */
 public class Helicopter extends Aircraft {
     public final boolean big;
+    /** Höchsttempo, Steigen und Flughöhe. Das UFO kann mehr. */
+    public boolean grounded() { return grounded; }
+    protected float tempo = 32f, steigen = 9f, decke = 250f;
     private float rotorSpd;
     private static final float ROTOR_MAX = 32f;
 
@@ -69,23 +72,25 @@ public class Helicopter extends Aircraft {
         // Steigen/Sinken
         float vyT;
         if (!driven) vyT = grounded ? 0f : -3f;
-        else vyT = upIn > 0 ? 9f * lift : (upIn < 0 ? -7f : 0f);
+        else vyT = upIn > 0 ? steigen * lift : (upIn < 0 ? -7f / 9f * steigen : 0f);
         if (!grounded && lift < 0.5f) vyT = Math.min(vyT, -6f);
         float vy = vel.y + (vyT - vel.y) * Math.min(1f, 2.5f * dt);
 
         // Gier + Vor/Zurück
         if (driven && lift > 0.6f) yaw -= mx * 1.6f * dt;
         float sT = 0f;
-        if (driven && lift > 0.6f && (!grounded || vyT > 0)) sT = my > 0 ? my * 32f : my * 14f;
+        if (driven && lift > 0.6f && (!grounded || vyT > 0)) sT = my > 0 ? my * tempo : my * tempo * 0.44f;
         speed += (sT - speed) * Math.min(1f, (grounded ? 4f : 1.3f) * dt);
 
         float wsz = CityMap.WORLD_SIZE;
         pos.x += forwardX() * speed * dt;
         pos.z += forwardZ() * speed * dt;
         pos.y += vy * dt;
+        if (w.city.fremd == null) {
         if (pos.x < 6f) pos.x = 6f; else if (pos.x > wsz - 6f) pos.x = wsz - 6f;
         if (pos.z < 6f) pos.z = 6f; else if (pos.z > wsz - 6f) pos.z = wsz - 6f;
-        if (pos.y > 250f) { pos.y = 250f; if (vy > 0) vy = 0; }
+        }
+        if (pos.y > decke) { pos.y = decke; if (vy > 0) vy = 0; }
 
         // Gebäude (seitlich)
         if (w.city.resolveCircle(pos, radius, null)) {
@@ -95,7 +100,7 @@ public class Helicopter extends Aircraft {
         // Boden / Dach
         float g = w.groundHeight(pos.x, pos.z, pos.y - gearH);
         if (pos.y - gearH <= g) {
-            if (vy < -9f) damage((-vy - 9f) * 10f, null);
+            if (vy < -9f && steigen <= 9f) damage((-vy - 9f) * 10f, null);
             pos.y = g + gearH;
             if (vy < 0) vy = 0;
             grounded = true;
@@ -104,7 +109,7 @@ public class Helicopter extends Aircraft {
         altAgl = Math.max(0f, pos.y - gearH - g);
 
         // Darstellung
-        float pt = grounded ? 0f : -(speed / 32f) * 0.22f;
+        float pt = grounded ? 0f : -(speed / tempo) * 0.22f;
         pitch += (pt - pitch) * Math.min(1f, 3f * dt);
         float rt = grounded ? 0f : mx * 0.28f * Math.min(1f, 0.4f + Math.abs(speed) / 20f);
         roll += (rt - roll) * Math.min(1f, 3f * dt);

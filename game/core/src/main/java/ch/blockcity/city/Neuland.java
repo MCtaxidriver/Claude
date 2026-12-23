@@ -55,12 +55,18 @@ public final class Neuland {
         insel(D_INDUSTRIAL, 231, 445, 828, 88, 45, 392, 822, 44, 38, 500, 826, 40, 40);
         for (int[] p : new int[][]{{60, 812, 15}, {118, 846, 10}, {196, 818, 17}, {262, 852, 11}, {318, 838, 9}, {842, 700, 14}, {806, 738, 9}, {848, 826, 19}, {790, 862, 10}})
             insel(D_RESORT, p[0] * 7 + p[1], p[0], p[1], p[2], p[2]);
+        // Kap mit dem Raketenplatz. Auch die beiden Abzweigungen liegen auf festem Boden, nicht auf der Brücke
+        ganz = true;
+        insel(D_AIRPORT, 803, 803, 808, 44, 40, 774, 764, 24, 20, 808, 728, 20, 22, 790, 780, 26, 22);
+        ganz = false;
     }
 
     /** Wie bei den älteren Inseln, aber nur dort, wo noch Meer ist, und mit dem Kartenrand der grösseren Karte. */
+    /** Das Kap darf auch über die alte Kartengrenze hinaus ins Meer wachsen. */
+    private boolean ganz;
     private void insel(byte art, int salt, int... teile) {
         for (int z = 6; z < SIZE - 6; z++) for (int x = 6; x < SIZE - 6; x++) {
-            if (x < 766 && z < 766 || m.tile(x, z) != WATER) continue;
+            if (!ganz && x < 766 && z < 766 || m.tile(x, z) != WATER) continue;
             float rand = gen.fbm(x * .047f, z * .047f, salt) - .5f, tiefe = -100;
             for (int i = 0; i < teile.length; i += 4) {
                 float dx = (x - teile[i]) / (float) teile[i + 2], dz = (z - teile[i + 1]) / (float) teile[i + 3];
@@ -167,6 +173,9 @@ public final class Neuland {
         }
         net.addStraight(box, k[11], 8, 9, false);
         net.streckeBis = net.edgeCount;
+        // Rundstrasse über das Kap, sie kommt zuletzt, damit die anderen Strassen ihre Nummern behalten
+        int abWest = knoten(766, 768), abOst = knoten(808, 718);
+        bogen(abWest, abOst, 772, 792, 780, 822, 802, 834, 826, 822, 832, 794, 822, 764);
     }
 
     // ------------------------------------------------------------------ Hochwil
@@ -243,6 +252,18 @@ public final class Neuland {
         for (int[] p : new int[][]{{378, 811}, {378, 838}, {512, 838}, {458, 805}, {481, 805}}) haus("Wachturm", p[0], p[1], 2, 2, 12, 0x6f7552ff);
         m.pois.add(new PointOfInterest("landmark", "Kaserne Wehrau", cellCenter(450), cellCenter(810)));
         e.boden(445, 810, 10, 1, PLAZA);
+    }
+
+    /** Raketenplatz mit Kontrollzentrum, Montagehalle und Turm. Die Häuser kommen ganz am Schluss dazu. */
+    void kap() {
+        e.boden(792, 804, 17, 17, VORFELD);
+        e.boden(809, 810, 15, 3, VORFELD);
+        haus("Montagehalle", 789, 790, 9, 7, 24, 0xd8dce0ff);
+        haus("Raumfahrtzentrum", 804, 790, 8, 5, 15, 0xc8d4deff);
+        haus("Kontrollturm", 814, 797, 3, 3, 36, 0xe4e8ecff);
+        haus("Treibstofflager", 812, 816, 6, 4, 9, 0xb8bec4ff);
+        haus("Astronautenhaus", 784, 812, 4, 6, 12, 0xe9dcc2ff);
+        m.pois.add(new PointOfInterest("rocket", "Raketenplatz Kap", cellCenter(800), cellCenter(812)));
     }
 
     /** Ein Haus auf freiem Grund. Liegt etwas im Weg, lasse ich es weg, damit andere Zufallskarten nicht stolpern. */

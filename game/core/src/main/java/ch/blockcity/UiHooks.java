@@ -29,6 +29,7 @@ public final class UiHooks {
         ch.blockcity.minigames.Minigames.install(s);
         // [NAV]
         ch.blockcity.nav.MapScreen.install(s);
+        { ch.blockcity.weltraum.Weltraum a = ch.blockcity.weltraum.Weltraum.get(s.world); if (a != null) s.hud.overlays.insert(1, a); }
         // [ACTIVITIES]
         ch.blockcity.activities.PhoneHud.install(s);
         { ch.blockcity.activities.Challenges c = ch.blockcity.activities.Challenges.get(s.world); if (c != null) s.hud.overlays.add(c); }

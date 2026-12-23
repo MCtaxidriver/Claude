@@ -26,6 +26,8 @@ public class Hud implements Disposable {
     public interface Overlay {
         /** Wird zwischen batch.begin/end NICHT aufgerufen: selbst begin/end machen. */
         void draw(GameWorld w, Hud hud);
+        /** Zeige ich das auch auf dem Mond und in der Raumstation? */
+        default boolean zeigtImAll() { return false; }
     }
 
     public final SpriteBatch batch = new SpriteBatch();
@@ -218,7 +220,9 @@ public class Hud implements Disposable {
         float W = W(), H = H(), s = scale;
         float dt = Math.min(Gdx.graphics.getDeltaTime(), 0.1f);
 
-        if (!hideHud) {
+        ch.blockcity.weltraum.Weltraum all = ch.blockcity.weltraum.Weltraum.get(w);
+        boolean imAll = w.city.fremd != null, kino = all != null && all.kino();
+        if (!hideHud && !kino) {
             // Geld zählt hoch/runter
             if (Float.isNaN(shownMoney)) shownMoney = w.money;
             float diff = w.money - shownMoney;
@@ -295,7 +299,7 @@ public class Hud implements Disposable {
             }
             shapes.end();
 
-            drawMinimap(w);
+            if (!imAll) drawMinimap(w); else { float g = 95 * s; touch.mapHitS = 0; if (!all.imFlug()) all.radar(this, Math.max(10 * s, touch.safeX), H - 30 * s - g, g); }
 
             batch.begin();
             drawText(moneyStr, moneyX(), H - 8 * s, 1.25f, tmpC.set(0.4f, 1f, 0.45f, 1f), 2);
@@ -333,7 +337,7 @@ public class Hud implements Disposable {
             batch.end();
         }
 
-        for (int i = 0; i < overlays.size; i++) overlays.get(i).draw(w, this);
+        for (int i = 0; i < overlays.size; i++) if (!imAll && !kino || overlays.get(i).zeigtImAll()) overlays.get(i).draw(w, this);
         markers.clear();
     }
 
