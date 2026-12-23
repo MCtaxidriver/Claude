@@ -13,10 +13,41 @@ final class TestScenario2 {
     private static int step;
     private static String lastObj = "";
 
+    private static final int[][] VERKEHR = {{267,267},{231,204},{213,303},{613,178},{667,205},{602,435},{614,650},{438,624},{160,681},{327,645},{440,240},{404,400},{94,99},{581,96},{700,300},{470,190}};
+    private static final java.util.IdentityHashMap<Object, float[]> steht = new java.util.IdentityHashMap<>();
+    private static int ort = -1, autos, stau, knaeuel, fertig;
+    private static float messT;
+    /** Ich fahre alle Gebiete ab und zähle Autos, die lange stehen oder ineinander stecken. */
+    private static void verkehr(GameWorld w, float dt) {
+        int k = (int) (t / 30f);
+        if (k != ort) {
+            if (ort >= 0 && ort < VERKEHR.length) System.out.println("[VERKEHR] " + VERKEHR[ort][0] + "," + VERKEHR[ort][1] + " autos=" + autos + " stehen=" + stau + " ineinander=" + knaeuel);
+            ort = k; steht.clear(); autos = stau = knaeuel = 0;
+            if (k >= VERKEHR.length) { if (fertig++ == 0) System.out.println("[VERKEHR] fertig"); return; }
+            w.player.pos.set(ch.blockcity.city.CityMap.cellCenter(VERKEHR[k][0] + 1), 0, ch.blockcity.city.CityMap.cellCenter(VERKEHR[k][1] + 1));
+        }
+        w.player.health = w.player.maxHealth;
+        if (k >= VERKEHR.length || (messT -= dt) > 0) return;
+        messT = 1f; autos = Math.max(autos, w.vehicles.size);
+        for (int i = 0; i < w.vehicles.size; i++) {
+            var a = w.vehicles.get(i);
+            float[] s = steht.computeIfAbsent(a, q -> new float[3]);
+            if (Math.abs(a.pos.x - s[0]) + Math.abs(a.pos.z - s[1]) < .4f) s[2]++; else { s[0] = a.pos.x; s[1] = a.pos.z; s[2] = 0; }
+            if (s[2] == 18 && w.city.roads.andereFahrbahn(-1, a.pos.x, a.pos.z, -1.2f)) { stau++; System.out.println("[VERKEHR]  steht " + a.displayName + " " + a.pos.x / 8 + "," + a.pos.z / 8 + " fahrer=" + (a.driver != null)); }
+            if (a.isAircraft()) continue;
+            for (int j = i + 1; j < w.vehicles.size; j++) {
+                var b = w.vehicles.get(j);
+                float dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
+                if (!b.isAircraft() && Math.abs(a.pos.y - b.pos.y) < 1 && dx * dx + dz * dz < 2.2f) { knaeuel++; System.out.println("[VERKEHR]  ineinander " + a.displayName + "/" + b.displayName + " " + a.pos.x / 8 + "," + a.pos.z / 8); }
+            }
+        }
+    }
+
     static void run(String name, GameWorld w, Controls c, float dt) {
         ch.blockcity.aircraft.AircraftModels.registerAll(w.models);
         t += dt;
         if (name.equals("c2")) c2(w, dt);
+        else if (name.equals("verkehr")) verkehr(w, dt);
         else if (name.equals("dialog")) dialog(w, dt);
         else if (name.equals("cheats")) {
             if (step == 0 && t > 1f) {

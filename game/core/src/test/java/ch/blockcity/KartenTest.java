@@ -58,6 +58,27 @@ class KartenTest {
         }
     }
 
+    @Test void waendeHaltenUndUnterDemWindradIstPlatz() {
+        CityMap m = new CityGenerator(20261215L).generate();
+        var p = new com.badlogic.gdx.math.Vector3();
+        int voll = 0, schmal = 0;
+        for (var b : m.buildings) {
+            float mx = (b.x0 + b.x1) * CELL / 2, mz = (b.z0 + b.z1) * CELL / 2;
+            boolean duenn = m.umriss(b.x0, b.z0) != null;
+            for (int k = 0; k < 4; k++) {
+                float x = k == 0 ? b.x0 * CELL + .4f : k == 1 ? b.x1 * CELL - .4f : mx, z = k == 2 ? b.z0 * CELL + .4f : k == 3 ? b.z1 * CELL - .4f : mz;
+                p.set(x, 0, z);
+                if (!duenn) { assertTrue(m.resolveCircle(p, .4f, null), b.name + " " + b.x0 + "," + b.z0); voll++; }
+            }
+            if ("Windrad".equals(b.name)) {
+                p.set(mx + 5, 0, mz + 5); assertFalse(m.resolveCircle(p, .4f, null));
+                p.set(mx + 1, 0, mz); assertTrue(m.resolveCircle(p, .4f, null)); schmal++;
+                assertFalse(m.aufDach(mx + 5, mz + 5));
+            }
+        }
+        assertTrue(voll > 5000 && schmal > 0);
+    }
+
     /** Spielstände zeigen auf Häuser und Orte. Ändert sich diese Zahl, passen alte Spielstände nicht mehr. */
     @Test void haeuserUndOrteBleibenStehen() {
         CityMap m = new CityGenerator(20261215L).generate();

@@ -93,8 +93,10 @@ public class CityRenderer implements Disposable {
         mb.begin();
         MeshPartBuilder sp = mb.part("sea", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, material);
         sp.setColor(0.15f, 0.42f, 0.72f, 1);
-        float R = 6000f, W0 = -R, W1 = WORLD_SIZE + R;
-        sp.rect(W0, -1.1f, W1, W1, -1.1f, W1, W1, -1.1f, W0, W0, -1.1f, W0, 0, 1, 0);
+        // Der Nebel wird pro Ecke gerechnet. Darum reise ich mit einem Gitter um die Kamera statt mit einer einzigen Riesenfläche.
+        float[] g = {-6000, -1400, -750, -520, -400, -300, -200, -100, 0, 100, 200, 300, 400, 520, 750, 1400, 6000};
+        for (int j = 0; j + 1 < g.length; j++) for (int i = 0; i + 1 < g.length; i++)
+            sp.rect(g[i], -1.1f, g[j + 1], g[i + 1], -1.1f, g[j + 1], g[i + 1], -1.1f, g[j], g[i], -1.1f, g[j], 0, 1, 0);
         seaModel = mb.end();
         seaInst = new ModelInstance(seaModel);
     }
@@ -134,6 +136,7 @@ public class CityRenderer implements Disposable {
     public void render(RenderContext ctx) {
         frameNo++;
         candN = 0;
+        seaInst.transform.setToTranslation(ctx.cam.position.x, 0, ctx.cam.position.z);
         ctx.batch.render(seaInst, ctx.env);
         float vd = ctx.viewDistance + CHUNK * CELL;
         float far = ctx.viewDistance + 40f, far2 = far * far, half = CHUNK * CELL * 0.5f;
@@ -476,7 +479,7 @@ public class CityRenderer implements Disposable {
         float wx = x * CELL, wz = z * CELL;
         p.rect(wx, y, wz + CELL, wx + CELL, y, wz + CELL, wx + CELL, y, wz, wx, y, wz, 0, 1, 0);
         if (y>0) {
-            if (t==SIDEWALK) p.setColor(.8f,.8f,.78f,1); else p.setColor(.55f,.53f,.48f,1);
+            if (t==SIDEWALK) p.setColor(.8f,.8f,.78f,1); else p.setColor(c.r*.94f,c.g*.94f,c.b*.94f,1); // eine dunkle Kante würde in der Ferne flimmern
             for (int seite=0;seite<4;seite++) {
                 int dx=seite<2?0:seite==2?1:-1, dz=seite>=2?0:seite==0?1:-1;
                 byte neben=city.tile(x+dx,z+dz);
@@ -657,8 +660,8 @@ public class CityRenderer implements Disposable {
                 vquad(r1x, r1z, r0x, r0z, -0.55f, RY);
                 p.setColor(0.78f, 0.78f, 0.8f, 1);
                 if (holz) p.setColor(.45f,.25f,.12f,1);
-                vquad(l0x - t0z * 0.1f, l0z + t0x * 0.1f, l1x - t1z * 0.1f, l1z + t1x * 0.1f, RY, 1.0f);
-                vquad(r1x + t1z * 0.1f, r1z - t1x * 0.1f, r0x + t0z * 0.1f, r0z - t0x * 0.1f, RY, 1.0f);
+                vquad(l0x, l0z, l1x, l1z, RY, 1.0f); // Geländer genau auf der Kante, sonst blitzt Wasser durch
+                vquad(r1x, r1z, r0x, r0z, RY, 1.0f);
                 p.setColor(0.4f, 0.4f, 0.42f, 1);
                 if (holz) p.setColor(.45f,.25f,.12f,1);
                 float ox = -t0z * 0.1f, oz = t0x * 0.1f;
@@ -1354,6 +1357,16 @@ public class CityRenderer implements Disposable {
             if (nm.equals("Stadion"))
                 for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2)
                     box(cx + a * (w / 2 + 1.2f), 11f, cz + b * (d / 2 + 1.2f), 1.1f, 22f, 1.1f, 0.5f, 0.5f, 0.55f);
+            if (nm.equals("Stadion")) for (int dir = 0; dir < 4; dir++) { // Eingänge, Fensterreihe und Vereinsfarbe an der Aussenwand
+                float f = dir == 0 ? cz + d / 2 + .06f : dir == 1 ? cz - d / 2 - .06f : dir == 2 ? cx + w / 2 + .06f : cx - w / 2 - .06f;
+                float a = dir < 2 ? cx : cz, b = (dir < 2 ? w : d) / 2;
+                rgb(0xb8323a, 1); vface(dir, f, a - b, a + b, 12.4f, 14.2f);
+                for (int k = -2; k <= 2; k++) {
+                    float m = a + k * b * .38f;
+                    rgb(0x27323f, 1); vface(dir, f, m - 1.9f, m + 1.9f, .05f, 4.4f);
+                    rgb(0x3a5270, 1); vface(dir, f, m - 2.3f, m + 2.3f, 6.4f, 10.6f);
+                }
+            }
             return;
         }
         float h = bd.height;

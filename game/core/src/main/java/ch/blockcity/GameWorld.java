@@ -166,7 +166,7 @@ public class GameWorld {
     public float groundHeight(float x, float z, float y) {
         int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
         float h = city.heightAt(cx, cz);
-        if (h > 0 && y >= h - 0.6f) return h;
+        if (h > 0 && y >= h - 0.6f && city.aufDach(x, z)) return h;
         if (city.innen != null && city.innen.t.stock > 0 && city.innen.hier(y) && city.innen.imHaus(x, z)) return city.innen.t.basis;
         if (city.tile(cx, cz) == CityMap.WATER) return -0.6f;
         return 0f;
