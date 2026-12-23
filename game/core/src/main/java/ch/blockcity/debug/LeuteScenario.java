@@ -158,8 +158,10 @@ final class LeuteScenario {
             ich.health = ich.maxHealth; ich.armor = 50; ich.vel.setZero(); ich.onGround = false; ich.knockdownTimer = 0;
             float grund = w.groundHeight(sp.x, sp.z, 500);
             ich.pos.set(sp.x, grund + (n == TIEFEN.length ? 60 : TIEFEN[n]), sp.z); w.camera.snapTo(w);
+            ich.fallschirme = System.getenv("BLOCKCITY_SCHIRM") == null ? 0 : 1;
             abX = grund; hoechste = 0; sprungZeit = seit; schritt++;
         } else if (ich.dead || ich.onGround && seit - sprungZeit > 0.3f) {
+            if (n >= TIEFEN.length && ich.fallschirme >= 0) sag("Schirme " + ich.fallschirme);
             sag("Sturz " + (n == TIEFEN.length ? 60 : TIEFEN[n]) + " m: Leben " + ich.health + "/" + ich.maxHealth + " Weste " + ich.armor + " liegt=" + ich.knockdownTimer + " tot=" + ich.dead + " y über Grund=" + (ich.pos.y - abX));
             System.setProperty("blockcity.foto", "sturz" + n); schritt++; sprungZeit = seit;
         }
@@ -220,7 +222,7 @@ final class LeuteScenario {
                 protokoll("zielt=" + w.player.aiming + " Modus=" + ws.aimMode + " Ziel=" + (ws.target == p) + " Abstand=" + w.player.pos.dst(p.pos) + " Leben=" + p.health + " Boden=" + (p.knockdownTimer > 0));
             }
             case 9 -> sprung(w);
-            case 10 -> sturz(w);
+            case 10 -> { sturz(w); if ("FALLSCHIRM".equals(w.player.actionContextLabel) && w.player.actionContext) c.actionPressed = true; }
             case 11 -> toeffs(w);
             case 1 -> {
                 if (schritt == 0) { schritt = 1; p = vor(w, 9, Rolle.PASSANT); p.startIdleDebug(); w.reportCrime("carjack", w.player.pos, 1); }

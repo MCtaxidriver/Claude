@@ -107,6 +107,12 @@ public class AircraftSystem implements GameSystem {
             Aircraft a = (Aircraft) p.vehicle;
             if (a.isAircraftAirborne()) bailOut(w, a);
         }
+        // Fallschirm aus dem Laden, sobald ich richtig falle
+        if (!chuting && p.fallschirme > 0 && p.vehicle == null && !p.dead && !p.onGround && p.vel.y < -7f
+                && p.pos.y - w.groundHeight(p.pos.x, p.pos.z, p.pos.y) > 7f) {
+            p.claimAction("FALLSCHIRM");
+            if (w.controls.actionPressed) { w.controls.actionPressed = false; p.fallschirme--; chuting = true; w.toast(p.fallschirme > 0 ? "Noch " + p.fallschirme + " Fallschirme" : "Das war dein letzter Fallschirm", 2f); }
+        }
         // Fallschirm
         if (chuting) {
             if (p.vehicle != null || p.dead || p.onGround) chuting = false;

@@ -79,6 +79,7 @@ public final class Ueberfall {
                 else { knopf = habe ? "MUNITION" : "KAUFEN"; if (habe) detail = "+" + x.ammoPack + " Schuss"; }
             }
             case VERBAND -> { titel = "Erste Hilfe"; detail = "Volle Gesundheit"; preis = WeaponSystem.MEDKIT_PRICE; knopf = "KAUFEN"; }
+            case FALLSCHIRM -> { titel = "Fallschirm"; detail = p.fallschirme > 0 ? "Du hast " + p.fallschirme : "Reicht für einen Sprung"; preis = SCHIRM_PREIS; knopf = "KAUFEN"; }
             case ESSEN -> { titel = EconomySystem.essenName(d.wert); preis = EconomySystem.essenPreis(d.wert); knopf = "KAUFEN"; }
             case AUTO -> { VehicleType t = VehicleType.get(d.typ); titel = t.displayName; preis = EconomySystem.shopPrice(t.price); detail = (int) (t.maxSpeed * 3.6f) + " km/h"; knopf = "KAUFEN"; raub = false; }
             case KATALOG -> { titel = "Bestellterminal"; detail = "Alle Modelle und Farben"; knopf = "ANSEHEN"; raub = false; }
@@ -131,7 +132,7 @@ public final class Ueberfall {
             case ANGEBOT -> { titel = ANGEBOT[d.wert][0]; detail = ANGEBOT[d.wert][1]; knopf = ANGEBOT[d.wert][2]; preis = ANGEBOTSPREIS[d.wert]; raub = false; if (laeuft) return; }
             default -> { return; }
         }
-        boolean ware = raub && (d.art == Art.WAFFE || d.art == Art.VERBAND || d.art == Art.ESSEN || d.art == Art.OBERTEIL || d.art == Art.HOSE || d.art == Art.HUT || d.art == Art.BRILLE);
+        boolean ware = raub && (d.art == Art.WAFFE || d.art == Art.VERBAND || d.art == Art.FALLSCHIRM || d.art == Art.ESSEN || d.art == Art.OBERTEIL || d.art == Art.HOSE || d.art == Art.HUT || d.art == Art.BRILLE);
         if (ware && preis >= 0) { knopf = "KLAUEN"; preis = -1; detail = klau >= 4 ? "Mehr kannst du nicht tragen" : null; }
         p.claimAction(knopf);
         haus.titel = titel;
@@ -158,6 +159,7 @@ public final class Ueberfall {
         tippen(w, d, es, ws, ware);
     }
 
+    static final int SCHIRM_PREIS = 250;
     /** Einmal tippen: kaufen, klauen, benutzen. */
     void tippen(GameWorld w, Ding d, EconomySystem es, WeaponSystem ws, boolean gratis) {
         if (gratis) {
@@ -165,6 +167,7 @@ public final class Ueberfall {
             boolean ok = switch (d.art) {
                 case WAFFE -> { ws.giveWeapon(d.wert, Weapon.get(d.wert).ammoPack); yield true; }
                 case VERBAND -> { boolean n = w.player.health < w.player.maxHealth - 0.5f; w.player.health = w.player.maxHealth; yield n; }
+                case FALLSCHIRM -> { w.player.fallschirme++; yield true; }
                 case ESSEN -> es.essen(d.wert, true);
                 case OBERTEIL, HOSE -> es.anziehen(d.art == Art.OBERTEIL, d.wert, true);
                 case HUT, BRILLE -> es.aufsetzen(d.art == Art.HUT, d.wert, true);
@@ -176,6 +179,7 @@ public final class Ueberfall {
         switch (d.art) {
             case WAFFE -> { if (ws.buy(d.wert, true)) kasseTon(w); }
             case VERBAND -> { if (ws.buyMedkit()) kasseTon(w); }
+            case FALLSCHIRM -> { if (w.player.fallschirme >= 5) w.toast("Mehr als fünf kannst du nicht tragen", 2f); else if (w.spendMoney(SCHIRM_PREIS, "Fallschirm")) { w.player.fallschirme++; kasseTon(w); w.toast("Im Fall den Knopf FALLSCHIRM drücken", 3f); } }
             case ESSEN -> { if (es.essen(d.wert, false)) kasseTon(w); }
             case AUTO -> es.autoAussuchen(ort(), d.typ);
             case KATALOG -> es.katalog(ort());

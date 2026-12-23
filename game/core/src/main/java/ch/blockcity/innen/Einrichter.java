@@ -587,7 +587,7 @@ class Einrichter {
             case WAFFEN -> waffen();
             case AUTOS -> autos();
             case BOOTE -> { theke(2.4f, true, false, 0x2f7ab8); for (int k : new int[]{1, 2, 0, 3}) modell(Art.BOOT, k, 2.6f, 3.4f); pflanze(); bild(); }
-            case FLUGZEUGE -> { theke(2.4f, true, false, 0x2f7ab8); for (int k = 0; k < 5; k++) modell(Art.FLUGZEUG, k, 2.8f, 3f); pflanze(); }
+            case FLUGZEUGE -> { theke(2.4f, true, false, 0x2f7ab8); for (int k = 0; k < 5; k++) modell(Art.FLUGZEUG, k, 2.8f, 3f); pflanze(); schirmregal(); }
             case KLEIDER -> kleider();
             case TANKSTELLE -> { theke(3, true, false, 0xd07828); regal(true, ALLE); automat(); for (int i = 0; i < 4; i++) regal(false, ALLE); gondel(); gaeste(1); }
             case BANK -> bank();
@@ -623,6 +623,16 @@ class Einrichter {
         fest(0, 0.9f, 0, 2.6f, 1.4f);
     }
 
+    /** Rucksack mit Fallschirm auf einem Regal. */
+    void schirmregal() {
+        if (!wand(1f, 0.45f, 0.8f, ALLE)) return;
+        q(0, 1f, 0, 0.42f, 0, 0.8f, HOLZ);
+        q(0, 0.46f, 0.1f, 0.36f, 0.8f, 1.35f, 0xe07818); q(0, 0.34f, 0.36f, 0.4f, 0.86f, 1.08f, 0xf4c020);
+        for (int s = -1; s <= 1; s += 2) q(s * 0.14f, 0.06f, 0.36f, 0.39f, 1.08f, 1.34f, 0x303438);
+        fest(0, 1f, 0, 0.42f, 0.9f);
+        ding(Art.FALLSCHIRM, 0, 0, 0.25f, 1.05f, 0.6f, 0.6f, 0.4f, 1f);
+    }
+
     void waffen() {
         theke(3, true, false, 0x5a4030);
         int[] ware = ch.blockcity.combat.WeaponShops.stock(r.t.ort == null ? null : r.t.ort.name);
@@ -642,6 +652,7 @@ class Einrichter {
             ding(Art.VERBAND, 0, -0.35f, 0.25f, 1.05f, 0.55f, 0.45f, 0.4f, 1f);
         }
         kisten();
+        schirmregal();
     }
 
     void autos() {
