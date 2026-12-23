@@ -19,14 +19,13 @@ public class BankApp extends PhoneApp {
         sb.setLength(0); sb.append("KONTO: CHF ").append(e == null ? 0 : e.bank);
         hud.drawText(sb.toString(), x + m, ly - step, 0.85f, GREEN, 0);
         sb.setLength(0); sb.append("EINNAHMEN: CHF ").append(e == null ? 0 : e.incomePerMinute()).append(" PRO MIN");
-        hud.drawText(sb.toString(), x + m, ly - step * 2, 0.7f, GRAY, 0);
-        hud.drawText("ZINS 1% PRO MINUTE AUFS KONTO", x + m, ly - step * 3, 0.55f, GRAY, 0);
-        float bh = Math.min(hud.textHeight(1f) * 3f, (ly - step * 3 - y - m * 5f) / 4f);
-        float by0 = ly - step * 3 - m * 1.5f;
+        hud.drawText(sb.toString(), x + m, ly - step * 2, 0.8f, GRAY, 0);
+        hud.drawText("ZINS 1% PRO MINUTE AUFS KONTO", x + m, ly - step * 3, 0.8f, GRAY, 0);
+        float bh = (ly - step * 3.6f - y - m * 3f) / 2f;
+        float bw = (w - 2.6f * m) / 2f, oben = ly - step * 3.6f - m * 0.5f;
         String[] t = {"1'000 EINZAHLEN", "10'000 EINZAHLEN", "ALLES EINZAHLEN", "ALLES ABHEBEN"};
         for (int i = 0; i < 4; i++) {
-            by0 -= bh + m * 0.5f;
-            btn(hud, x + m, by0, w - 2 * m, bh, t[i], 0.8f, i < 3 ? 0.15f : 0.2f, i < 3 ? 0.5f : 0.35f, i < 3 ? 0.3f : 0.6f, D1 + i);
+            btn(hud, x + m + (i & 1) * (bw + m * 0.6f), oben - bh - (i / 2) * (bh + m * 0.6f), bw, bh, t[i], 1f, i < 3 ? 0.15f : 0.2f, i < 3 ? 0.5f : 0.35f, i < 3 ? 0.3f : 0.6f, D1 + i);
         }
     }
 

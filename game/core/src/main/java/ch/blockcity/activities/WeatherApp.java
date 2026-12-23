@@ -20,19 +20,19 @@ public class WeatherApp extends PhoneApp {
         sb.setLength(0); sb.append("JETZT: ").append(ws == null ? "-" : NAMES[ws.state()]);
         hud.drawText(sb.toString(), x + m, ly - hud.textHeight(0.9f) * 1.8f, 0.9f, GREEN, 0);
         float top = ly - hud.textHeight(0.9f) * 3.2f;
-        float bh = Math.min(hud.textHeight(1f) * 2.6f, (top - y - m * 3f) / 7f - m * 0.4f);
+        float bh = (top - y - m * 1.2f) / 5f - m * 0.45f;
         float cw = (w - 3 * m) / 2f;
         for (int i = 0; i < 5; i++) {
             float cx = x + m + (i % 2) * (cw + m), cy = top - (i / 2 + 1) * (bh + m * 0.4f);
             boolean on = ws != null && ws.state() == i;
-            btn(hud, cx, cy, cw, bh, NAMES[i], 0.75f, on ? 0.15f : 0.22f, on ? 0.6f : 0.32f, on ? 0.3f : 0.5f, 10 + i);
+            btn(hud, cx, cy, cw, bh, NAMES[i], 0.8f, on ? 0.15f : 0.22f, on ? 0.6f : 0.32f, on ? 0.3f : 0.5f, 10 + i);
         }
         float cy2 = top - 3 * (bh + m * 0.4f) - m * 0.6f - bh;
-        btn(hud, x + m, cy2, cw, bh, "MORGEN 07:00", 0.7f, 0.5f, 0.4f, 0.15f, 20);
-        btn(hud, x + 2 * m + cw, cy2, cw, bh, "MITTAG 12:00", 0.7f, 0.6f, 0.5f, 0.15f, 21);
+        btn(hud, x + m, cy2, cw, bh, "MORGEN 07:00", 0.8f, 0.5f, 0.4f, 0.15f, 20);
+        btn(hud, x + 2 * m + cw, cy2, cw, bh, "MITTAG 12:00", 0.8f, 0.6f, 0.5f, 0.15f, 21);
         float cy3 = cy2 - bh - m * 0.4f;
-        btn(hud, x + m, cy3, cw, bh, "ABEND 19:00", 0.7f, 0.5f, 0.3f, 0.3f, 22);
-        btn(hud, x + 2 * m + cw, cy3, cw, bh, "NACHT 00:00", 0.7f, 0.15f, 0.2f, 0.4f, 23);
+        btn(hud, x + m, cy3, cw, bh, "ABEND 19:00", 0.8f, 0.5f, 0.3f, 0.3f, 22);
+        btn(hud, x + 2 * m + cw, cy3, cw, bh, "NACHT 00:00", 0.8f, 0.15f, 0.2f, 0.4f, 23);
     }
 
     @Override

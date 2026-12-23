@@ -9,6 +9,8 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Casino-App im Handy: Blackjack, Spielautomat, Roulette. Eigener Zustand, Zeichnen und Touch. */
 public class Casino extends PhoneApp {
+    /** ZURÜCK führt aus einem Spiel in die Lobby, ausser es läuft gerade eine Runde. */
+    @Override public boolean back() { if (game == LOBBY || busy()) return false; press(B_LOBBY); return true; }
     @Override public boolean eigeneFormen() { return true; }
     private static final int LOBBY = 0, BJ = 1, SLOT = 2, ROU = 3, COIN = 4;
     // Blackjack-Zustände
@@ -379,14 +381,14 @@ public class Casino extends PhoneApp {
         hud.box(x, y, w, h, 0.2f, 0.17f, 0.05f, 1f);
         float cw2 = w * 0.34f;
         fit(hud, fm(4, "EINSATZ CHF ", amt, null, 0), x + m * 0.6f, y + h / 2 + hud.textHeight(1f) / 2, w - cw2 - m * 1.2f, 1f, GOLD, 0);
-        button(hud, x + w - cw2 - m * 0.3f, y + m * 0.3f, cw2, h - m * 0.6f, "LÖSCHEN", 0.6f, 0.2f, 0.2f, B_CLEAR, on && curBet > 0, 0.6f);
+        button(hud, x + w - cw2 - m * 0.3f, y + m * 0.3f, cw2, h - m * 0.6f, "LÖSCHEN", 0.6f, 0.2f, 0.2f, B_CLEAR, on && curBet > 0, 0.75f);
     }
 
     private float counterH(Hud hud, float m) { return hud.textHeight(0.6f) + hud.textHeight(1.1f) + m * 1.8f; }
 
     private void counter(Hud hud, float x, float y, float w, float h, float m) {
         hud.box(x, y, w, h, 0.12f, 0.12f, 0.2f, 1f);
-        hud.drawText("CHIPS", x + m, y + h - m * 0.5f, 0.6f, GRAY, 0);
+        hud.drawText("CHIPS", x + m, y + h - m * 0.5f, 0.75f, GRAY, 0);
         fit(hud, fm(0, "CHF ", world.money, null, 0), x + w - m, y + m * 0.6f + hud.textHeight(1.1f), w - 2 * m, 1.1f, GREEN, 2);
     }
 
@@ -408,8 +410,8 @@ public class Casino extends PhoneApp {
         float ty = y + h - hh;
         if (game == LOBBY) hud.drawText("CASINO", x + m, y + h - m * 0.3f, 1f, GOLD, 0);
         else {
-            float bw = hud.textWidth("LOBBY", 0.7f) + m * 2f;
-            if (!busy()) button(hud, x + m, ty, bw, hh, "LOBBY", 0.3f, 0.3f, 0.45f, B_LOBBY, true, 0.7f);
+            float bw = hud.textWidth("LOBBY", 0.8f) + m * 3f;
+            if (!busy()) button(hud, x + m, ty, bw, hh, "LOBBY", 0.3f, 0.3f, 0.45f, B_LOBBY, true, 0.8f);
             String t = game == BJ ? "BLACKJACK" : game == SLOT ? "SPIELAUTOMAT" : game == COIN ? "MÜNZWURF" : "ROULETTE";
             hud.drawText(t, x + m * 2 + bw, ty + hh / 2 + hud.textHeight(0.9f) / 2, 0.9f, GOLD, 0);
         }
@@ -418,7 +420,7 @@ public class Casino extends PhoneApp {
             kostenText = vorOrt ? "VOR ORT OHNE GEBÜHR" : curBet == 0 ? "ONLINE 5 % GEBÜHR"
                     : "ONLINE 5 %  +" + ch.blockcity.economy.MenuUi.chf(gebuehr(curBet));
         }
-        fit(hud, kostenText, x + cw - m, ty + hh / 2 + hud.textHeight(.7f) / 2, cw * .42f, .7f, GOLD, 2);
+        fit(hud, kostenText, x + cw - m, ty + hh / 2 + hud.textHeight(.75f) / 2, cw * .6f, .75f, GOLD, 2);
         float top = ty - m * 0.5f;
         lx = x + m; lw = cw * 0.64f - m; rx = x + cw * 0.64f + m * 0.5f; rw = cw * 0.36f - m * 1.5f;
         switch (game) {
@@ -433,7 +435,7 @@ public class Casino extends PhoneApp {
 
     private void drawLobby(Hud hud, float x, float y, float w, float h, float m) {
         String[] names = {"BLACKJACK", "SPIELAUTOMAT", "ROULETTE", "MÜNZWURF"};
-        String[] sub = {"21 SCHLAGEN, 3:2", "3 WALZEN, BIS x50", "ROT/SCHWARZ, 35:1", "KOPF ODER ZAHL, 1:1"};
+        String[] sub = {"GEWINN 3:2", "BIS 50 MAL", "BIS 35:1", "GEWINN 1:1"};
         int[] ids = {B_BJ, B_SLOT, B_ROU, B_COIN};
         float bottomH = counterH(hud, m);
         float gap = m, cwd = (w - 2 * m - 3 * gap) / 4f, chh = h - bottomH - m * 2f;
@@ -461,13 +463,13 @@ public class Casino extends PhoneApp {
             }
             float nb = cy + chh * 0.22f;
             fit(hud, names[i], cx + cwd / 2, nb + hud.textHeight(1.1f), cwd - 2 * m, 1.1f, WHITE, 1);
-            fit(hud, sub[i], cx + cwd / 2, cy + m * 0.6f + hud.textHeight(0.65f), cwd - 2 * m, 0.65f, GOLD, 1);
+            fit(hud, sub[i], cx + cwd / 2, cy + m * 0.6f + hud.textHeight(0.75f), cwd - m, 0.75f, GOLD, 1);
             region(cx, cy, cwd, chh, ids[i]);
         }
         counter(hud, x + m, y + m * 0.5f, w * 0.4f, bottomH, m);
         float gx = x + w * 0.4f + m * 2f, gw = w - w * 0.4f - m * 3f;
         hud.box(gx, y + m * 0.5f, gw, bottomH, 0.12f, 0.12f, 0.2f, 1f);
-        hud.drawText("GEWINN GESAMT", gx + m, y + m * 0.5f + bottomH - m * 0.5f, 0.6f, GRAY, 0);
+        hud.drawText("GEWINN GESAMT", gx + m, y + m * 0.5f + bottomH - m * 0.5f, 0.75f, GRAY, 0);
         fit(hud, fm(1, "CHF ", totalWon, null, 0), gx + gw - m, y + m * 1.1f + hud.textHeight(1.1f), gw - 2 * m, 1.1f, totalWon >= 0 ? GREEN : RED, 2);
     }
 

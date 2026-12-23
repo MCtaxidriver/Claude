@@ -26,10 +26,10 @@ public class TreasureApp extends PhoneApp {
         hud.drawText("SCHATZSUCHE", x + m, y + h - m * 0.5f, 1f, GOLD, 0);
         if (lm == null) return;
         float ly = y + h - m * 0.5f - hud.textHeight(1f) * 1.8f, step = hud.textHeight(0.85f) * 1.9f;
-        sb.setLength(0); sb.append("Geldkoffer gefunden ").append(lm.kfound).append('/').append(lm.kofferTotal());
+        sb.setLength(0); sb.append("GELDKOFFER GEFUNDEN ").append(lm.kfound).append('/').append(lm.kofferTotal());
         hud.drawText(sb.toString(), x + m, ly, 0.85f, WHITE, 0);
-        sb.setLength(0); sb.append("Gefunden: CHF ").append(lm.kofferValueFound());
-        hud.drawText(sb.toString(), x + m, ly - step, 0.75f, GREEN, 0);
+        sb.setLength(0); sb.append("BISHER CHF ").append(lm.kofferValueFound());
+        hud.drawText(sb.toString(), x + m, ly - step, 0.85f, GREEN, 0);
         int n = nearest(lm);
         if (n < 0) {
             hud.drawText("Alle Koffer gefunden!", x + m, ly - step * 2, 0.8f, GOLD, 0);
@@ -40,9 +40,9 @@ public class TreasureApp extends PhoneApp {
         String t = d < 60 ? "Sehr heiss! " : d < 250 ? "Warm " : "Kalt ";
         sb.setLength(0); sb.append(t).append(d).append(" m");
         hud.drawText(sb.toString(), x + m, ly - step * 2, 0.9f, d < 60 ? RED : d < 250 ? GOLD : GRAY, 0);
-        hud.drawText("Nächster Koffer wird im GPS markiert", x + m, ly - step * 3, 0.5f, GRAY, 0);
-        float bh = Math.min(hud.textHeight(1f) * 3f, (ly - step * 3 - y - m * 3f));
-        btn(hud, x + m, y + m * 1.5f, w - 2 * m, bh, "HINWEIS (CHF " + COST + ")", 0.8f, 0.15f, 0.5f, 0.3f, HINT);
+        hud.drawText("DER HINWEIS ZEIGT DEN NÄCHSTEN KOFFER IM GPS", x + m, ly - step * 3, 0.8f, GRAY, 0);
+        float bh = Math.min(h * 0.28f, ly - step * 3.6f - y - m * 2f);
+        btn(hud, x + m, y + m * 1.5f, w - 2 * m, bh, "HINWEIS (CHF " + COST + ")", 1f, 0.15f, 0.5f, 0.3f, HINT);
     }
 
     @Override

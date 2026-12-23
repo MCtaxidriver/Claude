@@ -22,6 +22,8 @@ public class GarageApp extends PhoneApp {
 
     @Override public String title() { return "AUTOS"; }
 
+    /** ZURÜCK führt zuerst aus Katalog und Einzelansicht zur Liste. */
+    @Override public boolean back() { if (mode == LIST) return false; press(B_BACK); return true; }
     @Override public void onOpen() { super.onOpen(); mode = LIST; page = 0; child = null; sellConfirm = false; }
 
     private HomeSystem hs() { return world == null ? null : HomeSystem.get(world); }
@@ -43,12 +45,12 @@ public class GarageApp extends PhoneApp {
             shop.closePhone = closePhone;
             shop.render(world, hud, x, y, w, h, m);
             float bw = w * 0.22f, bh = hud.textHeight(1f) * 1.8f;
-            btn(hud, x + w - m - bw, y + h - m * 0.3f - bh, bw, bh, "GARAGE", 0.6f, 0.4f, 0.25f, 0.25f, B_BACK);
+            btn(hud, x + w - m - bw, y + h - m * 0.3f - bh, bw, bh, "GARAGE", 0.8f, 0.4f, 0.25f, 0.25f, B_BACK);
             return;
         }
         rebuild(hs);
         if (mode != LIST && (selHome >= hs.homes.length || selSlot >= hs.homes[selHome].count)) mode = LIST;
-        float bb = hud.textHeight(1f) * 2.2f;
+        float bb = h * 0.125f;
         if (mode == LIST) drawList(hud, hs, x, y, w, h, m, bb);
         else if (mode == DETAIL) drawDetail(hud, hs, x, y, w, h, m, bb);
         else drawMove(hud, hs, x, y, w, h, m, bb);
@@ -57,13 +59,13 @@ public class GarageApp extends PhoneApp {
     private void drawList(Hud hud, HomeSystem hs, float x, float y, float w, float h, float m, float bb) {
         hud.drawText("MEINE AUTOS", x + m, y + h - m * 0.5f, 0.9f, GOLD, 0);
         sb.setLength(0); sb.append("GARAGENPLÄTZE ").append(hs.usedSlots()).append(" / ").append(hs.totalSlots());
-        hud.drawText(sb.toString(), x + m, y + h - m * 0.5f - hud.textHeight(0.9f) * 1.5f, 0.55f, GRAY, 0);
-        float listTop = y + h - m * 0.5f - hud.textHeight(0.9f) * 2.6f;
+        hud.drawText(sb.toString(), x + m, y + h - m * 0.5f - hud.textHeight(0.9f) * 1.6f, 0.8f, GRAY, 0);
+        float listTop = y + h - m * 0.5f - hud.textHeight(0.9f) * 3.1f;
         float rowH = (listTop - y - bb - m * 2f) / ROWS - m * 0.4f;
         int pages = Math.max(1, (ln + ROWS - 1) / ROWS);
         page = MathUtils.clamp(page, 0, pages - 1);
         if (ln == 0) {
-            fit(hud, "NOCH KEINE AUTOS. TIPPE AUF HÄNDLER.", x + w / 2, listTop - rowH, w - 2 * m, 0.7f, GRAY, 1);
+            fit(hud, "NOCH KEINE AUTOS. TIPPE AUF HÄNDLER.", x + w / 2, listTop - rowH, w - 2 * m, 0.85f, GRAY, 1);
         }
         for (int r = 0; r < ROWS; r++) {
             int i = page * ROWS + r;
@@ -77,9 +79,9 @@ public class GarageApp extends PhoneApp {
             Color.rgba8888ToColor(sw, hm.gPaint[k]);
             box(hud, x + m * 1.4f, ry + m * 0.5f, rowH * 0.3f, rowH - m, sw.r, sw.g, sw.b, 1f);
             float tx = x + m * 1.4f + rowH * 0.3f + m * 0.8f;
-            fit(hud, (t != null ? t.displayName : hm.gType[k]).toUpperCase(), tx, ry + rowH - m * 0.5f, w * 0.55f, 0.72f, WHITE, 0);
-            fit(hud, hm.name.toUpperCase(), tx, ry + rowH * 0.42f, w * 0.5f, 0.5f, GRAY, 0);
-            hud.drawText(out ? "UNTERWEGS" : "IN GARAGE", x + w - m * 1.6f, ry + rowH * 0.62f, 0.55f, out ? GOLD : GREEN, 2);
+            fit(hud, (t != null ? t.displayName : hm.gType[k]).toUpperCase(), tx, ry + rowH - m * 0.5f, w * 0.55f, 0.85f, WHITE, 0);
+            fit(hud, hm.name.toUpperCase(), tx, ry + rowH * 0.46f, w * 0.5f, 0.75f, GRAY, 0);
+            hud.drawText(out ? "UNTERWEGS" : "IN GARAGE", x + w - m * 1.6f, ry + rowH / 2 + hud.textHeight(0.8f) / 2, 0.8f, out ? GOLD : GREEN, 2);
             region(x + m, ry, w - 2 * m, rowH, B_ROW0 + i);
         }
         float py0 = y + m * 0.3f, pw0 = (w - 4 * m) / 4f;
@@ -87,7 +89,7 @@ public class GarageApp extends PhoneApp {
             btn(hud, x + m, py0, pw0 * 0.7f, bb, "<", 1f, 0.25f, 0.3f, 0.4f, B_PREV);
             btn(hud, x + w - m - pw0 * 0.7f, py0, pw0 * 0.7f, bb, ">", 1f, 0.25f, 0.3f, 0.4f, B_NEXT);
         }
-        btn(hud, x + w / 2 - pw0 * 1.1f, py0, pw0 * 2.2f, bb, "HÄNDLER", 0.75f, 0.2f, 0.5f, 0.3f, B_BUY);
+        btn(hud, x + w / 2 - pw0 * 1.1f, py0, pw0 * 2.2f, bb, "HÄNDLER", 0.85f, 0.2f, 0.5f, 0.3f, B_BUY);
     }
 
     private void drawDetail(Hud hud, HomeSystem hs, float x, float y, float w, float h, float m, float bb) {
@@ -96,23 +98,23 @@ public class GarageApp extends PhoneApp {
         VehicleType t = VehicleType.get(hm.gType[k]);
         boolean out = hm.gLive[k] != null;
         hud.drawText((t != null ? t.displayName : hm.gType[k]).toUpperCase(), x + m, y + h - m * 0.5f, 0.9f, GOLD, 0);
-        float ly = y + h - m * 0.5f - hud.textHeight(0.9f) * 1.7f, st = hud.textHeight(0.65f) * 1.7f;
-        hud.drawText("GARAGE: " + hm.name.toUpperCase(), x + m, ly, 0.65f, WHITE, 0);
-        hud.drawText(out ? "STATUS: UNTERWEGS" : "STATUS: IN DER GARAGE", x + m, ly - st, 0.65f, out ? GOLD : GREEN, 0);
+        float ly = y + h - m * 0.5f - hud.textHeight(0.9f) * 1.7f, st = hud.textHeight(0.8f) * 1.7f;
+        hud.drawText("GARAGE: " + hm.name.toUpperCase(), x + m, ly, 0.8f, WHITE, 0);
+        hud.drawText(out ? "STATUS: UNTERWEGS" : "STATUS: IN DER GARAGE", x + m, ly - st, 0.8f, out ? GOLD : GREEN, 0);
         float mx = t != null ? t.health * ch.blockcity.vehicles.VehicleFactory.HP_MULT : 1f;
         sb.setLength(0); sb.append("ZUSTAND: ").append(Math.round(Math.min(1f, hm.gHp[k] / Math.max(1f, mx)) * 100f)).append(" %");
-        hud.drawText(sb.toString(), x + m, ly - 2 * st, 0.65f, WHITE, 0);
+        hud.drawText(sb.toString(), x + m, ly - 2 * st, 0.8f, WHITE, 0);
         int val = hs.sellValue(hm, k);
         float bw = w - 2 * m, gap = m * 0.4f;
         float by0 = y + m * 0.3f;
-        btn(hud, x + m, by0, bw, bb, "ZURÜCK", 0.7f, 0.3f, 0.3f, 0.35f, B_BACK);
+        btn(hud, x + m, by0, bw, bb, "ZURÜCK", 0.8f, 0.3f, 0.3f, 0.35f, B_BACK);
         by0 += bb + gap;
-        btn(hud, x + m, by0, bw, bb, sellConfirm ? "SICHER? NOCHMAL TIPPEN" : "VERKAUFEN  " + ch.blockcity.economy.MenuUi.chf(val), 0.7f, 0.6f, 0.22f, 0.2f, B_SELL);
+        btn(hud, x + m, by0, bw, bb, sellConfirm ? "SICHER? NOCHMAL TIPPEN" : "VERKAUFEN  " + ch.blockcity.economy.MenuUi.chf(val), 0.8f, 0.6f, 0.22f, 0.2f, B_SELL);
         by0 += bb + gap;
-        btn(hud, x + m, by0, bw, bb, "IN ANDERE GARAGE VERSCHIEBEN", 0.65f, 0.25f, 0.35f, 0.55f, B_MOVE);
+        btn(hud, x + m, by0, bw, bb, "IN ANDERE GARAGE VERSCHIEBEN", 0.8f, 0.25f, 0.35f, 0.55f, B_MOVE);
         by0 += bb + gap;
-        if (out) { btn(hud, x + m, by0, bw, bb, "ZURÜCK IN DIE GARAGE", 0.65f, 0.25f, 0.45f, 0.4f, B_RETURN); by0 += bb + gap; }
-        btn(hud, x + m, by0, bw, bb, "HIERHER BRINGEN  " + ch.blockcity.economy.MenuUi.chf(CarShopApp.DELIVERY), 0.65f, 0.2f, 0.5f, 0.3f, B_FETCH);
+        if (out) { btn(hud, x + m, by0, bw, bb, "ZURÜCK IN DIE GARAGE", 0.8f, 0.25f, 0.45f, 0.4f, B_RETURN); by0 += bb + gap; }
+        btn(hud, x + m, by0, bw, bb, "HIERHER BRINGEN  " + ch.blockcity.economy.MenuUi.chf(CarShopApp.DELIVERY), 0.8f, 0.2f, 0.5f, 0.3f, B_FETCH);
     }
 
     private void drawMove(Hud hud, HomeSystem hs, float x, float y, float w, float h, float m, float bb) {
@@ -125,11 +127,11 @@ public class GarageApp extends PhoneApp {
             boolean free = hm.count < hm.cap;
             float ry = top - (n + 1) * (bb + gap);
             sb.setLength(0); sb.append(hm.name.toUpperCase()).append("  ").append(hm.count).append("/").append(hm.cap);
-            btn(hud, x + m, ry, w - 2 * m, bb, sb.toString(), 0.65f, free ? 0.25f : 0.2f, free ? 0.4f : 0.2f, free ? 0.5f : 0.22f, free ? B_HOME0 + i : 0);
+            btn(hud, x + m, ry, w - 2 * m, bb, sb.toString(), 0.8f, free ? 0.25f : 0.2f, free ? 0.4f : 0.2f, free ? 0.5f : 0.22f, free ? B_HOME0 + i : 0);
             n++;
         }
-        if (n == 0) fit(hud, "DU HAST KEIN ANDERES HAUS. HÄUSER KANNST DU VOR ORT KAUFEN.", x + w / 2, top - bb, w - 2 * m, 0.6f, GRAY, 1);
-        btn(hud, x + m, y + m * 0.3f, w - 2 * m, bb, "ZURÜCK", 0.7f, 0.3f, 0.3f, 0.35f, B_BACK);
+        if (n == 0) fit(hud, "DU HAST KEIN ANDERES HAUS. HÄUSER KANNST DU VOR ORT KAUFEN.", x + w / 2, top - bb, w - 2 * m, 0.8f, GRAY, 1);
+        btn(hud, x + m, y + m * 0.3f, w - 2 * m, bb, "ZURÜCK", 0.8f, 0.3f, 0.3f, 0.35f, B_BACK);
     }
 
     @Override

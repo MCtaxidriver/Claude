@@ -57,7 +57,7 @@ public final class SpieleApp extends PhoneApp {
         if (!geladen) laden();
         aktiv = -1; rekordTexte();
     }
-    private void rekordTexte() { for (int i = 0; i < spiele.length; i++) rekordText[i] = spiele[i].rekord > 0 ? "REKORD " + spiele[i].rekord : "NEU"; }
+    private void rekordTexte() { for (int i = 0; i < spiele.length; i++) rekordText[i] = spiele[i].rekord > 0 ? spiele[i].rekord < 10000 ? "REKORD " + spiele[i].rekord : "REK. " + spiele[i].rekord : "NEU"; }
 
     /** Zurück im Spiel führt zur Liste. Die Runde bleibt stehen, bis ich sie wieder öffne. */
     @Override public boolean back() {
@@ -210,19 +210,23 @@ public final class SpieleApp extends PhoneApp {
         p.text(lohnFrei() ? "ERSTER REKORD HEUTE: CHF 40" : "BELOHNUNG HEUTE SCHON GEHOLT", b - 3, 96.4f, 4, b - 45, lohnFrei() ? 0x9fe8a8 : 0xa9b6c8, 2);
         int sp = 3, ze = 3;
         float g = 2.5f, kw = (b - 2 * 3 - (sp - 1) * g) / sp, kh = (87 - (ze - 1) * g) / ze;
+        // Schmale Kacheln (4:3) zeigen den Namen unter dem Bild, breite daneben
+        boolean schmal = kw < 52;
+        float s = schmal ? kh - 12.5f : Math.min(kh - 5, kw - 39), bildB = schmal ? kw : s + 5;
         for (int i = 0; i < spiele.length; i++) {
-            float kx = 3 + i % sp * (kw + g), ky = 88 - (i / sp + 1) * kh - i / sp * g + 1, s = kh - 5;
-            p.kiste(kx, ky, kw, kh, 1.4f, 0x232e3e); p.kiste(kx, ky, s + 5, kh, 1.4f, bilder[i].grund());
-            float tx = kx + s + 7.5f, tb = kw - s - 9.5f;
-            p.text(spiele[i].titel(), tx, ky + kh - 5, 3.6f, tb, 0xffffff, 0);
-            p.text(rekordText[i], tx, ky + kh - 13.5f, 3.2f, tb, spiele[i].rekord > 0 ? 0xffe27a : 0xa9b6c8, 0);
-            if (spiele[i].zustand == Spiel.PAUSE) p.text("PAUSIERT", tx, ky + 7, 3.6f, tb, 0x7dff9a, 0);
+            float kx = 3 + i % sp * (kw + g), ky = 89 - (i / sp + 1) * kh - i / sp * g;
+            p.kiste(kx, ky, kw, kh, 1.4f, 0x232e3e); p.kiste(kx, schmal ? ky + 11 : ky, bildB, schmal ? kh - 11 : kh, 1.4f, bilder[i].grund());
+            float tx = schmal ? kx + kw / 2 : kx + bildB + 2, tb = schmal ? kw - 2 : kw - bildB - 3;
+            int al = schmal ? 1 : 0;
+            boolean pause = spiele[i].zustand == Spiel.PAUSE;
+            p.text(spiele[i].titel(), tx, schmal ? ky + 10 : ky + kh - 5, 3.4f, tb, 0xffffff, al);
+            p.text(pause ? "PAUSIERT" : rekordText[i], tx, schmal ? ky + 5 : ky + kh - 13.5f, 3.2f, tb, pause ? 0x7dff9a : spiele[i].rekord > 0 ? 0xffe27a : 0xa9b6c8, al);
             region(x + kx * k, y + ky * k, kw * k, kh * k, SPIEL0 + i);
         }
         Icons.start(hud);
         for (int i = 0; i < spiele.length; i++) {
-            float s = kh - 5;
-            Icons.draw(hud.shapes, Icons.SPIEL + i, x + (3 + i % sp * (kw + g) + 2.5f + s / 2) * k, y + (88 - (i / sp + 1) * kh - i / sp * g + 1 + kh / 2) * k, s * k);
+            float kx = 3 + i % sp * (kw + g), ky = 89 - (i / sp + 1) * kh - i / sp * g;
+            Icons.draw(hud.shapes, Icons.SPIEL + i, x + (kx + bildB / 2) * k, y + (schmal ? ky + 11 + (kh - 11) / 2 : ky + kh / 2) * k, s * k);
         }
         Icons.ende(hud);
     }

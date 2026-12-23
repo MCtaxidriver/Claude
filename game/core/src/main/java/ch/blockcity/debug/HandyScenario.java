@@ -14,7 +14,7 @@ import com.badlogic.gdx.InputProcessor;
 
 /**
  * Szenario "handy": Ich bediene das Handy nur mit echten Berührungen in Bildschirmpunkten.
- * BLOCKCITY_SCN_ARG 0 bis 8 spielt ein Handyspiel von Anfang bis Ende, 20 prüft die App AUFTRÄGE, 30 öffnet der Reihe nach jede App.
+ * BLOCKCITY_SCN_ARG 0 bis 8 spielt ein Handyspiel von Anfang bis Ende, 20 prüft die App AUFTRÄGE, 30 öffnet der Reihe nach jede App, 31 die Unterseiten von AUTOS, IMMOBILIEN und CASINO.
  * Fotos schreibt der Desktop-Starter, sobald blockcity.foto gesetzt ist.
  */
 final class HandyScenario {
@@ -51,7 +51,7 @@ final class HandyScenario {
             return;
         }
         if (schritt == 1) { if (zeit < 0.4f) return; pruef("Handy offen", PhoneHud.debugOffen()); foto("home"); weiter(); return; }
-        if (arg == 30) rundgang(); else if (arg >= 20) auftraege(w); else spiel(w, (SpieleApp) PhoneHud.debugNach("SPIELE"), arg);
+        if (arg == 30) rundgang(); else if (arg == 31) garage(w); else if (arg >= 20) auftraege(w); else spiel(w, (SpieleApp) PhoneHud.debugNach("SPIELE"), arg);
         if (zeit > 60) { pruef("Schritt " + schritt + " dauert zu lange", false); ende(); }
     }
 
@@ -99,6 +99,27 @@ final class HandyScenario {
 
     private static final String[] ALLE = {"AUFTRÄGE", "SPIELE", "STATISTIK", "SPEICHERN", "AUTOS", "WAFFEN", "IMMOBILIEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI RUFEN", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
     private static int app;
+    /** Name der App, dann die Kennungen, die ich der Reihe nach antippe. -1 ist ZURÜCK in der Kopfzeile. */
+    private static final Object[][] UNTEN = {{"AUTOS", 100, 7, -1, -1, 3}, {"IMMOBILIEN", 101, 102}, {"CASINO", 1, 60, 2, 60, 3, 60, 4}};
+    private static int tief;
+    private static void garage(GameWorld w) {
+        if (zeit < 0.35f) return;
+        zeit = 0;
+        if (schritt == 2) {
+            if (app >= UNTEN.length) { ende(); return; }
+            if (app == 0) ch.blockcity.home.HomeSystem.get(w).addCar("sedan", 0x3060c0ff, null);
+            pruef((String) UNTEN[app][0], tippHandy((String) UNTEN[app][0])); tief = 1; schritt = 3; return;
+        }
+        if (schritt == 3) { foto("tief" + app + (tief - 1)); schritt = 4; return; }
+        if (tief >= UNTEN[app].length) {
+            for (int i = 0; i < 4 && !PhoneHud.debugOrt("SPIELE", xy); i++) { if (PhoneHud.debugOrt("ZURÜCK", xy)) { tipp(); return; } }
+            app++; schritt = 2; return;
+        }
+        int id = (Integer) UNTEN[app][tief++];
+        if (id < 0) pruef("ZURÜCK", tippHandy("ZURÜCK")); else pruef("Knopf " + id, tippApp(PhoneHud.debugNach((String) UNTEN[app][0]), id));
+        schritt = 3;
+    }
+
     private static void rundgang() {
         if (zeit < 0.35f) return;
         zeit = 0;

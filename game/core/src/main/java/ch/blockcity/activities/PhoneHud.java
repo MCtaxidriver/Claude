@@ -202,7 +202,7 @@ public class PhoneHud implements Hud.Overlay {
             case B_BACK: zurueck(); break;
             case B_CLOSE: setOpen(false); break;
             case B_KEYPAD: screen = KEYPAD; break;
-            case B_STATS: screen = STATS; break;
+            case B_STATS: statistik = null; screen = STATS; break;
             case B_TAXI: screen = TAXI; msgTime = 0; break;
             case B_LAWYER: screen = LAWYER; msgTime = 0; break;
             case B_ERFOLGE: setOpen(false); if (ch.blockcity.GameScreen.current != null) ch.blockcity.GameScreen.current.menu.openAchievements(); break;
@@ -517,12 +517,14 @@ public class PhoneHud implements Hud.Overlay {
         }
         hud.drawText(l1, x + w / 2, y + h - m * 2f, 1f, GOLD, 1);
         hud.drawText(l2, x + w / 2, y + h - m * 2f - hud.textHeight(1f) * 2f, 0.8f, WHITE, 1);
-        float bh = hud.textHeight(1f) * 3.5f;
-        float by0 = y + h / 2 - bh;
-        PhoneApp.box(hud, x + m, by0, w - 2 * m, bh, 0.15f, 0.6f, 0.25f, 1f);
+        float bh = h * 0.26f;
+        float by0 = y + h * 0.18f;
+        boolean geht = taxi ? taxiCost() >= 0 : world.wantedLevel > 0;
+        PhoneApp.box(hud, x + m, by0, w - 2 * m, bh, geht ? 0.15f : 0.28f, geht ? 0.6f : 0.31f, geht ? 0.25f : 0.36f, 1f);
+        if (!geht) PhoneApp.fit(hud, taxi ? "TIPPE AUF DIE MINIKARTE UND WÄHLE DORT EIN ZIEL" : "DER ANWALT LÖSCHT DEINE STERNE, WENN DICH DIE POLIZEI SUCHT", x + w / 2, y + h - m * 2f - hud.textHeight(1f) * 4f, w - 2 * m, 0.8f, GRAY, 1);
         hud.drawText(taxi ? "FAHREN" : "BEZAHLEN", x + w / 2, by0 + bh / 2 + hud.textHeight(1f) / 2, 1f, WHITE, 1);
         add(x + m, by0, w - 2 * m, bh, taxi ? B_DOTAXI : B_DOLAWYER);
-        if (msgTime > 0) { msgTime -= Gdx.graphics.getDeltaTime(); hud.drawText(msg, x + w / 2, by0 - m * 2f, 0.75f, RED, 1); }
+        if (msgTime > 0) { msgTime -= Gdx.graphics.getDeltaTime(); hud.drawText(msg, x + w / 2, by0 - m, 0.85f, RED, 1); }
     }
 
     /** Links die Tasten, rechts die Kurzwahl. Ein Tipp auf einen Eintrag schreibt die Nummer ins Feld. */
@@ -559,18 +561,32 @@ public class PhoneHud implements Hud.Overlay {
     private static final int[] TASTEN = {1, 2, 3, 4, 5, 6, 7, 8, 9, B_CLEAR, 0, B_CALL};
     private static final String[] ZIFFER = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
+    /** Zwei Spalten mit Name und Wert. Die Texte baue ich einmal beim Öffnen. */
+    private String[] statistik;
     private void drawStats(Hud hud, float x, float y, float w, float h, float m) {
-        float ly = y + h - m * 0.5f, step = hud.textHeight(0.9f) * 2f;
-        { ch.blockcity.world.Landmarks lm = ch.blockcity.world.Landmarks.get(world); line(hud, x + m, ly, "GELDKOFFER", lm != null ? lm.kfound : 0, lm != null ? lm.kofferTotal() : -1); }
-        line(hud, x + m, ly - step, "STUNTSPRÜNGE", act.stunts.stuntsDone, -1);
-        line(hud, x + m, ly - step * 2, "RESPEKT", act.respect, -1);
-        line(hud, x + m, ly - step * 3, "RAMPEN AUF DER KARTE", act.stunts.count, -1);
-    }
-
-    private void line(Hud hud, float x, float y, String label, int v, int of) {
-        sb.setLength(0);
-        sb.append(label).append(": ").append(v);
-        if (of > 0) sb.append(" / ").append(of);
-        hud.drawText(sb.toString(), x, y, 0.9f, WHITE, 0);
+        if (statistik == null) {
+            ch.blockcity.world.Landmarks lm = ch.blockcity.world.Landmarks.get(world);
+            ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
+            ch.blockcity.economy.EconomySystem es = ch.blockcity.economy.EconomySystem.get(world);
+            int rennen = ch.blockcity.minigames.Minigames.bestRaceMs;
+            statistik = new String[]{
+                    "RESPEKT", "" + act.respect, "TAGE IN DER STADT", "" + (act.spieltag + 1),
+                    "JOBS ERLEDIGT", "" + MissionenApp.done, "AUF DEM KONTO", "CHF " + (es == null ? 0 : es.bank),
+                    "GELDKOFFER", lm == null ? "0" : lm.kfound + " / " + lm.kofferTotal(), "AUTOS IN GARAGEN", hs == null ? "0" : "" + hs.usedSlots(),
+                    "STUNTSPRÜNGE", "" + act.stunts.stuntsDone, "AUTOS VERWERTET", "" + ch.blockcity.minigames.Minigames.carsSold,
+                    "RENNEN", rennen > 0 ? ch.blockcity.minigames.Minigames.raceTime() : "KEINE ZEIT", "PIZZA-KURIER", "CHF " + ch.blockcity.minigames.Minigames.bestPizza,
+                    "BASKETBALL", "" + ch.blockcity.minigames.Minigames.bestBasket, "BOWLING", "" + ch.blockcity.minigames.Minigames.bestBowl,
+                    "SCHIESSSTAND", "" + ch.blockcity.minigames.Minigames.bestRange, "ZOMBIES", "WELLE " + ch.blockcity.minigames.Minigames.bestWave};
+        }
+        float g = m * 0.6f, zw = (w - 2 * m - g) / 2, oben = y + h - m * 0.6f - hud.textHeight(1f) - m, zh = (oben - y - m - 6 * g) / 7f;
+        hud.drawText("DEINE ZAHLEN UND REKORDE", x + m, y + h - m * 0.6f, 1f, GOLD, 0);
+        for (int i = 0; i < statistik.length / 2; i++) {
+            float zx = x + m + (i & 1) * (zw + g), zy = oben - (i / 2 + 1) * zh - i / 2 * g, ty = zy + zh / 2 + hud.textHeight(0.85f) / 2;
+            boolean rekord = i >= 8;
+            PhoneApp.box(hud, zx, zy, zw, zh, rekord ? 0.22f : 0.17f, rekord ? 0.2f : 0.22f, rekord ? 0.32f : 0.3f, 1f);
+            float vb = hud.textWidth(statistik[i * 2 + 1], 0.85f);
+            hud.drawText(statistik[i * 2 + 1], zx + zw - m, ty, 0.85f, GREEN, 2);
+            PhoneApp.fit(hud, statistik[i * 2], zx + m, ty, zw - vb - 3 * m, 0.85f, WHITE, 0);
+        }
     }
 }

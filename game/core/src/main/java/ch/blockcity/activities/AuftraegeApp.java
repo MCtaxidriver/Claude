@@ -217,7 +217,7 @@ public class AuftraegeApp extends PhoneApp {
         CityMap.PointOfInterest p = world.city.nearestPoi(typ, world.player.pos);
         if (p == null) return;
         Eintrag e = neu(COUPS, icon, farbe, titel, info, lohn);
-        e.meta = "FAHNDUNG " + sterne + " STERNE";
+        e.meta = sterne + " STERNE";
         ort(e, p.pos.x, p.pos.z);
     }
 
