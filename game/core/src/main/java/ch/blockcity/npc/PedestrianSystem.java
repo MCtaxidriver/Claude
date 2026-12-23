@@ -186,9 +186,9 @@ public class PedestrianSystem implements GameSystem, GameListener {
     private final Vector3 tatort = new Vector3();
 
     /** Eine kleine Tat ohne Polizei in Sicht: jemand muss sie erst telefonisch melden. false, wenn niemand da ist, der es könnte. */
-    public boolean polizeiRufen(GameWorld w, Vector3 wo, float hitze) {
+    public boolean polizeiRufen(GameWorld w, Vector3 wo, float hitze, boolean opfer) {
         if (meldungIn >= 0 || zeuge != null) { meldungHitze = Math.min(2f, meldungHitze + hitze * 0.5f); return true; }
-        if (!jemandDa(w, wo)) return false;
+        if (!opfer && !jemandDa(w, wo)) return false; // der Bestohlene steigt erst gleich aus und meldet es dann selber
         tatort.set(wo); meldungHitze = hitze; meldungIn = 1.2f; versuche = 0;
         return true;
     }
@@ -331,6 +331,18 @@ public class PedestrianSystem implements GameSystem, GameListener {
         return true;
     }
 
+    /** Jemand zu p dazu, aber nicht im genau gleichen Aufzug wie die Leute daneben. */
+    private Pedestrian begleiter(GameWorld w, Pedestrian p, float x, float z, Rolle r) {
+        Pedestrian q = spawnAt(w, x, z, r);
+        for (int i = 0; i < 6 && gleichDaneben(q, p); i++) q.umziehen(r, Tageslauf.variante(r, w.dayTime, regen, w.rnd));
+        return q;
+    }
+    private boolean gleichDaneben(Pedestrian q, Pedestrian p) {
+        if (q.look == p.look) return true;
+        for (int i = Math.max(0, peds.size - 4); i < peds.size; i++) { Pedestrian o = peds.get(i); if (o != q && o.look == q.look && o.pos.dst2(q.pos) < 16f) return true; }
+        return false;
+    }
+
     /** Kinder sind mit anderen unterwegs, und auch Erwachsene gehen gern zu zweit oder zu dritt. */
     private void gruppe(GameWorld w, Pedestrian p, byte gebiet, byte boden) {
         float z = w.rnd.nextFloat();
@@ -339,11 +351,11 @@ public class PedestrianSystem implements GameSystem, GameListener {
             if (familie) p.umziehen(w.rnd.nextInt(5) == 0 ? Rolle.SENIOR : Rolle.PASSANT, w.rnd.nextInt(30));
             if (familie) { p.walkSpeed = 1.15f; p.cash = 20; p.accessory = 0; p.dogType = -1; p.handyGang = false; }
             int n = 1 + w.rnd.nextInt(2);
-            for (int i = 1; i <= n; i++) spawnAt(w, p.pos.x - i * 0.8f, p.pos.z + i * 0.5f, Rolle.KIND).folge(p, i);
+            for (int i = 1; i <= n; i++) begleiter(w, p, p.pos.x - i * 0.8f, p.pos.z + i * 0.5f, Rolle.KIND).folge(p, i);
             return;
         }
         if (z > 0.9f && !p.jogger && !regen && p.state == Pedestrian.State.WALK) { // zwei bleiben auf einen Schwatz stehen
-            Pedestrian q = spawnAt(w, p.pos.x + 0.55f, p.pos.z + 0.95f, w.rnd.nextBoolean() ? p.rolle : Rolle.PASSANT);
+            Pedestrian q = begleiter(w, p, p.pos.x + 0.55f, p.pos.z + 0.95f, w.rnd.nextBoolean() ? p.rolle : Rolle.PASSANT);
             float sekunden = 25f + w.rnd.nextFloat() * 45f;
             p.startChat(q, sekunden); q.startChat(p, sekunden + 1f);
             return;
@@ -351,7 +363,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
         if (p.jogger ? z > 0.15f : z > 0.3f || p.rolle.arbeitet() && p.rolle != Rolle.BAU) return;
         if (p.dogType >= 0) return;
         int n = z < 0.07f ? 2 : 1;
-        for (int i = 1; i <= n; i++) spawnAt(w, p.pos.x - i * 0.8f, p.pos.z + i * 0.5f, w.rnd.nextFloat() < 0.7f ? p.rolle : Rolle.PASSANT).folge(p, i);
+        for (int i = 1; i <= n; i++) begleiter(w, p, p.pos.x - i * 0.8f, p.pos.z + i * 0.5f, w.rnd.nextFloat() < 0.7f ? p.rolle : Rolle.PASSANT).folge(p, i);
     }
 
     private boolean ausDerTuer(GameWorld w, float x, float z) {

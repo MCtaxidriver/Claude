@@ -89,7 +89,7 @@ final class LeuteScenario {
             if (!w.city.isWalkable(x, z) || w.city.tile(x, z) == CityMap.WATER) continue;
             for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) {
                 byte t = w.city.tile(x + a * 2, z + b * 2), d = w.city.district[CityMap.idx(x + a * 2, z + b * 2)];
-                if (wo == 1 ? t == CityMap.BEACH || t == CityMap.BADESTRAND : d == g[wo] && (wo == 2 || wo == 3 || wo == 4 || t == CityMap.SIDEWALK)) n++;
+                if (wo == 1 ? t == CityMap.BEACH || t == CityMap.BADESTRAND : d == g[wo] && (wo == 2 || wo == 3 || wo == 4 || wo == 7 || t == CityMap.SIDEWALK)) n++;
             }
             if (n > best) { best = n; bx = x; bz = z; }
         }

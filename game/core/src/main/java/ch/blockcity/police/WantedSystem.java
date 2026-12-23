@@ -184,7 +184,7 @@ public class WantedSystem implements GameSystem, GameListener {
         // Kleinigkeiten muss erst jemand melden, ausser eine Streife schaut zu
         if (severity == 1 && w.wantedLevel == 0 && !(w.city.innen != null && w.city.innen.drin(where)) && !polizeiDa(w, where)) {
             ch.blockcity.npc.PedestrianSystem ps = w.system(ch.blockcity.npc.PedestrianSystem.class);
-            if (ps != null && ps.polizeiRufen(w, where, amt)) return;
+            if (ps != null && ps.polizeiRufen(w, where, amt, type.equals("carjack"))) return;
         }
         float cap = severity <= 2 ? 2f : severity == 3 ? 3f : 5f;
         add(amt, cap);

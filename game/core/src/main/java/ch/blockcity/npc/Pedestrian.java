@@ -285,7 +285,7 @@ public class Pedestrian extends Character {
         CityMap m = world.city;
         if (rolle == Rolle.STRAND && m.tile(cellX, cellZ) != CityMap.SIDEWALK) { startStreifen(); return; }
         if (r.nextFloat() < (jogger ? 0.01f : 0.09f)) { startIdle(3f + r.nextFloat() * 6f); return; }
-        if (chef == null && !jogger && dogType < 0) { PedestrianSystem ps = world.system(PedestrianSystem.class); if (ps != null && ps.tuerSuchen(this)) return; }
+        if (chef == null && !fuehrt && !jogger && dogType < 0) { PedestrianSystem ps = world.system(PedestrianSystem.class); if (ps != null && ps.tuerSuchen(this)) return; }
         int back = (dir + 2) & 3;
         float total = 0;
         for (int d = 0; d < 4; d++) {
@@ -857,14 +857,15 @@ public class Pedestrian extends Character {
 
     // --- Gruppe ---
 
-    void folge(Pedestrian c, int nr) { chef = c; platz = nr; state = State.FOLGE; dogType = -1; handyGang = false; walkSpeed = c.walkSpeed; gesture = world.rnd.nextFloat() * 10f; }
+    /** Führt eine Gruppe an und verschwindet darum nicht allein in einem Haus. */
+    boolean fuehrt;
+
+    void folge(Pedestrian c, int nr) { c.fuehrt = true; chef = c; platz = nr; state = State.FOLGE; dogType = -1; handyGang = false; walkSpeed = c.walkSpeed; gesture = world.rnd.nextFloat() * 10f; }
 
     private void updateFolge(float dt) {
         Pedestrian c = chef;
-        if (c == null || c.dead || c.removed || c.knockdownTimer > 0 || !c.isCalm()) {
-            if (c != null && !c.removed && !c.isCalm()) startFlee(c.threatX, c.threatZ, 6f); else enterReturn();
-            return;
-        }
+        if (c == null || c.removed) { enterReturn(); return; }
+        if (c.dead || c.knockdownTimer > 0 || c.state == State.FLEE || c.state == State.COWER || c.state == State.FIGHT || c.state == State.HAENDE) { startFlee(c.threatX, c.threatZ, 6f); return; }
         gesture += dt;
         float fx = MathUtils.sin(c.yaw), fz = MathUtils.cos(c.yaw), seite = platz == 1 ? 0.95f : platz == 2 ? -0.95f : 0f, vor = platz == 3 ? -1.2f : -0.15f;
         float dx = c.pos.x + fx * vor - fz * seite - pos.x, dz = c.pos.z + fz * vor + fx * seite - pos.z, d = (float) Math.sqrt(dx * dx + dz * dz);
