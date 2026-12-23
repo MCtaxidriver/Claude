@@ -57,6 +57,7 @@ public class TrafficSystem implements GameSystem {
         if (dt > 0.1f) dt = 0.1f;
         time += dt;
         Player pl = w.player;
+        anWagen(w, pl);
         if (first) {
             first = false;
             for (int i = 0; i < 60 && moving < maxMoving() - 4; i++) spawnMoving(w, 30f, 200f);
@@ -448,6 +449,26 @@ public class TrafficSystem implements GameSystem {
             // Fussgänger (Unterklassen) behandeln ihre Autokollision selbst.
             if (c.getClass() != Character.class || c.vehicle != null || c.dead || c.removed) continue;
             hitOne(w, car, c, fx, fz, hl, hw);
+        }
+    }
+
+    /** Zu Fuss laufe ich um Autos und Töffs herum statt hindurch. */
+    private static void anWagen(GameWorld w, Player pl) {
+        if (pl.vehicle != null || pl.dead || w.city.innen != null && w.city.innen.drin(pl.pos)) return;
+        for (int i = 0; i < w.vehicles.size; i++) {
+            if (!(w.vehicles.get(i) instanceof Car car) || car.removed || Math.abs(car.speed) > 4) continue;
+            float rx = pl.pos.x - car.pos.x, rz = pl.pos.z - car.pos.z, y = pl.pos.y - car.pos.y;
+            if (rx * rx + rz * rz > 100 || y > 1.2f || y < -1.6f) continue;
+            float fx = car.forwardX(), fz = car.forwardZ(), f = rx * fx + rz * fz, q = rx * fz - rz * fx;
+            float hl = car.length * .5f, hw = car.width * .5f;
+            float df = Math.max(0, Math.abs(f) - hl), dq = Math.max(0, Math.abs(q) - hw), d = (float) Math.sqrt(df * df + dq * dq), r = pl.radius;
+            if (d >= r) continue;
+            float vf = 0, vq = 0;
+            if (d > 1e-3f) { float k = (r - d) / d; vf = df * k * Math.signum(f); vq = dq * k * Math.signum(q); }
+            else if (hw - Math.abs(q) < hl - Math.abs(f)) vq = (hw - Math.abs(q) + r) * (q < 0 ? -1 : 1);
+            else vf = (hl - Math.abs(f) + r) * (f < 0 ? -1 : 1);
+            pl.pos.x += fx * vf + fz * vq; pl.pos.z += fz * vf - fx * vq;
+            w.city.resolveCircle(pl.pos, r, null);
         }
     }
 

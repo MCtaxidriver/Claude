@@ -19,6 +19,7 @@ final class HitboxScenario {
         seit += dt;
         if (name.equals("hitdach")) dach(w, c, arg);
         else if (name.equals("hitbruecke")) bruecke(w, c, arg);
+        else if (name.equals("hitauto")) zuFuss(w, c, dt);
         else if (name.equals("hitlm")) wahrzeichen(w, arg);
         else verkehr(w);
     }
@@ -79,6 +80,25 @@ final class HitboxScenario {
             }
             if (seit > 2) { System.out.printf("[HIT] Winkel %.0f Grad, Seite %d: ragt höchstens %.2f m, Tempo %.1f, Zelle %d,%d%n", winkel[schritt / 4 % 4] * 57.3f, seite, weit, auto.speed, (int) (auto.pos.x / 8), (int) (auto.pos.z / 8)); schritt++; seit = 0; }
         }
+    }
+
+    /** Zu Fuss von vier Seiten gegen ein Auto und einen Töff, danach einsteigen. */
+    private static void zuFuss(GameWorld w, Controls c, float dt) {
+        if (schritt == 0) { if (seit < 1.5f) return; ziel.set(w.city.playerSpawn); schritt = 1; seit = 99; }
+        if (schritt > 9) return;
+        if (seit > 2.5f) {
+            if (schritt > 1) {
+                float x = w.player.pos.x - auto.pos.x, z = w.player.pos.z - auto.pos.z, f = Math.abs(x * auto.forwardX() + z * auto.forwardZ()) - auto.length / 2, q = Math.abs(x * auto.forwardZ() - z * auto.forwardX()) - auto.width / 2;
+                System.out.printf("[HIT] Seite %d: Luft bis zum Blech %.2f m%n", schritt, Math.max(f, q));
+            }
+            if (schritt == 9) { c.actionPressed = true; schritt = 10; System.out.println("[HIT] einsteigen möglich: " + (w.player.reachVehicle == auto)); return; }
+            if (schritt == 1 || schritt == 5) { if (auto != null) auto.removed = true; auto = VehicleFactory.create(w, schritt == 1 ? "sedan" : "motorbike", ziel.x, ziel.z, .7f); }
+            float a = .7f + schritt * MathUtils.HALF_PI;
+            w.player.pos.set(auto.pos.x - MathUtils.sin(a) * 4.5f, auto.pos.y, auto.pos.z - MathUtils.cos(a) * 4.5f); w.player.vel.setZero();
+            w.camera.yaw = a; w.camera.snapTo(w);
+            schritt++; seit = 0;
+        }
+        c.moveY = .6f; w.camera.yaw = .7f + (schritt - 1) * MathUtils.HALF_PI;
     }
 
     /** Blick auf ein Wahrzeichen und zu Fuss vom Rand her zu jedem Fund: Kommt eine Figur überall hin? */

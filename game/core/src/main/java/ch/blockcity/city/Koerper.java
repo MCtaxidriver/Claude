@@ -133,7 +133,7 @@ public final class Koerper {
 
     /** Freier Körper ohne Haus, mit Höhen über dem Meer. */
     public void add(float x0, float y0, float z0, float x1, float y1, float z1, int merkmal) {
-        if (Math.min(x1 - x0, z1 - z0) < .5f) merkmal |= DUENN;
+        if (Math.min(y1 - y0, Math.min(x1 - x0, z1 - z0)) < .5f) merkmal |= DUENN;
         k.addAll(x0, y0, z0, x1); k.addAll(y1, z1, STUFE, merkmal);
         einhaengen(k.size / N - 1, -1);
     }
