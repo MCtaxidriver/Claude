@@ -24,7 +24,7 @@ final class Handsachen {
     private static final int[] SCHIRME = {0xc03030, 0x2858a8, 0x202228, 0xe0b830, 0x3a8a50}, TUECHER = {0xe05050, 0x40a0d8, 0xf0c040};
 
     private final ModelInstance[] ding = new ModelInstance[ZAHL];
-    private ModelInstance[] hunde;
+    private Model[] hunde;
     private final Vector3 v = new Vector3(), a = new Vector3(), b = new Vector3();
     private final Matrix4 m = new Matrix4();
     private MeshPartBuilder bau;
@@ -117,9 +117,9 @@ final class Handsachen {
         }
         p.dogPhase += step * 9f + dt * 0.7f;
         if (p.dogInst == null) {
-            if (hunde == null) hunde = new ModelInstance[Aussehen.HUNDE];
-            if (hunde[p.dogType] == null) hunde[p.dogType] = new ModelInstance(Aussehen.hund(w, p.dogType));
-            p.dogInst = hunde[p.dogType].copy();
+            if (hunde == null) hunde = new Model[Aussehen.HUNDE];
+            if (hunde[p.dogType] == null) hunde[p.dogType] = Aussehen.hund(w, p.dogType);
+            p.dogInst = new Leib(hunde[p.dogType]);
         }
         ModelInstance mi = p.dogInst;
         float y = w.groundHeight(p.dogX, p.dogZ, p.pos.y + 0.6f);

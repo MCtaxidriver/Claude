@@ -978,9 +978,9 @@ public class Pedestrian extends Character {
         stateTimer -= dt;
         Player p = world.player;
         float d2 = pos.dst2(p.pos);
-        if (d2 > 2.6f * 2.6f && d2 < 144f && p.vehicle == null || d2 > 25f && d2 < 144f) nav.moveTo(world, this, p.pos.x, p.pos.z, walkSpeed * 1.7f, p.vehicle == null ? 2.2f : 4.2f, dt);
+        if (d2 > 2.6f * 2.6f && d2 < 400f && p.vehicle == null || d2 > 25f && d2 < 400f) nav.moveTo(world, this, p.pos.x, p.pos.z, walkSpeed * 1.7f, p.vehicle == null ? 2.2f : 4.2f, dt);
         else { moveWithVelocity(world, 0, 0, dt); zuwenden(p.pos.x, p.pos.z, 8f, dt); }
-        if (stateTimer < 3f && stateTimer + dt >= 3f && d2 < 144f) sag(Anlass.BLECH, true);
+        if (stateTimer < 3f && stateTimer + dt >= 3f && d2 < 400f) sag(Anlass.BLECH, true);
         if (stateTimer > 0) return;
         if (auto != null && !auto.removed && !auto.dead && auto.driver == null) { state = State.ZUM_AUTO; stateTimer = 14f; nav.reset(); }
         else { auto = null; enterReturn(); }
@@ -1094,7 +1094,7 @@ public class Pedestrian extends Character {
             case FOLGE -> { if (amWort()) { if (tempo < 0.4f) sprechen(t); else { pose[ARM_R] = -28f + 12f * MathUtils.sin(t * 4f); pose[ELL_R] = -70f + 18f * MathUtils.sin(t * 5.3f); pose[SEIT_R] = 14f; } } }
             case COWER -> {
                 pose[BEIN_L] = -104f; pose[BEIN_R] = -96f; pose[KNIE_L] = 136f; pose[KNIE_R] = 132f; pose[HOCH] = -0.53f; pose[BEUGE] = 38f + 2f * MathUtils.sin(t * 17f);
-                pose[ARM_L] = -158f; pose[ARM_R] = -154f; pose[ELL_L] = -105f; pose[ELL_R] = -108f; pose[SEIT_L] = pose[SEIT_R] = 20f; pose[NICK] = 22f; pose[KIPP] = 0f;
+                pose[ARM_L] = -158f; pose[ARM_R] = -154f; pose[ELL_L] = -96f; pose[ELL_R] = -100f; pose[SEIT_L] = pose[SEIT_R] = -16f; pose[NICK] = 22f; pose[KIPP] = 0f;
             }
             case FIGHT -> {
                 pose[ARM_L] = -62f + 5f * MathUtils.sin(t * 6f); pose[ELL_L] = -78f; pose[ARM_R] = -48f + 5f * MathUtils.cos(t * 6f); pose[ELL_R] = -95f; pose[DREH] += -10f; pose[BEUGE] = 9f;
@@ -1142,7 +1142,7 @@ public class Pedestrian extends Character {
         if (eigenart > 0.5f) verschraenkt(); else haendeInDieHuefte();
         pose[NICK] = 7f * Math.max(0f, MathUtils.sin(t * 2.7f));
     }
-    private void verschraenkt() { pose[ARM_L] = -46f; pose[ARM_R] = -42f; pose[SEIT_L] = pose[SEIT_R] = -20f; pose[ELL_L] = -72f; pose[ELL_R] = -78f; }
+    private void verschraenkt() { pose[ARM_L] = -40f; pose[ARM_R] = -30f; pose[SEIT_L] = pose[SEIT_R] = -46f; pose[ELL_L] = -50f; pose[ELL_R] = -58f; }
     private void haendeInDieHuefte() { pose[ARM_L] = pose[ARM_R] = 24f; pose[SEIT_L] = pose[SEIT_R] = 40f; pose[ELL_L] = pose[ELL_R] = -76f; }
 
     private void gesteStellen(int g, float t) {

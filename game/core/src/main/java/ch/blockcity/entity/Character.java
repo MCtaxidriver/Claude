@@ -110,8 +110,8 @@ public class Character extends Actor {
     /** Zieht der Figur ein fertiges Aussehen an, siehe {@link ch.blockcity.npc.Aussehen}. */
     public void anziehen(ch.blockcity.npc.Aussehen a) {
         look = a; groesse = a.groesse; lod = lod2 = null; istFern = false;
-        instance = new ModelInstance(a.modell);
-        koerper = instance.getNode("koerper").parts.first();
+        ch.blockcity.npc.Leib l = new ch.blockcity.npc.Leib(a.modell);
+        instance = l; koerper = l.teil;
     }
 
     /** Nah das volle Netz, fern nur der Umriss. Beide hängen an denselben Knochen. */
@@ -252,7 +252,13 @@ public class Character extends Actor {
             float b = pose[BLICK] + blickIst;
             for (int i = 9; i < 11; i++) if (knoten[i] != null) knoten[i].rotation.set(Vector3.Y, b);
         }
-        instance.calculateTransforms();
+        if (look != null) instance.calculateTransforms(); else for (int i = 0; i < instance.nodes.size; i++) rechne(instance.nodes.get(i));
+    }
+
+    /** Wie Node.calculateTransforms, aber ohne für jeden Ast ein Iterator-Objekt anzulegen. */
+    private static void rechne(Node n) {
+        n.calculateLocalTransform(); n.calculateWorldTransform();
+        for (int i = 0, k = n.getChildCount(); i < k; i++) rechne(n.getChild(i));
     }
 
     private static void arm(Node n, float vor, float seit) { if (n != null) n.rotation.setEulerAngles(0f, vor, seit); }

@@ -22,7 +22,7 @@ final class LeuteScenario {
         switch (name) {
             case "bogen" -> bogen(w, arg);
             case "pose" -> pose(w, arg);
-            case "nah" -> nah(w, t);
+            case "nah" -> { if (!dort) { dort = true; reisen(w, arg); } nah(w, t); }
             case "probe" -> probe(w, c, arg);
             default -> { }
         }
@@ -69,13 +69,33 @@ final class LeuteScenario {
         if (schritt == 0) {
             schritt = 1; reihe = new Pedestrian[12];
             for (int i = 0; i < 12; i++) {
-                Pedestrian q = reihe[i] = ps(w).spawnAt(w, x + (i % 6 - 2.5f) * 1.3f, z - (i / 6) * 2.4f, i == 9 && arg == 0 ? Rolle.STRAND : Rolle.PASSANT);
+                Pedestrian q = reihe[i] = ps(w).spawnAt(w, x + (i % 6 - 2.5f) * 1.3f, z - (i / 6) * 2.4f, i == 6 && arg % 10 == 1 ? Rolle.STRAND : Rolle.PASSANT);
                 q.persistent = true; q.dogType = -1; q.accessory = 0;
             }
         }
-        for (int i = 0; i < 12; i++) reihe[i].debugPose(arg * 12 + i, x + (i % 6 - 2.5f) * 1.3f, z - (i / 6) * 2.4f, 0.5f);
+        for (int i = 0; i < 12; i++) reihe[i].debugPose(arg % 10 * 12 + i, x + (i % 6 - 2.5f) * 1.3f, z - (i / 6) * 2.4f + (arg >= 10 && i < 6 ? 9 : 0), 0.5f);
         w.player.pos.set(x, y, z - 25);
-        kamera(w, x, y + 2.3f, z + 5.8f, x, y + 0.8f, z - 1f, 42);
+        if (arg >= 10) kamera(w, x, y + 1.7f, z + 2.4f, x, y + 0.85f, z - 2.4f, 48); else kamera(w, x, y + 1.7f, z + 4.8f, x, y + 0.8f, z, 48);
+    }
+
+    private static boolean dort;
+    /** 0 Zentrum, 1 Strand, 2 Wald, 3 Feld, 4 Park, 5 Wohnquartier, 6 Industrie, 7 Ferienort. Ich suche ein Feld, um das herum viel vom Gesuchten liegt. */
+    private static void reisen(GameWorld w, int wo) {
+        java.util.Random r = new java.util.Random(4);
+        byte[] g = {CityMap.D_DOWNTOWN, -1, CityMap.D_FOREST, CityMap.D_ACKER, CityMap.D_PARK, CityMap.D_RESIDENTIAL, CityMap.D_INDUSTRIAL, CityMap.D_RESORT};
+        int best = -1, bx = 0, bz = 0;
+        for (int i = 0; i < 20000; i++) {
+            int x = 20 + r.nextInt(CityMap.SIZE - 40), z = 20 + r.nextInt(CityMap.SIZE - 40), n = 0;
+            if (!w.city.isWalkable(x, z) || w.city.tile(x, z) == CityMap.WATER) continue;
+            for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) {
+                byte t = w.city.tile(x + a * 2, z + b * 2), d = w.city.district[CityMap.idx(x + a * 2, z + b * 2)];
+                if (wo == 1 ? t == CityMap.BEACH || t == CityMap.BADESTRAND : d == g[wo] && (wo == 2 || wo == 3 || wo == 4 || t == CityMap.SIDEWALK)) n++;
+            }
+            if (n > best) { best = n; bx = x; bz = z; }
+        }
+        float x = CityMap.cellCenter(bx), z = CityMap.cellCenter(bz);
+        System.out.println("[LEUTE] Reise nach " + bx + "," + bz + " Güte " + best);
+        w.player.pos.set(x, w.groundHeight(x, z, 0.5f), z); w.camera.snapTo(w);
     }
 
     /** Stellt sich dorthin, wo gerade am meisten Leute sind, und schaut sie an. */
@@ -92,6 +112,11 @@ final class LeuteScenario {
             if (n == null) return;
             float x = n.pos.x + MathUtils.sin(n.yaw) * 8, z = n.pos.z + MathUtils.cos(n.yaw) * 8;
             w.player.pos.set(x, w.groundHeight(x, z, n.pos.y + 0.5f), z); w.player.yaw = n.yaw + MathUtils.PI; w.camera.yaw = w.player.yaw; w.camera.snapTo(w);
+            if (System.getenv("BLOCKCITY_FREI") != null) { // ohne mich im Bild, etwas von oben
+                w.player.pos.set(x + 14, w.player.pos.y, z + 14);
+                float y = w.groundHeight(x, z, n.pos.y + 0.5f);
+                kamera(w, x + MathUtils.cos(n.yaw) * 2, y + 3.2f, z - MathUtils.sin(n.yaw) * 2, n.pos.x, n.pos.y + 0.8f, n.pos.z, 62);
+            }
         }
     }
 

@@ -135,7 +135,17 @@ public class PedestrianSystem implements GameSystem, GameListener {
     /** Wer im Fadenkreuz steht, nimmt die Hände hoch. */
     private void bedrohen(GameWorld w) {
         ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
-        if (ws == null || !w.player.aiming || w.player.dead || ws.weapon().isMelee() || !(ws.target instanceof Pedestrian p)) return;
+        if (ws == null || !w.player.aiming || w.player.dead || ws.weapon().isMelee()) return;
+        // Solange ich ungefähr in seine Richtung ziele, lässt er die Hände oben
+        Vector3 blick = w.camera.cam.direction;
+        for (int i = 0; i < peds.size; i++) {
+            Pedestrian q = peds.get(i);
+            if (q.state != Pedestrian.State.HAENDE) continue;
+            ptmp.set(q.pos).sub(w.player.pos).y = 0;
+            float l = ptmp.len();
+            if (l < 16f && ptmp.x * blick.x + ptmp.z * blick.z > 0.93f * l * Math.sqrt(blick.x * blick.x + blick.z * blick.z)) q.bedroht();
+        }
+        if (!(ws.target instanceof Pedestrian p)) return;
         if (p.pos.dst2(w.player.pos) < 22f * 22f) p.bedroht();
     }
 
@@ -178,9 +188,15 @@ public class PedestrianSystem implements GameSystem, GameListener {
     /** Eine kleine Tat ohne Polizei in Sicht: jemand muss sie erst telefonisch melden. false, wenn niemand da ist, der es könnte. */
     public boolean polizeiRufen(GameWorld w, Vector3 wo, float hitze) {
         if (meldungIn >= 0 || zeuge != null) { meldungHitze = Math.min(2f, meldungHitze + hitze * 0.5f); return true; }
-        if (findeZeuge(w, wo) == null) return false;
+        if (!jemandDa(w, wo)) return false;
         tatort.set(wo); meldungHitze = hitze; meldungIn = 1.2f; versuche = 0;
         return true;
+    }
+
+    /** Sieht es überhaupt jemand? Auch wer am Boden liegt oder am Steuer sitzt, kann später noch anrufen. */
+    private boolean jemandDa(GameWorld w, Vector3 wo) {
+        for (int i = 0; i < w.npcs.size; i++) { Character c = w.npcs.get(i); if (!c.kind && !c.dead && !c.removed && (c.vehicle != null || c instanceof Pedestrian) && c.pos.dst2(wo) < 900f) return true; }
+        return false;
     }
 
     private Pedestrian findeZeuge(GameWorld w, Vector3 wo) {
@@ -203,9 +219,8 @@ public class PedestrianSystem implements GameSystem, GameListener {
         }
         if (meldungIn < 0 || (meldungIn -= dt) > 0) return;
         meldungIn = -1f;
-        if (w.player.pos.dst2(tatort) > 70f * 70f) return; // ich bin längst weg
         zeuge = findeZeuge(w, tatort);
-        if (zeuge == null) return;
+        if (zeuge == null) { if (++versuche < 4) meldungIn = 2f; return; } // vielleicht steht das Opfer bald wieder auf
         zeuge.anrufen(tatort.x, tatort.z, 5.5f);
         if (zeuge.pos.dst2(w.player.pos) < 45f * 45f) w.toast("Jemand ruft die Polizei", 2.2f, WARNUNG);
     }
