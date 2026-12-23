@@ -310,6 +310,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     /** Wird gemeldet, wenn der Spieler etwas trifft. */
     void onPlayerHit(Actor a, boolean killed) {
         hitMarker = 0.18f;
+        a.balkenZeit = killed ? 0f : 4f;
         if (killed) hitMarkerKill = 0.45f;
     }
 
@@ -336,12 +337,18 @@ public class WeaponSystem implements GameSystem, GameListener {
      */
     private void crosshairAim(GameWorld w, Actor shooter, Actor ignoreB, Vector3 from, float range) {
         camRay(w);
+        // Der Strahl beginnt auf Höhe der Figur. Wer zwischen Kamera und Figur steht, ist kein Ziel
+        float vor = Math.max(0f, (shooter.pos.x - rayO.x) * rayD.x + (shooter.pos.y + 1.45f - rayO.y) * rayD.y + (shooter.pos.z - rayO.z) * rayD.z);
+        if (ignoreB == null) rayO.mulAdd(rayD, vor);
         CombatUtil.Hit h = CombatUtil.raycast(w, rayO, rayD, range, shooter, ignoreB);
         float d = Math.min(h.dist, range);
         aimPoint.set(rayO).mulAdd(rayD, d);
         target = h.actor != null && !h.actor.dead ? h.actor : null;
         v3.set(aimPoint).sub(from);
-        if (v3.dot(rayD) < 0.8f) { // Treffer hinter/neben der Mündung (Wand dicht an der Figur)
+        if (target instanceof Character && v3.dot(rayD) < 0.6f) { // Nase an Nase: auf die Brust
+            aimCenter(target, aimPoint);
+            v3.set(aimPoint).sub(from);
+        } else if (target == null && v3.dot(rayD) < 0.8f) { // Wand dicht an der Figur: geradeaus schiessen
             aimPoint.set(from).mulAdd(rayD, Math.max(6f, range * 0.5f));
             v3.set(rayD);
         }
@@ -403,8 +410,23 @@ public class WeaponSystem implements GameSystem, GameListener {
             return;
         }
         float range = Math.min(wpn.range, wpn.id == Weapon.SNIPER ? 220f : 100f);
+        // Die Kugel startet an der Mündung, sonst schneidet sie Ecken. Steht dort schon jemand oder eine Wand,
+        // liegt die Mündung dahinter. Dann schiesse ich aus der Schulter, sonst ginge der Schuss durch ihn hindurch
+        v3.set(muzzle).sub(v2);
+        float lauf = v3.len();
+        dir.set(v3).scl(1f / lauf);
+        boolean eng = CombatUtil.raycast(w, v2, dir, lauf + 0.1f, p, null).dist < lauf + 0.09f;
+        if (!eng) { // Auch neben dem Lauf, wenn der Gegner in der Bildmitte steht
+            v3.set(p.pos.x, p.pos.y + 1.45f, p.pos.z);
+            dir.set(MathUtils.sin(w.camera.yaw), 0, MathUtils.cos(w.camera.yaw));
+            eng = CombatUtil.raycast(w, v3, dir, lauf + 0.1f, p, null).actor != null;
+        }
+        if (eng) {
+            v2.set(p.pos.x, p.pos.y + 1.45f, p.pos.z);
+            crosshairAim(w, p, null, v2, range);
+            return;
+        }
         crosshairAim(w, p, null, muzzle, range);
-        // Strahl startet an der Mündung (v2), nicht in der Brust: sonst schneidet er Ecken
         v2.set(muzzle).mulAdd(dir, -0.3f);
     }
 
@@ -797,7 +819,8 @@ public class WeaponSystem implements GameSystem, GameListener {
     @Override
     public void onActorKilled(GameWorld w, Actor victim, Actor killer) {
         boolean armedNpc = victim instanceof ch.blockcity.police.Officer
-                || victim instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) victim).armed;
+                || victim instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) victim).armed
+                || victim instanceof ch.blockcity.innen.Insasse q && q.istWache();
         if (!armedNpc || killer != w.player) return;
         boolean smg = victim instanceof ch.blockcity.police.Officer ? ((ch.blockcity.police.Officer) victim).variant % 4 == 0
                 : (System.identityHashCode(victim) >> 4) % 3 == 0;

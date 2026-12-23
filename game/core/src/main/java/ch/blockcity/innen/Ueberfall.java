@@ -101,8 +101,8 @@ public final class Ueberfall {
             case ZIMMER -> { titel = "Hotelzimmer"; detail = "Ausschlafen: volle Gesundheit, 8 Stunden später"; preis = 120; knopf = "SCHLAFEN"; raub = false; if (laeuft) return; }
             case TUNING -> { titel = "Tuning"; detail = "Fahr mit dem Auto vor die Werkstatt, zur orangen Säule"; knopf = "INFO"; raub = false; }
             case SPIELEN -> { titel = "Spielautomat"; preis = 10; knopf = "SPIELEN"; raub = false; }
-            case TRAINIEREN -> { titel = d.wert == 0 ? "Laufband" : "Hantelbank"; detail = "Halten zum Trainieren"; knopf = "TRAINIEREN"; halten = 4; raub = false; }
-            case DURCHSUCHEN -> { titel = new String[]{"Schrank", "Kommode", "Kühlschrank", "Kiste", "Werkzeugschublade", "Medikamentenschrank"}[d.wert]; knopf = "DURCHSUCHEN"; halten = 1.2f; raub = false; }
+            case TRAINIEREN -> { titel = d.wert == 0 ? "Laufband" : d.wert == 1 ? "Hantelbank" : d.wert == 2 ? "Bett" : "Sandsack"; boolean bett = d.wert == 2; detail = bett ? "Halten zum Ausruhen" : "Halten zum Trainieren"; knopf = bett ? "AUSRUHEN" : "TRAINIEREN"; halten = 4; raub = false; }
+            case DURCHSUCHEN -> { titel = new String[]{"Schrank", "Kommode", "Kühlschrank", "Kiste", "Werkzeugschublade", "Medikamentenschrank", "Wandtresor", "Badezimmerschrank", "Aktenschrank", "Paketregal"}[d.wert]; knopf = d.wert == 6 ? "KNACKEN" : "DURCHSUCHEN"; halten = d.wert == 6 ? 5 : 1.2f; raub = false; }
             case KASSE -> {
                 titel = "Kasse";
                 if (laeuft) { if (haus.stand.kasse == 0) { detail = "Leer"; knopf = "LEER"; } else { knopf = "GELD NEHMEN"; halten = 3.5f; } }
@@ -126,6 +126,8 @@ public final class Ueberfall {
                 else if (!bewaffnet && !laeuft) { detail = "Ohne Waffe kommst du nicht weit"; knopf = "ZU"; }
                 else { knopf = "BEFREIEN"; halten = 6; }
             }
+            case LIFT -> { titel = d.wert == 0 ? "Lift" : "Treppe"; int n = Stockwerke.anzahl(haus.raum.t); detail = n == 1 ? "1 Obergeschoss" : n + " Obergeschosse"; knopf = d.wert == 0 ? "LIFT" : n == 1 ? "HINAUF" : "TREPPE"; raub = false; }
+            case ANGEBOT -> { titel = ANGEBOT[d.wert][0]; detail = ANGEBOT[d.wert][1]; knopf = ANGEBOT[d.wert][2]; preis = ANGEBOTSPREIS[d.wert]; raub = false; if (laeuft) return; }
             default -> { return; }
         }
         boolean ware = raub && (d.art == Art.WAFFE || d.art == Art.VERBAND || d.art == Art.WESTE || d.art == Art.ESSEN || d.art == Art.OBERTEIL || d.art == Art.HOSE || d.art == Art.HUT || d.art == Art.BRILLE);
@@ -190,6 +192,8 @@ public final class Ueberfall {
                 if (w.wantedLevel > 0) { w.toast("Mit der Polizei im Nacken schläfst du nicht ein.", 2.5f, ROT); return; }
                 if (w.spendMoney(120, "Hotelzimmer")) { w.dayTime = (w.dayTime + 8) % 24; w.player.health = w.player.maxHealth; w.toast("Gut geschlafen.", 2f); }
             }
+            case LIFT -> { if (Stockwerke.anzahl(haus.raum.t) == 1) haus.fahre(haus.raum.t, 1); else haus.liftMenu(haus.raum.t, 0); }
+            case ANGEBOT -> angebot(w, d.wert);
             case TUNING -> w.toast("Fahr mit deinem Auto zur orangen Säule vor der Werkstatt und tippe dann TUNING.", 4f, new Color(1f, 0.75f, 0.3f, 1));
             case SPIELEN -> {
                 if (!w.spendMoney(10, null)) return;
@@ -199,6 +203,31 @@ public final class Ueberfall {
             case KASSE -> { if (!laeuft && bewaffnet && bereit() && !eigen(es)) starten(w); else if (!laeuft) w.toast("Grüezi!", 1.5f); }
             case BUENDEL -> { weg(d); int g = MathUtils.random(10, 30) * 10; w.addMoney(g, "Geldbündel"); AudioSystem.play(w, "cash", 0.6f); }
             default -> { }
+        }
+    }
+    private static final String[][] ANGEBOT = {{"Frisierstuhl", "Neue Haarfarbe", "HAARE"}, {"Kinokasse", "Ein Film dauert 2 Stunden und tut gut", "TICKET"}, {"Whirlpool", "Volle Gesundheit, 1 Stunde später", "BADEN"},
+            {"Altar", "Kerze anzünden", "ANZÜNDEN"}, {"Bar", "Hausgetränk, +15 % Gesundheit", "BESTELLEN"}};
+    private static final int[] ANGEBOTSPREIS = {45, 18, 60, 2, 14};
+    private static final int[] HAARE = {0x1a120c, 0x5a3a1c, 0xd8b060, 0xb84a20, 0x9a9a9a, 0x3a78d8, 0xd84a9a, 0x48b058};
+
+    private void angebot(GameWorld w, int was) {
+        if ((was == 1 || was == 2) && w.wantedLevel > 0) { w.toast("Nicht mit der Polizei im Nacken.", 2f, ROT); return; }
+        if (!w.spendMoney(ANGEBOTSPREIS[was], ANGEBOT[was][0])) return;
+        kasseTon(w);
+        Player p = w.player;
+        float plus = was == 2 ? 1f : was == 1 ? 0.3f : was == 4 ? 0.15f : was == 3 ? 0.05f : 0;
+        p.health = Math.min(p.maxHealth, p.health + plus * p.maxHealth);
+        switch (was) {
+            case 0 -> {
+                int f = HAARE[MathUtils.random(HAARE.length - 1)];
+                var m = p.instance.getMaterial("hair");
+                if (m != null) m.set(ColorAttribute.createDiffuse((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1));
+                w.toast("Frisch vom Coiffeur!", 2.5f, GOLD);
+            }
+            case 1 -> { w.dayTime = (w.dayTime + 2) % 24; w.toast("Guter Film. Zwei Stunden später.", 3f); }
+            case 2 -> { w.dayTime = (w.dayTime + 1) % 24; w.toast("Herrlich entspannt.", 2.5f); }
+            case 3 -> w.toast("Es wird ganz ruhig.", 2.5f, GOLD);
+            default -> w.toast("Zum Wohl!", 2f, GOLD);
         }
     }
     private void kasseTon(GameWorld w) { AudioSystem.play(w, "cash", 0.6f); }
@@ -222,19 +251,20 @@ public final class Ueberfall {
                 haus.stand.offen = true;
                 AudioSystem.play(w, "crash", 0.6f);
                 for (Insasse q : haus.leute) if (q.platz.haeftling && !q.dead) {
-                    q.pos.set(haus.raum.t.weltX(d.vorU, d.vorV), 0, haus.raum.t.weltZ(d.vorU, d.vorV));
+                    q.pos.set(haus.raum.t.weltX(d.vorU, d.vorV), haus.raum.t.basis, haus.raum.t.weltZ(d.vorU, d.vorV));
                     q.wechsle(Zustand.FOLGT); haeftling = q; haeftlingLohn = MathUtils.random(50, 100) * 10; dankTimer = 0;
                 }
                 w.toast("Der Häftling ist frei. Bring ihn hier raus!", 3.5f, GOLD);
             }
             case TRAINIEREN -> {
-                if (w.time - trainiert < 60 && trainiert > 0) { w.toast("Gönn dir eine Pause.", 2f); return; }
+                if (w.time - trainiert < 60 && trainiert > 0) { w.toast(d.wert == 2 ? "Du bist hellwach." : "Gönn dir eine Pause.", 2f); return; }
                 trainiert = w.time;
-                w.player.health = Math.min(w.player.maxHealth, w.player.health + w.player.maxHealth * 0.1f);
-                w.toast("Gutes Training! +10 % Gesundheit", 2.5f, new Color(0.5f, 1f, 0.6f, 1));
+                w.player.health = Math.min(w.player.maxHealth, w.player.health + w.player.maxHealth * (d.wert == 2 ? 0.25f : 0.1f));
+                w.toast(d.wert == 2 ? "Ausgeruht. +25 % Gesundheit" : "Gutes Training! +10 % Gesundheit", 2.5f, new Color(0.5f, 1f, 0.6f, 1));
             }
             case DURCHSUCHEN -> {
                 weg(d);
+                if (d.wert == 6) { w.addMoney(MathUtils.random(10, 45) * 10, "Wandtresor"); WantedSystem.addHeat(w, 2f, 2f); w.toast("Stiller Alarm!", 2.5f, ROT); return; }
                 if (MathUtils.random() < 0.25f) w.toast("Nichts Brauchbares.", 1.8f);
                 else w.addMoney(MathUtils.random(1, 12) * 5, "Gefunden");
                 boolean zeuge = false;

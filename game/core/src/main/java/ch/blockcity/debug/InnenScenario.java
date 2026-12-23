@@ -23,12 +23,15 @@ final class InnenScenario {
         InnenSystem in = InnenSystem.get(w);
         seit += dt;
         if (name.equals("innen_rund")) { rund(w, in); return; }
+        if (name.equals("innen_oben")) { obenRund(w, in); return; }
         if (schritt == 0) {
             if (t < 1) return;
             tuer = waehlen(w);
             if (tuer == null) { System.out.println("[INNEN] keine Tür gefunden"); schritt = 99; return; }
-            ch.blockcity.activities.Cheats.noPolice = !name.equals("innen_raub");
+            ch.blockcity.activities.Cheats.noPolice = !name.equals("innen_raub") && !name.equals("innen_kampf") && !name.equals("innen_nah");
             w.money = 2000000; w.player.maxHealth = 200; w.player.health = 90;
+            String st = System.getenv("BLOCKCITY_STOCK");
+            if (st != null) { in.fahre(tuer, Integer.parseInt(st)); if (!st.equals("999")) tuer = Stockwerke.tuer(tuer, Integer.parseInt(st), w.city.seed); naechster(1); return; }
             stelle(w, 0, name.equals("innen_tuer") ? -5f : -1.6f, 0, 0.2f);
             System.out.println("[INNEN] " + tuer.vorlage + " Haus " + tuer.nr + " " + tuer.haus.name + " bei " + (int) tuer.x + "," + (int) tuer.z);
             naechster(1);
@@ -54,6 +57,8 @@ final class InnenScenario {
             }
             case "innen_kauf" -> kauf(w, c, in, r);
             case "innen_raub" -> raub(w, c, in, r);
+            case "innen_kampf" -> kampf(w, c, in, r, dt);
+            case "innen_nah" -> nah(w, r, dt);
             default -> { }
         }
     }
@@ -95,7 +100,7 @@ final class InnenScenario {
     }
 
     private static void stelle(GameWorld w, float u, float v, float grad, float neigung) {
-        w.player.pos.set(tuer.weltX(u, v), 0, tuer.weltZ(u, v));
+        w.player.pos.set(tuer.weltX(u, v), tuer.basis, tuer.weltZ(u, v));
         w.player.vel.setZero();
         w.player.yaw = tuer.yaw() + grad * 0.0174533f;
         w.camera.snapTo(w);
@@ -169,4 +174,107 @@ final class InnenScenario {
     private static float dt(GameWorld w) { return Math.min(0.1f, com.badlogic.gdx.Gdx.graphics.getDeltaTime()); }
     private static String leute(InnenSystem in) { StringBuilder s = new StringBuilder(); for (Insasse q : in.leute()) s.append(q.lage()).append(' '); return s.toString(); }
     private static String polizei(GameWorld w, Raum r) { int n = 0, d = 0; for (var q : w.npcs) if (q instanceof ch.blockcity.police.Officer && !q.dead) { n++; if (r.drin(q.pos)) d++; } return d + "/" + n; }
+
+    // ---------- Gefecht ----------
+    private static ch.blockcity.entity.Character feind;
+    private static float feindZeit, logZeit;
+    private static int schuesse, tote;
+    /** Ich ziele mit dem Fadenkreuz wie ein Spieler auf jeden Bewaffneten in Sicht und schiesse, bis er liegt. */
+    private static void kampf(GameWorld w, Controls c, InnenSystem in, Raum r, float dt) {
+        WeaponSystem ws = WeaponSystem.get(w);
+        w.player.health = w.player.maxHealth;
+        if (schritt == 1) {
+            if (seit < 1 || r == null) return;
+            ws.giveWeapon(Weapon.PISTOL, 900); ws.select(Weapon.PISTOL);
+            stelle(w, 0, Math.min(4, r.d - 1), 0, 0.1f);
+            ch.blockcity.police.WantedSystem.addHeat(w, 5f);
+            for (Insasse q : in.leute()) q.damage(1, w.player);
+            naechster(2);
+            return;
+        }
+        if (feind == null || feind.dead || feind.removed || !sicht(w, feind)) {
+            if (feind != null && feind.dead) { tote++; System.out.printf("[KAMPF] tot nach %.1f s: %s%n", feindZeit, feind.getClass().getSimpleName()); }
+            feind = null; feindZeit = 0;
+            float bd = 30 * 30;
+            for (ch.blockcity.entity.Character q : w.npcs) {
+                boolean boese = q instanceof ch.blockcity.police.Officer || q instanceof Insasse && ((Insasse) q).kaempft();
+                float d = q.pos.dst2(w.player.pos);
+                if (boese && !q.dead && q.vehicle == null && d < bd && sicht(w, q)) { bd = d; feind = q; }
+            }
+        }
+        if (feind == null) return;
+        feindZeit += dt;
+        var cam = w.camera.cam;
+        float dx = feind.pos.x - cam.position.x, dy = feind.pos.y + 1.2f - cam.position.y, dz = feind.pos.z - cam.position.z;
+        float sollYaw = (float) Math.atan2(dx, dz), istYaw = (float) Math.atan2(ws.aimDirection().x, ws.aimDirection().z);
+        float a = sollYaw - istYaw; a = (float) Math.atan2(Math.sin(a), Math.cos(a));
+        float sollP = (float) Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)), istP = (float) Math.asin(ws.aimDirection().y);
+        w.camera.yaw += a * Math.min(1, 9 * dt); w.camera.pitch -= (sollP - istP) * Math.min(1, 9 * dt);
+        boolean drauf = Math.abs(a) < 0.03f && Math.abs(sollP - istP) < 0.06f;
+        ws.dbgFire = drauf;
+        if ((logZeit += dt) > 0.7f) {
+            logZeit = 0;
+            System.out.printf("[KAMPF] t=%.0f %s leben=%.0f dist=%.1f drauf=%b ziel=%s zeit=%.1f tote=%d drin=%b%n", seit, feind.getClass().getSimpleName(), feind.health, feind.pos.dst(w.player.pos), drauf, ws.target == null ? "-" : ws.target == feind ? "FEIND" : ws.target.getClass().getSimpleName(), feindZeit, tote, r != null && r.drin(feind.pos));
+        }
+    }
+    private static boolean sicht(GameWorld w, ch.blockcity.entity.Character q) {
+        return ch.blockcity.npc.NpcNav.canSee(w.city, w.player.pos.x, 1.5f, w.player.pos.z, q.pos.x, q.pos.y + 1.2f, q.pos.z);
+    }
+
+    // ---------- Schüsse aus nächster Nähe ----------
+    private static final float[] ABSTAND = {0.75f, 1f, 1.3f, 1.6f, 2f, 3f};
+    private static final int[] WAFFEN = {Weapon.PISTOL, Weapon.SMG, Weapon.SHOTGUN, Weapon.RIFLE};
+    private static int fall;
+    private static boolean gestellt;
+    private static final StringBuilder zeile = new StringBuilder();
+    /** Eine Wache steht still vor mir. Ich messe je Waffe und Abstand, wie viel Schaden in 1,2 s ankommt. */
+    private static void nah(GameWorld w, Raum r, float dt) {
+        if (r == null || fall >= ABSTAND.length * WAFFEN.length) return;
+        WeaponSystem ws = WeaponSystem.get(w);
+        w.player.health = w.player.maxHealth;
+        for (ch.blockcity.entity.Character q : w.npcs) if (q != feind && !(q instanceof Insasse && !((Insasse) q).kaempft() && feind == null)) { if (q != feind) q.pos.y = q.pos.y > -50 ? -60 : q.pos.y; }
+        int waffe = WAFFEN[fall / ABSTAND.length];
+        float ab = ABSTAND[fall % ABSTAND.length];
+        if (!gestellt) {
+            gestellt = true; feindZeit = 0;
+            if (feind == null) feind = InnenSystem.get(w).leute().first();
+            ws.giveWeapon(waffe, 900); ws.select(waffe);
+            feind.maxHealth = feind.health = 5000;
+            stelle(w, 0, 1.2f, 0, 0.1f);
+        }
+        feind.pos.set(r.t.weltX(0, 1.2f + ab), 0, r.t.weltZ(0, 1.2f + ab)); feind.vel.setZero();
+        w.player.pos.set(r.t.weltX(0, 1.2f), 0, r.t.weltZ(0, 1.2f));
+        com.badlogic.gdx.math.Vector3 cam = w.camera.cam.position, ziel = ws.aimDirection();
+        float dx = feind.pos.x - cam.x, dz = feind.pos.z - cam.z;
+        float a = (float) (Math.atan2(dx, dz) - Math.atan2(ziel.x, ziel.z)); a = (float) Math.atan2(Math.sin(a), Math.cos(a));
+        w.camera.yaw += a * Math.min(1, 10 * dt);
+        float hoch = (float) (Math.atan2(1.2f - cam.y, Math.hypot(dx, dz)) - Math.asin(ziel.y));
+        w.camera.pitch -= hoch * Math.min(1, 10 * dt);
+        feindZeit += dt;
+        ws.dbgFire = feindZeit > 0.8f;
+        if (feindZeit > 2f) {
+            zeile.append(String.format(" %.2fm=%.0f", ab, 5000 - feind.health));
+            ws.dbgFire = false; gestellt = false; fall++;
+            if (fall % ABSTAND.length == 0) { System.out.println("[NAH] " + Weapon.ALL[waffe].name + zeile); zeile.setLength(0); }
+        }
+    }
+
+    /** Zwei Bilder je Vorlage: vom Lift aus und von hinten. BLOCKCITY_INNEN = Vorlagen oder Haus:Stock. */
+    private static void obenRund(GameWorld w, InnenSystem in) {
+        if (start == 0) start = System.nanoTime();
+        ch.blockcity.activities.Cheats.noPolice = true;
+        w.dayTime = 11;
+        String[] e = System.getenv("BLOCKCITY_INNEN").split(",");
+        int k = (int) ((System.nanoTime() - start) / 2000000000L), n = k / 2;
+        if (n >= e.length || k + 1 == schritt) return;
+        schritt = k + 1;
+        if (k % 2 == 1) { Raum r = in.raum(); if (r != null) stelle(w, r.u1 - 1.2f, r.d - 1.2f, (float) Math.toDegrees(Math.atan2(r.u0 - r.u1 + 2.4f, 2f - r.d)), 0.2f); return; }
+        Tuer erd = null; int stock = 1;
+        if (e[n].contains(":")) { erd = suche(w, e[n].substring(0, e[n].indexOf(':'))); stock = Integer.parseInt(e[n].substring(e[n].indexOf(':') + 1)); }
+        else such: for (Tuer t : w.city.tueren.alle) for (int s : Stockwerke.halte(t)) if (Stockwerke.vorlage(t, s, w.city.seed).name().equals(e[n])) { erd = t; stock = s; break such; }
+        if (erd == null) { System.out.println("[INNEN] fehlt: " + e[n]); return; }
+        in.fahre(erd, stock);
+        tuer = Stockwerke.tuer(erd, stock, w.city.seed);
+        System.out.println("[INNEN] " + n + " " + tuer.vorlage + " Haus " + erd.nr + " Stock " + stock + " von " + Stockwerke.anzahl(erd));
+    }
 }

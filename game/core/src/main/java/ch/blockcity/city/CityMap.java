@@ -174,7 +174,7 @@ public class CityMap {
     public float[] haustuer;
 
     private boolean imInnenhaus(int cx, int cz, float y) {
-        return innen != null && y < innen.h && buildingId[idx(cx, cz)] == innen.t.nr;
+        return innen != null && innen.hier(y) && buildingId[idx(cx, cz)] == innen.t.nr;
     }
     /** Wände und Möbel des aktiven Raums schieben eine Figur zurück. Fahrzeuge passen nicht durch die Tür. */
     private boolean innenStoss(Vector3 pos, float radius) {
@@ -188,7 +188,7 @@ public class CityMap {
             ch.blockcity.innen.Tuer t = innen.t;
             float b = t.breite / 2, w = ch.blockcity.innen.Tuer.WAND;
             float xa = t.weltX(-b, -w), xb = t.weltX(b, -0.1f), za = t.weltZ(-b, -w), zb = t.weltZ(b, -0.1f);
-            if (pos.y < t.hoehe) hit |= boxPush(pos, radius, Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb));
+            if (pos.y < t.basis + t.hoehe) hit |= boxPush(pos, radius, Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb));
         }
         return hit;
     }
@@ -264,7 +264,7 @@ public class CityMap {
                 if (boxPush(pos, radius, pb[k], pb[k + 1], pb[k + 2], pb[k + 3])) hit = true;
             }
         }
-        if (innen != null && pos.y < innen.dach) hit |= innenStoss(pos, radius);
+        if (innen != null && pos.y < innen.oben() && (innen.t.stock == 0 || pos.y > innen.t.basis - 0.7f)) hit |= innenStoss(pos, radius);
         if (haustuer != null && pos.y < haustuer[4]) hit |= boxPush(pos, radius, haustuer[0], haustuer[2], haustuer[3], haustuer[5]);
         nx = pnx; nz = pnz;
         int cx0 = cellOf(pos.x - radius), cx1 = cellOf(pos.x + radius);

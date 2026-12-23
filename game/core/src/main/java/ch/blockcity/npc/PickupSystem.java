@@ -84,7 +84,9 @@ public class PickupSystem implements GameSystem {
             if (p == null) return null;
         }
         p.type = type; p.amount = amount; p.data = data;
-        p.pos.set(x, world.groundHeight(x, z, 0.5f), z);
+        var haus = world.city.innen; // Beute im oberen Stock bleibt auch dort
+        float y = haus != null && haus.t.stock > 0 && haus.drin(world.player.pos) && haus.imHaus(x, z) ? haus.t.basis + 0.5f : 0.5f;
+        p.pos.set(x, world.groundHeight(x, z, y), z);
         p.life = life; p.age = 0; p.active = true;
         p.respawnTime = 0; p.respawnTimer = 0;
         p.phase = world.rnd.nextFloat() * MathUtils.PI2;

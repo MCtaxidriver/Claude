@@ -26,9 +26,9 @@ final class RaumModell implements Disposable {
         Tuer t = r.t;
         fest = bau(false);
         beweglich = bau(true);
-        raum = new ModelInstance(fest); raum.transform.setToTranslation(t.x, 0, t.z);
+        raum = new ModelInstance(fest); raum.transform.setToTranslation(t.x, t.basis, t.z);
         teile = beweglich == null ? null : new ModelInstance(beweglich);
-        if (teile != null) teile.transform.setToTranslation(t.x, 0, t.z);
+        if (teile != null) teile.transform.setToTranslation(t.x, t.basis, t.z);
         doppelt = t.breite > 1.7f;
         float b = doppelt ? t.breite / 2 : t.breite;
         ModelBuilder mb = new ModelBuilder();
@@ -58,7 +58,7 @@ final class RaumModell implements Disposable {
         MeshPartBuilder p = mb.part("raum", GL20.GL_TRIANGLES, ATTR, new Material(ColorAttribute.createDiffuse(Color.WHITE)));
         int n = kasten(p, wasBewegt, false);
         if (!wasBewegt) { // Laibung bis zur Aussenseite des Türrahmens
-            float a = r.t.breite / 2, h = r.t.hoehe, v = -Tuer.WAND - 0.2f;
+            float a = r.t.breite / 2, h = r.t.hoehe, v = r.t.stock > 0 ? -Tuer.WAND : -Tuer.WAND - 0.2f;
             farbe(p, r.t.rahmen);
             quader(p, -a - 0.1f, 0, v, -a, h, 0); quader(p, a, 0, v, a + 0.1f, h, 0); quader(p, -a, h, v, a, h + 0.1f, 0);
             farbe(p, r.boden); quader(p, -a, -0.05f, v, a, 0.07f, 0);
@@ -91,13 +91,19 @@ final class RaumModell implements Disposable {
     void stellen(float offen) {
         Tuer t = r.t;
         float s = offen * offen * (3 - 2 * offen) * 95f;
+        if (t.stock > 0 && t.lift) { // Lifttüren gleiten zur Seite
+            float g = (float) Math.toDegrees(Math.atan2(-t.tz, t.tx)), weg = offen * offen * (3 - 2 * offen) * t.breite / 2 * 0.96f, w = -0.12f;
+            links.transform.setToTranslation(t.weltX(-t.breite / 2 - weg, w), t.basis, t.weltZ(-t.breite / 2 - weg, w)).rotate(0, 1, 0, g);
+            rechts.transform.setToTranslation(t.weltX(t.breite / 2 + weg, w), t.basis, t.weltZ(t.breite / 2 + weg, w)).rotate(0, 1, 0, g + 180);
+            return;
+        }
         // Richtung der Fassade als Drehwinkel: lokale X-Achse zeigt nach +u
         float grund = (float) Math.toDegrees(Math.atan2(-t.tz, t.tx));
         // Steht das Haus gespiegelt, muss der Flügel andersherum schwenken, damit er immer nach innen aufgeht
         float sinn = t.tx * t.nz - t.tz * t.nx > 0 ? -1 : 1;
         float v = -Tuer.WAND * 0.5f;
-        links.transform.setToTranslation(t.weltX(-t.breite / 2, v), 0, t.weltZ(-t.breite / 2, v)).rotate(0, 1, 0, grund + sinn * s);
-        if (rechts != null) rechts.transform.setToTranslation(t.weltX(t.breite / 2, v), 0, t.weltZ(t.breite / 2, v)).rotate(0, 1, 0, grund + 180 - sinn * s);
+        links.transform.setToTranslation(t.weltX(-t.breite / 2, v), t.basis, t.weltZ(-t.breite / 2, v)).rotate(0, 1, 0, grund + sinn * s);
+        if (rechts != null) rechts.transform.setToTranslation(t.weltX(t.breite / 2, v), t.basis, t.weltZ(t.breite / 2, v)).rotate(0, 1, 0, grund + 180 - sinn * s);
     }
 
     @Override public void dispose() { fest.dispose(); if (beweglich != null) beweglich.dispose(); fluegel.dispose(); }

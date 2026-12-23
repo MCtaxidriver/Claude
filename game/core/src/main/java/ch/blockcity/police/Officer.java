@@ -91,7 +91,7 @@ public class Officer extends Character {
                 moveWithVelocity(w, 0, 0, dt);
                 yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 10f * dt));
             }
-            if (dp < 2.3f && pSpeed < 3.5f) arrestTimer += dt;
+            if (dp < 2.3f && pSpeed < 3.5f && Math.abs(p.pos.y - pos.y) < 2.5f) arrestTimer += dt;
             else arrestTimer = Math.max(0f, arrestTimer - dt * 1.5f);
             return arrestTimer >= 2f;
         }

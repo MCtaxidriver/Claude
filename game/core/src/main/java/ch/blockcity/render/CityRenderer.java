@@ -794,15 +794,9 @@ public class CityRenderer implements Disposable {
 
     /** Stufenplan: {inset, y0, y1}. Wolkenkratzer bekommen Rücksprünge; Obergeschoss bleibt gross genug fuer Heli-Pads. */
     private float[][] tiers(CityMap.Building bd, float w, float d) {
-        float h = bd.height;
-        if (bd.kind == D_DOWNTOWN && h >= 45 && Math.min(w, d) >= 24)
-            return new float[][]{{0, 0, snap(h * 0.45f)}, {2.5f, snap(h * 0.45f), snap(h * 0.78f)}, {5f, snap(h * 0.78f), h}};
-        if (bd.kind == D_DOWNTOWN && h >= 27 && Math.min(w, d) >= 24)
-            return new float[][]{{0, 0, snap(h * 0.65f)}, {3f, snap(h * 0.65f), h}};
-        return new float[][]{{0, 0, h}};
+        return ch.blockcity.innen.Stockwerke.stufen(bd);
     }
 
-    private static float snap(float v) { return Math.max(3f, Math.round(v / 3f) * 3f); }
 
     private void rock(CityMap.Building bd, float cx, float cz, float w, float d) {
         Color.rgba8888ToColor(c, bd.color);

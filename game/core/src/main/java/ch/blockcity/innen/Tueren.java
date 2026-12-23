@@ -145,11 +145,25 @@ public final class Tueren {
         return false;
     }
 
-    private static final Vorlage[] ZENTRUM = {Vorlage.BUERO, Vorlage.BUERO, Vorlage.LOBBY, Vorlage.CAFE, Vorlage.RESTAURANT, Vorlage.SUPERMARKT, Vorlage.FITNESS, Vorlage.BIBLIOTHEK, Vorlage.BAR, Vorlage.PRAXIS, Vorlage.LOFT};
-    private static final Vorlage[] WOHNEN = {Vorlage.WOHNUNG, Vorlage.WOHNUNG, Vorlage.LOFT, Vorlage.CAFE, Vorlage.SUPERMARKT, Vorlage.WASCHKUECHE, Vorlage.BAR, Vorlage.SCHULZIMMER, Vorlage.SPIELSALON, Vorlage.PRAXIS, Vorlage.BUERO};
-    private static final Vorlage[] VORORT = {Vorlage.WOHNUNG, Vorlage.WOHNUNG, Vorlage.WOHNUNG, Vorlage.LOFT, Vorlage.LOFT, Vorlage.CAFE, Vorlage.WASCHKUECHE, Vorlage.PRAXIS};
-    private static final Vorlage[] FERIEN = {Vorlage.WOHNUNG, Vorlage.LOFT, Vorlage.BAR, Vorlage.RESTAURANT, Vorlage.CAFE, Vorlage.SPIELSALON};
-    private static final Vorlage[] INDUSTRIE = {Vorlage.LAGER, Vorlage.LAGER, Vorlage.WERKSTATT, Vorlage.WERKSTATT, Vorlage.BUERO};
+    private static final Vorlage[] ZENTRUM = {Vorlage.BUERO, Vorlage.LOBBY, Vorlage.LOBBY, Vorlage.CAFE, Vorlage.RESTAURANT, Vorlage.SUPERMARKT, Vorlage.FITNESS, Vorlage.BIBLIOTHEK, Vorlage.BAR, Vorlage.PRAXIS, Vorlage.LOFT,
+            Vorlage.BAECKEREI, Vorlage.COIFFEUR, Vorlage.BUCHLADEN, Vorlage.ELEKTRONIK, Vorlage.POST, Vorlage.MUSEUM, Vorlage.KINO, Vorlage.PIZZERIA, Vorlage.APOTHEKE, Vorlage.MUSIKLADEN, Vorlage.GALERIE, Vorlage.BOXCLUB, Vorlage.SPIELZEUG, Vorlage.EINSTELLHALLE};
+    private static final Vorlage[] WOHNEN = {Vorlage.WOHNUNG, Vorlage.WOHNUNG, Vorlage.WG, Vorlage.FAMILIE, Vorlage.LOFT, Vorlage.CAFE, Vorlage.SUPERMARKT, Vorlage.WASCHKUECHE, Vorlage.BAR, Vorlage.SCHULZIMMER, Vorlage.SPIELSALON, Vorlage.PRAXIS, Vorlage.BUERO,
+            Vorlage.BAECKEREI, Vorlage.COIFFEUR, Vorlage.BLUMEN, Vorlage.PIZZERIA, Vorlage.APOTHEKE, Vorlage.ZOOLADEN, Vorlage.KITA, Vorlage.BROCKENHAUS, Vorlage.VEREIN, Vorlage.BOXCLUB, Vorlage.POST};
+    private static final Vorlage[] VORORT = {Vorlage.WOHNUNG, Vorlage.WOHNUNG, Vorlage.FAMILIE, Vorlage.FAMILIE, Vorlage.WG, Vorlage.LOFT, Vorlage.LOFT, Vorlage.ATELIER, Vorlage.CAFE, Vorlage.WASCHKUECHE, Vorlage.PRAXIS, Vorlage.BAECKEREI, Vorlage.BLUMEN, Vorlage.VEREIN, Vorlage.KAPELLE, Vorlage.KITA};
+    private static final Vorlage[] FERIEN = {Vorlage.WOHNUNG, Vorlage.LOFT, Vorlage.BAR, Vorlage.RESTAURANT, Vorlage.CAFE, Vorlage.SPIELSALON, Vorlage.PIZZERIA, Vorlage.SUITE, Vorlage.WELLNESS, Vorlage.GALERIE, Vorlage.BAECKEREI, Vorlage.BLUMEN};
+    private static final Vorlage[] INDUSTRIE = {Vorlage.LAGER, Vorlage.LAGER, Vorlage.WERKSTATT, Vorlage.WERKSTATT, Vorlage.BUERO, Vorlage.SCHREINEREI, Vorlage.BRAUEREI, Vorlage.EINSTELLHALLE, Vorlage.SERVER, Vorlage.BOXCLUB};
+    private Vorlage letzte;
+
+    /** Zufällig, aber zum Baukörper passend und nie zweimal hintereinander dasselbe. */
+    private Vorlage auslosen(Vorlage[] liste, Building b, Random z) {
+        float klein = Math.min(b.x1 - b.x0, b.z1 - b.z0) * CELL, gross = Math.max(b.x1 - b.x0, b.z1 - b.z0) * CELL;
+        Vorlage v = liste[0];
+        for (int i = 0; i < 12; i++) {
+            v = liste[z.nextInt(liste.length)];
+            if (v != letzte && v.breite <= gross + 3 && Math.min(v.breite, v.tiefe) <= klein + 1) break;
+        }
+        return letzte = v;
+    }
 
     private void einrichten(Tuer t) {
         Random z = new Random(m.seed * 31 + t.nr * 7919L);
@@ -164,16 +178,13 @@ public final class Tueren {
                 case D_RESORT, D_BEACH -> FERIEN;
                 default -> VORORT;
             };
-            t.vorlage = liste[z.nextInt(liste.length)];
+            t.vorlage = auslosen(liste, b, z);
         }
         int[] holz = {0x7a4c2c, 0x5a3a28, 0x8a2f2a, 0x2f5f4a, 0x2a4a7a, 0x8a6a3a};
         t.blatt = holz[z.nextInt(holz.length)];
         t.rahmen = 0xd8d2c4;
-        switch (t.vorlage) {
-            case WOHNUNG, LOFT, WEINKELLER, KONTROLLRAUM -> { }
-            case LAGER, WERKSTATT, STALL, HANGAR, TUNING, WASCHSTRASSE -> { t.breite = 2f; t.blatt = 0x56646e; t.rahmen = 0xe0a020; }
-            default -> { t.breite = 1.9f; t.blatt = GLAS; t.rahmen = farbe(t.vorlage); }
-        }
+        if (t.vorlage.halle()) { t.breite = 2f; t.blatt = 0x56646e; t.rahmen = 0xe0a020; }
+        else if (!t.vorlage.privat() && t.vorlage != Vorlage.KAPELLE) { t.breite = 1.9f; t.blatt = GLAS; t.rahmen = farbe(t.vorlage); }
         // Auf den neuen Inseln und an Hallentoren stehen Bretter und Tore weiter vor der Wand
         if (b.x0 >= 512 || b.z0 >= 512) t.vor = 0.6f;
     }
@@ -181,9 +192,15 @@ public final class Tueren {
     /** Rahmenfarbe als Hinweis, was hinter der Tür liegt. */
     static int farbe(Vorlage v) {
         return switch (v) {
-            case CAFE, RESTAURANT, BAR, KIOSK, SUPERMARKT, TANKSTELLE -> 0xe8902c;
+            case CAFE, RESTAURANT, BAR, KIOSK, SUPERMARKT, TANKSTELLE, BAECKEREI, PIZZERIA, BRAUEREI -> 0xe8902c;
+            case BLUMEN, APOTHEKE, ZOOLADEN -> 0x38a058;
+            case POST -> 0xe8b820;
+            case KINO, BOXCLUB -> 0xa81c30;
+            case ELEKTRONIK, MUSIKLADEN -> 0x7a3aa8;
+            case COIFFEUR, SPIELZEUG -> 0xe06a98;
+            case MUSEUM, GALERIE, KAPELLE -> 0xc8b890;
             case WAFFEN -> 0xc8301c;
-            case SPITAL, PRAXIS -> 0xf2f2f2;
+            case SPITAL, PRAXIS, STATION, OP, LABOR -> 0xf2f2f2;
             case POLIZEI -> 0x2848b8;
             case BANK -> 0xe0b020;
             case KLEIDER, CLUB -> 0xd83a9a;

@@ -17,6 +17,7 @@ public final class InnenHud implements Hud.Overlay {
     @Override
     public void draw(GameWorld w, Hud hud) {
         InnenSystem in = InnenSystem.get(w);
+        if (in != null && in.blende > 0.01f) { hud.begin(); hud.box(0, 0, hud.W(), hud.H(), 0, 0, 0, in.blende); }
         if (in == null || in.titel == null || MenuUi.isOpen() || hud.hideHud || w.player.dead) return;
         hud.begin();
         float s = hud.scale, W = hud.W(), H = hud.H();

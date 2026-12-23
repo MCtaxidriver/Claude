@@ -36,7 +36,7 @@ import com.badlogic.gdx.utils.IntMap;
  */
 public final class InnenSystem implements GameSystem, GameListener {
     /** Was in einem Haus passiert ist. Bleibt für die Sitzung erhalten. */
-    static final class Stand { float raub = -1e6f, geraeumt = -1e6f; boolean[] weg; boolean offen; int kasse = -1; }
+    static final class Stand { float raub = -1e6f, geraeumt = -1e6f; boolean[] weg; boolean offen; int kasse = -1; boolean[] tot; }
 
     /** Kamera steht in einem Haus: kein Regen auf der Scheibe, Innenlicht. */
     public static boolean kameraDrin;
@@ -81,6 +81,8 @@ public final class InnenSystem implements GameSystem, GameListener {
     private void suchen(GameWorld w) {
         Vector3 p = w.player.pos;
         if (raum != null && raum.drin(p)) return;
+        if (raum != null && raum.t.stock > 0) entladen();
+        if (p.y > 7f) { if (raum != null) entladen(); return; } // auf Dächern und in der Luft brauche ich kein Erdgeschoss
         Tuer best = null; float bd = 16f * 16f;
         Array<Tuer> alle = w.city.tueren.alle;
         for (int i = 0; i < alle.size; i++) {
@@ -103,17 +105,20 @@ public final class InnenSystem implements GameSystem, GameListener {
         long beginn = System.nanoTime();
         entladen();
         raum = new Raum(t, world.city.seed);
-        stand = staende.get(t.nr);
-        if (stand == null) { stand = new Stand(); staende.put(t.nr, stand); }
-        if (stand.weg == null || world.time - stand.geraeumt > 600f && world.time - stand.raub > 600f) { stand.weg = new boolean[raum.dinge.size]; stand.offen = false; stand.kasse = -1; }
+        int schluessel = t.nr + (t.stock << 20);
+        stand = staende.get(schluessel);
+        if (stand == null) { stand = new Stand(); staende.put(schluessel, stand); }
+        if (stand.weg == null || world.time - stand.geraeumt > 600f && world.time - stand.raub > 600f) { stand.weg = new boolean[raum.dinge.size]; stand.offen = false; stand.kasse = -1; stand.tot = null; }
+        if (stand.tot == null) stand.tot = new boolean[raum.plaetze.size];
         for (int i = 0; i < raum.dinge.size; i++) if (stand.weg[i]) raum.dinge.get(i).weg = true;
         modell = new RaumModell(raum);
         modell.stellen(0);
         world.city.innen = raum; world.city.innenZu = true;
         stuecke = new ModelInstance[raum.dinge.size];
         for (int i = 0; i < stuecke.length; i++) stueck(i);
-        for (Raum.Platz p : raum.plaetze) {
-            if (p.haeftling && stand.offen) continue;
+        for (int i = 0; i < raum.plaetze.size; i++) {
+            Raum.Platz p = raum.plaetze.get(i);
+            if (p.haeftling && stand.offen || stand.tot[i]) continue; // wer tot ist, steht beim nächsten Besuch nicht wieder da
             Insasse q = new Insasse(world, raum, p);
             leute.add(q); world.npcs.add(q);
         }
@@ -139,7 +144,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         if (d.art == Art.AUTO) {
             Car c = VehicleFactory.create(world, d.typ, d.x, d.z, d.yaw);
             world.vehicles.removeValue(c, true);
-            c.display = true; c.pos.set(d.x, 0.15f, d.z); c.yaw = d.yaw;
+            c.display = true; c.pos.set(d.x, raum.t.basis + 0.15f, d.z); c.yaw = d.yaw;
             autos.add(c);
             return;
         }
@@ -157,7 +162,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         boolean waffe = d.art == Art.WAFFE;
         float laenge = Math.max(v1.x, Math.max(v1.y, v1.z)), f = Math.min(d.mass / laenge, waffe ? 2.2f : 1f);
         if (d.art == Art.BOOT && d.wert == 0) f *= 0.8f;
-        float hoch = waffe ? d.y : 0.66f + v1.y * f / 2;
+        float hoch = waffe ? d.y : raum.t.basis + 0.66f + v1.y * f / 2;
         m.transform.setToTranslation(d.x, hoch, d.z).rotate(Vector3.Y, d.yaw * MathUtils.radiansToDegrees + (waffe ? 90f : 0f)).scale(f, f, f).translate(-v2.x, -v2.y, -v2.z);
         stuecke[i] = m;
     }
@@ -165,6 +170,7 @@ public final class InnenSystem implements GameSystem, GameListener {
     // ---------- Ablauf ----------
     @Override
     public void update(GameWorld w, float dt) {
+        fahrt(w, dt);
         suchTimer -= dt;
         if (suchTimer <= 0) { suchTimer = 0.2f; suchen(w); }
         for (int i = leute.size - 1; i >= 0; i--) {
@@ -173,8 +179,9 @@ public final class InnenSystem implements GameSystem, GameListener {
             if (raum != null || q.zustand == Insasse.Zustand.FOLGT) q.update(w, dt);
             if (raum == null && q.pos.dst2(w.player.pos) > 60f * 60f) q.removed = true;
         }
-        if (raum == null) { ueberfall.update(w, dt); return; }
+        if (raum == null) { dach(w); ueberfall.update(w, dt); return; }
         tuer(w, dt);
+        nachschub(w, dt);
         Player p = w.player;
         ziel = null; titel = detail = null;
         boolean bereit = !p.dead && p.vehicle == null && !MenuUi.isOpen();
@@ -191,20 +198,141 @@ public final class InnenSystem implements GameSystem, GameListener {
         if (raum.tuerRuf) { raum.tuerRuf = false; oeffnen(1.5f); }
         // Offen lassen, solange jemand in der Nähe steht
         float u = t.u(w.player.pos.x, w.player.pos.z), v = t.v(w.player.pos.x, w.player.pos.z);
-        if (auf && Math.abs(u) < 2.6f && v > -3.4f && v < 3.2f && w.player.vehicle == null) zuTimer = Math.max(zuTimer, 0.8f);
+        if (auf && Math.abs(u) < 2.6f && v > -3.4f && v < 3.2f && w.player.vehicle == null && t.stock == 0) zuTimer = Math.max(zuTimer, 0.8f);
         for (int i = 0; i < w.npcs.size && auf; i++) {
             Vector3 q = w.npcs.get(i).pos;
-            if (Math.abs(t.u(q.x, q.z)) < t.breite && Math.abs(t.v(q.x, q.z)) < 1.3f && q.y < 2f) zuTimer = Math.max(zuTimer, 0.4f);
+            if (Math.abs(t.u(q.x, q.z)) < t.breite && Math.abs(t.v(q.x, q.z)) < 1.3f && Math.abs(q.y - t.basis) < 2f) zuTimer = Math.max(zuTimer, 0.4f);
         }
-        if (auf && (zuTimer -= dt) <= 0) { auf = false; AudioSystem.playAt("door", v1.set(t.x, 1, t.z), 0.5f); }
+        if (auf && (zuTimer -= dt) <= 0) { auf = false; AudioSystem.playAt("door", v1.set(t.x, t.basis + 1, t.z), 0.5f); }
         float vor = offen;
         offen = MathUtils.clamp(offen + (auf ? dt / 0.45f : -dt / 0.5f), 0, 1);
         if (vor != offen) modell.stellen(offen);
-        w.city.innenZu = offen < 0.55f;
+        w.city.innenZu = offen < 0.55f || t.stock > 0; // in die Kabine läuft niemand, das erledigt die Fahrt
+    }
+
+    // ---------- Lift, Treppe und Dach ----------
+    /** Schwarzblende während der Fahrt, 0..1. */
+    public float blende;
+    private Tuer fahrtHaus;
+    private int fahrtZiel;
+    private boolean fahrtAn;
+    private float nachTimer;
+    /** Haus, auf dessen Dach ich gerade stehe. */
+    private Tuer dachTuer;
+
+    /** Zeigt die Halte dieses Hauses. */
+    void liftMenu(Tuer erd, int jetzt) {
+        boolean lift = Stockwerke.lift(erd);
+        ch.blockcity.economy.MenuPanel m = new ch.blockcity.economy.MenuPanel(lift ? "Lift" : "Treppenhaus");
+        if (Stockwerke.dach(erd)) halt(m, erd, Stockwerke.DACH, "Aussicht", jetzt);
+        int[] h = Stockwerke.halte(erd);
+        for (int i = h.length - 1; i >= 0; i--) halt(m, erd, h[i], Stockwerke.vorlage(erd, h[i], world.city.seed).titel, jetzt);
+        halt(m, erd, 0, erd.ort != null ? erd.ort.name : erd.vorlage.titel, jetzt);
+        MenuUi.open(m);
+    }
+    private void halt(ch.blockcity.economy.MenuPanel m, Tuer erd, int stock, String was, int jetzt) {
+        var i = m.add(Stockwerke.name(stock), was, q -> { MenuUi.close(); if (stock != jetzt) fahre(erd, stock); });
+        if (stock == jetzt && i != null) i.highlight = true;
+    }
+
+    public void fahre(Tuer erd, int stock) {
+        if (fahrtHaus != null) return;
+        fahrtHaus = erd; fahrtZiel = stock; fahrtAn = false;
+        AudioSystem.play(world, "door", 0.6f);
+    }
+
+    private void fahrt(GameWorld w, float dt) {
+        if (fahrtHaus == null) { blende = Math.max(0, blende - dt / 0.45f); return; }
+        if (w.player.dead) { fahrtHaus = null; return; }
+        w.controls.moveX = w.controls.moveY = 0; w.player.vel.x = w.player.vel.z = 0;
+        blende = Math.min(1, blende + dt / 0.3f);
+        if (blende < 1) return;
+        Tuer erd = fahrtHaus;
+        fahrtHaus = null;
+        // Polizei im Raum verliert mich kurz und nimmt danach den nächsten Lift
+        for (int i = 0; i < w.npcs.size; i++) {
+            Character q = w.npcs.get(i);
+            if (raum != null && !(q instanceof Insasse) && !q.dead && raum.drin(q.pos)) q.pos.set(erd.weltX(MathUtils.random(-1.5f, 1.5f), -2f), 0, erd.weltZ(MathUtils.random(-1.5f, 1.5f), -2f));
+        }
+        Player p = w.player;
+        nachTimer = 7f;
+        if (fahrtZiel == Stockwerke.DACH) {
+            entladen();
+            p.pos.set(Stockwerke.dachX(erd), erd.haus.height, Stockwerke.dachZ(erd) + 2.2f); p.yaw = 0;
+        } else if (fahrtZiel == 0) {
+            laden(erd);
+            Ding lift = null;
+            for (Ding d : raum.dinge) if (d.art == Art.LIFT) lift = d;
+            if (lift != null) { p.pos.set(erd.weltX(lift.vorU, lift.vorV), 0, erd.weltZ(lift.vorU, lift.vorV)); p.yaw = lift.yaw; }
+            else { p.pos.set(erd.weltX(0, 1f), 0, erd.weltZ(0, 1f)); p.yaw = erd.yaw(); }
+        } else {
+            laden(Stockwerke.tuer(erd, fahrtZiel, w.city.seed));
+            p.pos.set(raum.t.weltX(0, raum.ankunft()), raum.t.basis, raum.t.weltZ(0, raum.ankunft())); p.yaw = raum.t.yaw();
+            offen = 1; auf = true; zuTimer = 0.8f; modell.stellen(1);
+        }
+        p.vel.setZero();
+        w.camera.snapTo(w);
+        AudioSystem.play(w, "pickup", 0.5f);
+        w.toast(Stockwerke.name(fahrtZiel) + (fahrtZiel == Stockwerke.DACH || fahrtZiel == 0 ? "" : ": " + raum.t.vorlage.titel), 2f);
+    }
+
+    /** Verfolger vor dem Haus kommen zu zweit mit dem Lift nach. */
+    private void nachschub(GameWorld w, float dt) {
+        if (raum.t.stock == 0 || w.wantedLevel == 0 || !spielerDrin()) return;
+        nachTimer -= dt;
+        if (nachTimer > 0) return;
+        nachTimer = 1f;
+        Tuer e = raum.t.unten;
+        int oben = 0, n = 0;
+        for (int i = 0; i < w.npcs.size; i++) { Character q = w.npcs.get(i); if (q instanceof ch.blockcity.police.Officer && !q.dead && raum.drin(q.pos)) oben++; }
+        int platz = Math.min(2, 1 + w.wantedLevel - oben);
+        for (int i = 0; i < w.npcs.size && n < platz; i++) {
+            if (!(w.npcs.get(i) instanceof ch.blockcity.police.Officer o) || o.dead || o.removed || o.vehicle != null || o.block || o.pos.y > 3f) continue;
+            float dx = o.pos.x - e.x, dz = o.pos.z - e.z;
+            if (dx * dx + dz * dz > 25f * 25f) continue;
+            o.pos.set(raum.t.weltX(n * 0.9f - 0.45f, 0.6f), raum.t.basis, raum.t.weltZ(n * 0.9f - 0.45f, 0.6f)); o.vel.setZero(); o.yaw = raum.t.yaw(); o.nav.reset();
+            n++;
+        }
+        if (n == 0) return;
+        oeffnen(1.6f); nachTimer = 8f;
+        w.toast(raum.t.lift ? "Die Polizei kommt mit dem Lift!" : "Die Polizei kommt die Treppe hoch!", 2.5f, new com.badlogic.gdx.graphics.Color(1f, 0.5f, 0.4f, 1));
+    }
+
+    private void dach(GameWorld w) {
+        dachTuer = null;
+        Player p = w.player;
+        if (p.pos.y < 8f) return;
+        int cx = CityMap.cellOf(p.pos.x), cz = CityMap.cellOf(p.pos.z);
+        int nr = CityMap.inside(cx, cz) ? w.city.buildingId[CityMap.idx(cx, cz)] : -1;
+        Tuer e = nr < 0 ? null : w.city.tueren.nachHaus[nr];
+        if (e == null || !Stockwerke.dach(e) || p.pos.y > e.haus.height + 12f || p.pos.y < e.haus.height - 1f) return;
+        dachTuer = e;
+        titel = detail = null; ziel = null;
+        float dx = p.pos.x - Stockwerke.dachX(e), dz = p.pos.z - Stockwerke.dachZ(e);
+        if (p.vehicle != null || p.dead || MenuUi.isOpen() || dx * dx + dz * dz > 3.2f * 3.2f || p.pos.y > e.haus.height + 1.5f) return;
+        p.claimAction("LIFT");
+        titel = "Dach"; detail = "Mit dem Lift hinunter";
+        if (w.controls.actionPressed) { w.controls.actionPressed = false; liftMenu(e, Stockwerke.DACH); }
+    }
+
+    private com.badlogic.gdx.graphics.g3d.Model dachModell;
+    private ModelInstance dachInstanz;
+    /** Kleines Lifthäuschen auf dem Dach. */
+    private void dachhaus(RenderContext ctx) {
+        if (dachInstanz == null) {
+            var mb = new com.badlogic.gdx.graphics.g3d.utils.ModelBuilder();
+            mb.begin();
+            var q = mb.part("dach", GL20.GL_TRIANGLES, com.badlogic.gdx.graphics.VertexAttributes.Usage.Position | com.badlogic.gdx.graphics.VertexAttributes.Usage.Normal | com.badlogic.gdx.graphics.VertexAttributes.Usage.ColorPacked, new com.badlogic.gdx.graphics.g3d.Material(ColorAttribute.createDiffuse(com.badlogic.gdx.graphics.Color.WHITE)));
+            float[][] k = {{0, 1.5f, 0, 2.4f, 3f, 2f, .72f, .7f, .66f}, {0, 3.1f, 0, 2.8f, .2f, 2.4f, .35f, .37f, .4f}, {0, 1.2f, 1.02f, 1.7f, 2.4f, .06f, .3f, .33f, .37f}, {-.4f, 1.15f, 1.06f, .76f, 2.2f, .06f, .64f, .68f, .71f}, {.4f, 1.15f, 1.06f, .76f, 2.2f, .06f, .64f, .68f, .71f}, {0, 2.6f, 1.06f, .8f, .25f, .08f, 1f, .5f, .18f}};
+            for (float[] b : k) { q.setColor(b[6], b[7], b[8], 1); com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder.build(q, b[0], b[1], b[2], b[3], b[4], b[5]); }
+            dachModell = mb.end(); dachInstanz = new ModelInstance(dachModell);
+        }
+        dachInstanz.transform.setToTranslation(Stockwerke.dachX(dachTuer), dachTuer.haus.height + 0.5f, Stockwerke.dachZ(dachTuer));
+        ctx.batch.render(dachInstanz, ctx.env);
     }
 
     void oeffnen(float dauer) {
-        if (!auf) { auf = true; AudioSystem.playAt("door", v1.set(raum.t.x, 1, raum.t.z), 0.7f); }
+        if (!auf) { auf = true; AudioSystem.playAt("door", v1.set(raum.t.x, raum.t.basis + 1, raum.t.z), 0.7f); }
         zuTimer = Math.max(zuTimer, dauer);
     }
 
@@ -213,7 +341,13 @@ public final class InnenSystem implements GameSystem, GameListener {
         Tuer t = raum.t;
         Vector3 p = w.player.pos;
         float u = t.u(p.x, p.z), v = t.v(p.x, p.z);
-        if (p.y > 1.5f || Math.abs(u) > 1.9f || v < -2.7f || v > 2.4f) return;
+        if (p.y > t.basis + 1.5f || Math.abs(u) > 1.9f || v < -2.7f || v > (t.stock > 0 ? raum.ankunft() + 0.4f : 2.4f)) return;
+        if (t.stock > 0) {
+            w.player.claimAction(t.lift ? "LIFT" : "TREPPE");
+            titel = name(); detail = t.lift ? "Stockwerk wählen" : "Hinunter oder weiter hinauf";
+            if (w.controls.actionPressed) { w.controls.actionPressed = false; liftMenu(t.unten, t.stock); }
+            return;
+        }
         w.player.claimAction("ÖFFNEN");
         titel = v > 0 ? "Hinaus" : name();
         detail = v > 0 ? null : art();
@@ -223,19 +357,13 @@ public final class InnenSystem implements GameSystem, GameListener {
     /** Anschrift an der Tür. */
     String name() {
         Tuer t = raum.t;
+        if (t.stock > 0) return art() + ", " + Stockwerke.name(t.stock);
         if (t.ort != null) return t.ort.name;
         String n = t.haus.name;
         return n != null ? n : art();
     }
     private String art() {
-        return switch (raum.t.vorlage) {
-            case WOHNUNG -> "Wohnung"; case LOFT -> "Loft"; case BUERO -> "Büro"; case CAFE -> "Kaffeebar"; case RESTAURANT -> "Restaurant"; case SUPERMARKT -> "Quartierladen";
-            case BIBLIOTHEK -> "Bibliothek"; case FITNESS -> "Fitnessraum"; case LOBBY -> "Empfang"; case SCHULZIMMER -> "Kurslokal"; case WASCHKUECHE -> "Waschsalon"; case BAR -> "Bar";
-            case SPIELSALON -> "Spielsalon"; case PRAXIS -> "Arztpraxis"; case LAGER -> "Lagerhalle"; case WERKSTATT -> "Werkstatt"; case STALL -> "Stall"; case HANGAR -> "Hangar";
-            case WARTEHALLE -> "Wartehalle"; case KONTROLLRAUM -> "Kontrollraum"; case WEINKELLER -> "Weinkeller"; case WAFFEN -> "Waffenladen"; case AUTOS -> "Verkaufsraum";
-            case BOOTE -> "Bootshandel"; case FLUGZEUGE -> "Flugzeughandel"; case KLEIDER -> "Kleiderladen"; case TANKSTELLE -> "Tankstellenshop"; case BANK -> "Schalterhalle"; case SPITAL -> "Notaufnahme";
-            case POLIZEI -> "Polizeiposten"; case TUNING -> "Tuning-Werkstatt"; case KIOSK -> "Kiosk"; case WASCHSTRASSE -> "Waschstrasse"; case CLUB -> "Nachtclub"; case HOTEL -> "Hotel";
-        };
+        return raum.t.vorlage.titel;
     }
 
     /** Sehstrahl durch das Fadenkreuz. Trifft er nichts, nehme ich das Nächste direkt vor der Figur. */
@@ -280,6 +408,11 @@ public final class InnenSystem implements GameSystem, GameListener {
         if (raum != null && raum.drin(where) && severity > 0 && !type.equals("diebstahl")) panik(null);
     }
     @Override public void onActorKilled(GameWorld w, Actor victim, Actor killer) {
+        if (victim instanceof Insasse q && q.raum == raum && stand != null) {
+            int i = raum.plaetze.indexOf(q.platz, true);
+            if (i >= 0) stand.tot[i] = true;
+            stand.geraeumt = w.time;
+        }
         if (raum != null && raum.drin(victim.pos)) panik(null);
     }
     @Override public void onPlayerRespawn(GameWorld w) { if (raum != null) entladen(); ueberfall.neu(); }
@@ -289,8 +422,8 @@ public final class InnenSystem implements GameSystem, GameListener {
     public void kamera(RenderContext ctx) {
         ctx.envInnen = licht;
         Vector3 c = ctx.cam.position;
-        kameraDrin = raum != null && c.y < raum.h && raum.imHaus(c.x, c.z);
-        if (!kameraDrin && raum != null) { // knapp vor der Türöffnung zählt schon als drin
+        kameraDrin = raum != null && raum.hier(c.y) && raum.imHaus(c.x, c.z);
+        if (!kameraDrin && raum != null && raum.t.stock == 0) { // knapp vor der Türöffnung zählt schon als drin
             float v = raum.t.v(c.x, c.z);
             kameraDrin = offen > 0.3f && c.y < raum.t.hoehe && Math.abs(raum.t.u(c.x, c.z)) < raum.t.breite / 2 && v > -Tuer.WAND - 0.5f && v < 1;
         }
@@ -301,11 +434,14 @@ public final class InnenSystem implements GameSystem, GameListener {
     public Environment lichtFuer(Character c, Environment draussen) { return raum != null && raum.drin(c.pos) ? licht : draussen; }
 
     @Override
-    public void render3d(GameWorld w, RenderContext ctx) { if (kameraDrin) inhalt(ctx); }
+    public void render3d(GameWorld w, RenderContext ctx) {
+        if (kameraDrin) inhalt(ctx);
+        if (dachTuer != null) dachhaus(ctx);
+    }
 
     /** Steht ein offener Flügel zwischen Kamera und Figur, blende ich ihn aus. */
     private boolean imWeg(RenderContext ctx, int seite) {
-        if (!kameraDrin || offen < 0.25f) return false;
+        if (!kameraDrin || offen < 0.25f || raum.t.stock > 0 && raum.t.lift) return false;
         Tuer t = raum.t;
         Vector3 c = ctx.cam.position, p = world.player.pos;
         float kante = seite * t.breite / 2, ku = t.u(c.x, c.z) - kante, kv = t.v(c.x, c.z);
@@ -329,7 +465,7 @@ public final class InnenSystem implements GameSystem, GameListener {
 
     /** Zweiter Durchgang nach der Stadt: Raum in der offenen Tür zeichnen. */
     public void tuerblick(GameWorld w, RenderContext ctx) {
-        if (raum == null || kameraDrin || offen <= 0.01f) return;
+        if (raum == null || raum.t.stock > 0 || kameraDrin || offen <= 0.01f) return;
         Tuer t = raum.t;
         if (t.v(ctx.cam.position.x, ctx.cam.position.z) > -Tuer.WAND) return; // Kamera hinter dem Haus
         if (stencil < 0) stencil = Gdx.graphics.getBufferFormat().stencil;

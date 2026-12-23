@@ -188,7 +188,11 @@ public class WantedSystem implements GameSystem, GameListener {
     @Override
     public void onActorKilled(GameWorld w, Actor victim, Actor killer) {
         if (killer != w.player) return;
-        if (victim instanceof Officer) add(2.2f, 5f);
+        if (victim instanceof Officer) {
+            add(2.2f, 5f);
+            if (police == null) police = w.system(PoliceSystem.class);
+            if (police != null) police.verlust(w);
+        }
         else onCrime(w, "murder", victim.pos, 3);
     }
 

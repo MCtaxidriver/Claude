@@ -108,6 +108,8 @@ public class CombatHud implements Hud.Overlay {
             sh.end();
         }
 
+        lebensbalken(w, hud, sh, s);
+
         if (panel) { // Waffenfeld: Kasten mit Waffen-Piktogramm (Lauf in Waffenfarbe)
             ch.blockcity.input.TouchControls.TouchButton pb = touch.get("wammo");
             sh.begin(ShapeRenderer.ShapeType.Filled);
@@ -237,6 +239,30 @@ public class CombatHud implements Hud.Overlay {
             if (l3 != null) hud.drawText(l3, bx, by - l1 - lh, 0.7f, c3 != null ? c3 : tc.set(0.8f, 0.85f, 0.8f, 1f), 0);
         }
         hud.batch.end();
+    }
+
+    /** Balken über allen, die ich vor Kurzem getroffen habe. So sehe ich, dass Treffer zählen. */
+    private void lebensbalken(GameWorld w, Hud hud, ShapeRenderer sh, float s) {
+        if (hud.hideHud || w.player.dead) return;
+        float dt = w.paused ? 0 : Gdx.graphics.getDeltaTime();
+        com.badlogic.gdx.graphics.PerspectiveCamera cam = w.camera.cam;
+        boolean offen = false;
+        for (int i = 0, n = w.npcs.size; i < n; i++) {
+            ch.blockcity.entity.Character c = w.npcs.get(i);
+            if (c.balkenZeit <= 0 || c.dead || c.removed || c.vehicle != null) continue;
+            c.balkenZeit -= dt;
+            tmp.set(c.pos).add(0, c.knockdownTimer > 0 ? 0.9f : 2.15f, 0);
+            float dx = tmp.x - cam.position.x, dy = tmp.y - cam.position.y, dz = tmp.z - cam.position.z;
+            float tief = dx * cam.direction.x + dy * cam.direction.y + dz * cam.direction.z;
+            if (tief < 0.4f || tief > 90f) continue;
+            cam.project(tmp, 0, 0, hud.W(), hud.H());
+            if (!offen) { offen = true; sh.begin(ShapeRenderer.ShapeType.Filled); }
+            float a = Math.min(1f, c.balkenZeit * 2f), k = Math.max(0f, Math.min(1f, c.health / Math.max(1f, c.maxHealth)));
+            float b = Math.max(26f, Math.min(80f, 320f / tief)) * s, h = 6f * s, x = tmp.x - b / 2;
+            sh.setColor(0f, 0f, 0f, 0.65f * a); sh.rect(x - 2 * s, tmp.y - 2 * s, b + 4 * s, h + 4 * s);
+            sh.setColor(k > 0.5f ? 0.35f + (1 - k) * 1.2f : 0.95f, k > 0.5f ? 0.85f : 0.25f + k, 0.2f, a); sh.rect(x, tmp.y, b * k, h);
+        }
+        if (offen) sh.end();
     }
 
     private Object titleFor;

@@ -31,7 +31,7 @@ public final class Insasse extends Character {
         else if (p.personal) hemd = v == Vorlage.SPITAL || v == Vorlage.PRAXIS ? new Color(0.92f, 0.96f, 0.98f, 1) : farbe(Tueren.farbe(v));
         initModel(w, hemd, hose, HAUT[MathUtils.random(HAUT.length - 1)]);
         HumanLook.randomize(instance, w.rnd);
-        maxHealth = health = p.wache ? 160 : 100;
+        maxHealth = health = p.wache ? 90 : 60;
         setzen();
     }
 
@@ -41,7 +41,7 @@ public final class Insasse extends Character {
     private static final Color[] HAUT = {new Color(0.97f, 0.82f, 0.68f, 1), new Color(0.85f, 0.65f, 0.48f, 1), new Color(0.6f, 0.42f, 0.28f, 1), new Color(0.4f, 0.27f, 0.18f, 1)};
 
     private void setzen() {
-        pos.set(raum.t.weltX(platz.u, platz.v), 0, raum.t.weltZ(platz.u, platz.v));
+        pos.set(raum.t.weltX(platz.u, platz.v), raum.t.basis, raum.t.weltZ(platz.u, platz.v));
         yaw = platz.yaw;
         sitPose = platz.sitzt;
     }
@@ -50,6 +50,7 @@ public final class Insasse extends Character {
     public boolean kaempft() { return zustand == Zustand.KAEMPFT && !dead; }
     @Override protected boolean aimingPose() { return kaempft(); }
 
+    public boolean istWache() { return platz.wache; }
     /** Für die Prüfläufe. */
     public String lage() { return dead ? "TOT" : zustand.name(); }
 
@@ -75,11 +76,15 @@ public final class Insasse extends Character {
             }
             case HAENDE_HOCH -> { moveWithVelocity(w, 0, 0, dt); yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 8f * dt)); }
             case FLIEHT -> {
-                if (raum.drin(pos)) nav.moveTo(w, this, raum.t.weltX(0, -9f), raum.t.weltZ(0, -9f), 3.4f, dt);
+                if (raum.t.stock > 0) { // oben geht es nur mit dem Lift hinaus
+                    float lx = raum.t.weltX(0, 0.7f), lz = raum.t.weltZ(0, 0.7f);
+                    if (Math.abs(lx - pos.x) + Math.abs(lz - pos.z) < 1.1f) { raum.tuerRuf = true; if (zeit > 2f) removed = true; }
+                    nav.moveTo(w, this, lx, lz, 3.4f, 0.5f, dt);
+                } else if (raum.drin(pos)) nav.moveTo(w, this, raum.t.weltX(0, -9f), raum.t.weltZ(0, -9f), 3.4f, dt);
                 else { nav.fleeFrom(w, this, p.x, p.z, 4.8f, dt); if (d > 28f && zeit > 6f) removed = true; }
             }
             case KAEMPFT -> {
-                boolean sicht = d < 40f && NpcNav.canSee(w.city, pos.x, 1.5f, pos.z, p.x, p.y + 1.2f, p.z);
+                boolean sicht = d < 40f && NpcNav.canSee(w.city, pos.x, pos.y + 1.5f, pos.z, p.x, p.y + 1.2f, p.z);
                 if (!sicht && d > 3f) nav.moveTo(w, this, p.x, p.z, 3.4f, 3f, dt); else moveWithVelocity(w, 0, 0, dt);
                 yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 9f * dt));
                 schuss -= dt;

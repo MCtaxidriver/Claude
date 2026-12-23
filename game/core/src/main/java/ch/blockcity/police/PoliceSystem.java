@@ -40,6 +40,8 @@ public class PoliceSystem implements GameSystem {
     public PoliceHeli heli;
     private WantedSystem ws;
     private float spawnTimer = 2f, roadblockTimer = 8f, idleTimer, arrestTimer;
+    /** Ausgeschaltete Polizisten seit der letzten Verschnaufpause. */
+    private int gefallen;
     private final Vector3 tmp = new Vector3(), refPos = new Vector3();
     private static Method factory;
     private static boolean factoryTried;
@@ -47,6 +49,19 @@ public class PoliceSystem implements GameSystem {
     public PoliceSystem(GameWorld w) {
         world = w;
         PoliceModels.ensure(w.models);
+    }
+
+    /**
+     * Ich habe einen Polizisten ausgeschaltet. Ersatz kommt nicht sofort, und nach jeder besiegten Welle sammelt sich
+     * die Polizei neu. Vorher rückte so schnell Nachschub an, dass die Gegner unsterblich wirkten.
+     */
+    void verlust(GameWorld w) {
+        gefallen++;
+        spawnTimer = Math.max(spawnTimer, 3.5f);
+        if (gefallen < 5 + w.wantedLevel) return;
+        gefallen = 0;
+        spawnTimer = 22f - 2f * w.wantedLevel;
+        w.toast("Welle geschafft! Die Polizei sammelt sich neu.", 3.5f, new Color(0.6f, 1f, 0.6f, 1));
     }
 
     private static boolean visible(GameWorld w, float x, float y, float z, float r) {
@@ -59,6 +74,7 @@ public class PoliceSystem implements GameSystem {
         if (ws == null) return;
         Player p = w.player;
         int stars = w.wantedLevel;
+        if (stars == 0) gefallen = 0;
         if (stars > 0 && !p.dead) {
             spawnTimer -= dt;
             roadblockTimer -= dt;

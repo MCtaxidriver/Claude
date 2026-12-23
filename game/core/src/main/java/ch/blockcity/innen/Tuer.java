@@ -15,6 +15,11 @@ public final class Tuer {
     public float breite = 1.6f, hoehe = 2.4f;
     /** So weit steht der Türrahmen vor der Fassade. */
     public float vor = 0.3f;
+    /** Bodenhöhe des Raums und Stockwerk. Oben ist diese Tür der Lift oder das Treppenhaus, unten zeigt auf die Haustür. */
+    public float basis;
+    public int stock;
+    public Tuer unten;
+    public boolean lift;
     public Vorlage vorlage;
     public CityMap.PointOfInterest ort;
     public int rahmen = 0x4a3524, blatt = 0x7a5030;

@@ -53,19 +53,39 @@ public final class Raum {
         z.nextInt();
         float ua = t.u(t.x0, t.z0), ub = t.u(t.x1, t.z1), va = t.v(t.x0, t.z0), vb = t.v(t.x1, t.z1);
         hu0 = Math.min(ua, ub); hu1 = Math.max(ua, ub); hd = Math.max(va, vb);
-        dach = t.haus.height;
+        dach = t.haus.height - t.basis;
         float w = Math.min(t.vorlage.breite, hu1 - hu0 - 2 * Tuer.WAND);
         d = Math.min(t.vorlage.tiefe, hd - Tuer.WAND);
         u0 = MathUtils.clamp(-w / 2, hu0 + Tuer.WAND, hu1 - Tuer.WAND - w);
         u1 = u0 + w;
         float hoch = t.vorlage == Vorlage.HANGAR || t.vorlage == Vorlage.STALL || t.vorlage == Vorlage.LAGER ? 5f : w > 12 ? 3.6f : 3.2f;
+        if (t.stock > 0) hoch = t.vorlage == Vorlage.PENTHOUSE || t.vorlage == Vorlage.SKYBAR ? 3.6f : 3.1f;
+        else if (t.vorlage == Vorlage.KAPELLE || t.vorlage == Vorlage.KINO || t.vorlage == Vorlage.BRAUEREI) hoch = 5f;
+        else if (t.vorlage == Vorlage.MUSEUM || t.vorlage == Vorlage.BOXCLUB || t.vorlage == Vorlage.SCHREINEREI) hoch = 4.2f;
         h = Math.min(hoch, dach - 0.3f);
         gu = MathUtils.floor((u1 - u0) / R + 0.01f); gv = MathUtils.floor(d / R + 0.01f);
         belegt = new boolean[gu * gv]; abstand = new int[gu * gv]; liste = new int[gu * gv];
         rohbau();
         waende = koerper.size;
-        new Einrichter(this).einrichten();
+        new Einrichtungen(this).einrichten();
         rasterBauen();
+        zugaengeRichten();
+    }
+
+    /** Freistehende Stücke benutze ich von der Seite, die noch frei ist. Ist keine frei, bleibt das Stück Dekoration. */
+    private void zugaengeRichten() {
+        for (int i = dinge.size - 1; i >= 0; i--) {
+            Ding q = dinge.get(i);
+            if (erreichbar(q.vorU, q.vorV)) continue;
+            float u = t.u(q.x, q.z), v = t.v(q.x, q.z), hu = t.tx != 0 ? q.hx : q.hz, hv = t.tx != 0 ? q.hz : q.hx;
+            boolean ok = false;
+            for (int k = 0; k < 4 && !ok; k++) {
+                float a = u + (k == 0 ? hu + 0.6f : k == 1 ? -hu - 0.6f : 0), b = v + (k == 2 ? hv + 0.6f : k == 3 ? -hv - 0.6f : 0);
+                if (a < u0 + 0.3f || a > u1 - 0.3f || b < 0.3f || b > d - 0.3f || !erreichbar(a, b)) continue;
+                q.vorU = a; q.vorV = b; ok = true;
+            }
+            if (!ok) dinge.removeIndex(i);
+        }
     }
 
     // ---------- Rohbau ----------
@@ -78,14 +98,15 @@ public final class Raum {
         wandKoerper(b, 0, -w, u1, dach, 0);
         wandKoerper(-b, t.hoehe, -w, b, dach, 0);
         wandKoerper(u0, h, 0, u1, dach, d);
+        if (t.stock > 0) wandKoerper(u0, -0.3f, -w, u1, 0, d); // Zwischenboden
     }
 
     private void wandKoerper(float a, float y0, float v0, float b, float y1, float v1) { if (b - a > 0.01f && v1 - v0 > 0.01f && y1 - y0 > 0.01f) koerper(a, y0, v0, b, y1, v1); }
 
     void koerper(float a, float y0, float v0, float b, float y1, float v1) {
         float xa = t.weltX(a, v0), xb = t.weltX(b, v1), za = t.weltZ(a, v0), zb = t.weltZ(b, v1);
-        koerper.add(Math.min(xa, xb)); koerper.add(y0); koerper.add(Math.min(za, zb));
-        koerper.add(Math.max(xa, xb)); koerper.add(y1); koerper.add(Math.max(za, zb));
+        koerper.add(Math.min(xa, xb)); koerper.add(y0 + t.basis); koerper.add(Math.min(za, zb));
+        koerper.add(Math.max(xa, xb)); koerper.add(y1 + t.basis); koerper.add(Math.max(za, zb));
     }
 
     // ---------- Platz suchen ----------
@@ -93,9 +114,12 @@ public final class Raum {
      * Prüft ein Rechteck. Es muss im Raum liegen, den Eingang freilassen und darf nichts überdecken.
      * Danach muss jeder Gegenstand von der Tür aus noch erreichbar sein.
      */
+    /** So weit vor dem Lift stehe ich nach der Fahrt, damit die Kamera hinter mir Platz hat. */
+    float ankunft() { return Math.max(1.4f, Math.min(2.6f, d * 0.3f)); }
+
     boolean passt(float a0, float v0, float a1, float v1, float[] frei) {
         if (a0 < u0 - 0.01f || a1 > u1 + 0.01f || v0 < -0.01f || v1 > d + 0.01f) return false;
-        if (a0 < 1.35f && a1 > -1.35f && v0 < 2.1f) return false;
+        if (a0 < 1.35f && a1 > -1.35f && v0 < (t.stock > 0 ? ankunft() + 0.4f : 2.1f)) return false;
         for (float[] f : fest) if (schneidet(f, a0, v0, a1, v1)) return false;
         for (float[] f : offen) if (schneidet(f, a0, v0, a1, v1)) return false;
         if (frei != null) {
@@ -162,7 +186,7 @@ public final class Raum {
         java.util.Arrays.fill(belegt, false);
         float[] k = koerper.items;
         for (int i = waende; i < koerper.size; i += 6) {
-            if (k[i + 1] > 1.7f) continue;
+            if (k[i + 1] > t.basis + 1.7f) continue;
             float ua = t.u(k[i], k[i + 2]), ub = t.u(k[i + 3], k[i + 5]), va = t.v(k[i], k[i + 2]), vb = t.v(k[i + 3], k[i + 5]);
             sperren(Math.min(ua, ub), Math.min(va, vb), Math.max(ua, ub), Math.max(va, vb));
         }
@@ -240,6 +264,13 @@ public final class Raum {
      */
     public int wegpunkt(Vector3 von, float zx, float zz, Vector3 out) {
         boolean da = drin(von), dort = imHaus(zx, zz);
+        if (t.stock > 0 && !da) { // Wer unten steht, geht bis vor die Haustür und wartet dort
+            if (!dort) return 0;
+            Tuer e = t.unten;
+            float a = e.u(von.x, von.z), b = e.v(von.x, von.z) + 1.6f, q = a * a + b * b;
+            if (q < 6.25f) out.set(von); else out.set(e.weltX(0, -1.6f), 0, e.weltZ(0, -1.6f));
+            return q > 64f ? 2 : 1;
+        }
         if (!da && !dort) return 0;
         float u = t.u(von.x, von.z), v = t.v(von.x, von.z);
         if (da && dort) return schritt(von.x, von.z, zx, zz, out) ? 1 : 0;
@@ -257,22 +288,25 @@ public final class Raum {
     public boolean tuerRuf;
 
     // ---------- Kollision ----------
+    /** Liegt diese Höhe in meinem Stockwerk? */
+    public boolean hier(float y) { return y < t.basis + h && (t.stock == 0 || y > t.basis - 0.7f); }
+    public float oben() { return t.basis + dach; }
     public boolean imHaus(float x, float zz) { return x > t.x0 && x < t.x1 && zz > t.z0 && zz < t.z1; }
     /** Steht jemand hinter der Türschwelle? */
-    public boolean drin(Vector3 p) { return p.y < h && imHaus(p.x, p.z) && t.v(p.x, p.z) > -Tuer.WAND * 0.5f; }
+    public boolean drin(Vector3 p) { return hier(p.y) && imHaus(p.x, p.z) && t.v(p.x, p.z) > -Tuer.WAND * 0.5f; }
 
     /** Strahl gegen Wände und Möbel. Für die Kamera lasse ich niedrige Möbel weg. */
     public float strahl(float ox, float oy, float oz, float dx, float dy, float dz, float max, boolean kamera, boolean zu) {
         float best = max;
         float[] k = koerper.items;
         for (int i = 0; i < koerper.size; i += 6) {
-            if (kamera && i >= waende && k[i + 4] < 1.4f) continue;
-            float oben = kamera && i >= waende && k[i + 4] < 2.2f ? k[i + 4] + 0.6f : k[i + 4]; // nicht dicht über ein Autodach fahren
+            if (kamera && i >= waende && k[i + 4] < t.basis + 1.4f) continue;
+            float oben = kamera && i >= waende && k[i + 4] < t.basis + 2.2f ? k[i + 4] + 0.6f : k[i + 4]; // nicht dicht über ein Autodach fahren
             best = quader(ox, oy, oz, dx, dy, dz, k[i], k[i + 1], k[i + 2], k[i + 3], oben, k[i + 5], best);
         }
         if (zu) {
             float xa = t.weltX(-t.breite / 2, -Tuer.WAND), xb = t.weltX(t.breite / 2, -0.15f), za = t.weltZ(-t.breite / 2, -Tuer.WAND), zb = t.weltZ(t.breite / 2, -0.15f);
-            best = quader(ox, oy, oz, dx, dy, dz, Math.min(xa, xb), 0, Math.min(za, zb), Math.max(xa, xb), t.hoehe, Math.max(za, zb), best);
+            best = quader(ox, oy, oz, dx, dy, dz, Math.min(xa, xb), t.basis, Math.min(za, zb), Math.max(xa, xb), t.basis + t.hoehe, Math.max(za, zb), best);
         }
         return best;
     }

@@ -12,6 +12,8 @@ public abstract class Actor {
     public float radius = 0.4f;
     public float health = 100f, maxHealth = 100f;
     public boolean dead;
+    /** So lange zeige ich noch den Lebensbalken über der Figur (Sekunden). */
+    public float balkenZeit;
     /** true = wird am Ende des Frames aus der Welt entfernt. */
     public boolean removed;
     public ModelInstance instance;
