@@ -1,6 +1,6 @@
 # Block City 2
 
-Ich erkunde in Block City 2 eine Inselwelt von 6,144 × 6,144 km. Die [Versionsnotizen mit Bildern und Testbericht](VERSION2.md) beschreiben die neuen Gebiete, Fahrzeuge und Spielregeln.
+Ich erkunde in Block City 2 eine Inselwelt von 7,168 × 7,168 km. Die [Versionsnotizen mit Bildern und Testbericht](VERSION2.md) beschreiben die neuen Gebiete, Fahrzeuge und Spielregeln.
 
 ## Installieren
 1. APK auf dem Handy herunterladen: [dist/BlockCity2.apk](https://github.com/MCtaxidriver/Claude/raw/codex/block-city-2/game/dist/BlockCity2.apk)
@@ -9,7 +9,8 @@ Ich erkunde in Block City 2 eine Inselwelt von 6,144 × 6,144 km. Die [Versionsn
 
 ## Spielinhalt
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
-- Drei Berge mit Gipfelwegen, Seilbahn, Gleitschirm und Schlittelrennen, dazu Hügel, Kühe, Schafe und Steinböcke
+- Neu im Osten und Süden: die Hochhausstadt Hochwil, das Bergdorf Schneehorn, die Rennstrecke Kurvental und die Kaserne Wehrau mit Panzern und Jeeps
+- Vier Berge mit Gipfelwegen, Seilbahn, Gleitschirm und Schlittelrennen, dazu Hügel, Kühe, Schafe und Steinböcke
 - Passanten mit 19 Rollen und eigenem Tagesablauf. Mit REDEN frage ich nach dem Weg
 - Rund 260 Klänge für Motoren, Waffen, Schritte und Gegenden, dazu ein Autoradio mit drei Sendern
 - Spezialisierte Händler auf den grossen Inseln: Autohaus, Luxus-Autohaus, Töff-Laden, Bootshändler, Flugzeughändler
@@ -18,7 +19,7 @@ Ich erkunde in Block City 2 eine Inselwelt von 6,144 × 6,144 km. Die [Versionsn
 - Ich kaufe Waffen und Munition im Laden, rüste Motor, Panzerung und Nitro in der Werkstatt nach und wähle den Lack im Spritzwerk.
 - Story in fünf Kapiteln mit 21 Missionen und mehreren grossen Coups, vom Schmuckladen bis zum Bankraub. Die Handy-App STORY zeigt den Fortschritt
 - Alle Aufträge stehen in der Handy-App AUFTRÄGE, dazu Aktivitäten, Tagesziele und Überfälle. Drei mittelgrosse Aufträge zur Wahl, immer wieder neue. Lieferung, Fahrgast, Auto zurückholen, Sammeln zu Fuss, Schuldner, Fotoauftrag. Belohnung CHF 300 bis 2500, mit Zeitlimit und Gegnern, wird mit der Zeit schwieriger
-- Aktivitäten: Taxi, Strassenrennen, Pizza-Kurier, Schiessstand, Zombies, Basketball, Bowling
+- Aktivitäten: Taxi, Strassenrennen, Rundkurs auf Zeit, Pizza-Kurier, Schiessstand, Zombies, Basketball, Bowling
 - Im Handy finde ich unter anderem meine Garage, den Händlerkatalog, meine Waffen, die Bank, Immobilien, das Casino und die App SPIELE mit neun Handyspielen. Ich tippe auf ein Fahrzeug oder eine Waffe, um die Route zum nächsten passenden Händler zu starten.
 - Karte mit Symbolen, Filtern (Alle, Shops, Aktivitäten, Wichtig) und Routenanzeige. Der Pfeil zeigt nur bei gewähltem Ziel
 - Ich finde Sehenswürdigkeiten, begehbare Gebäude und versteckte Geldkoffer.
@@ -27,17 +28,20 @@ Ich erkunde in Block City 2 eine Inselwelt von 6,144 × 6,144 km. Die [Versionsn
 - 70 Essensstände auf der Strasse mit Marroni, Bratwurst, Glace oder Kaffee. Bei Regen spannen viele Leute einen Schirm auf
 - Cheats: Unsterblichkeit, unzerstörbares Auto, unendlich Munition, keine Polizei, Geld, Zeit, Mondgravitation
 - Spielerleben 200, Fahrzeuge sind deutlich robuster
-- Polizei, Banden, Bank, Immobilien, Erfolge
+- Polizei, die Wege abschneidet und Strassen sperrt, bei fünf Sternen kommt die Armee mit Soldaten, Jeeps und einem Panzer
+- Fotomodus mit freier Kamera und Zoom, die Bilder landen ab Android 10 in der Galerie
+- Banden, Bank, Immobilien, Erfolge
 
 ## Steuerung (Touch)
 - Links: Joystick zum Laufen. Am Rand des Joysticks rennt die Figur
 - Rechts wischen: Kamera drehen
-- FEUER schiesst zur Bildschirmmitte, AIM schaltet den Zielmodus ein (Schulterkamera, Zoom, Fadenkreuz). Mit Fäusten und Schlagwaffen gehe ich dabei in Deckung, springe auf den Gegner zu und jeder dritte Treffer in Folge haut ihn um
+- FEUER schiesst zur Bildschirmmitte, AIM schaltet den Zielmodus ein (Schulterkamera, Zoom, Fadenkreuz). Mit Fäusten und Schlagwaffen gehe ich dabei in Deckung und springe auf den Gegner zu
+- Kombos: Mit Fäusten einfach auf FEUER weitertippen. Schläge und Tritte wechseln sich ab, am Schluss liegt der Gegner am Boden
 - Oben rechts: Waffenfeld mit ◀ ▶ zum Wechseln. Antippen lädt nach, bei leerem Magazin lädt das Spiel selbst
 - SPRUNG unten rechts, auch im Rennen. Stürze ab 4.5 m tun weh, ab 20 m sind sie tödlich. Mit einem Fallschirm aus dem Waffenladen (CHF 250) erscheint im Fall der Knopf FALLSCHIRM. Der Türknopf rechts in der Mitte steigt ein und aus, öffnet Haustüren und bedient im Haus, was gelb eingerahmt ist. Bei Kasse, Tresor und Schränken halte ich ihn gedrückt
-- Im Auto: Pfeile links, GAS und BREMSE rechts, die Bremsscheibe ist die Handbremse. Tacho oben rechts, Auto-Leben (orange) unter der Minikarte. Schiessen aus dem Auto geht nicht
+- Im Auto: Pfeile links, GAS und BREMSE rechts, die Bremsscheibe ist die Handbremse. Tacho oben rechts, Auto-Leben (orange) unter der Minikarte. Schiessen kann ich nur aus dem Panzer
 - Minikarte antippen: grosse Karte. Symbol antippen und ROUTE wählen. ZIEL LÖSCHEN (X) unter der Minikarte
-- Handy-Knopf links: Apps und Aktivitäten. II: Pause
+- Handy-Knopf links: Apps und Aktivitäten. II: Pause und Fotomodus
 
 ## Bauen
 ```

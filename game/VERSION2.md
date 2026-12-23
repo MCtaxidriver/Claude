@@ -1,3 +1,38 @@
+# Block City 2 · Version 2.6: Neues Land, Armee und Kombos
+
+[APK](dist/BlockCity2.apk) · [Bilder](docs/version2/neuland)
+
+Der Versionscode steigt von 7 auf 8. Kennung und Signaturschlüssel bleiben gleich.
+
+## Was neu ist
+
+| Bereich | Inhalt |
+|---|---|
+| Karte | Neu 7,168 statt 6,144 km pro Seite. Im Nordosten liegt Hochwil mit 75 Häusern über 30 m am Meer, darunter das Bergdorf Schneehorn mit einem vierten Gipfel. Im Süden kommen die Rennstrecke Kurvental und die Kaserne Wehrau dazu. Alles ist über Brücken erreichbar. |
+| Rennstrecke | 2,8 km Rundkurs mit Randsteinen und Tribünen. Ich fahre beim Zielbogen durch das goldene Zeichen, dann läuft eine Runde auf Zeit mit eigener Bestzeit. |
+| Kaserne | Drei Panzer und vier Jeeps stehen auf dem Platz. Wer einen klaut, hat sofort Sterne. |
+| Armee | Bei fünf Sternen kommen Soldaten, Jeeps, ein Panzer und ein olivgrüner Heli. Den Panzer kann ich klauen und damit schiessen. |
+| Polizei | Sie fährt dorthin, wo ich hinfahre, statt nur hinterher. Ab drei Sternen kommt sie von zwei Seiten und sperrt Strassen. Verliert sie mich, sucht sie verteilt weiter. |
+| Kombos | Zwölf Schläge und Tritte mit eigenen Bewegungen, vom Haken bis zum Drehkick. Ich tippe nur weiter auf FEUER, am Schluss liegt der Gegner am Boden. Mit AIM blocke ich und kontere. |
+| Fotomodus | Im Pausemenü oder in der Handy-App KAMERA. Die Welt steht still, ich fliege mit der Kamera bis 45 m weit herum, zoome und knipse. Ab Android 10 liegen die Bilder in der Galerie. |
+
+## Was ich geflickt habe
+
+- Flugzeuge, Helis und Boote sind fest. Ich laufe nicht mehr hindurch, und mit dem Auto pralle ich an Flugzeugen und Helis ab.
+
+## Was ich an Version 2.6 getestet habe
+
+Alles am PC mit Prüfläufen, nichts auf einem echten Handy. Die Töne habe ich nie gehört.
+
+- Alle 21 Missionen laufen durch, die 123 Tests sind grün, 18 ältere Szenen ohne Absturz.
+- Eine ganze Runde im Kurvental mit dem Sportwagen in 1:11.58, das gibt Gold.
+- In Wehrau einen Panzer geklaut, geschossen und fünf Sterne bekommen.
+- In Hochwil, Schneehorn und Wehrau läuft das Spiel so flüssig wie in der alten Innenstadt.
+- Der Spielstand aus Version 2.1 lädt mit dem richtigen Geld. Alle alten Häuser behalten ihre Nummern.
+- Fotomodus am PC mit gespeichertem Bild. Das Ablegen in der Galerie kann ich nur auf einem Handy prüfen.
+
+Offen ist noch: Der Panzer bleibt an Bäumen stehen, auf Autodächern kann ich nicht stehen, und ein altes Haus steht halb auf einer Strasse.
+
 # Block City 2 · Version 2.5: Fäuste, Sprünge und feste Hitboxen
 
 [APK](dist/BlockCity2.apk)

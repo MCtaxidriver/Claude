@@ -44,6 +44,7 @@ final class NeulandScenario {
             punkt = -1; schritt = 1; return;
         }
         if (schritt == 99) return;
+        if (punkt == -1 && t < 5) { int hoch = 0, alle = 0; for (var b : w.city.buildings) if (ch.blockcity.city.Neuland.in(ch.blockcity.city.Neuland.HOCHWIL, b.x0, b.z0)) { alle++; if (b.height > 30) hoch++; } System.out.println("[NEU] Hochwil Häuser " + alle + ", über 30 m " + hoch); }
         // Punkte des Kurses vor mir
         int von = r.ePt0[r.streckeVon], bis = r.ePt0[r.streckeBis - 1];
         if (punkt < 0) { float best = 1e9f; for (int i = von; i < bis; i++) { float d = (r.ptX[i] - auto.pos.x) * (r.ptX[i] - auto.pos.x) + (r.ptZ[i] - auto.pos.z) * (r.ptZ[i] - auto.pos.z); if (d < best) { best = d; punkt = i; } } }
@@ -54,7 +55,7 @@ final class NeulandScenario {
         }
         float d = MathUtils.atan2(r.ptX[punkt] - auto.pos.x, r.ptZ[punkt] - auto.pos.z) - auto.yaw;
         d = MathUtils.atan2(MathUtils.sin(d), MathUtils.cos(d));
-        c.moveX = MathUtils.clamp(-d * 2, -1, 1); c.moveY = Math.abs(d) > .3f && auto.speed > 17 ? -1 : auto.speed > 27 ? 0 : 1;
+        c.moveX = MathUtils.clamp(-d * 2, -1, 1); c.moveY = Math.abs(d) > .3f && auto.speed > 26 ? -1 : auto.speed > 38 ? 0 : 1;
         if (t > naechstes) { naechstes += 12; foto("k" + bild++); System.out.printf("[NEU] %.0f s, Tempo %.0f, %s%n", t, auto.speed * 3.6f, w.system(Minigames.class).rennstand()); }
         if (Minigames.bestRundeMs > 0 && schritt == 1) { schritt = 2; naechstes = t + 1.5f; }
         else if (schritt == 2 && t > naechstes - .1f) { foto("ziel"); fertig("Runde in " + Minigames.bestRundeMs + " ms, " + w.system(Minigames.class).rennstand()); }
