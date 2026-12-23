@@ -59,6 +59,14 @@ final class HouseBuilder {
                 : new Material(ColorAttribute.createDiffuse(c));
         b = mb.part("p" + (part++), GL20.GL_TRIANGLES, ATTR, m);
     }
+    /** Haustür mit der Angel im Ursprung, das Blatt läuft nach +X. */
+    static Model tuerblatt() {
+        mb = new ModelBuilder(); mb.begin(); part = 0;
+        col(0x7a4a2c); box(0.88f, 0.02f, 0, 1.76f, 2.36f, 0.08f);
+        col(0x5e3820); box(0.88f, 0.25f, 0, 1.3f, 0.8f, 0.1f); box(0.88f, 1.25f, 0, 1.3f, 0.8f, 0.1f);
+        col(0xe0c060); box(1.62f, 0.95f, 0, 0.07f, 0.22f, 0.18f);
+        return mb.end();
+    }
     /** Box mit Unterkante y0 (statt Mitte). */
     private static void box(float x, float y0, float z, float w, float h, float d) { BoxShapeBuilder.build(b, x, y0 + h / 2f, z, w, h, d); }
 

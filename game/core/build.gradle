@@ -28,6 +28,8 @@ dependencies {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+    // Ich rechne die Karten eines Raumtests gleichzeitig, andere Tests laufen wie bisher nacheinander
+    systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
     testLogging {
         events 'failed'
         exceptionFormat = 'full'

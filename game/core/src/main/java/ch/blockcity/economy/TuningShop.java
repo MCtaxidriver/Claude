@@ -93,24 +93,6 @@ public class TuningShop implements GameSystem {
         }
         Car car = w.player.vehicle instanceof Car ? (Car) w.player.vehicle : null;
         updateNitro(w, car, dt);
-        if (car == null && w.player.vehicle == null && !w.player.dead) { // zu Fuss: erklären, wie es geht
-            for (int i = 0; i < shops.size; i++) {
-                CityMap.PointOfInterest p = shops.get(i);
-                float dx = p.pos.x - w.player.pos.x, dz = p.pos.z - w.player.pos.z;
-                if (dx * dx + dz * dz < 14f * 14f) {
-                    EconomySystem es = EconomySystem.get(w);
-                    if (es != null && !Robbery.blocks(w, p)) es.hint = p.name + ": mit dem Auto hineinfahren";
-                    if (dx * dx + dz * dz < 6f * 6f && !MenuUi.isOpen() && !Robbery.blocks(w, p)) {
-                        w.player.claimAction("TUNING");
-                        if (w.controls.actionPressed) {
-                            w.controls.actionPressed = false;
-                            w.toast("Fahr mit deinem Auto hier hinein und tippe dann TUNING: Reparieren, Motor, Panzerung, Nitro.", 4f, new Color(1f, 0.75f, 0.3f, 1));
-                        }
-                    }
-                    break;
-                }
-            }
-        }
         if (car == null || w.player.dead || MenuUi.isOpen()) return;
         if (Math.abs(car.speed) > 6f) return;
         CityMap.PointOfInterest near = null;

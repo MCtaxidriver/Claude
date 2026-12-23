@@ -23,6 +23,10 @@ public class CameraController {
     /** Vom Waffensystem pro Frame gesetzt: Über-die-Schulter-Kamera (zielen). */
     public boolean shoulderWanted;
     private float shoulder;
+    /** 0 = draussen, 1 = im Haus. Dazwischen fährt die Kamera weich heran. */
+    private float innen;
+    /** Kamera steht so nah, dass die Figur das Bild verdecken würde. */
+    public boolean figurWeg;
     /** Zielmodus: Sichtfeld-Faktor (1 = normal), vom Waffensystem pro Frame via requestAim gesetzt, geglaettet in aimZoom. */
     private float aimZoomWanted = 1f, aimZoom = 1f;
 
@@ -134,7 +138,10 @@ public class CameraController {
         gyroOff = v != null;
         applyGyro(dt);
         if (fp) { updateFirstPerson(w, v, dt); return; }
-        cam.near = 0.3f;
+        ch.blockcity.innen.Raum raum = v == null ? w.city.innen : null;
+        boolean drin = raum != null && raum.drin(w.player.pos);
+        innen += ((drin ? 1f : 0f) - innen) * Math.min(1f, (dt >= 1f ? 1f : 6f * dt));
+        cam.near = raum != null && raum.imHaus(cam.position.x, cam.position.z) ? 0.08f : 0.3f;
 
         float dist = distance, h = height;
         float speedKick = 0f;
@@ -152,6 +159,8 @@ public class CameraController {
         } else {
             target.set(w.player.pos).add(0, 1.6f, 0);
             dist = MathUtils.lerp(dist, 3.1f, shoulder); h = MathUtils.lerp(h, 1.3f, shoulder);
+            // Im Haus sitzt die Kamera nah hinter der Schulter
+            dist = MathUtils.lerp(dist, MathUtils.lerp(2.7f, 1.8f, shoulder), innen); h = MathUtils.lerp(h, 0.3f, innen);
         }
         // Ziel leicht glätten (gegen Ruckeln bei Stufen/Kollisionen), aber nicht seitlich schwammig
         if (!hasSmooth || dt >= 1f || smoothTarget.dst2(target) > 100f) { smoothTarget.set(target); hasSmooth = true; }
@@ -166,16 +175,32 @@ public class CameraController {
         shoulderWanted = false;
         if (shoulder > 0.005f) { target.x += MathUtils.cos(yaw) * 0.85f * shoulder; target.z -= MathUtils.sin(yaw) * 0.85f * shoulder; } // Kamera über der Waffenschulter (Waffe bleibt sichtbar)
 
+        if (drin) { // Schulterversatz nur so weit, wie neben der Figur Platz ist
+            float vx = MathUtils.cos(yaw), vz = -MathUtils.sin(yaw), weit = 0.62f * innen * (1f - shoulder * 0.4f);
+            float ox = smoothTarget.x, oz = smoothTarget.z;
+            float frei = raum.strahl(ox, target.y, oz, vx, 0, vz, weit + 0.3f, true, w.city.innenZu) - 0.3f;
+            target.x = ox + vx * Math.max(0f, Math.min(weit, frei)); target.z = oz + vz * Math.max(0f, Math.min(weit, frei));
+        }
         float cp = MathUtils.cos(pitch), sp = MathUtils.sin(pitch);
         dir.set(-MathUtils.sin(yaw) * cp, sp, -MathUtils.cos(yaw) * cp); // vom Ziel zur Kamera
-        float hitDist = w.city.raycast(target, dir, dist + h * 0.5f);
+        float hitDist = w.city.raycastKamera(target, dir, dist + h * 0.5f);
         // Ich berücksichtige auch die Wände begehbarer Gebäude.
         hitDist = w.city.raycastBoxes(target.x, target.y, target.z, dir.x, dir.y, dir.z, hitDist);
-        float d = Math.max(1.2f, Math.min(dist + h * 0.5f, hitDist - 0.4f));
+        float d = Math.max(drin ? 0.25f : 1.2f, Math.min(dist + h * 0.5f, hitDist - (drin ? 0.2f : 0.4f)));
         desired.set(target).mulAdd(dir, d);
         if (desired.y < 0.4f) desired.y = 0.4f;
         float k = dt >= 1f ? 1f : Math.min(1f, 18f * dt);
         cam.position.lerp(desired, k);
+        if (drin) { // auch die geglättete Position darf nie hinter einer Wand landen
+            dir.set(cam.position).sub(target);
+            float weg = dir.len();
+            if (weg > 0.05f) {
+                dir.scl(1f / weg);
+                float bis = raum.strahl(target.x, target.y, target.z, dir.x, dir.y, dir.z, weg + 0.15f, true, w.city.innenZu) - 0.15f;
+                if (bis < weg) cam.position.set(target).mulAdd(dir, Math.max(0.1f, bis));
+            }
+        }
+        figurWeg = drin && cam.position.dst2(w.player.pos.x, cam.position.y, w.player.pos.z) < 0.7f * 0.7f;
         cam.direction.set(target).sub(cam.position).nor();
         cam.up.set(Vector3.Y);
 

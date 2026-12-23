@@ -204,7 +204,6 @@ public class TestScenario implements GameSystem {
             case "fly": fly(c); break;
             case "heli": heli(c); break;
             case "mission": mission(c); break;
-            case "shops": shops(c); break;
             case "soak": soak(c); break;
             case "evade": evade(c); break;
             case "carjack": carjack(c); break;
@@ -520,56 +519,6 @@ public class TestScenario implements GameSystem {
             if (!m.objective.equals(lastObj)) { lastObj = m.objective; System.out.println("[SCN]   taxi obj: " + lastObj); }
             if (m.hasTarget && stepT > 1.5f) { Car cc = (Car) w.player.vehicle; if (cc != null) cc.speed = 0; w.player.pos.set(m.target.x, 0, m.target.z); if (cc != null) { cc.pos.set(m.target.x, 0, m.target.z); } stepT = 0; }
             if (mT > 40) { System.out.println("[SCN] taxi done money=" + w.money + " earned? "); ms.cancelActive(); step = 4; }
-        }
-    }
-
-    // ---------------- shops ----------------
-    private int shopIdx;
-    private static final String[] SHOPS = {"weapon_shop", "car_shop", "clothes_shop", "bank", "property"};
-
-    private void shops(Controls c) {
-        w.money = Math.max(w.money, 300000);
-        if (w.paused && !MenuUi.isOpen() && WeaponSystem.get(w).shopOpen == null) { System.out.println("[SCN] !!! paused with no menu open (stuck?)"); w.paused = false; }
-        WeaponSystem wsys = WeaponSystem.get(w);
-        if (shopIdx >= SHOPS.length) return;
-        String type = SHOPS[shopIdx];
-        if (step == 0) {
-            CityMap.PointOfInterest p = w.city.nearestPoi(type, w.player.pos);
-            if (p == null) { System.out.println("[SCN] !!! no poi " + type); shopIdx++; return; }
-            if (stepT < 0.1f) tp(p.pos.x, p.pos.z);
-            else if (stepT > 0.6f) { c.actionPressed = true; step = 1; stepT = 0; }
-        } else if (step == 1) {
-            if (stepT > 0.4f) {
-                boolean wOpen = wsys.shopOpen != null;
-                System.out.println("[SCN] opened " + type + " menu=" + (MenuUi.isOpen() ? MenuUi.current().title : "-") + " weaponShop=" + wOpen + " paused=" + w.paused);
-                if (wOpen) {
-                    for (int i = 0; i < Weapon.ALL.length; i++) wsys.buy(i);
-                    System.out.println("[SCN] bought all weapons, armor=" + wsys.buyArmor() + " money=" + w.money + " owned=" + java.util.Arrays.toString(wsys.owned));
-                } else if (MenuUi.isOpen()) {
-                    MenuPanel mp = MenuUi.current();
-                    System.out.println("[SCN] items=" + mp.items.size);
-                    for (int k = 0; k < 4 && MenuUi.isOpen(); k++) {
-                        mp = MenuUi.current();
-                        int pick = k == 0 ? 0 : Math.min(1, mp.items.size - 1);
-                        int before = w.money;
-                        mp.select(pick);
-                        System.out.println("[SCN]  select " + pick + " in '" + mp.title + "' money " + before + " -> " + w.money + " now=" + (MenuUi.isOpen() ? MenuUi.current().title : "-"));
-                    }
-                } else System.out.println("[SCN] !!! nothing opened for " + type);
-                step = 2; stepT = 0;
-            }
-        } else if (step == 2) {
-            if (stepT > 0.3f) {
-                if (MenuUi.isOpen()) c.menuPressed = true;
-                if (wsys.shopOpen != null) wsys.closeShop();
-                step = 3; stepT = 0;
-            }
-        } else if (step == 3) {
-            if (stepT > 0.5f) {
-                System.out.println("[SCN] closed " + type + ": menuOpen=" + MenuUi.isOpen() + " paused=" + w.paused + " money=" + w.money);
-                if (type.equals("car_shop")) { ch.blockcity.economy.EconomySystem es0 = ch.blockcity.economy.EconomySystem.get(w); System.out.println("[SCN] ownedCars=" + (es0 == null ? "-" : es0.carsCsv())); }
-                shopIdx++; step = 0; stepT = 0;
-            }
         }
     }
 

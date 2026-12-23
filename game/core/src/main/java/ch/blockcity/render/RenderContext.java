@@ -11,6 +11,8 @@ public class RenderContext {
     public PerspectiveCamera cam;
     public ModelBatch batch;
     public Environment env;
+    /** Licht in Innenräumen, unabhängig von Tageszeit und Wetter. */
+    public Environment envInnen;
     public float viewDistance = 380f;
     private final Vector3 tmp = new Vector3();
 

@@ -97,6 +97,7 @@ public class Officer extends Character {
         }
         arrestTimer = 0;
         float hold = standGuard ? 0f : contact ? 14f + (variant % 4) * 3f : 2f;
+        if (!standGuard && w.city.innen != null && w.city.innen.drin(p.pos)) hold = los ? 3.5f : 1.5f; // ins Haus folgen
         if (!standGuard && d > hold) nav.moveTo(w, this, tx, tz, 6.8f, hold, dt);
         else {
             moveWithVelocity(w, 0, 0, dt);

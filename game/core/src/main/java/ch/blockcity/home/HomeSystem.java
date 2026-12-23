@@ -1,6 +1,7 @@
 package ch.blockcity.home;
 
 import ch.blockcity.GameWorld;
+import ch.blockcity.audio.AudioSystem;
 import ch.blockcity.city.CityMap;
 import ch.blockcity.economy.EconomySystem;
 import ch.blockcity.economy.MenuPanel;
@@ -234,8 +235,10 @@ public class HomeSystem implements GameSystem {
         if (prev != null && cur == null && !w.player.dead) tryStore(prev);
         prev = cur;
         hint = null;
+        tuerBewegen(w, dt);
         if (w.player.dead || cur != null || MenuUi.isOpen()) return;
         Vector3 pp = w.player.pos;
+        if (haustuer(w)) return;
         for (int i = 0; i < homes.length; i++) { // im Haus: zuletzt bewohntes Haus merken, Bett und Schrank
             Home h = homes[i];
             if (h.spec == null) continue;
@@ -256,12 +259,19 @@ public class HomeSystem implements GameSystem {
                 if (w.controls.actionPressed) { w.controls.actionPressed = false; if (h.owned) openWardrobe(h); else openHome(h); }
                 return;
             }
+            float tdx = lx - sp.doorX(), tdz = lz - (sp.zf() + INNEN_Z);
+            if (tdx * tdx + tdz * tdz < 2.2f * 2.2f) { // Kaufen und Verwalten geht im Eingang, nicht mehr vor dem Haus
+                w.player.claimAction("HAUS");
+                hint = "Tippe: " + h.name;
+                if (w.controls.actionPressed) { w.controls.actionPressed = false; openHome(h); }
+                return;
+            }
         }
         Home best = null; boolean garage = false;
         float bd = Float.MAX_VALUE;
         for (Home h : homes) {
             float dx = h.poi.pos.x - pp.x, dz = h.poi.pos.z - pp.z, d = dx * dx + dz * dz;
-            if (d < ZONE * ZONE && d < bd) { bd = d; best = h; garage = false; }
+            if (h.spec == null && d < ZONE * ZONE && d < bd) { bd = d; best = h; garage = false; }
             if (h.owned) {
                 dx = h.garage.x - pp.x; dz = h.garage.z - pp.z; d = dx * dx + dz * dz;
                 if (d < GARAGE_R * GARAGE_R && d < bd) { bd = d; best = h; garage = true; }
@@ -611,6 +621,45 @@ public class HomeSystem implements GameSystem {
         return lx > sp.x0() - 0.5f && lx < sp.x0() + sp.w + 0.5f && lz > sp.zf() - 0.3f && lz < sp.zf() + sp.d + 0.5f && p.y < h.oy + 3f;
     }
 
+    // ---------- Haustür ----------
+    /** Abstand des Kreises im Eingang von der Vorderwand. */
+    private static final float INNEN_Z = 2.4f;
+    private Home nah;
+    private float offen, zu;
+    private boolean auf;
+    private final float[] sperre = new float[6];
+    private final com.badlogic.gdx.graphics.g3d.ModelInstance blatt = new com.badlogic.gdx.graphics.g3d.ModelInstance(HouseBuilder.tuerblatt());
+
+    private void tuerBewegen(GameWorld w, float dt) {
+        Vector3 p = w.player.pos;
+        Home best = null; float bd = 20f * 20f;
+        for (Home h : homes) {
+            if (h.spec == null) continue;
+            float dx = h.ox + h.spec.doorX() - p.x, dz = h.oz + h.spec.zf() - p.z, d = dx * dx + dz * dz;
+            if (d < bd) { bd = d; best = h; }
+        }
+        if (best != nah) { nah = best; offen = 0; auf = false; }
+        if (nah == null) { w.city.haustuer = null; return; }
+        float x = nah.ox + nah.spec.doorX(), z = nah.oz + nah.spec.zf() + 0.15f;
+        if (auf && Math.abs(p.x - x) < 2.4f && Math.abs(p.z - z) < 2.8f && w.player.vehicle == null) zu = 0.8f;
+        if (auf && (zu -= dt) <= 0) { auf = false; AudioSystem.playAt("door", tmp.set(x, 1, z), 0.5f); }
+        offen = MathUtils.clamp(offen + (auf ? dt / 0.45f : -dt / 0.5f), 0, 1);
+        sperre[0] = x - 0.95f; sperre[1] = nah.oy - 1; sperre[2] = z - 0.1f; sperre[3] = x + 0.95f; sperre[4] = nah.oy + 2.4f; sperre[5] = z + 0.1f;
+        w.city.haustuer = offen < 0.55f ? sperre : null;
+    }
+
+    /** Knopf an der geschlossenen Haustür. */
+    private boolean haustuer(GameWorld w) {
+        if (nah == null || auf) return false;
+        Vector3 p = w.player.pos;
+        float dx = p.x - nah.ox - nah.spec.doorX(), dz = p.z - nah.oz - nah.spec.zf() - 0.15f;
+        if (Math.abs(dx) > 1.9f || dz < -2.7f || dz > 1.4f || Math.abs(p.y - nah.oy) > 1.5f) return false;
+        w.player.claimAction("ÖFFNEN");
+        hint = dz > 0 ? "Hinaus" : nah.name;
+        if (w.controls.actionPressed) { w.controls.actionPressed = false; auf = true; zu = 3f; AudioSystem.play(w, "door", 0.7f); }
+        return true;
+    }
+
     // ---------- 3D ----------
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
@@ -622,7 +671,16 @@ public class HomeSystem implements GameSystem {
             float dx = h.poi.pos.x - pp.x, dz = h.poi.pos.z - pp.z;
             if (dx * dx + dz * dz > 220f * 220f) continue;
             if (h.owned) tint.set(0.3f, 0.8f, 1f, 1); else tint.set(1f, 0.9f, 0.3f, 1);
-            mr.pillar(ctx, h.poi.pos.x, 0f, h.poi.pos.z, 0.8f, 20f, tint);
+            if (h.spec == null) mr.pillar(ctx, h.poi.pos.x, 0f, h.poi.pos.z, 0.8f, 20f, tint);
+            else {
+                if (!inside(h, pp) && dx * dx + dz * dz > 100f) mr.pillar(ctx, h.poi.pos.x, 0f, h.poi.pos.z, 0.5f, 20f, tint);
+                else mr.groundRing(ctx, h.ox + h.spec.doorX(), h.oy + 0.12f, h.oz + h.spec.zf() + INNEN_Z, 1f, tint);
+                if (h == nah || dx * dx + dz * dz < 80f * 80f) {
+                    float g = h == nah ? offen * offen * (3 - 2 * offen) * -95f : 0;
+                    blatt.transform.setToTranslation(h.ox + h.spec.doorX() - 0.88f, h.oy, h.oz + h.spec.zf() + 0.15f).rotate(Vector3.Y, g);
+                    ctx.batch.render(blatt, ctx.env);
+                }
+            }
             if (h.owned) {
                 tint.set(0.55f, 0.6f, 1f, 1);
                 mr.groundRing(ctx, h.garage.x, 0f, h.garage.z, 3.4f, tint);

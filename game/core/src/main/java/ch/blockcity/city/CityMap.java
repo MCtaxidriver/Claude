@@ -165,6 +165,34 @@ public class CityMap {
         return best;
     }
 
+    /** Türen aller Häuser und der Innenraum, der gerade begehbar ist. */
+    public ch.blockcity.innen.Tueren tueren;
+    public ch.blockcity.innen.Raum innen;
+    /** Haustür des aktiven Raums geschlossen. */
+    public boolean innenZu = true;
+    /** Geschlossene Haustür des nächsten Safehouses (x0,y0,z0,x1,y1,z1) oder null. */
+    public float[] haustuer;
+
+    private boolean imInnenhaus(int cx, int cz, float y) {
+        return innen != null && y < innen.h && buildingId[idx(cx, cz)] == innen.t.nr;
+    }
+    /** Wände und Möbel des aktiven Raums schieben eine Figur zurück. Fahrzeuge passen nicht durch die Tür. */
+    private boolean innenStoss(Vector3 pos, float radius) {
+        float[] k = innen.koerper.items;
+        boolean hit = false;
+        for (int i = 0; i < innen.koerper.size; i += 6) {
+            if (pos.y >= k[i + 4] - 0.3f || pos.y + 1.7f <= k[i + 1]) continue;
+            hit |= boxPush(pos, radius, k[i], k[i + 2], k[i + 3], k[i + 5]);
+        }
+        if (innenZu || radius > 0.6f) {
+            ch.blockcity.innen.Tuer t = innen.t;
+            float b = t.breite / 2, w = ch.blockcity.innen.Tuer.WAND;
+            float xa = t.weltX(-b, -w), xb = t.weltX(b, -0.1f), za = t.weltZ(-b, -w), zb = t.weltZ(b, -0.1f);
+            if (pos.y < t.hoehe) hit |= boxPush(pos, radius, Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb));
+        }
+        return hit;
+    }
+
     private float pnx, pnz;
     /** Ich speichere nur belegte Zellen und lese den Index ohne zusätzliche Objekte. */
     private final com.badlogic.gdx.utils.IntIntMap propIdx = new com.badlogic.gdx.utils.IntIntMap(256);
@@ -200,7 +228,7 @@ public class CityMap {
         if (!inside(cx, cz)) return true;
         int i = idx(cx, cz);
         byte t = tiles[i];
-        if (t == BUILDING) return heightAt(cx, cz) > y + 0.3f;
+        if (t == BUILDING) return heightAt(cx, cz) > y + 0.3f && !imInnenhaus(cx, cz, y);
         if (t == TREE) return y < 5f;
         return false;
     }
@@ -236,6 +264,8 @@ public class CityMap {
                 if (boxPush(pos, radius, pb[k], pb[k + 1], pb[k + 2], pb[k + 3])) hit = true;
             }
         }
+        if (innen != null && pos.y < innen.dach) hit |= innenStoss(pos, radius);
+        if (haustuer != null && pos.y < haustuer[4]) hit |= boxPush(pos, radius, haustuer[0], haustuer[2], haustuer[3], haustuer[5]);
         nx = pnx; nz = pnz;
         int cx0 = cellOf(pos.x - radius), cx1 = cellOf(pos.x + radius);
         int cz0 = cellOf(pos.z - radius), cz1 = cellOf(pos.z + radius);
@@ -282,6 +312,19 @@ public class CityMap {
 
     /** Einfacher Raycast gegen Gebäude (für Schüsse/Kamera). Gibt die Distanz bis zum Treffer zurück oder maxDist. */
     public float raycast(Vector3 origin, Vector3 dir, float maxDist) {
+        if (innen != null) maxDist = innen.strahl(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, maxDist, false, innenZu);
+        return raycastZellen(origin, dir, maxDist);
+    }
+
+    /** Sichtstrahl der Kamera: niedrige Möbel im Raum halten sie nicht auf. */
+    public float raycastKamera(Vector3 origin, Vector3 dir, float maxDist) {
+        if (innen != null) maxDist = innen.strahl(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, maxDist, true, innenZu);
+        return raycastZellen(origin, dir, maxDist);
+    }
+
+    private float raycastZellen(Vector3 origin, Vector3 dir, float maxDist) {
+        float[] ht = haustuer;
+        if (ht != null) maxDist = Math.min(maxDist, ch.blockcity.innen.Raum.quader(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, ht[0], ht[1], ht[2], ht[3], ht[4], ht[5], maxDist));
         // DDA ueber Zellen (statt 0.5-m-Schritten): pro Zelle ein Test mit der tiefsten Strahlhoehe in der Zelle.
         float ox = origin.x, oy = origin.y, oz = origin.z;
         float dx = dir.x, dy = dir.y, dz = dir.z;

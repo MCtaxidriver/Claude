@@ -170,9 +170,6 @@ public class CombatHud implements Hud.Overlay {
                     hud.drawText(ws.reloading ? "LÄDT" : ammoText, pb.x, pb.y - pb.rh * 0.1f + 0f, 0.8f, hud.tmpColor, 1);
                 }
             }
-            if (ws.shopNearby != null && w.player.vehicle == null) {
-                hud.drawHint("Tippe SHOP: Waffenladen", 1f, 1f, 0.5f);
-            }
             hud.batch.end();
         }
 

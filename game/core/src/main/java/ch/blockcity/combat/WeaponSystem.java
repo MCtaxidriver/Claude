@@ -61,17 +61,11 @@ public class WeaponSystem implements GameSystem, GameListener {
     private float lastHealth, sinceDamage, aimTimer, sinceCrime = 99f, noAmmoToast;
 
     // ---------- Shop ----------
-    /** Waffenladen in Reichweite (zu Fuss) oder null. */
-    public CityMap.PointOfInterest shopNearby;
     /** Offener Laden (Menü) oder null. */
     public CityMap.PointOfInterest shopOpen;
     /** Wird vom Shop-Menü genutzt, um im Öffnungsframe nicht gleich wieder zu schliessen. */
     public boolean shopJustOpened;
-    public static final float SHOP_RADIUS = 4f;
     public static final int ARMOR_PRICE = 500, MEDKIT_PRICE = 150;
-    private final Array<CityMap.PointOfInterest> shops = new Array<>();
-    private final ModelInstance[] shopMarkers;
-    private float markerSpin;
 
     // ---------- Projektile & Explosionen ----------
     private static final int MAX_PROJ = 12;
@@ -107,16 +101,6 @@ public class WeaponSystem implements GameSystem, GameListener {
         for (int i = 0; i < MAX_PROJ; i++) {
             Projectile p = new Projectile();
             projectiles[i] = p;
-        }
-        for (CityMap.PointOfInterest p : world.city.pois) if ("weapon_shop".equals(p.type)) shops.add(p);
-        shopMarkers = new ModelInstance[shops.size * 2];
-        for (int i = 0; i < shops.size; i++) {
-            ModelInstance gun = new ModelInstance(world.models.get("combat_w_pistol"));
-            ModelInstance ring = new ModelInstance(world.models.get(WeaponModels.FX));
-            ((ColorAttribute) ring.materials.get(0).get(ColorAttribute.Diffuse)).color.set(0.9f, 0.15f, 0.1f, 1);
-            ((ColorAttribute) ring.materials.get(0).get(ColorAttribute.Emissive)).color.set(0.6f, 0.08f, 0.05f, 1);
-            shopMarkers[i * 2] = gun;
-            shopMarkers[i * 2 + 1] = ring;
         }
         // Startausrüstung: Fäuste + Pistole mit etwas Munition
         owned[Weapon.FISTS] = true;
@@ -242,7 +226,6 @@ public class WeaponSystem implements GameSystem, GameListener {
         hitMarker = Math.max(0, hitMarker - dt);
         hitMarkerKill = Math.max(0, hitMarkerKill - dt);
         damageFlash = Math.max(0, damageFlash - dt * 1.6f);
-        markerSpin += dt;
         if (reloading) {
             reloadTimer -= dt;
             if (reloadTimer <= 0) finishReload();
@@ -265,7 +248,6 @@ public class WeaponSystem implements GameSystem, GameListener {
             updateAimMode(c);
             updateOnFoot(w, p, c, dt);
         }
-        updateShopZone(w, p, c);
         updateProjectiles(w, dt);
         processExplosions(w);
         effects.update(w, dt);
@@ -764,21 +746,6 @@ public class WeaponSystem implements GameSystem, GameListener {
 
     // ---------- Shop-Zone ----------
 
-    private void updateShopZone(GameWorld w, Player p, Controls c) {
-        shopNearby = null;
-        if (p.dead || p.vehicle != null || shopOpen != null) return;
-        float r2 = SHOP_RADIUS * SHOP_RADIUS;
-        for (int i = 0; i < shops.size; i++) {
-            CityMap.PointOfInterest s = shops.get(i);
-            float dx = s.pos.x - p.pos.x, dz = s.pos.z - p.pos.z;
-            if (dx * dx + dz * dz < r2) { shopNearby = s; break; }
-        }
-        if (shopNearby != null) {
-            p.claimAction("LADEN"); // Knopf öffnet den Laden statt einzusteigen
-            if (c.actionPressed) openShop(shopNearby);
-        }
-    }
-
     public void openShop(CityMap.PointOfInterest poi) {
         shopOpen = poi;
         shopJustOpened = true;
@@ -878,7 +845,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             }
         }
         // Waffe in der Hand
-        if (!fp && p.vehicle == null && !p.dead && current != Weapon.FISTS && p.instance != null) {
+        if (!fp && !w.camera.figurWeg && p.vehicle == null && !p.dead && current != Weapon.FISTS && p.instance != null) {
             ModelInstance wi = weaponInstances[current];
             Node arm = p.instance.getNode("armR");
             if (wi != null && arm != null) {
@@ -888,7 +855,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             }
         }
         // Besitzende Langwaffen (nicht in der Hand) hängen schräg auf dem Rücken
-        if (!fp && !p.dead && p.instance != null && p.vehicle == null) {
+        if (!fp && !w.camera.figurWeg && !p.dead && p.instance != null && p.vehicle == null) {
             Node torso = p.instance.getNode("torso");
             if (torso != null) {
                 int slot = 0;
@@ -910,6 +877,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             int wid;
             if (c instanceof ch.blockcity.police.Officer) wid = ((ch.blockcity.police.Officer) c).variant % 4 == 0 ? Weapon.SMG : Weapon.PISTOL;
             else if (c instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) c).armed) wid = (System.identityHashCode(c) >> 4) % 3 == 0 ? Weapon.SMG : Weapon.PISTOL;
+            else if (c instanceof ch.blockcity.innen.Insasse && ((ch.blockcity.innen.Insasse) c).kaempft()) wid = Weapon.PISTOL;
             else continue;
             if (c.dead || c.removed || c.vehicle != null || c.instance == null || c.knockdownTimer > 0) continue;
             float dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z;
@@ -932,18 +900,6 @@ public class WeaponSystem implements GameSystem, GameListener {
                 pr.inst.transform.setToTranslation(pr.pos).rotate(Vector3.X, pr.spin).scale(1.4f, 1.4f, 1.4f);
             }
             ctx.draw(pr.inst, pr.pos, 1f);
-        }
-        // Waffenladen-Marker: schwebende, drehende Pistole + leuchtender Sockel
-        for (int i = 0; i < shops.size; i++) {
-            CityMap.PointOfInterest s = shops.get(i);
-            ModelInstance gun = shopMarkers[i * 2], ring = shopMarkers[i * 2 + 1];
-            float bob = MathUtils.sin(markerSpin * 2f + i) * 0.2f;
-            v1.set(s.pos.x, 2.4f + bob, s.pos.z);
-            gun.transform.setToTranslation(v1).rotate(Vector3.Y, markerSpin * 90f).scale(4.5f, 4.5f, 4.5f);
-            ctx.draw(gun, v1, 2f);
-            v1.set(s.pos.x, 0.2f, s.pos.z);
-            ring.transform.setToTranslation(v1).rotate(Vector3.Y, -markerSpin * 60f).scale(1.6f, 0.12f, 1.6f);
-            ctx.draw(ring, v1, 1.5f);
         }
         effects.render(ctx);
     }

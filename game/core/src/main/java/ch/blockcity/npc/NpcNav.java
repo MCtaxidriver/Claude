@@ -35,6 +35,8 @@ public class NpcNav {
     /** Letzte gewählte Laufrichtung (normiert), z.B. für Animation/Debug. */
     public float dirX, dirZ;
 
+    private static final com.badlogic.gdx.math.Vector3 tuerPunkt = new com.badlogic.gdx.math.Vector3();
+
     /** Vergisst Pfad und Zustand (z.B. nach Teleport oder Zielwechsel). */
     public void reset() {
         pathLen = pathIdx = 0;
@@ -64,6 +66,17 @@ public class NpcNav {
             return dist;
         }
         CityMap city = w.city;
+        if (city.innen != null) { // Haustür und Möbel des offenen Hauses umgehen
+            int weg = city.innen.wegpunkt(c.pos, tx, tz, tuerPunkt);
+            if (weg == 2) { tx = tuerPunkt.x; tz = tuerPunkt.z; }
+            else if (weg == 1) {
+                float gx = tuerPunkt.x - c.pos.x, gz = tuerPunkt.z - c.pos.z, gl = (float) Math.sqrt(gx * gx + gz * gz);
+                float tempo = Math.min(speed, 3.4f);
+                if (gl > 0.05f) c.moveWithVelocity(w, gx / gl * tempo, gz / gl * tempo, dt); else c.moveWithVelocity(w, 0, 0, dt);
+                pathLen = pathIdx = 0;
+                return dist;
+            }
+        }
         planTimer -= dt; losTimer -= dt; shortcutTimer -= dt;
         if (forcePath) { forcePathTimer -= dt; if (forcePathTimer <= 0) forcePath = false; }
         // Ziel hat sich deutlich bewegt -> Pfad ungültig
@@ -213,6 +226,7 @@ public class NpcNav {
             int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
             if (city.tile(cx, cz) == CityMap.BUILDING && city.isSolid(cx, cz, y)) return false;
         }
+        if (city.innen != null && city.innen.strahl(x0, y0, z0, dx / len, dy / len, dz / len, len, true, city.innenZu) < len - 0.3f) return false;
         // Hauswände und Wahrzeichen (keine Zellen-Gebäude)
         return city.raycastBoxes(x0, y0, z0, dx / len, dy / len, dz / len, len) >= len - 0.3f;
     }

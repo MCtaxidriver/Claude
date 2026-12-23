@@ -36,7 +36,7 @@ public class Lwjgl3Launcher {
         config.setIdleFPS(screenshotMode ? 60 : 30);
         config.setPauseWhenMinimized(!screenshotMode);
         config.setPauseWhenLostFocus(false);
-        config.setBackBufferConfig(8, 8, 8, 8, 16, 0, 0);
+        config.setBackBufferConfig(8, 8, 8, 8, 24, 8, 0);
         config.setWindowIcon(Files.FileType.Classpath,
                 "icons/blockcity128.png", "icons/blockcity64.png", "icons/blockcity32.png", "icons/blockcity16.png");
         String audio = setting("BLOCKCITY_AUDIO", screenshotMode ? "0" : "1");

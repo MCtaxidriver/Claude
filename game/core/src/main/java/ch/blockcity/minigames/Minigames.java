@@ -317,7 +317,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         }
         if (casOk) {
             float dx = px - casX, dz = pz - casZ;
-            if (Math.abs(dx) < Sites.CAS_W / 2f - 0.5f && Math.abs(dz) < Sites.CAS_D / 2f - 0.5f) {
+            if (Math.abs(dx) < Sites.CAS_W / 2f - 0.5f && Math.abs(dz) < Sites.CAS_D / 2f - 0.5f && amSpieltisch(dx, dz)) {
                 w.player.claimAction("CASINO");
                 if (w.controls.actionPressed) { w.controls.actionPressed = false; ch.blockcity.activities.PhoneHud.openCasino(); return; }
             }
@@ -626,4 +626,12 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     private final Vector3 t3 = new Vector3();
     Vector3 tmp3(float x, float z) { return t3.set(x, 0, z); }
+
+    /** Stehe ich an einem Tisch, an den Automaten oder an der Kasse des Casinos? */
+    private static boolean amSpieltisch(float x, float z) {
+        if (z > Sites.CAS_D / 2f - 3f && Math.abs(x) < 9.5f) return true;
+        if (Math.abs(x) < 3.2f && z > 4.3f && z < 7.6f) return true;
+        float ax = Math.abs(x) - 5.5f;
+        return Math.abs(ax) < 3f && (Math.abs(z + 2.5f) < 2.3f || Math.abs(z - 3f) < 2.2f);
+    }
 }

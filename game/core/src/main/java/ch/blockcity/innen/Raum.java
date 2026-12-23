@@ -1,0 +1,290 @@
+package ch.blockcity.innen;
+
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.FloatArray;
+import java.util.Random;
+
+/**
+ * Ein eingerichteter Raum hinter einer {@link Tuer}. Ich rechne in Raumkoordinaten: u läuft der Fassade entlang
+ * (0 = Türmitte), v ins Haus hinein, y nach oben. Diese Klasse braucht keine Grafik und ist darum testbar.
+ */
+public final class Raum {
+    /** Rasterweite für die Wegsuche. */
+    public static final float R = 0.5f;
+    /** Sichtbarer Quader in Raumkoordinaten. */
+    public static final class Kasten {
+        public final float u0, y0, v0, u1, y1, v1; public final int farbe; public final boolean licht;
+        /** Bewegliches Teil (Tresortür, Zellengitter), das nach dem Aufbrechen verschwindet. */
+        public boolean beweglich;
+        Kasten(float u0, float y0, float v0, float u1, float y1, float v1, int farbe, boolean licht) {
+            this.u0 = Math.min(u0, u1); this.u1 = Math.max(u0, u1); this.y0 = y0; this.y1 = y1;
+            this.v0 = Math.min(v0, v1); this.v1 = Math.max(v0, v1); this.farbe = farbe; this.licht = licht;
+        }
+    }
+    /** Standort einer Figur. */
+    public static final class Platz {
+        public float u, v, yaw; public boolean sitzt, personal, wache, haeftling;
+    }
+
+    public final Tuer t;
+    /** Raum: u0..u1 breit, 0..d tief, h hoch. */
+    public final float u0, u1, d, h;
+    /** Umriss des Hauses in Raumkoordinaten. */
+    public final float hu0, hu1, hd, dach;
+    public final Array<Kasten> kaesten = new Array<>();
+    /** Feste Körper in Weltkoordinaten, je 6 Werte: x0,y0,z0,x1,y1,z1. Zuerst kommen die Wände, danach die Möbel. */
+    public final FloatArray koerper = new FloatArray();
+    public int waende;
+    public final Array<Ding> dinge = new Array<>();
+    public final Array<Platz> plaetze = new Array<>();
+    /** Wohin Gäste flüchten, wenn sie nicht zur Tür kommen. */
+    public final int gu, gv;
+    final boolean[] belegt;
+    private final int[] abstand, liste;
+    private final Array<float[]> fest = new Array<>(), offen = new Array<>();
+    final Random z;
+    public int wand, boden, akzent;
+
+    public Raum(Tuer t, long seed) {
+        this.t = t;
+        z = new Random(seed * 131 + t.nr * 104729L);
+        z.nextInt();
+        float ua = t.u(t.x0, t.z0), ub = t.u(t.x1, t.z1), va = t.v(t.x0, t.z0), vb = t.v(t.x1, t.z1);
+        hu0 = Math.min(ua, ub); hu1 = Math.max(ua, ub); hd = Math.max(va, vb);
+        dach = t.haus.height;
+        float w = Math.min(t.vorlage.breite, hu1 - hu0 - 2 * Tuer.WAND);
+        d = Math.min(t.vorlage.tiefe, hd - Tuer.WAND);
+        u0 = MathUtils.clamp(-w / 2, hu0 + Tuer.WAND, hu1 - Tuer.WAND - w);
+        u1 = u0 + w;
+        float hoch = t.vorlage == Vorlage.HANGAR || t.vorlage == Vorlage.STALL || t.vorlage == Vorlage.LAGER ? 5f : w > 12 ? 3.6f : 3.2f;
+        h = Math.min(hoch, dach - 0.3f);
+        gu = MathUtils.floor((u1 - u0) / R + 0.01f); gv = MathUtils.floor(d / R + 0.01f);
+        belegt = new boolean[gu * gv]; abstand = new int[gu * gv]; liste = new int[gu * gv];
+        rohbau();
+        waende = koerper.size;
+        new Einrichter(this).einrichten();
+        rasterBauen();
+    }
+
+    // ---------- Rohbau ----------
+    private void rohbau() {
+        float w = Tuer.WAND, b = t.breite / 2;
+        wandKoerper(hu0, 0, -w, u0, dach, hd);
+        wandKoerper(u1, 0, -w, hu1, dach, hd);
+        wandKoerper(u0, 0, d, u1, dach, hd);
+        wandKoerper(u0, 0, -w, -b, dach, 0);
+        wandKoerper(b, 0, -w, u1, dach, 0);
+        wandKoerper(-b, t.hoehe, -w, b, dach, 0);
+        wandKoerper(u0, h, 0, u1, dach, d);
+    }
+
+    private void wandKoerper(float a, float y0, float v0, float b, float y1, float v1) { if (b - a > 0.01f && v1 - v0 > 0.01f && y1 - y0 > 0.01f) koerper(a, y0, v0, b, y1, v1); }
+
+    void koerper(float a, float y0, float v0, float b, float y1, float v1) {
+        float xa = t.weltX(a, v0), xb = t.weltX(b, v1), za = t.weltZ(a, v0), zb = t.weltZ(b, v1);
+        koerper.add(Math.min(xa, xb)); koerper.add(y0); koerper.add(Math.min(za, zb));
+        koerper.add(Math.max(xa, xb)); koerper.add(y1); koerper.add(Math.max(za, zb));
+    }
+
+    // ---------- Platz suchen ----------
+    /**
+     * Prüft ein Rechteck. Es muss im Raum liegen, den Eingang freilassen und darf nichts überdecken.
+     * Danach muss jeder Gegenstand von der Tür aus noch erreichbar sein.
+     */
+    boolean passt(float a0, float v0, float a1, float v1, float[] frei) {
+        if (a0 < u0 - 0.01f || a1 > u1 + 0.01f || v0 < -0.01f || v1 > d + 0.01f) return false;
+        if (a0 < 1.35f && a1 > -1.35f && v0 < 2.1f) return false;
+        for (float[] f : fest) if (schneidet(f, a0, v0, a1, v1)) return false;
+        for (float[] f : offen) if (schneidet(f, a0, v0, a1, v1)) return false;
+        if (frei != null) {
+            if (frei[0] < u0 - 0.01f || frei[2] > u1 + 0.01f || frei[1] < -0.01f || frei[3] > d + 0.01f) return false;
+            for (float[] f : fest) if (schneidet(f, frei[0], frei[1], frei[2], frei[3])) return false;
+        }
+        fest.add(new float[]{a0, v0, a1, v1});
+        if (frei != null) offen.add(frei);
+        if (offeneErreichbar()) return true;
+        fest.pop();
+        if (frei != null) offen.pop();
+        return false;
+    }
+
+    /** Freie Stelle im Durchgang, an der jemand stehen kann. */
+    boolean stehplatz(float u, float v) {
+        if (Math.abs(u) < 1.3f && v < 2.5f) return false;
+        for (float[] f : fest) if (schneidet(f, u - 0.45f, v - 0.45f, u + 0.45f, v + 0.45f)) return false;
+        for (Platz p : plaetze) if (Math.abs(p.u - u) + Math.abs(p.v - v) < 1.2f) return false;
+        offeneErreichbar();
+        return abstand[zelle(u, v)] >= 0;
+    }
+
+    private static boolean schneidet(float[] f, float a0, float v0, float a1, float v1) {
+        return f[0] < a1 - 0.02f && f[2] > a0 + 0.02f && f[1] < v1 - 0.02f && f[3] > v0 + 0.02f;
+    }
+
+    private boolean offeneErreichbar() {
+        java.util.Arrays.fill(belegt, false);
+        for (float[] f : fest) sperren(f[0], f[1], f[2], f[3]);
+        fluten(zelleU(0), zelleV(0.6f));
+        for (float[] f : offen) if (!betretbar(f)) return false;
+        return true;
+    }
+
+    /** Erreiche ich die Mitte dieses Freiraums auf Schrittlänge? */
+    private boolean betretbar(float[] f) {
+        float u = (f[0] + f[2]) / 2, v = (f[1] + f[3]) / 2, eu = (f[2] - f[0]) / 2 - 0.3f, ev = (f[3] - f[1]) / 2 - 0.3f;
+        // Vor breiten Regalen müssen auch die äussersten Waren in Griffweite liegen
+        if (eu > 0.45f && !(betretbar(u - eu, v) && betretbar(u + eu, v))) return false;
+        if (ev > 0.45f && !(betretbar(u, v - ev) && betretbar(u, v + ev))) return false;
+        return betretbar(u, v);
+    }
+
+    private boolean betretbar(float u, float v) {
+        for (float du = -R; du <= R; du += R) for (float dv = -R; dv <= R; dv += R) {
+            int c = zelle(u + du, v + dv);
+            float a = u0 + (c % gu + 0.5f) * R - u, b = (c / gu + 0.5f) * R - v;
+            if (abstand[c] >= 0 && a * a + b * b < 0.45f) return true;
+        }
+        return false;
+    }
+
+    private void sperren(float a0, float v0, float a1, float v1) {
+        float r = 0.36f;
+        for (int j = 0; j < gv; j++) for (int i = 0; i < gu; i++) {
+            float u = u0 + (i + 0.5f) * R, v = (j + 0.5f) * R;
+            float du = u - MathUtils.clamp(u, a0, a1), dv = v - MathUtils.clamp(v, v0, v1);
+            if (du * du + dv * dv < r * r) belegt[j * gu + i] = true;
+        }
+    }
+
+    private void rasterBauen() {
+        java.util.Arrays.fill(belegt, false);
+        float[] k = koerper.items;
+        for (int i = waende; i < koerper.size; i += 6) {
+            if (k[i + 1] > 1.7f) continue;
+            float ua = t.u(k[i], k[i + 2]), ub = t.u(k[i + 3], k[i + 5]), va = t.v(k[i], k[i + 2]), vb = t.v(k[i + 3], k[i + 5]);
+            sperren(Math.min(ua, ub), Math.min(va, vb), Math.max(ua, ub), Math.max(va, vb));
+        }
+    }
+
+    // ---------- Wegsuche ----------
+    int zelleU(float u) { return MathUtils.clamp(MathUtils.floor((u - u0) / R), 0, gu - 1); }
+    int zelleV(float v) { return MathUtils.clamp(MathUtils.floor(v / R), 0, gv - 1); }
+    private int zelle(float u, float v) { return zelleV(v) * gu + zelleU(u); }
+
+    private void fluten(int su, int sv) {
+        java.util.Arrays.fill(abstand, -1);
+        int n = 0, start = sv * gu + su;
+        abstand[start] = 0; liste[n++] = start;
+        for (int i = 0; i < n; i++) {
+            int c = liste[i], x = c % gu, y = c / gu;
+            for (int k = 0; k < 4; k++) {
+                int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                if (nx < 0 || ny < 0 || nx >= gu || ny >= gv) continue;
+                int m = ny * gu + nx;
+                if (belegt[m] || abstand[m] >= 0) continue;
+                abstand[m] = abstand[c] + 1; liste[n++] = m;
+            }
+        }
+    }
+
+    /** Nächste freie Zelle zu einem Punkt oder -1. */
+    private int freieZelle(float u, float v) {
+        int c = zelle(u, v);
+        if (!belegt[c]) return c;
+        int best = -1; float bd = 9f;
+        for (int i = 0; i < belegt.length; i++) {
+            if (belegt[i]) continue;
+            float du = u0 + (i % gu + 0.5f) * R - u, dv = (i / gu + 0.5f) * R - v, q = du * du + dv * dv;
+            if (q < bd) { bd = q; best = i; }
+        }
+        return best;
+    }
+
+    /** Schreibt den nächsten Schritt von (x,z) nach (zx,zz) in out (Welt). false, wenn kein Weg existiert. */
+    public boolean schritt(float x, float zz0, float zx, float zz, Vector3 out) {
+        int ziel = freieZelle(t.u(zx, zz), t.v(zx, zz)), von = freieZelle(t.u(x, zz0), t.v(x, zz0));
+        if (ziel < 0 || von < 0) return false;
+        fluten(ziel % gu, ziel / gu);
+        if (abstand[von] < 0) return false;
+        int c = von;
+        for (int s = 0; s < 2 && abstand[c] > 0; s++) {
+            int x0 = c % gu, y0 = c / gu;
+            for (int k = 0; k < 4; k++) {
+                int nx = x0 + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y0 + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                if (nx < 0 || ny < 0 || nx >= gu || ny >= gv) continue;
+                int m = ny * gu + nx;
+                if (abstand[m] == abstand[c] - 1) { c = m; break; }
+            }
+        }
+        float u = u0 + (c % gu + 0.5f) * R, v = (c / gu + 0.5f) * R;
+        out.set(t.weltX(u, v), 0, t.weltZ(u, v));
+        return true;
+    }
+
+    /** Kommt eine Figur von der Tür bis auf Armlänge an diesen Punkt heran? */
+    public boolean erreichbar(float u, float v) {
+        fluten(zelleU(0), zelleV(0.6f));
+        for (int i = 0; i < abstand.length; i++) {
+            if (abstand[i] < 0) continue;
+            float du = u0 + (i % gu + 0.5f) * R - u, dv = (i / gu + 0.5f) * R - v;
+            if (du * du + dv * dv < 0.6f) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Zwischenziel für Figuren, die durch die Haustür müssen oder sich im Raum bewegen.
+     * Rückgabe: 0 = normaler Weg, 1 = direkt zu out laufen, 2 = zuerst auf normalem Weg bis out gehen.
+     */
+    public int wegpunkt(Vector3 von, float zx, float zz, Vector3 out) {
+        boolean da = drin(von), dort = imHaus(zx, zz);
+        if (!da && !dort) return 0;
+        float u = t.u(von.x, von.z), v = t.v(von.x, von.z);
+        if (da && dort) return schritt(von.x, von.z, zx, zz, out) ? 1 : 0;
+        if (da) {
+            if (Math.abs(u) < 0.7f && v < 1.3f) { tuerRuf = true; punkt(0, -2.2f, out); }
+            else if (!schritt(von.x, von.z, t.weltX(0, 0.6f), t.weltZ(0, 0.6f), out)) punkt(0, 0.6f, out);
+            return 1;
+        }
+        if (Math.abs(u) < 0.6f && v > -3f) { tuerRuf = true; punkt(0, 0.8f, out); return 1; }
+        punkt(0, -2.2f, out);
+        return u * u + v * v > 64f ? 2 : 1;
+    }
+    private void punkt(float u, float v, Vector3 out) { out.set(t.weltX(u, v), 0, t.weltZ(u, v)); }
+    /** Eine Figur möchte durch die Haustür. */
+    public boolean tuerRuf;
+
+    // ---------- Kollision ----------
+    public boolean imHaus(float x, float zz) { return x > t.x0 && x < t.x1 && zz > t.z0 && zz < t.z1; }
+    /** Steht jemand hinter der Türschwelle? */
+    public boolean drin(Vector3 p) { return p.y < h && imHaus(p.x, p.z) && t.v(p.x, p.z) > -Tuer.WAND * 0.5f; }
+
+    /** Strahl gegen Wände und Möbel. Für die Kamera lasse ich niedrige Möbel weg. */
+    public float strahl(float ox, float oy, float oz, float dx, float dy, float dz, float max, boolean kamera, boolean zu) {
+        float best = max;
+        float[] k = koerper.items;
+        for (int i = 0; i < koerper.size; i += 6) {
+            if (kamera && i >= waende && k[i + 4] < 1.4f) continue;
+            best = quader(ox, oy, oz, dx, dy, dz, k[i], k[i + 1], k[i + 2], k[i + 3], k[i + 4], k[i + 5], best);
+        }
+        if (zu) {
+            float xa = t.weltX(-t.breite / 2, -Tuer.WAND), xb = t.weltX(t.breite / 2, -0.15f), za = t.weltZ(-t.breite / 2, -Tuer.WAND), zb = t.weltZ(t.breite / 2, -0.15f);
+            best = quader(ox, oy, oz, dx, dy, dz, Math.min(xa, xb), 0, Math.min(za, zb), Math.max(xa, xb), t.hoehe, Math.max(za, zb), best);
+        }
+        return best;
+    }
+
+    public static float quader(float ox, float oy, float oz, float dx, float dy, float dz, float x0, float y0, float z0, float x1, float y1, float z1, float best) {
+        float a = 0, b = best;
+        for (int k = 0; k < 3; k++) {
+            float o = k == 0 ? ox : k == 1 ? oy : oz, r = k == 0 ? dx : k == 1 ? dy : dz, lo = k == 0 ? x0 : k == 1 ? y0 : z0, hi = k == 0 ? x1 : k == 1 ? y1 : z1;
+            if (Math.abs(r) < 1e-6f) { if (o < lo || o > hi) return best; continue; }
+            float p = (lo - o) / r, q = (hi - o) / r;
+            a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q));
+            if (a > b) return best;
+        }
+        return a;
+    }
+}

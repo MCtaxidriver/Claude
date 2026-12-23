@@ -303,7 +303,7 @@ public class Car extends Vehicle {
         if (!w.player.dead && w.player.vehicle != this) blast(w.player, r);
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
-            if (c.vehicle == null && !c.dead) blast(c, r);
+            if (c.vehicle == null && !c.dead && !(w.city.innen != null && w.city.innen.drin(c.pos))) blast(c, r);
         }
         for (int i = 0; i < w.vehicles.size; i++) {
             Vehicle v = w.vehicles.get(i);

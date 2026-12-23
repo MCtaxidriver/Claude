@@ -220,7 +220,7 @@ public class CityRenderer implements Disposable {
             for (int x = x0; x < x0 + CHUNK; x++) { ground(x,z); if (x>=512 || z>=512) inseln.boden(city,x,z,false); }
         if (city.roads != null) roadRibbons(x0, z0);
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
-        if (bl != null) for (int k = 0; k < bl.size(); k++) shell(bl.get(k));
+        if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); shell(bl.get(k)); tuer = null; }
         models[i] = mb.end();
         instances[i] = new ModelInstance(models[i]);
         baseVerts[i] = vertsOf(models[i]);
@@ -243,7 +243,7 @@ public class CityRenderer implements Disposable {
         if (city.roads != null) roadProps(x0, z0);
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) extraGround(x, z);
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
-        if (bl != null) for (int k = 0; k < bl.size(); k++) { buildingProps(bl.get(k)); extraRoof(bl.get(k)); }
+        if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); buildingProps(bl.get(k)); extraRoof(bl.get(k)); haustuer(bl.get(k)); }
         p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat);
         if (bl != null) for (int k = 0; k < bl.size(); k++) windows(bl.get(k));
         p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat);
@@ -288,13 +288,75 @@ public class CityRenderer implements Disposable {
         }
     }
 
+    /** Eingang des Hauses, das ich gerade baue. */
+    private ch.blockcity.innen.Tuer tuer;
+    private void haus(CityMap.Building b) {
+        tuer = null;
+        if (b == null || city.tueren == null) return;
+        int nr = city.buildingId[idx(b.x0, b.z0)];
+        if (nr >= 0) tuer = city.tueren.nachHaus[nr];
+    }
+
+    /** Quader. Bretter, Tore und Schaufenster vor der Haustür schneide ich auf, damit sie den Eingang nicht verdecken. */
     void box(float cx, float cy, float cz, float w, float h, float d) {
+        ch.blockcity.innen.Tuer t = tuer;
+        if (t != null) {
+            boolean x = t.tx != 0;
+            float um = t.u(cx, cz), vm = t.v(cx, cz) + ch.blockcity.innen.Tuer.WAND, hu = (x ? w : d) / 2, hv = (x ? d : w) / 2;
+            float a = t.breite / 2 + 0.2f, oben = t.hoehe + 0.2f, y0 = cy - h / 2, y1 = cy + h / 2;
+            if (vm + hv < 0.6f && vm - hv > -2.4f && vm + hv > -2f && um - hu < a && um + hu > -a && y0 < oben) {
+                if (um - hu < -a) stueck(x, um - hu, -a, y0, y1, cx, cz, w, d, um);
+                if (um + hu > a) stueck(x, a, um + hu, y0, y1, cx, cz, w, d, um);
+                if (y1 > oben) stueck(x, Math.max(um - hu, -a), Math.min(um + hu, a), oben, y1, cx, cz, w, d, um);
+                return;
+            }
+        }
         BoxShapeBuilder.build(p, cx, cy, cz, w, h, d);
+    }
+    private void stueck(boolean x, float u0, float u1, float y0, float y1, float cx, float cz, float w, float d, float um) {
+        float m = (u0 + u1) / 2 - um;
+        BoxShapeBuilder.build(p, x ? cx + m * tuer.tx : cx, (y0 + y1) / 2, x ? cz : cz + m * tuer.tz, x ? u1 - u0 : w, y1 - y0, x ? d : u1 - u0);
+    }
+
+    /** Rahmen und geschlossenes Türblatt. Das Blatt ist nur von aussen sichtbar, innen steht der bewegliche Flügel. */
+    private void haustuer(CityMap.Building b) {
+        haus(b);
+        ch.blockcity.innen.Tuer t = tuer;
+        tuer = null;
+        if (t == null) return;
+        boolean x = t.tx != 0;
+        float a = t.breite / 2, h = t.hoehe, vor = t.vor;
+        float mx = t.x - t.nx * (vor / 2 - .01f), mz = t.z - t.nz * (vor / 2 - .01f);
+        rgb(t.rahmen, 1);
+        for (int s = -1; s <= 1; s += 2) box(mx + s * (a + .09f) * t.tx, h / 2 + .08f, mz + s * (a + .09f) * t.tz, x ? .18f : vor + .02f, h + .16f, x ? vor + .02f : .18f);
+        box(mx, h + .09f, mz, x ? 2 * a : vor + .02f, .18f, x ? vor + .02f : 2 * a);
+        if (t.ort != null) { // Leuchtstreifen über Ladentüren
+            box(t.x - t.nx * (vor + .25f), h + .3f, t.z - t.nz * (vor + .25f), x ? 2 * a + .9f : .7f, .14f, x ? .7f : 2 * a + .9f);
+        }
+        blatt(t, -a, a, .02f, h, .1f, t.blatt, 1);
+        if (t.breite > 1.7f) {
+            blatt(t, -.05f, .05f, .02f, h, .11f, t.rahmen, .8f);
+            for (int s = -1; s <= 1; s += 2) { blatt(t, s * (a - .05f) - .05f, s * (a - .05f) + .05f, .02f, h, .11f, t.rahmen, .8f); blatt(t, s * .16f - .03f, s * .16f + .03f, .95f, 1.3f, .13f, 0xe0c060, 1); }
+            blatt(t, -a, a, .02f, .24f, .11f, t.rahmen, .8f); blatt(t, -a, a, h - .12f, h, .11f, t.rahmen, .8f);
+        } else {
+            blatt(t, -a * .7f, a * .7f, .25f, 1.05f, .11f, t.blatt, .8f); blatt(t, -a * .7f, a * .7f, 1.25f, 2.05f, .11f, t.blatt, .8f);
+            blatt(t, a - .22f, a - .14f, .95f, 1.15f, .13f, 0xe0c060, 1);
+        }
+        float s0 = t.x - t.nx * .75f, s1 = t.z - t.nz * .75f;
+        col(.55f, .55f, .57f); box(s0, .1f, s1, x ? 2 * a + .6f : 1.4f, .1f, x ? 1.4f : 2 * a + .6f); // Schwelle
+    }
+    private void rgb(int f, float k) { col((f >> 16 & 255) / 255f * k, (f >> 8 & 255) / 255f * k, (f & 255) / 255f * k); }
+    private void blatt(ch.blockcity.innen.Tuer t, float u0, float u1, float y0, float y1, float vor, int f, float k) {
+        rgb(f, k);
+        int dir = t.nz > 0 ? 1 : t.nz < 0 ? 0 : t.nx > 0 ? 3 : 2;
+        float fest = t.tx != 0 ? t.z - t.nz * vor : t.x - t.nx * vor;
+        float p0 = t.tx != 0 ? t.x + u0 * t.tx : t.z + u0 * t.tz, p1 = t.tx != 0 ? t.x + u1 * t.tx : t.z + u1 * t.tz;
+        vface(dir, fest, Math.min(p0, p1), Math.max(p0, p1), y0, y1);
     }
 
     void box(float cx, float cy, float cz, float w, float h, float d, float r, float g, float b) {
         p.setColor(r, g, b, 1);
-        BoxShapeBuilder.build(p, cx, cy, cz, w, h, d);
+        box(cx, cy, cz, w, h, d);
     }
 
     /** Senkrechte Flaeche. dir: 0=+z, 1=-z, 2=+x, 3=-x; fixed = Koordinate der Achse, a0..a1 entlang der anderen. */

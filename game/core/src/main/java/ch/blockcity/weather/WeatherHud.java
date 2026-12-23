@@ -29,7 +29,7 @@ public class WeatherHud implements Hud.Overlay {
     @Override
     public void draw(GameWorld w, Hud hud) {
         float r = WeatherSystem.rain;
-        if (r < 0.02f) return;
+        if (r < 0.02f || ch.blockcity.innen.InnenSystem.kameraDrin) return;
         int n = (int) (MAX * r);
         float dt = Math.min(Gdx.graphics.getDeltaTime(), 0.05f);
         float W = hud.W(), H = hud.H();

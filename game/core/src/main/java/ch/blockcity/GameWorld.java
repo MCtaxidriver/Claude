@@ -91,8 +91,8 @@ public class GameWorld {
         systems.add(new ch.blockcity.missions.Achievements(this));
         // [ECONOMY]
         systems.add(new ch.blockcity.economy.EconomySystem(this));
+        systems.add(new ch.blockcity.innen.InnenSystem(this));
         systems.add(new ch.blockcity.economy.TuningShop(this));
-        systems.add(new ch.blockcity.economy.Robbery(this));
         systems.add(new ch.blockcity.economy.ServicePoints());
         systems.add(new ch.blockcity.economy.Immobilien(this));
         systems.add(new ch.blockcity.economy.SaveSystem(this));
@@ -116,6 +116,16 @@ public class GameWorld {
         // [UI]
         systems.add(new ch.blockcity.audio.AudioSystem(this));
         for (GameSystem s : systems) if (s instanceof GameListener) listeners.add((GameListener) s);
+        tueren();
+    }
+
+    /** Türen erst setzen, wenn alle Orte und Mauern stehen. Kartenziele rücken vor die richtige Tür. */
+    private void tueren() {
+        city.tueren = new ch.blockcity.innen.Tueren(city);
+        for (ch.blockcity.innen.Tuer t : city.tueren.alle) {
+            // In die Werkstatt fahre ich mit dem Auto, ihr Kreis bleibt auf der Strasse
+            if (t.ort != null && !t.ort.type.equals("tuning_shop")) t.ort.pos.set(t.x - t.nx * 2.2f, 0, t.z - t.nz * 2.2f);
+        }
     }
 
     /** Liefert ein registriertes System nach Klasse (oder null). */

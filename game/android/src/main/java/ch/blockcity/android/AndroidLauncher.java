@@ -26,6 +26,7 @@ public class AndroidLauncher extends AndroidApplication {
         config.b = 8;
         config.a = 8;
         config.depth = 24; // 16 Bit: Z-Fighting bei Strassenmarkierungen (near 0.3, far 460)
+        config.stencil = 8; // Ich sehe durch offene Türen ins Haus
         // Weltwechsel: App neu starten, damit kein Zustand der alten Welt übrig bleibt
         ch.blockcity.Worlds.restarter = () -> runOnUiThread(() -> {
             commitAllPrefs(); // sonst gehen die Daten der neuen Welt beim harten Neustart verloren

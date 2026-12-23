@@ -316,7 +316,6 @@ public class Hud implements Disposable {
                 if (fps != lastFps) { lastFps = fps; fpsStr = "FPS " + fps; }
                 drawText(fpsStr, 6 * s, 6 * s + pf.height(PixelFont.px(s, 0.7f)), 0.7f, tmpC.set(1, 1, 0.5f, 1), 0);
             }
-            ch.blockcity.economy.Robbery.draw(this, w);
             if (w.player.dead) {
                 drawText("AUSGESCHALTET", W / 2, H / 2 + 20 * s, 2.2f, tmpC.set(1, 0.2f, 0.2f, 1), 1);
             }

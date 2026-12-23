@@ -13,6 +13,7 @@ public final class UiHooks {
         ch.blockcity.missions.MissionHud.install(s);
         // [ECONOMY]
         ch.blockcity.economy.EconomyHud.install(s);
+        ch.blockcity.innen.InnenHud.install(s);
         // [HOME]
         ch.blockcity.home.HomeHud.install(s);
         ch.blockcity.weather.WeatherHud.install(s);

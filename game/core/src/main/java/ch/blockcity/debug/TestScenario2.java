@@ -97,7 +97,7 @@ final class TestScenario2 {
         else if (name.equals("casino")) { if (step == 0 && t > 1f) { step = 1; ch.blockcity.activities.PhoneHud.debugCasino(arg()); if (arg() == 1) { ch.blockcity.activities.PhoneHud.debugHands(8); ch.blockcity.activities.PhoneHud.debugCasino(arg()); } } }
         else if (name.equals("missions")) missions(w);
         else if (name.equals("apps")) apps(w);
-        else if (name.equals("rob")) rob(w, c);
+        else if (name.startsWith("innen")) InnenScenario.lauf(w, c, name, t, dt);
         else if (name.equals("immo")) immo(w);
         else if (name.equals("qa")) qa(w);
         else if (name.equals("hudtest")) {
@@ -218,7 +218,7 @@ final class TestScenario2 {
         if (step == 0) { w.money = weapon ? 500 : 3500; w.player.pos.set(p.pos.x, 0, p.pos.z); w.camera.snapTo(w); step = 1; t = 0; }
         else if (step == 1 && t > 1f) {
             if (weapon) { ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w); ws.openShop(p); ws.buy(ch.blockcity.combat.Weapon.PISTOL); }
-            else c.actionPressed = true;
+            else ch.blockcity.economy.EconomySystem.get(w).katalog(p);
             step = 2;
         }
     }
@@ -367,7 +367,7 @@ final class TestScenario2 {
         } else if (step == 2 && t > 5f) { step = 3; System.out.println("[PH] after money=" + w.money + " wanted=" + w.wantedLevel + " pos=" + w.player.pos); }
     }
 
-    /** Debug "svc": arg 0 Spital (Kreis ansehen, dann heilen), 1 Polizeiposten ansehen, 2 Tankstellen-Shop öffnen. */
+    /** Debug "svc": Spritzwerk mit arg 3 bis 6. Spital und Läden prüft jetzt das Szenario innen_kauf. */
     private static void svc(GameWorld w, Controls c) {
         int a = arg();
         if (a >= 3) { // Spritzwerk: 3 mit zwei Sternen, 4 mit fünf, 5 ohne, 6 nur Menü
@@ -387,33 +387,6 @@ final class TestScenario2 {
             if (step == 1 && t > 3f) { step = 2; System.out.println("[SVC] garage wanted=" + w.wantedLevel + " money=" + w.money); }
             return;
         }
-        String type = a == 0 ? "hospital" : a == 1 ? "police" : "gas_station";
-        ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi(type, w.player.pos);
-        if (p == null) return;
-        if (step == 0 && t > 1f) {
-            step = 1; w.money = 1000; w.player.health = w.player.maxHealth * 0.4f;
-            w.player.pos.set(p.pos.x, 0, p.pos.z + (a == 2 ? 1f : 9f)); w.player.yaw = 3.14159f; w.camera.yaw = 3.14159f; w.camera.pitch = 0.45f; w.camera.snapTo(w);
-        }
-        if (step == 1 && t > 4.5f) {
-            step = 2;
-            if (a != 1) { w.player.pos.set(p.pos.x, 0, p.pos.z + 1f); }
-        }
-        if (step == 2 && t > 5f) { step = 3; c.actionPressed = true; }
-        if (step == 3 && t > 6f) { step = 4; System.out.println("[SVC] " + type + " hp=" + (int) w.player.health + "/" + (int) w.player.maxHealth + " money=" + w.money + " label=" + w.player.actionContextLabel); }
-    }
-
-    private static void rob(GameWorld w, Controls c) {
-        String type = arg() == 1 ? "bank" : arg() == 3 ? "police" : arg() == 4 ? "gas_station" : arg() == 5 ? "tuning_shop" : "clothes_shop";
-        ch.blockcity.city.CityMap.PointOfInterest p = w.city.nearestPoi(type, w.player.pos);
-        if (p == null) { if (step == 0) { step = 1; System.out.println("[ROB] no poi " + type); } return; }
-        if (step == 0 && t > 1f) {
-            step = 1; w.money = 1000; ch.blockcity.activities.Cheats.noPolice = false;
-            ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);
-            ws.giveWeapon(ch.blockcity.combat.Weapon.PISTOL, 30); ws.select(ch.blockcity.combat.Weapon.PISTOL);
-            w.player.pos.set(p.pos.x, 0, p.pos.z + 1f); w.camera.snapTo(w);
-        }
-        if (step >= 1 && t > 2f && t < 40f) c.actionHeld = true;
-        if (step >= 1 && t - lastLog > 2f) { lastLog = t; System.out.println("[ROB] t=" + (int) t + " money=" + w.money + " wanted=" + w.wantedLevel + " prog=" + ch.blockcity.economy.Robbery.get(w).shown + " label=" + w.player.actionContextLabel + " heat=" + ch.blockcity.police.WantedSystem.get(w).heat + " nopol=" + ch.blockcity.activities.Cheats.noPolice); }
     }
 
     private static void immo(GameWorld w) {

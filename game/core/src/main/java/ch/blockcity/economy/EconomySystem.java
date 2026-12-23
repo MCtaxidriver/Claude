@@ -17,11 +17,9 @@ import java.util.HashSet;
 
 /**
  * Autohaus (car_shop), Kleiderladen (clothes_shop), Bank (bank) und kaufbare Immobilien mit passivem Einkommen.
- * E in der Nähe des Eingangs öffnet das Menü (Player.actionClaimed verhindert Einsteigen).
+ * Eingekauft wird drinnen: InnenSystem ruft die passende Aktion für die angeschaute Ware auf.
  */
 public class EconomySystem implements GameSystem {
-    public static final float RADIUS = 4.5f;
-
     static final class Prop {
         final String id, name, desc; final int price, income; final float fx, fz; final int side;
         CityMap.PointOfInterest poi;
@@ -268,33 +266,84 @@ public class EconomySystem implements GameSystem {
             }
         }
         hint = null;
-        if (w.player.dead || w.player.vehicle != null) return;
-        CityMap.PointOfInterest near = null;
-        float bd = RADIUS * RADIUS;
-        for (int i = 0; i < shops.size; i++) {
-            CityMap.PointOfInterest p = shops.get(i);
-            float dx = p.pos.x - w.player.pos.x, dz = p.pos.z - w.player.pos.z;
-            float d = dx * dx + dz * dz;
-            if (d < bd) { bd = d; near = p; }
+        if (w.player.dead || w.player.vehicle != null || MenuUi.isOpen()) return;
+        if (w.city.innen != null && w.city.innen.drin(w.player.pos)) return; // drinnen zeigt InnenSystem, was ich anschaue
+        for (int i = 0; i < w.vehicles.size; i++) {
+            ch.blockcity.entity.Vehicle v = w.vehicles.get(i);
+            if (!v.display || v.removed) continue;
+            float dx = v.pos.x - w.player.pos.x, dz = v.pos.z - w.player.pos.z;
+            if (dx * dx + dz * dz < 25f) { hint = v.displayName + ", CHF " + v.price + ", kaufen drinnen im Autohaus"; break; }
         }
-        if (near == null || MenuUi.isOpen()) {
-            if (near == null && !MenuUi.isOpen()) {
-                for (int i = 0; i < w.vehicles.size; i++) {
-                    ch.blockcity.entity.Vehicle v = w.vehicles.get(i);
-                    if (!v.display || v.removed) continue;
-                    float dx = v.pos.x - w.player.pos.x, dz = v.pos.z - w.player.pos.z;
-                    if (dx * dx + dz * dz < 25f) { hint = v.displayName + ", CHF " + v.price + ", kaufen im Autohaus"; break; }
-                }
-            }
-            return;
-        }
-        if (Robbery.blocks(w, near)) return;
-        w.player.claimAction("SHOP");
-        hint = "Tippe: " + near.name;
-        if (w.controls.actionPressed) {
-            w.controls.actionPressed = false;
-            open(near);
-        }
+    }
+
+    // ---------- Einkaufen im Laden: InnenSystem ruft das für die angeschaute Ware auf ----------
+    public static final int KLEID = 80;
+    public static int essenPreis(int i) { return SNACK_PRICE[i]; }
+    public static String essenName(int i) { return SNACKS[i] + " +" + SNACK_PCT[i] + " %"; }
+    public static String farbName(int i) { return PAL_NAMES[i]; }
+    public static String hutName(int i) { return HAT_NAMES[i]; }
+    public static int hutPreis(int i) { return HAT_PRICE[i]; }
+    public static String brillenName(int i) { return GL_NAMES[i]; }
+    public static int brillenPreis(int i) { return GL_PRICE[i]; }
+    public static String bootName(int i) { return BOAT_NAMES[i]; }
+    public static int bootPreis(int i) { return BOAT_PRICE[i]; }
+    public static String flugzeugName(int i) { return AC_NAMES[i]; }
+    public static int flugzeugPreis(int i) { return AC_PRICE[i]; }
+    public boolean hatBoot(int i) { return (boatMask & 1 << i) != 0; }
+    public boolean hatFlugzeug(int i) { return (acMask & 1 << i) != 0; }
+    public boolean hatHut(int i) { return (hatsOwned & 1 << i) != 0; }
+    public boolean hatBrille(int i) { return (glassesOwned & 1 << i) != 0; }
+    public boolean traegt(boolean oben, int i) { return (oben ? shirt : pants) == Color.rgba8888(PAL_SHIRT[i]); }
+    public Prop liegenschaft(CityMap.PointOfInterest p) { for (Prop q : props) if (q.poi == p) return q; return null; }
+    public boolean gehoertMir(CityMap.PointOfInterest p) { Prop q = liegenschaft(p); return q != null && owned.contains(q.id); }
+    public int liegenschaftPreis(CityMap.PointOfInterest p) { Prop q = liegenschaft(p); return q == null ? 0 : q.price; }
+
+    /** Isst eine Portion. gratis = geklaut. */
+    public boolean essen(int i, boolean gratis) {
+        ch.blockcity.entity.Player pl = world.player;
+        if (pl.health >= pl.maxHealth - 0.5f) { world.toast("Du bist satt und gesund", 2f); return false; }
+        if (!gratis && !world.spendMoney(SNACK_PRICE[i], SNACKS[i])) return false;
+        pl.health = Math.min(pl.maxHealth, pl.health + pl.maxHealth * SNACK_PCT[i] / 100f);
+        return true;
+    }
+
+    public boolean anziehen(boolean oben, int i, boolean gratis) {
+        if (traegt(oben, i)) { world.toast("Das trägst du schon.", 2f); return false; }
+        if (!gratis && !world.spendMoney(CLOTHES_PRICE, "Kleider")) return false;
+        Color c = PAL_SHIRT[i];
+        if (oben) { shirt = Color.rgba8888(c); world.player.setColors(c, null, null); }
+        else { pants = Color.rgba8888(c); world.player.setColors(null, c, null); }
+        return true;
+    }
+
+    /** Kauft den Hut oder die Brille und setzt sie auf. Trage ich das Stück schon, lege ich es ab. */
+    public boolean aufsetzen(boolean istHut, int i, boolean gratis) {
+        boolean habe = istHut ? hatHut(i) : hatBrille(i);
+        if (!habe && !gratis && !world.spendMoney(istHut ? HAT_PRICE[i] : GL_PRICE[i], istHut ? HAT_NAMES[i] : GL_NAMES[i])) return false;
+        if (istHut) { hatsOwned |= 1 << i; hat = hat == i ? 0 : i; } else { glassesOwned |= 1 << i; glasses = glasses == i ? 0 : i; }
+        applyAcc();
+        return !habe;
+    }
+
+    public void standardKleider() {
+        shirt = 0; pants = 0; hat = 0; glasses = 0;
+        world.player.setColors(new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.15f, 0.25f, 0.55f, 1), null);
+        applyAcc();
+        world.toast("Wieder im Standard-Outfit.", 2f);
+    }
+
+    public void autoAussuchen(CityMap.PointOfInterest shop, String typ) { openColorMenu(shop, VehicleType.get(typ)); }
+    public void katalog(CityMap.PointOfInterest shop) { open(shop); }
+    /** Boot oder Flugzeug: eigenes hole ich ab, ein neues kaufe ich nach Rückfrage. */
+    public void grossesStueck(CityMap.PointOfInterest shop, boolean boot, int i) {
+        if (boot ? hatBoot(i) : hatFlugzeug(i)) { if (boot) fetchBoat(shop, i); else buyAircraft(shop, i); return; }
+        int preis = boot ? BOAT_PRICE[i] : AC_PRICE[i];
+        MenuPanel m = new MenuPanel(boot ? BOAT_NAMES[i] : AC_NAMES[i]);
+        m.text = boot ? BOAT_SIZE[i] + " lang, " + (int) BOAT_KMH[i] + " km/h. Nach dem Kauf liegt das Boot beim Händler im Wasser."
+                : (i >= 3 ? "Startet senkrecht." : "Braucht eine Piste.") + " Nach dem Kauf steht die Maschine auf dem Vorfeld.";
+        MenuUi.priceTag(m.add("Kaufen", MenuUi.chf(preis), pp -> { if (boot) buyBoat(shop, i); else buyAircraft(shop, i); }), world.money, preis);
+        m.add("Doch nicht", null, pp -> MenuUi.close());
+        MenuUi.open(m);
     }
 
     private void open(CityMap.PointOfInterest p) {
@@ -645,26 +694,15 @@ public class EconomySystem implements GameSystem {
     }
 
     // ---------- 3D ----------
+    /** Nur eigene und käufliche Liegenschaften behalten ihre Säule über der Haustür, damit ich sie von weitem finde. */
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
-        MarkerRenderer mr = MarkerRenderer.get();
-        Vector3 pp = w.player.pos;
-        for (int i = 0; i < shops.size; i++) {
-            CityMap.PointOfInterest p = shops.get(i);
-            float dx = p.pos.x - pp.x, dz = p.pos.z - pp.z;
-            if (dx * dx + dz * dz > 220f * 220f) continue;
-            switch (p.type) {
-                case "car_shop": tint.set(0.3f, 0.6f, 1f, 1); break;
-                case "clothes_shop": tint.set(1f, 0.45f, 0.8f, 1); break;
-                case "bank": tint.set(0.9f, 0.9f, 0.3f, 1); break;
-                default: {
-                    boolean has = false;
-                    for (Prop pr : props) if (pr.poi == p) has = owned.contains(pr.id);
-                    if (has) tint.set(0.3f, 1f, 0.5f, 1); else tint.set(1f, 0.6f, 0.2f, 1);
-                }
-            }
-            if (p.type.equals("property")) mr.pillar(ctx, p.pos.x, 0f, p.pos.z, 0.9f, 24f, tint);
-            else mr.groundRing(ctx, p.pos.x, 0f, p.pos.z, 2.6f, tint);
+        if (w.city.innen != null && w.city.innen.drin(w.player.pos)) return;
+        for (Prop pr : props) {
+            float dx = pr.poi.pos.x - w.player.pos.x, dz = pr.poi.pos.z - w.player.pos.z, d = dx * dx + dz * dz;
+            if (d > 220f * 220f || d < 100f) continue;
+            if (owned.contains(pr.id)) tint.set(0.3f, 1f, 0.5f, 1); else tint.set(1f, 0.6f, 0.2f, 1);
+            MarkerRenderer.get().pillar(ctx, pr.poi.pos.x, 0f, pr.poi.pos.z, 0.5f, 24f, tint);
         }
     }
 }

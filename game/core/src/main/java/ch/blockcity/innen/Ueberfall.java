@@ -1,0 +1,344 @@
+package ch.blockcity.innen;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.audio.AudioSystem;
+import ch.blockcity.city.CityMap;
+import ch.blockcity.combat.Weapon;
+import ch.blockcity.combat.WeaponShops;
+import ch.blockcity.combat.WeaponSystem;
+import ch.blockcity.economy.EconomySystem;
+import ch.blockcity.economy.MenuUi;
+import ch.blockcity.economy.ServicePoints;
+import ch.blockcity.entity.Player;
+import ch.blockcity.innen.Ding.Art;
+import ch.blockcity.innen.Insasse.Zustand;
+import ch.blockcity.police.WantedSystem;
+import ch.blockcity.render.RenderContext;
+import ch.blockcity.vehicles.VehicleType;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.VertexAttributes.Usage;
+import com.badlogic.gdx.graphics.g3d.Environment;
+import com.badlogic.gdx.graphics.g3d.Material;
+import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
+
+/**
+ * Bedienung im Haus: einkaufen, benutzen und ausrauben.
+ * Überfall: Waffe ziehen, das Personal ins Visier nehmen oder an der Kasse AUSRAUBEN tippen. Danach räume ich
+ * Kasse, Tresor und Ware von Hand aus, während draussen die Polizei anrückt.
+ */
+public final class Ueberfall {
+    static final float SPERRE = 600f, SPERRE_GROSS = 1200f;
+    private static final Color ROT = new Color(1f, 0.35f, 0.3f, 1), GOLD = new Color(1f, 0.85f, 0.3f, 1);
+
+    private final GameWorld world;
+    private final InnenSystem haus;
+    public boolean laeuft;
+    private boolean bewaffnet;
+    /** Balken im HUD: 0..1, sonst kleiner 0. */
+    public float balken = -1;
+    private float fortschritt, drohen, seit, dankTimer;
+    private Ding dran;
+    private int beute, ausbezahlt, klau;
+    private Insasse haeftling;
+    private int haeftlingLohn;
+    private float trainiert;
+
+    Ueberfall(GameWorld w, InnenSystem h) { world = w; haus = h; }
+
+    void neu() { laeuft = false; balken = -1; fortschritt = 0; drohen = 0; dran = null; klau = 0; }
+
+    private Vorlage vorlage() { return haus.raum.t.vorlage; }
+    private CityMap.PointOfInterest ort() { return haus.raum.t.ort; }
+    private boolean gross() { return vorlage() == Vorlage.BANK || vorlage() == Vorlage.POLIZEI; }
+    private boolean bereit() { return world.time - haus.stand.raub >= (gross() ? SPERRE_GROSS : SPERRE); }
+    private boolean eigen(EconomySystem es) { return ort() != null && es.gehoertMir(ort()); }
+
+    // ---------- Angeschauter Gegenstand ----------
+    void bedienen(GameWorld w, Ding d, float dt) {
+        EconomySystem es = EconomySystem.get(w);
+        WeaponSystem ws = WeaponSystem.get(w);
+        Player p = w.player;
+        boolean raub = laeuft;
+        String knopf, titel, detail = null;
+        int preis = -1;
+        float halten = 0;
+        switch (d.art) {
+            case WAFFE -> {
+                Weapon x = Weapon.get(d.wert);
+                boolean habe = ws.hasWeapon(d.wert);
+                titel = x.name;
+                preis = WeaponShops.shopPrice(habe ? x.ammoPrice : x.price);
+                if (habe && !x.usesAmmo()) { knopf = "GEKAUFT"; preis = -1; detail = "Gehört dir schon"; }
+                else { knopf = habe ? "MUNITION" : "KAUFEN"; if (habe) detail = "+" + x.ammoPack + " Schuss"; }
+            }
+            case VERBAND -> { titel = "Erste Hilfe"; detail = "Volle Gesundheit"; preis = WeaponSystem.MEDKIT_PRICE; knopf = "KAUFEN"; }
+            case WESTE -> { titel = "Schutzweste"; preis = WeaponSystem.ARMOR_PRICE; knopf = "KAUFEN"; }
+            case ESSEN -> { titel = EconomySystem.essenName(d.wert); preis = EconomySystem.essenPreis(d.wert); knopf = "KAUFEN"; }
+            case AUTO -> { VehicleType t = VehicleType.get(d.typ); titel = t.displayName; preis = EconomySystem.shopPrice(t.price); detail = (int) (t.maxSpeed * 3.6f) + " km/h"; knopf = "KAUFEN"; raub = false; }
+            case KATALOG -> { titel = "Bestellterminal"; detail = "Alle Modelle und Farben"; knopf = "ANSEHEN"; raub = false; }
+            case BOOT -> { titel = EconomySystem.bootName(d.wert); boolean h = es.hatBoot(d.wert); if (!h) preis = EconomySystem.bootPreis(d.wert); else detail = "Gehört dir"; knopf = h ? "HERHOLEN" : "KAUFEN"; raub = false; }
+            case FLUGZEUG -> { titel = EconomySystem.flugzeugName(d.wert); boolean h = es.hatFlugzeug(d.wert); if (!h) preis = EconomySystem.flugzeugPreis(d.wert); else detail = "Gehört dir"; knopf = h ? "HERHOLEN" : "KAUFEN"; raub = false; }
+            case OBERTEIL, HOSE -> { titel = (d.art == Art.HOSE ? "Hose " : "Oberteil ") + EconomySystem.farbName(d.wert); if (es.traegt(d.art == Art.OBERTEIL, d.wert)) { detail = "Trägst du gerade"; knopf = "ANGEZOGEN"; } else { preis = EconomySystem.KLEID; knopf = "KAUFEN"; } }
+            case HUT, BRILLE -> {
+                boolean hut = d.art == Art.HUT, habe = hut ? es.hatHut(d.wert) : es.hatBrille(d.wert), auf = (hut ? es.hat : es.glasses) == d.wert;
+                titel = hut ? EconomySystem.hutName(d.wert) : EconomySystem.brillenName(d.wert);
+                if (habe) { knopf = auf ? "ABLEGEN" : "AUFSETZEN"; detail = "Gehört dir"; } else { preis = hut ? EconomySystem.hutPreis(d.wert) : EconomySystem.brillenPreis(d.wert); knopf = "KAUFEN"; }
+            }
+            case STANDARD -> { titel = "Spiegel"; detail = "Zurück zum Standard-Outfit, gratis"; knopf = "UMZIEHEN"; raub = false; }
+            case SCHALTER -> { titel = "Bankschalter"; detail = "Konto: " + MenuUi.chf(es.bank); knopf = "KONTO"; raub = false; if (laeuft) return; }
+            case HEILEN -> {
+                titel = "Behandlung"; raub = false;
+                if (p.health >= p.maxHealth - 0.5f) { detail = "Du bist gesund"; knopf = "GESUND"; }
+                else if (w.wantedLevel > 0) { detail = "Mit Fahndung behandelt dich hier niemand"; knopf = "GESPERRT"; }
+                else { preis = ServicePoints.HEAL_PRICE; knopf = "HEILEN"; }
+            }
+            case VERTRAG -> { titel = ort() == null ? "Vertrag" : ort().name; raub = false; if (eigen(es)) detail = "Gehört dir"; else preis = es.liegenschaftPreis(ort()); knopf = "VERTRAG"; }
+            case ZIMMER -> { titel = "Hotelzimmer"; detail = "Ausschlafen: volle Gesundheit, 8 Stunden später"; preis = 120; knopf = "SCHLAFEN"; raub = false; if (laeuft) return; }
+            case TUNING -> { titel = "Tuning"; detail = "Fahr mit dem Auto vor die Werkstatt, zur orangen Säule"; knopf = "INFO"; raub = false; }
+            case SPIELEN -> { titel = "Spielautomat"; preis = 10; knopf = "SPIELEN"; raub = false; }
+            case TRAINIEREN -> { titel = d.wert == 0 ? "Laufband" : "Hantelbank"; detail = "Halten zum Trainieren"; knopf = "TRAINIEREN"; halten = 4; raub = false; }
+            case DURCHSUCHEN -> { titel = new String[]{"Schrank", "Kommode", "Kühlschrank", "Kiste", "Werkzeugschublade", "Medikamentenschrank"}[d.wert]; knopf = "DURCHSUCHEN"; halten = 1.2f; raub = false; }
+            case KASSE -> {
+                titel = "Kasse";
+                if (laeuft) { if (haus.stand.kasse == 0) { detail = "Leer"; knopf = "LEER"; } else { knopf = "GELD NEHMEN"; halten = 3.5f; } }
+                else if (eigen(es)) { knopf = "GRÜEZI"; detail = "Dein eigener Laden"; }
+                else if (!bereit()) { knopf = "LEER"; detail = "Nach dem letzten Überfall ist noch nichts drin"; }
+                else if (bewaffnet) { knopf = "AUSRAUBEN"; }
+                else { knopf = "GRÜEZI"; detail = vorlage() == Vorlage.BANK ? "Konto am Schalter nebenan" : "Schau die Ware an und tippe KAUFEN"; }
+            }
+            case TRESOR -> {
+                titel = "Tresor";
+                if (haus.stand.offen) return;
+                if (!bereit() && !laeuft) { detail = "Zeitschloss, noch gesperrt"; knopf = "ZU"; }
+                else if (!bewaffnet && !laeuft) { detail = "Verschlossen"; knopf = "ZU"; }
+                else { knopf = "AUFBRECHEN"; halten = 9; }
+            }
+            case BUENDEL -> { titel = "Geldbündel"; knopf = "EINSACKEN"; }
+            case ZELLE -> {
+                titel = "Zelle";
+                if (haus.stand.offen) { detail = "Leer"; knopf = "LEER"; }
+                else if (!bereit() && !laeuft) { detail = "Schwer bewacht"; knopf = "ZU"; }
+                else if (!bewaffnet && !laeuft) { detail = "Ohne Waffe kommst du nicht weit"; knopf = "ZU"; }
+                else { knopf = "BEFREIEN"; halten = 6; }
+            }
+            default -> { return; }
+        }
+        boolean ware = raub && (d.art == Art.WAFFE || d.art == Art.VERBAND || d.art == Art.WESTE || d.art == Art.ESSEN || d.art == Art.OBERTEIL || d.art == Art.HOSE || d.art == Art.HUT || d.art == Art.BRILLE);
+        if (ware && preis >= 0) { knopf = "KLAUEN"; preis = -1; detail = klau >= 4 ? "Mehr kannst du nicht tragen" : null; }
+        p.claimAction(knopf);
+        haus.titel = titel;
+        haus.detail = preis >= 0 ? MenuUi.chf(preis) + (detail == null ? "" : ", " + detail) : detail;
+        if (d != dran) { dran = d; fortschritt = 0; }
+        if (halten > 0) {
+            boolean drueckt = w.controls.actionHeld || w.controls.actionPressed;
+            if (w.controls.actionPressed && fortschritt == 0) beginn(w, d);
+            w.controls.actionPressed = false;
+            if (drueckt || seit < 0.25f) {
+                if (drueckt) seit = 0;
+                fortschritt += dt / halten;
+                if (d.art == Art.KASSE) kasse(w);
+                if (fortschritt >= 1) { fortschritt = 0; seit = 1; fertig(w, d); }
+            } else fortschritt = d.art == Art.KASSE ? fortschritt : Math.max(0, fortschritt - dt * 1.5f);
+            seit += dt;
+            balken = fortschritt > 0 ? fortschritt : -1;
+            return;
+        }
+        if (!w.controls.actionPressed) return;
+        w.controls.actionPressed = false;
+        tippen(w, d, es, ws, ware);
+    }
+
+    /** Einmal tippen: kaufen, klauen, benutzen. */
+    void tippen(GameWorld w, Ding d, EconomySystem es, WeaponSystem ws, boolean gratis) {
+        if (gratis) {
+            if (klau >= 4) return;
+            boolean ok = switch (d.art) {
+                case WAFFE -> { ws.giveWeapon(d.wert, Weapon.get(d.wert).ammoPack); yield true; }
+                case VERBAND -> { boolean n = w.player.health < w.player.maxHealth - 0.5f; w.player.health = w.player.maxHealth; yield n; }
+                case WESTE -> { w.player.armor = 100; yield true; }
+                case ESSEN -> es.essen(d.wert, true);
+                case OBERTEIL, HOSE -> es.anziehen(d.art == Art.OBERTEIL, d.wert, true);
+                case HUT, BRILLE -> es.aufsetzen(d.art == Art.HUT, d.wert, true);
+                default -> false;
+            };
+            if (ok) { klau++; weg(d); AudioSystem.play(w, "pickup", 0.7f); w.toast("Geklaut: " + haus.titel, 2f, GOLD); }
+            return;
+        }
+        switch (d.art) {
+            case WAFFE -> { if (ws.buy(d.wert, true)) kasseTon(w); }
+            case VERBAND -> { if (ws.buyMedkit()) kasseTon(w); }
+            case WESTE -> { if (ws.buyArmor()) kasseTon(w); }
+            case ESSEN -> { if (es.essen(d.wert, false)) kasseTon(w); }
+            case AUTO -> es.autoAussuchen(ort(), d.typ);
+            case KATALOG -> es.katalog(ort());
+            case BOOT -> es.grossesStueck(ort(), true, d.wert);
+            case FLUGZEUG -> es.grossesStueck(ort(), false, d.wert);
+            case OBERTEIL, HOSE -> { if (es.anziehen(d.art == Art.OBERTEIL, d.wert, false)) kasseTon(w); }
+            case HUT, BRILLE -> { if (es.aufsetzen(d.art == Art.HUT, d.wert, false)) kasseTon(w); }
+            case STANDARD -> es.standardKleider();
+            case SCHALTER, VERTRAG -> es.katalog(ort());
+            case HEILEN -> {
+                if (w.wantedLevel > 0 || w.player.health >= w.player.maxHealth - 0.5f) return;
+                if (w.spendMoney(ServicePoints.HEAL_PRICE, "Spital")) { w.player.health = w.player.maxHealth; w.toast("Du bist wieder gesund.", 2f, new Color(0.5f, 1f, 0.6f, 1)); }
+            }
+            case ZIMMER -> {
+                if (w.wantedLevel > 0) { w.toast("Mit der Polizei im Nacken schläfst du nicht ein.", 2.5f, ROT); return; }
+                if (w.spendMoney(120, "Hotelzimmer")) { w.dayTime = (w.dayTime + 8) % 24; w.player.health = w.player.maxHealth; w.toast("Gut geschlafen.", 2f); }
+            }
+            case TUNING -> w.toast("Fahr mit deinem Auto zur orangen Säule vor der Werkstatt und tippe dann TUNING.", 4f, new Color(1f, 0.75f, 0.3f, 1));
+            case SPIELEN -> {
+                if (!w.spendMoney(10, null)) return;
+                float x = MathUtils.random();
+                if (x < 0.66f) w.toast("Verloren. Noch eine Runde?", 1.5f); else w.addMoney(x < 0.95f ? 20 : 60, "Gewonnen");
+            }
+            case KASSE -> { if (!laeuft && bewaffnet && bereit() && !eigen(es)) starten(w); else if (!laeuft) w.toast("Grüezi!", 1.5f); }
+            case BUENDEL -> { weg(d); int g = MathUtils.random(10, 30) * 10; w.addMoney(g, "Geldbündel"); AudioSystem.play(w, "cash", 0.6f); }
+            default -> { }
+        }
+    }
+    private void kasseTon(GameWorld w) { AudioSystem.play(w, "cash", 0.6f); }
+
+    private void weg(Ding d) { d.weg = true; haus.stand.weg[haus.raum.dinge.indexOf(d, true)] = true; haus.stand.geraeumt = world.time; }
+
+    private void beginn(GameWorld w, Ding d) {
+        if ((d.art == Art.TRESOR || d.art == Art.ZELLE) && !laeuft) starten(w);
+    }
+
+    private void fertig(GameWorld w, Ding d) {
+        switch (d.art) {
+            case KASSE -> { haus.stand.kasse = 0; w.toast("Kasse leer: " + MenuUi.chf(beute), 2.5f, GOLD); }
+            case TRESOR -> {
+                haus.stand.offen = true;
+                for (Ding q : haus.raum.dinge) if (q.art == Art.BUENDEL) q.weg = false;
+                AudioSystem.play(w, "crash", 0.7f);
+                w.toast("Tresor offen! Sack die Bündel ein.", 3f, GOLD);
+            }
+            case ZELLE -> {
+                haus.stand.offen = true;
+                AudioSystem.play(w, "crash", 0.6f);
+                for (Insasse q : haus.leute) if (q.platz.haeftling && !q.dead) {
+                    q.pos.set(haus.raum.t.weltX(d.vorU, d.vorV), 0, haus.raum.t.weltZ(d.vorU, d.vorV));
+                    q.wechsle(Zustand.FOLGT); haeftling = q; haeftlingLohn = MathUtils.random(50, 100) * 10; dankTimer = 0;
+                }
+                w.toast("Der Häftling ist frei. Bring ihn hier raus!", 3.5f, GOLD);
+            }
+            case TRAINIEREN -> {
+                if (w.time - trainiert < 60 && trainiert > 0) { w.toast("Gönn dir eine Pause.", 2f); return; }
+                trainiert = w.time;
+                w.player.health = Math.min(w.player.maxHealth, w.player.health + w.player.maxHealth * 0.1f);
+                w.toast("Gutes Training! +10 % Gesundheit", 2.5f, new Color(0.5f, 1f, 0.6f, 1));
+            }
+            case DURCHSUCHEN -> {
+                weg(d);
+                if (MathUtils.random() < 0.25f) w.toast("Nichts Brauchbares.", 1.8f);
+                else w.addMoney(MathUtils.random(1, 12) * 5, "Gefunden");
+                boolean zeuge = false;
+                for (Insasse q : haus.leute) if (!q.dead && q.zustand == Zustand.RUHT && q.pos.dst2(w.player.pos) < 60) zeuge = true;
+                if (zeuge) { WantedSystem.addHeat(w, 1f, 1f); w.toast("Jemand hat dich beim Klauen gesehen!", 2.5f, ROT); }
+            }
+            default -> { }
+        }
+    }
+
+    // ---------- Überfall ----------
+    void starten(GameWorld w) {
+        if (laeuft || haus.raum == null) return;
+        laeuft = true; klau = 0; ausbezahlt = 0;
+        haus.stand.raub = w.time; haus.stand.weg = new boolean[haus.raum.dinge.size]; haus.stand.offen = false; haus.stand.kasse = -1;
+        Vorlage v = vorlage();
+        boolean laden = ort() != null;
+        beute = v == Vorlage.BANK ? MathUtils.random(10, 30) * 10 : laden ? MathUtils.random(10, 50) * 10 : MathUtils.random(5, 25) * 10;
+        if (gross()) { WantedSystem.addHeat(w, 5f); w.toast(v == Vorlage.POLIZEI ? "GEFANGENENBEFREIUNG! 5 Sterne" : "BANKÜBERFALL! 5 Sterne", 3f, ROT); }
+        else if (laden) { WantedSystem.addHeat(w, 3f, 3f); w.toast("Überfall: " + haus.name(), 2.5f, ROT); }
+        else { WantedSystem.addHeat(w, 2f, 2f); w.toast("Überfall: " + haus.name(), 2.5f, ROT); }
+        AudioSystem.play(w, "wanted", 0.6f);
+        for (Insasse q : haus.leute) {
+            if (q.dead || q.platz.haeftling || q.zustand != Zustand.RUHT) continue;
+            if (q.platz.wache) q.wechsle(Zustand.KAEMPFT);
+            else q.wechsle(q.platz.personal ? Zustand.HAENDE_HOCH : Zustand.FLIEHT);
+        }
+        System.out.println("[RAUB] " + haus.name() + " beute=" + beute + " wanted=" + w.wantedLevel);
+    }
+
+    /** Während ich zugreife, wandert das Geld in Schüben aus der Kasse. */
+    private void kasse(GameWorld w) {
+        int soll = Math.round(beute * Math.min(1, fortschritt) / 10f) * 10;
+        if (fortschritt >= 1) soll = beute;
+        if (soll - ausbezahlt < Math.min(beute - ausbezahlt, 30) || soll == ausbezahlt) return;
+        w.addMoney(soll - ausbezahlt, null);
+        ausbezahlt = soll;
+        AudioSystem.play(w, "cash", 0.4f);
+    }
+
+    void update(GameWorld w, float dt) {
+        WeaponSystem ws = WeaponSystem.get(w);
+        Player p = w.player;
+        bewaffnet = ws != null && ws.current != Weapon.FISTS && !p.dead && p.vehicle == null;
+        if (haus.ziel == null || haus.ziel != dran) { balken = -1; if (haus.ziel == null) { if (dran != null && dran.art != Art.KASSE) fortschritt = 0; } }
+        if (haeftling != null) begleiten(w, dt);
+        if (haus.raum == null) return;
+        if (!haus.spielerDrin()) {
+            drohen = 0;
+            float d = (float) Math.hypot(haus.raum.t.x - p.pos.x, haus.raum.t.z - p.pos.z);
+            if (laeuft && d > 20) laeuft = false;
+            return;
+        }
+        // Mit gezogener Waffe auf das Personal zielen löst den Überfall aus
+        Insasse opfer = null;
+        if (bewaffnet && !laeuft && bereit() && raubbar() && (p.aiming || ws.aimMode)) opfer = imVisier(w);
+        drohen = opfer != null ? drohen + dt : 0;
+        if (drohen > 0.7f) starten(w);
+        if (laeuft && vorlage() == Vorlage.WAFFEN) // Im Waffenladen greift der Chef selber zur Pistole, sobald ich mich abwende
+            for (Insasse q : haus.leute) if (q.platz.personal && q.zustand == Zustand.HAENDE_HOCH) {
+                float dx = q.pos.x - p.pos.x, dz = q.pos.z - p.pos.z, l = (float) Math.sqrt(dx * dx + dz * dz);
+                float vorn = (dx * MathUtils.sin(w.camera.yaw) + dz * MathUtils.cos(w.camera.yaw)) / Math.max(0.1f, l);
+                if (vorn < 0.3f && w.time - haus.stand.raub > 4f) q.wechsle(Zustand.KAEMPFT);
+            }
+        if (vorlage() == Vorlage.POLIZEI && w.wantedLevel >= 2) // Im Posten werde ich mit Fahndung sofort erkannt
+            for (Insasse q : haus.leute) if (q.platz.wache && q.zustand == Zustand.RUHT) q.wechsle(Zustand.KAEMPFT);
+    }
+
+    private boolean raubbar() {
+        EconomySystem es = EconomySystem.get(world);
+        if (eigen(es)) return false;
+        for (Ding d : haus.raum.dinge) if (d.art == Art.KASSE || d.art == Art.ZELLE) return true;
+        return false;
+    }
+
+    private Insasse imVisier(GameWorld w) {
+        float sx = MathUtils.sin(w.camera.yaw), sz = MathUtils.cos(w.camera.yaw);
+        for (Insasse q : haus.leute) {
+            if (!q.platz.personal || q.dead) continue;
+            float dx = q.pos.x - w.player.pos.x, dz = q.pos.z - w.player.pos.z, l = (float) Math.sqrt(dx * dx + dz * dz);
+            if (l < 9 && (dx * sx + dz * sz) / Math.max(0.1f, l) > 0.965f) return q;
+        }
+        return null;
+    }
+
+    private void begleiten(GameWorld w, float dt) {
+        if (haeftling.dead || haeftling.removed || w.player.dead) { w.toast("Der Häftling hat es nicht geschafft.", 3f, ROT); haeftling = null; return; }
+        if (haus.raum != null && (haus.raum.drin(haeftling.pos) || haus.raum.drin(w.player.pos))) return;
+        dankTimer += dt;
+        if (dankTimer < 2.5f) return;
+        w.addMoney(haeftlingLohn, "Der befreite Häftling bedankt sich");
+        haeftling.wechsle(Zustand.FLIEHT);
+        haeftling = null;
+    }
+
+    // ---------- Geldbündel ----------
+    private Model buendel;
+    private ModelInstance bi;
+    void render(RenderContext ctx, Environment licht) {
+        if (!haus.stand.offen || vorlage() != Vorlage.BANK) return;
+        if (bi == null) {
+            buendel = new ModelBuilder().createBox(0.42f, 0.2f, 0.28f, new Material(ColorAttribute.createDiffuse(0.35f, 0.72f, 0.4f, 1)), Usage.Position | Usage.Normal);
+            bi = new ModelInstance(buendel);
+        }
+        for (Ding d : haus.raum.dinge) if (d.art == Art.BUENDEL && !d.weg) { bi.transform.setToRotationRad(Vector3.Y, d.yaw).setTranslation(d.x, d.y + 0.04f, d.z); ctx.batch.render(bi, licht); }
+    }
+}

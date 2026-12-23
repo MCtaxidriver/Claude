@@ -114,7 +114,7 @@ public class WorldRenderer implements Disposable {
         applyWeather(ch.blockcity.weather.WeatherSystem.dark, ch.blockcity.weather.WeatherSystem.flash);
         ctx.viewDistance = ch.blockcity.ui.Settings.viewDistance() * ch.blockcity.weather.WeatherSystem.fogMul;
         Gdx.gl.glClearColor(sky.r, sky.g, sky.b, 1);
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT | GL20.GL_STENCIL_BUFFER_BIT);
         ctx.cam = w.camera.cam;
         boolean luftbild=w.camera.override && ctx.cam.position.y>500;
         if (luftbild) {
@@ -126,6 +126,8 @@ public class WorldRenderer implements Disposable {
         // Ich erhöhe im Flug die Tiefengenauigkeit für Wasser und Pistenmarkierungen.
         ctx.cam.near=luftbild ? ctx.cam.position.y*.62f : Math.max(vorher, Math.min(4f, (ctx.cam.position.y-45f)*.025f));
         ctx.cam.update();
+        ch.blockcity.innen.InnenSystem innen = ch.blockcity.innen.InnenSystem.get(w);
+        innen.kamera(ctx);
         batch.begin(ctx.cam);
         long tc = ch.blockcity.debug.Profiler.t();
         if (!H_CITY) city.render(ctx);
@@ -143,7 +145,7 @@ public class WorldRenderer implements Disposable {
         Vector3 cp = ctx.cam.position;
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
-            if (c.instance == null || c.vehicle != null || H_NPC) continue;
+            if (c.instance == null || c.vehicle != null || H_NPC || innen.nurDurchTuer(c)) continue;
             float d2 = c.pos.dst2(cp);
             if (d2 > npcMax * npcMax) continue;
             if (d2 > 18f * 18f && c.instance.model == w.models.get("human")) { // Fern-LOD: 4 bzw. 2 statt ~12 Draw Calls
@@ -157,16 +159,24 @@ public class WorldRenderer implements Disposable {
                 continue;
             }
             c.syncInstance();
+            ctx.env = innen.lichtFuer(c, env);
             ctx.draw(c.instance, c.pos, 2f);
+            ctx.env = env;
         }
         if (w.player.vehicle == null) {
             w.player.syncInstance(); // auch in der Ego-Perspektive: Waffenmodul braucht die Armstellung
-            if (!w.camera.firstPerson(w)) batch.render(w.player.instance, env);
+            if (!w.camera.firstPerson(w) && !w.camera.figurWeg) batch.render(w.player.instance, innen.lichtFuer(w.player, env));
         } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
             renderRider(w.player, w.player.vehicle);
         }
-        if (!H_SYS) for (int i = 0; i < w.systems.size; i++) w.systems.get(i).render3d(w, ctx);
+        if (!H_SYS) for (int i = 0; i < w.systems.size; i++) {
+            boolean hand = w.systems.get(i) instanceof ch.blockcity.combat.WeaponSystem;
+            if (hand) ctx.env = innen.lichtFuer(w.player, env); // Waffe in der Hand im selben Licht wie die Figur
+            w.systems.get(i).render3d(w, ctx);
+            ctx.env = env;
+        }
         batch.end();
+        innen.tuerblick(w, ctx);
         ctx.cam.near=vorher;
         if (luftbild) env.set(fog);
     }

@@ -113,7 +113,8 @@ public class Player extends Character {
             if (vehicle != null && vehicle.dead) exitVehicle(world);
             return;
         }
-        Vehicle reach = findEnterable(world);
+        boolean drin = world.city.innen != null && world.city.innen.drin(pos);
+        Vehicle reach = drin ? null : findEnterable(world); // im Haus erreiche ich kein Auto durch die Wand
         reachVehicle = reach;
         if (c.actionPressed && !claimed && reach != null) { enterVehicle(world, reach); return; }
         // Laufen relativ zur Kamera
@@ -123,7 +124,7 @@ public class Player extends Character {
         boolean run = c.sprint || len > 0.85f;
         swimming = world.city.tileAt(pos.x, pos.z) == CityMap.WATER && pos.y < 0.5f;
         swimPose = swimming;
-        float speed = (run ? runSpeed : walkSpeed) * len * (swimming ? 0.38f : 1f);
+        float speed = (run ? runSpeed : walkSpeed) * len * (swimming ? 0.38f : 1f) * (drin ? 0.62f : 1f);
         float cy = world.camera.yaw;
         // Kamera schaut in Richtung (sin(cy), cos(cy)); rechts davon ist (-cos(cy), sin(cy))
         float fx = MathUtils.sin(cy), fz = MathUtils.cos(cy);
