@@ -1,6 +1,7 @@
 package ch.blockcity.render;
 
 import ch.blockcity.city.CityMap;
+import ch.blockcity.city.Mobiliar;
 import ch.blockcity.city.RoadNetwork;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -276,6 +277,32 @@ public class CityRenderer implements Disposable {
 
     private float noise(int x, int z) { return hash(x, z, 1) * 0.04f * 6.38f; }
 
+    /** Ruhiger Boden: wenig Unterschied von Zelle zu Zelle, dafür grosse weiche Flecken. */
+    private float bodenton(int x, int z) {
+        int gx = Math.floorDiv(x, 7), gz = Math.floorDiv(z, 7);
+        float u = (x - gx * 7) / 7f, v = (z - gz * 7) / 7f;
+        u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+        float weich = (hash(gx, gz, 9) * (1 - u) + hash(gx + 1, gz, 9) * u) * (1 - v) + (hash(gx, gz + 1, 9) * (1 - u) + hash(gx + 1, gz + 1, 9) * u) * v;
+        return (x > 520 || z > 510 ? .047f : .127f) + (hash(x, z, 1) - .5f) * .05f + (weich - .5f) * .15f;
+    }
+
+    /** Unter Bäumen, Felsen und Zelten malt der Boden der Umgebung weiter. */
+    private byte umgebung(int x, int z) {
+        byte t = city.tile(x, z);
+        for (int w = 1; w <= 5; w++) for (int k = 0; k < 4; k++) {
+            byte q = city.tile(x + (k == 0 ? w : k == 1 ? -w : 0), z + (k == 2 ? w : k == 3 ? -w : 0));
+            if (q == GRASS || q == PARK || q == BEACH) return q;
+        }
+        return t == BUILDING ? GRASS : t;
+    }
+
+    /** Naturbauten ohne Sockelplatte. */
+    private boolean aufWiese(CityMap.Building b) {
+        return b.name != null && (b.name.equals("Rock") || b.name.equals("Camping") || b.name.equals("Rebberg") || b.name.equals("Windrad"));
+    }
+
+    private boolean ort(int x, int z) { return city.fusswege != null && city.fusswege.dichte(x, z) > 0; }
+
     void col(float r, float g, float b) { p.setColor(r, g, b, 1); }
 
     void rotor(float x,float y,float z,float dx,float dy) {
@@ -418,15 +445,18 @@ public class CityRenderer implements Disposable {
     private void ground(int x, int z) {
         byte t = city.tiles[idx(x, z)];
         if (t == WATER || t == BRIDGE) return; // Wasserflaeche je Chunk, Bruecke aus Band-Mesh
-        float n = noise(x, z);
-        if (x>520 || z>510) n *= .37f;
-        float y = tileY(t);
+        float n = bodenton(x, z);
+        int bau = t == BUILDING ? city.buildingId[idx(x, z)] : -1;
+        if (t == TREE || bau >= 0 && aufWiese(city.buildings.get(bau))) t = umgebung(x, z);
+        boolean flach = t == SIDEWALK && city.roads != null && city.roads.schraegeNaehe(x, z, 2.1f);
+        float y = flach ? 0 : tileY(t);
+        if (t == SIDEWALK && !ort(x, z) && (flach || x >= 512 || z >= 512)) { t = city.district[idx(x, z)] == D_FOREST || city.district[idx(x, z)] == D_DESERT ? GRASS : PARK; y = 0; }
+        else if (t == ROAD && (x >= 512 || z >= 512) && ort(x, z)) t = SIDEWALK; // Trottoir reicht bis an die schmale Fahrbahn
         switch (t) {
             case SIDEWALK: c.set(0.62f + n, 0.62f + n, 0.6f + n, 1); break;
             case HOF: case EINFAHRT: c.set(.34f,.37f,.42f,1); break;
             case PLAZA: c.set(0.66f + n, 0.6f + n, 0.5f + n, 1); break;
             case PARK: c.set(0.3f + n, 0.6f + n, 0.25f, 1); if (city.district[idx(x, z)] == D_FOREST) c.set(0.28f + n, 0.52f + n, 0.2f, 1); break;
-            case TREE: grassColor(x, z, n); if (city.district[idx(x, z)] == D_FOREST || city.district[idx(x, z)] == D_SUBURB) c.set(0.22f + n, 0.5f + n, 0.2f, 1); break;
             case BADESTRAND: case BEACH: c.set(0.93f + n, 0.85f + n, 0.6f, 1); break;
             case FELDWEG: case SCHLEPPER: c.set(0xc9ac7cff); break;
             case HECKE: c.set(0x607e35ff); break;
@@ -434,23 +464,20 @@ public class CityRenderer implements Disposable {
             case WERKHOF: case GLEIS: c.set(.47f+n,.45f+n,.43f+n,1); break;
             case VORFELD: c.set(.38f+n,.41f+n,.45f+n,1); break;
             case PARKPLATZ: case ROLLWEG: c.set(.29f+n,.31f+n,.35f+n,1); break;
-            case RUNWAY: c.set(0.14f + n, 0.15f + n, 0.18f, 1); break;
+            case RUNWAY: c.set(0.14f + n * .7f, 0.15f + n * .7f, 0.17f + n * .7f, 1); break;
             case LOT: c.set(0.45f + n, 0.55f + n, 0.38f, 1); break;
             case BUILDING: c.set(0.4f, 0.4f, 0.4f, 1); break;
             default: grassColor(x, z, n); // GRASS und ROAD (Asphalt kommt aus den Band-Meshes)
         }
-        if (t == BUILDING && city.buildingId[idx(x, z)] >= 0 && "Rock".equals(city.buildings.get(city.buildingId[idx(x, z)]).name)) {
-            grassColor(x, z, n);
-        }
         p.setColor(c);
         float wx = x * CELL, wz = z * CELL;
         p.rect(wx, y, wz + CELL, wx + CELL, y, wz + CELL, wx + CELL, y, wz, wx, y, wz, 0, 1, 0);
-        if ((x>=512 || z>=512) && y>0) {
-            p.setColor(.55f,.53f,.48f,1);
+        if (y>0) {
+            if (t==SIDEWALK) p.setColor(.8f,.8f,.78f,1); else p.setColor(.55f,.53f,.48f,1);
             for (int seite=0;seite<4;seite++) {
                 int dx=seite<2?0:seite==2?1:-1, dz=seite>=2?0:seite==0?1:-1;
                 byte neben=city.tile(x+dx,z+dz);
-                float tief=tileY(neben);
+                float tief=neben==SIDEWALK && city.roads!=null && ((x+dx>=512 || z+dz>=512) && !ort(x+dx,z+dz) || city.roads.schraegeNaehe(x+dx,z+dz,2.1f)) ? 0 : tileY(neben);
                 if (neben==WATER || tief>=y) continue;
                 float a=seite<2?wx:wz;
                 vface(seite,(seite<2?wz:wx)+((seite&1)==0?CELL:0),a,a+CELL,tief,y);
@@ -466,11 +493,11 @@ public class CityRenderer implements Disposable {
     /** Voller Baum (Detail-Modell, nur in der Naehe). */
     private void treeNear(int x, int z) {
         float wx = x * CELL, wz = z * CELL, n = noise(x, z);
-        float cx = wx + CELL / 2, cz = wz + CELL / 2;
+        float cx = wx + CELL / 2 + Mobiliar.baumX(city, x, z), cz = wz + CELL / 2 + Mobiliar.baumZ(city, x, z);
         float v = hash(x, z, 5);
         byte d = city.district[idx(x, z)];
         if (d == D_DESERT) { cactus(cx, cz, v); return; }
-        if (d == D_RESORT || d == D_BEACH) { palm(cx + (v - 0.5f) * 3, cz + (hash(x, z, 6) - 0.5f) * 3, v); return; }
+        if (d == D_RESORT || d == D_BEACH) { palm(cx, cz, v); return; }
         p.setColor(0.4f, 0.27f, 0.15f, 1);
         boxNB(cx, 1.5f, cz, 0.6f, 3f, 0.6f);
         if (d == D_FOREST) { // Tanne aus Stufen
@@ -490,12 +517,12 @@ public class CityRenderer implements Disposable {
     /** Einfacher Fern-Baum: 1-2 Boxen ohne Unterseite (wenige Vertices fuer dichte Waelder). */
     private void treeFar(int x, int z) {
         float wx = x * CELL, wz = z * CELL, n = noise(x, z);
-        float cx = wx + CELL / 2, cz = wz + CELL / 2;
+        float cx = wx + CELL / 2 + Mobiliar.baumX(city, x, z), cz = wz + CELL / 2 + Mobiliar.baumZ(city, x, z);
         float v = hash(x, z, 5);
         byte d = city.district[idx(x, z)];
         if (d == D_DESERT) { p.setColor(0.25f, 0.55f + v * 0.1f, 0.25f, 1); boxNB(cx, 1.8f, cz, 0.9f, 3.6f, 0.9f); return; }
         if (d == D_RESORT || d == D_BEACH) {
-            float px = cx + (v - 0.5f) * 3, pz = cz + (hash(x, z, 6) - 0.5f) * 3;
+            float px = cx, pz = cz;
             p.setColor(0.5f, 0.38f, 0.22f, 1); boxNB(px, 3.4f, pz, 0.55f, 6.8f, 0.55f);
             p.setColor(0.2f, 0.55f, 0.2f, 1); boxNB(px, 7.2f, pz, 5.2f, 0.4f, 5.2f);
             return;
@@ -561,9 +588,9 @@ public class CityRenderer implements Disposable {
         int p0 = n.ePt0[e], pe = p0 + n.ePtN[e] - 1;
         int a = Math.max(p0, j - 1), b = Math.min(pe, j + 1);
         // Ich verbinde beide Strassenbänder an der Kurve mit derselben Querkante.
-        if ((j==p0 || j==pe) && (n.ptX[j]>=512*CELL || n.ptZ[j]>=512*CELL)) {
+        if (j==p0 || j==pe) {
             int k=j==p0 ? n.eFrom[e] : n.eTo[e];
-            if (n.degree(k)==2) {
+            if (n.degree(k)==2 && !n.scharf(k)) {
                 int f=n.edgeAt(k,0)==e ? n.edgeAt(k,1) : n.edgeAt(k,0);
                 int nachbar=n.ePt0[f]+(n.eFrom[f]==k ? 1 : n.ePtN[f]-2);
                 if (j==p0) a=nachbar; else b=nachbar;
@@ -609,12 +636,12 @@ public class CityRenderer implements Disposable {
             // links = (-tz, tx)
             float l0x = ax - t0z * hw, l0z = az + t0x * hw, r0x = ax + t0z * hw, r0z = az - t0x * hw;
             float l1x = bx - t1z * hw, l1z = bz + t1x * hw, r1x = bx + t1z * hw, r1z = bz - t1x * hw;
-            float g = 0.22f + hash(i, 3, 2) * 0.02f;
+            float g = 0.23f; // ein Ton, damit sich kreuzende Bänder nicht flimmern
             if (bridge) g = 0.3f;
             p.setColor(g, g, g + 0.02f, 1);
-            if (!bridge && ax>530*CELL && az>266*CELL && az<509*CELL && !n.eGrid[e]) {
-                p.setColor(.45f,.42f,.34f,1);
-                quadXZ(l0x-t0z,l0z+t0x,l1x-t1z,l1z+t1x,r1x+t1z,r1z-t1x,r0x+t0z,r0z-t0x,.024f);
+            if (!bridge && !grid) {
+                rand(n, e, i, hw, 1, ax, az, t0x, t0z, bx, bz, t1x, t1z);
+                rand(n, e, i, hw, -1, ax, az, t0x, t0z, bx, bz, t1x, t1z);
                 p.setColor(g,g,g+.02f,1);
             }
             boolean holz=bridge && ax>675*CELL && ax<728*CELL && az>319*CELL && az<363*CELL;
@@ -647,11 +674,12 @@ public class CityRenderer implements Disposable {
                     float e0 = hw - 0.55f, w = 0.09f;
                     for (int sd = -1; sd <= 1; sd += 2) {
                         float o1 = (e0 - w) * sd, o2 = (e0 + w) * sd;
+                        if (n.andereFahrbahn(e, ax - t0z * o1, az + t0x * o1, .2f) || n.andereFahrbahn(e, bx - t1z * o1, bz + t1x * o1, .2f)) continue;
                         quadXZ(ax - t0z * o1, az + t0x * o1, bx - t1z * o1, bz + t1x * o1, bx - t1z * o2, bz + t1x * o2, ax - t0z * o2, az + t0x * o2, RY + 0.012f);
                     }
                 }
             }
-            if (((i - p0) & 3) < 2 && s0 > 6f && s1 < len - 6f) {
+            if (((i - p0) & 3) < 2 && s0 > 6f && s1 < len - 6f && !n.andereFahrbahn(e, (ax + bx) / 2, (az + bz) / 2, 1.2f)) {
                 if (grid && !bridge) p.setColor(0.95f, 0.85f, 0.2f, 1); else p.setColor(0.95f, 0.95f, 0.9f, 1);
                 float w = 0.11f;
                 quadXZ(ax - t0z * w, az + t0x * w, bx - t1z * w, bz + t1x * w, bx + t1z * w, bz - t1x * w, ax + t0z * w, az - t0x * w, RY + 0.02f);
@@ -661,16 +689,97 @@ public class CityRenderer implements Disposable {
         for (int nd = 0; nd < n.nodeCount; nd++) {
             float x = n.nx[nd], z = n.nz[nd];
             if (x < x0 * CELL || x >= (x0 + CHUNK) * CELL || z < z0 * CELL || z >= (z0 + CHUNK) * CELL) continue;
+            if (n.scharf(nd)) { ecke(n, nd); continue; }
+            if (n.degree(nd) == 1) { if (city.tileAt(x, z + 12) != PARKPLATZ) achteck(x, z, 7.5f); continue; } // Wendeplatte
             if (n.degree(nd) < 3) continue;
             boolean allGrid = true; float hw = 4f;
             for (int q = 0; q < n.degree(nd); q++) { int e = n.edgeAt(nd, q); if (!n.eGrid[e]) allGrid = false; hw = Math.max(hw, n.eWidth[e] * 0.5f); }
             if (allGrid) continue;
-            p.setColor(0.23f, 0.23f, 0.25f, 1);
-            float r = hw + 0.3f, d = r * 0.7071f;
-            quadXZ(x - r, z - r * 0.4f, x + r, z - r * 0.4f, x + r, z + r * 0.4f, x - r, z + r * 0.4f, RY + 0.004f);
-            quadXZ(x - r * 0.4f, z - r, x + r * 0.4f, z - r, x + r * 0.4f, z + r, x - r * 0.4f, z + r, RY + 0.006f);
-            quadXZ(x - d, z, x, z - d, x + d, z, x, z + d, RY + 0.008f);
+            achteck(x, z, hw);
         }
+    }
+
+    /** Strassenrand neben einem schrägen Band: im Ort ein Trottoir mit Randstein, auf dem Land ein Kiesstreifen. */
+    private void rand(RoadNetwork n, int e, int i, float hw, int sd, float ax, float az, float t0x, float t0z, float bx, float bz, float t1x, float t1z) {
+        boolean ort = (ax >= 512 * CELL || az >= 512 * CELL) && ort(cellOf(ax), cellOf(az));
+        if (ort && n.achsig(i)) return;
+        float in = hw * sd, aus = (hw + (ort ? 2.1f : .9f)) * sd, y = ort ? .12f : .024f;
+        float ix = ax - t0z * in, iz = az + t0x * in, jx = bx - t1z * in, jz = bz + t1x * in;
+        float ox = ax - t0z * aus, oz = az + t0x * aus, qx = bx - t1z * aus, qz = bz + t1x * aus;
+        if (n.andereFahrbahn(e, ox, oz, .1f) || n.andereFahrbahn(e, qx, qz, .1f) || n.andereFahrbahn(e, ix, iz, .1f) || n.andereFahrbahn(e, jx, jz, .1f)) return;
+        if (ort) { float f = .7f + ((i & 1) == 0 ? .02f : -.02f); p.setColor(f, f, f - .02f, 1); } else p.setColor(.45f, .42f, .34f, 1);
+        quadXZ(ix, iz, jx, jz, qx, qz, ox, oz, y);
+        if (!ort) return;
+        p.setColor(.8f, .8f, .78f, 1);
+        vquad(ix, iz, jx, jz, 0, y);
+        vquad(ox, oz, qx, qz, 0, y);
+    }
+
+    /** Asphalt in der Ecke, wo zwei Strassen ohne Bogen aufeinandertreffen. */
+    private void ecke(RoadNetwork n, int nd) {
+        int e = n.edgeAt(nd, 0), f = n.edgeAt(nd, 1);
+        float hw = Math.min(n.eWidth[e], n.eWidth[f]) * .5f, x = n.nx[nd], z = n.nz[nd];
+        int pe = n.eFrom[e] == nd ? n.ePt0[e] : n.ePt0[e] + n.ePtN[e] - 2;
+        p.setColor(.23f, .23f, .25f, 1);
+        if (n.achsig(pe)) { flat(x - hw, z - hw, x + hw, z + hw, RY); return; }
+        achteck(x, z, hw);
+    }
+
+    private void achteck(float x, float z, float r) {
+        p.setColor(.23f, .23f, .25f, 1);
+        float d = r * .383f, g = r * .924f;
+        quadXZ(x - d, z - g, x + d, z - g, x + g, z - d, x - g, z - d, RY);
+        flat(x - g, z - d, x + g, z + d, RY);
+        quadXZ(x - g, z + d, x + g, z + d, x + d, z + g, x - d, z + g, RY);
+    }
+
+    /** Markierung der alten Landebahnen: Mittellinie, Rand und Schwellen. */
+    private void piste(int x, int z) {
+        float wx = x * CELL, wz = z * CELL;
+        boolean nord = city.tile(x, z - 1) != RUNWAY, sued = city.tile(x, z + 1) != RUNWAY;
+        p.setColor(.93f, .93f, .9f, 1);
+        if (nord) flat(wx, wz + .6f, wx + CELL, wz + 1f, .05f);
+        if (sued) flat(wx, wz + CELL - 1f, wx + CELL, wz + CELL - .6f, .05f);
+        boolean west = city.tile(x - 2, z) != RUNWAY, ost = city.tile(x + 2, z) != RUNWAY;
+        if (west || ost) {
+            for (int k = 0; k < 3; k++) flat(wx, wz + 1.6f + k * 2f, wx + CELL, wz + 2.6f + k * 2f, .051f);
+        } else if ((x & 3) < 2 && city.tile(x, z - 2) == RUNWAY && city.tile(x, z + 2) == RUNWAY) flat(wx, wz + 3.7f, wx + CELL, wz + 4.3f, .05f);
+    }
+
+    private final float[] mob = new float[4];
+
+    private void mobiliar(int x, int z) {
+        int art = Mobiliar.art(city, x, z, mob);
+        if (art == Mobiliar.NICHTS) return;
+        float px = mob[0], pz = mob[1], dx = mob[2], dz = mob[3];
+        boolean alongX = dz != 0;
+        switch (art) {
+            case Mobiliar.LATERNE: box(px, 3.1f, pz, .2f, 6.2f, .2f, .18f, .18f, .2f); break;
+            case Mobiliar.BANK: bank(px, pz, dx, dz); break;
+            case Mobiliar.KUEBEL: {
+                float h = hash(x, z, 8);
+                box(px, .4f, pz, 1.1f, .8f, 1.1f, .5f, .47f, .43f);
+                box(px, 1.15f, pz, 1.2f + h * .3f, .8f, 1.2f + h * .3f, .2f, .46f + h * .15f, .2f);
+                break;
+            }
+            case Mobiliar.VELO: // Veloständer
+                for (int k = -1; k <= 1; k++) box(px + (alongX ? k * .8f : 0), .55f, pz + (alongX ? 0 : k * .8f), alongX ? .08f : 1f, .85f, alongX ? 1f : .08f, .6f, .63f, .67f);
+                break;
+            case Mobiliar.HYDRANT:
+                box(px, .5f, pz, .34f, .8f, .34f, .82f, .16f, .12f);
+                box(px, .75f, pz, alongX ? .62f : .26f, .2f, alongX ? .26f : .62f, .92f, .9f, .85f);
+                break;
+            default: break;
+        }
+    }
+
+    /** Sitzbank mit der Lehne von der Strasse weg. */
+    private void bank(float x, float z, float dx, float dz) {
+        boolean q = dz != 0;
+        float w = q ? 1.9f : .55f, d = q ? .55f : 1.9f;
+        box(x, .65f, z, w, .12f, d, .5f, .33f, .18f);
+        box(x - dx * .22f, 1f, z - dz * .22f, q ? w : .1f, .5f, q ? .1f : d);
+        for (int s = -1; s <= 1; s += 2) box(x + (q ? s * .8f : 0), .35f, z + (q ? 0 : s * .8f), q ? .1f : w, .5f, q ? d : .1f);
     }
 
     /** Zebrastreifen an Rasterkreuzungen und Lampenmasten an Kurvenstrassen (Detail-Pass, Props-Material). */
@@ -695,6 +804,7 @@ public class CityRenderer implements Disposable {
                     float f = (sc - s0) / Math.max(1e-3f, s1 - s0);
                     float cx = n.ptX[i] + (n.ptX[i + 1] - n.ptX[i]) * f, cz = n.ptZ[i] + (n.ptZ[i + 1] - n.ptZ[i]) * f;
                     p.setColor(0.9f, 0.9f, 0.9f, 1);
+                    if (n.andereFahrbahn(e, cx, cz, 0)) continue;
                     for (int q = 0; q < 7; q++) {
                         float o = -3.3f + q * 1.1f;
                         float px = cx - rtz * o, pz = cz + rtx * o;
@@ -707,6 +817,7 @@ public class CityRenderer implements Disposable {
                 int side = ((i - p0) / 14 & 1) == 0 ? 1 : -1;
                 float o = (hw + 1.4f) * side;
                 float px = n.ptX[i] - rtz * o, pz = n.ptZ[i] + rtx * o;
+                if (!Mobiliar.frei(city, px, pz, .4f)) continue;
                 boolean bridge = city.tileAt(n.ptX[i], n.ptZ[i]) == BRIDGE;
                 box(px, 3.1f, pz, 0.22f, 6.2f, 0.22f, 0.18f, 0.18f, 0.2f);
                 box(px - rtz * -0.0f, 6.0f, pz, 0.4f, 0.2f, 0.4f, 0.18f, 0.18f, 0.2f);
@@ -730,6 +841,7 @@ public class CityRenderer implements Disposable {
             int side = ((i - p0) / 14 & 1) == 0 ? 1 : -1;
             float o = (n.eWidth[e] * 0.5f + 1.4f) * side;
             float px = n.ptX[i] - rtz * o, pz = n.ptZ[i] + rtx * o;
+            if (!Mobiliar.frei(city, px, pz, .4f)) continue;
             p.setColor(1f, 0.95f, 0.75f, 1);
             box(px, 6.35f, pz, 0.9f, 0.3f, 0.9f);
         }
@@ -990,27 +1102,7 @@ public class CityRenderer implements Disposable {
                 break;
             }
             case SIDEWALK: {
-                if (x<512 && z<512) {
-                    p.setColor(0.8f, 0.8f, 0.78f, 1); // Randstein-Streifen zur Strasse
-                    if (city.tile(x, z + 1) == ROAD) vface(0, wz + CELL, wx, wx + CELL, 0, 0.12f);
-                    if (city.tile(x, z - 1) == ROAD) vface(1, wz, wx, wx + CELL, 0, 0.12f);
-                    if (city.tile(x + 1, z) == ROAD) vface(2, wx + CELL, wz, wz + CELL, 0, 0.12f);
-                    if (city.tile(x - 1, z) == ROAD) vface(3, wx, wz, wz + CELL, 0, 0.12f);
-                }
-                if (x >= BO + 1 && z >= BO + 1) {
-                    int lx = (x - BO - 1) % BL, lz = (z - BO - 1) % BL;
-                    if (lx < 8 && lz < 8 && (lz == 0 || lz == 7) && lx == 3 && hash(x, z, 3) > 0.55f)
-                        bench(wx + 4, lz == 0 ? wz + 6.6f : wz + 1.4f, true);
-                    if (lx < 8 && lz < 8 && (lx == 0 || lx == 7) && lz == 3 && hash(x, z, 4) > 0.55f)
-                        bench(lx == 0 ? wx + 6.6f : wx + 1.4f, wz + 4, false);
-                    if (lx < 8 && lz < 8) {
-                        if ((lz == 0 || lz == 7) && (lx == 2 || lx == 5)) box(wx + 4, 3.1f, lz == 0 ? wz + 0.8f : wz + CELL - 0.8f, 0.2f, 6.2f, 0.2f, 0.18f, 0.18f, 0.2f);
-                        else if ((lx == 0 || lx == 7) && (lz == 2 || lz == 5)) box(lx == 0 ? wx + 0.8f : wx + CELL - 0.8f, 3.1f, wz + 4, 0.2f, 6.2f, 0.2f, 0.18f, 0.18f, 0.2f);
-                    }
-                    if (lx < 8 && lz < 8 && (lx == 6 || lx == 1) && (lz == 6 || lz == 1) && hash(x, z, 6) > 0.8f)
-                        bush(wx + 4, wz + 4, hash(x, z, 8));
-                }
-                // Hydrant-aehnlicher Poller selten
+                mobiliar(x, z);
                 break;
             }
             case ROAD: {
@@ -1061,6 +1153,13 @@ public class CityRenderer implements Disposable {
                     bush(wx + 1.5f + hash(x, z, 16) * 5, wz + 1.5f + hash(x, z, 17) * 5, hash(x, z, 18));
                 break;
             }
+            case RUNWAY: if (x < 512 && z < 512) piste(x, z); break;
+            case ROLLWEG: if (x < 512 && z < 512) {
+                boolean q = city.tile(x - 1, z) != ROLLWEG && city.tile(x + 1, z) != ROLLWEG;
+                p.setColor(.95f, .75f, .15f, 1);
+                if (q) flat(wx + 3.85f, wz, wx + 4.15f, wz + CELL, .05f); else if (city.tile(x, z - 1) != ROLLWEG && city.tile(x, z + 1) != ROLLWEG) flat(wx, wz + 3.85f, wx + CELL, wz + 4.15f, .05f);
+                break;
+            } break;
             case TREE: treeNear(x, z); break;
             case BEACH: {
                 float h = hash(x, z, 19);
@@ -1099,13 +1198,11 @@ public class CityRenderer implements Disposable {
             }
             return;
         }
-        if (t == SIDEWALK && x >= BO + 1 && z >= BO + 1) {
-            int lx = (x - BO - 1) % BL, lz = (z - BO - 1) % BL;
-            if (lx != 4 || (lz != 0 && lz != 7)) return;
-            float h = hash(x, z, 72);
-            if (h < 0.86f) return;
-            float zc = lz == 0 ? wz + 1.5f : wz + CELL - 1.5f, sg = lz == 0 ? -1 : 1;
-            if (h < 0.94f) { // Bushaltestelle
+        if (t == SIDEWALK) {
+            int art = Mobiliar.art(city, x, z, mob);
+            if (art != Mobiliar.HALTESTELLE && art != Mobiliar.KIOSK) return;
+            float zc = mob[1], sg = mob[3];
+            if (art == Mobiliar.HALTESTELLE) { // Bushaltestelle
                 box(wx + 4, 2.7f, zc, 4.4f, 0.2f, 1.5f, 0.15f, 0.45f, 0.8f);
                 box(wx + 2.0f, 1.3f, zc, 0.15f, 2.6f, 0.15f, 0.3f, 0.3f, 0.34f);
                 box(wx + 6.0f, 1.3f, zc, 0.15f, 2.6f, 0.15f, 0.3f, 0.3f, 0.34f);
@@ -1151,30 +1248,20 @@ public class CityRenderer implements Disposable {
         box(px + (alongX ? 0 : 0.25f), h + 4.2f, pz + (alongX ? 0.25f : 0), alongX ? pw * 0.7f : 0.15f, 2.6f, alongX ? 0.15f : pw * 0.7f, 1f, 1f, 1f);
     }
 
+    private static final float[] out4 = new float[4];
+
     /** Sitzbank auf dem Trottoir in Zelle (x,z)? out = {sitzX, sitzZ, blickYaw}. Gleiche Regeln wie beim Zeichnen. */
     public static boolean sidewalkBenchSeat(CityMap city, int x, int z, float[] out) {
-        if (city.tile(x, z) != SIDEWALK || x < BO + 1 || z < BO + 1) return false;
-        int lx = (x - BO - 1) % BL, lz = (z - BO - 1) % BL;
-        float wx = x * CELL, wz = z * CELL;
-        if (lx == 3 && lz < 8 && (lz == 0 || lz == 7) && hash(x, z, 3) > 0.55f) {
-            out[0] = wx + 4; out[1] = lz == 0 ? wz + 6.6f : wz + 1.4f; out[2] = lz == 0 ? (float) Math.PI : 0f; return true;
-        }
-        if (lz == 3 && lx < 8 && (lx == 0 || lx == 7) && hash(x, z, 4) > 0.55f) {
-            out[0] = lx == 0 ? wx + 6.6f : wx + 1.4f; out[1] = wz + 4; out[2] = lx == 0 ? -(float) (Math.PI / 2) : (float) (Math.PI / 2); return true;
-        }
-        return false;
+        if (Mobiliar.art(city, x, z, out4) != Mobiliar.BANK) return false;
+        out[0] = out4[0]; out[1] = out4[1]; out[2] = (float) Math.atan2(out4[2], out4[3]);
+        return true;
     }
 
     /** Bushaltestelle in Zelle (x,z)? out = {stehX, stehZ, blickYaw zur Strasse}. Gleiche Regeln wie extraGround(). */
     public static boolean busStopSpot(CityMap city, int x, int z, float[] out) {
-        if (city.tile(x, z) != SIDEWALK || x < BO + 1 || z < BO + 1) return false;
-        int lx = (x - BO - 1) % BL, lz = (z - BO - 1) % BL;
-        if (lx != 4 || (lz != 0 && lz != 7)) return false;
-        float h = hash(x, z, 72);
-        if (h < 0.86f || h >= 0.94f) return false;
-        float wx = x * CELL, wz = z * CELL;
-        float zc = lz == 0 ? wz + 1.5f : wz + CELL - 1.5f;
-        out[0] = wx + 3.2f + hash(x, z, 74) * 1.6f; out[1] = lz == 0 ? zc - 0.8f : zc + 0.8f; out[2] = lz == 0 ? (float) Math.PI : 0f;
+        if (Mobiliar.art(city, x, z, out4) != Mobiliar.HALTESTELLE) return false;
+        float zc = out4[1];
+        out[0] = x * CELL + 3.2f + hash(x, z, 74) * 1.6f; out[1] = zc + out4[3] * .8f; out[2] = out4[3] < 0 ? (float) Math.PI : 0f;
         return true;
     }
 
@@ -1186,6 +1273,7 @@ public class CityRenderer implements Disposable {
     }
 
     private void bush(float x, float z, float h) {
+        if (!Mobiliar.frei(city, x, z, .9f)) return;
         float s = 1.3f + (h % 1) * 0.9f;
         box(x, s * 0.45f + 0.1f, z, s, s * 0.9f, s, 0.15f + (h % 0.3f) * 0.2f, 0.45f + (h % 0.5f) * 0.2f, 0.18f);
     }
@@ -1350,6 +1438,7 @@ public class CityRenderer implements Disposable {
     /** Hängt über dieser Haustür eine Markise? Dann gehört das Ladenschild davor statt dahinter. */
     public static boolean markise(CityMap city, ch.blockcity.innen.Tuer t) {
         CityMap.Building bd = t.haus;
+        if (bd != null && bd.kind == D_RESIDENTIAL && bd.x0 > 520 && bd.z0 < 260 || bd != null && bd.kind == D_FOREST && bd.x0 > 520) return t.nz > 0;
         if (bd == null || bd.height < 6 || bd.kind != D_DOWNTOWN && bd.kind != D_RESIDENTIAL && bd.kind != D_BEACH) return false;
         int dir = t.nz < 0 ? 0 : t.nz > 0 ? 1 : t.nx < 0 ? 2 : 3;
         int s = (dir < 2 ? (int) Math.floor(t.x / CELL) - bd.x0 : (int) Math.floor(t.z / CELL) - bd.z0) & ~1;
@@ -1440,18 +1529,10 @@ public class CityRenderer implements Disposable {
     private void lamps(int x, int z) {
         byte t = city.tiles[idx(x, z)];
         float wx = x * CELL, wz = z * CELL;
-        if (t == SIDEWALK && x >= BO + 1 && z >= BO + 1) {
-            int lx = (x - BO - 1) % BL, lz = (z - BO - 1) % BL;
-            if (lx >= 8 || lz >= 8) return;
-            float px = -1, pz = -1, hx = 0, hz = 0;
-            if ((lz == 0 || lz == 7) && (lx == 2 || lx == 5)) {
-                px = wx + 4; pz = lz == 0 ? wz + 0.8f : wz + CELL - 0.8f; hz = lz == 0 ? -0.5f : 0.5f;
-            } else if ((lx == 0 || lx == 7) && (lz == 2 || lz == 5)) {
-                pz = wz + 4; px = lx == 0 ? wx + 0.8f : wx + CELL - 0.8f; hx = lx == 0 ? -0.5f : 0.5f;
-            }
-            if (px < 0) return;
+        if (t == SIDEWALK) {
+            if (Mobiliar.art(city, x, z, mob) != Mobiliar.LATERNE) return;
             p.setColor(1f, 0.95f, 0.75f, 1);
-            box(px + hx, 6.3f, pz + hz, hx != 0 ? 0.5f : 1.0f, 0.3f, hz != 0 ? 0.5f : 1.0f);
+            box(mob[0] + mob[2] * .5f, 6.3f, mob[1] + mob[3] * .5f, mob[2] != 0 ? 0.5f : 1.0f, 0.3f, mob[3] != 0 ? 0.5f : 1.0f);
         } else if (t == ROAD && isIntersection(x, z)) {
             for (int dx = -1; dx <= 1; dx += 2)
                 for (int dz = -1; dz <= 1; dz += 2) {

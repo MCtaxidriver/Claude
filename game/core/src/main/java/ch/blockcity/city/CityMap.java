@@ -274,10 +274,10 @@ public class CityMap {
                 if (!isSolid(cx, cz, pos.y)) continue;
                 boolean tree = inside(cx, cz) && tiles[idx(cx, cz)] == TREE;
                 float minX, maxX, minZ, maxZ;
-                if (tree) { // Baumstamm: kleines Quadrat in der Zellmitte
-                    float c = 0.6f;
-                    minX = cellCenter(cx) - c; maxX = cellCenter(cx) + c;
-                    minZ = cellCenter(cz) - c; maxZ = cellCenter(cz) + c;
+                if (tree) { // Baumstamm: kleines Quadrat, wo ich den Stamm zeichne
+                    float c = 0.6f, bx = cellCenter(cx) + Mobiliar.baumX(this, cx, cz), bz = cellCenter(cz) + Mobiliar.baumZ(this, cx, cz);
+                    minX = bx - c; maxX = bx + c;
+                    minZ = bz - c; maxZ = bz + c;
                 } else {
                     minX = cx * CELL; maxX = minX + CELL; minZ = cz * CELL; maxZ = minZ + CELL;
                 }

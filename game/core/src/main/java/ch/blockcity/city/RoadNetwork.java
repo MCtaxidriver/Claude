@@ -466,4 +466,72 @@ public class RoadNetwork {
     }
 
     public int edgeOfSegment(int seg) { return edgeOfPoint(seg); }
+
+    /** Zwei Strassen treffen sich hier in einer Ecke statt in einem Bogen. */
+    public boolean scharf(int node) {
+        if (degree(node) != 2) return false;
+        float ax = 0, az = 0, dot = 0;
+        for (int k = 0; k < 2; k++) {
+            int e = edgeAt(node, k), p0 = ePt0[e], q = eFrom[e] == node ? p0 + 1 : p0 + ePtN[e] - 2;
+            float dx = ptX[q] - nx[node], dz = ptZ[q] - nz[node], l = (float) Math.sqrt(dx * dx + dz * dz);
+            if (l < 1e-4f) return false;
+            if (k == 0) { ax = dx / l; az = dz / l; } else dot = ax * dx / l + az * dz / l;
+        }
+        return dot > -0.9f;
+    }
+
+    private float abstand2(int i, float x, float z) {
+        float ax = ptX[i], az = ptZ[i], dx = ptX[i + 1] - ax, dz = ptZ[i + 1] - az, l2 = dx * dx + dz * dz;
+        float t = l2 > 1e-6f ? MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / l2, 0f, 1f) : 0f;
+        float qx = ax + dx * t - x, qz = az + dz * t - z;
+        return qx * qx + qz * qz;
+    }
+
+    /** Geht die Strasse f an einem Bogen in e über? Dann gehören beide zur selben Fahrbahn. */
+    private boolean fortsetzung(int e, int f) {
+        for (int k = 0; k < 2; k++) {
+            int a = k == 0 ? eFrom[e] : eTo[e];
+            if ((eFrom[f] == a || eTo[f] == a) && degree(a) == 2 && !scharf(a)) return true;
+        }
+        return false;
+    }
+
+    /** Liegt (x,z) auf einer anderen Fahrbahn als der von e? rand verbreitert sie auf beiden Seiten. */
+    public boolean andereFahrbahn(int e, float x, float z, float rand) {
+        if (!finished) return false;
+        int b = binOf(z) * BINS + binOf(x);
+        for (int k = binStart[b]; k < binStart[b + 1]; k++) {
+            int i = binSegs[k];
+            float d2 = abstand2(i, x, z);
+            if (d2 > 144f) continue;
+            int f = edgeOfPoint(i);
+            float r = eWidth[f] * .5f + rand;
+            if (f == e || r <= 0 || d2 >= r * r || e >= 0 && fortsetzung(e, f)) continue;
+            return true;
+        }
+        return false;
+    }
+
+    /** Verläuft das Segment genau auf einer Zellreihe? Dann passt das gekachelte Trottoir daneben. */
+    public boolean achsig(int i) {
+        float dx = Math.abs(ptX[i + 1] - ptX[i]), dz = Math.abs(ptZ[i + 1] - ptZ[i]);
+        float quer = dx < .02f ? ptX[i] : dz < .02f ? ptZ[i] : -1;
+        return quer >= 0 && Math.abs(quer - CityMap.cellCenter(CityMap.cellOf(quer))) < .4f;
+    }
+
+    /** Kommt eine schräge Strasse mit rand Metern Trottoir der Zelle in die Quere? */
+    public boolean schraegeNaehe(int cx, int cz, float rand) {
+        if (!finished) return false;
+        float x0 = cx * CityMap.CELL, z0 = cz * CityMap.CELL, h = CityMap.CELL * .5f;
+        int b = binOf(z0 + h) * BINS + binOf(x0 + h);
+        for (int k = binStart[b]; k < binStart[b + 1]; k++) {
+            int i = binSegs[k];
+            float mx = (ptX[i] + ptX[i + 1]) * .5f, mz = (ptZ[i] + ptZ[i + 1]) * .5f;
+            float dx = Math.max(0, Math.abs(mx - x0 - h) - h), dz = Math.max(0, Math.abs(mz - z0 - h) - h);
+            if (dx > 9 || dz > 9) continue;
+            float r = eWidth[edgeOfPoint(i)] * .5f + rand;
+            if (dx * dx + dz * dz < r * r && !achsig(i)) return true;
+        }
+        return false;
+    }
 }

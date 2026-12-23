@@ -117,6 +117,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.audio.AudioSystem(this));
         for (GameSystem s : systems) if (s instanceof GameListener) listeners.add((GameListener) s);
         tueren();
+        ch.blockcity.city.Feinschliff.anwenden(city);
     }
 
     /** Türen erst setzen, wenn alle Orte und Mauern stehen. Kartenziele rücken vor die richtige Tür. */
