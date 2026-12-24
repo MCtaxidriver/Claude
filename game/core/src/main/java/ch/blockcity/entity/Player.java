@@ -155,7 +155,7 @@ public class Player extends Character {
             pos.set(vehicle.pos);
             yaw = vehicle.yaw;
             if (c.actionPressed && !claimed && !vehicle.isAircraftAirborne()) {
-                if (Math.abs(vehicle.speed) < 8f) exitVehicle(world);
+                if (Math.abs(vehicle.speed) < 8f) { exitVehicle(world); c.actionPressed = false; } // sonst steige ich beim Freund im selben Bild wieder ein
                 else world.toast("Zu schnell zum Aussteigen!", 1.2f);
             }
             if (vehicle != null && vehicle.dead) exitVehicle(world);

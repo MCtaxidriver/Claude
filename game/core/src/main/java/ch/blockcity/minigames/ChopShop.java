@@ -119,6 +119,7 @@ final class ChopShop {
         float dx = v.pos.x - x, dz = v.pos.z - z;
         if (dx * dx + dz * dz > R * R) { dwell = 0; return; }
         if (Math.abs(v.speed) > 4f) { dwell = 0; return; }
+        if (v.dienst) { if (dwell == 0) { w.toast("Dienstwagen kaufen wir nicht.", 2.5f); } dwell = 1e-3f; return; }
         dwell += dt;
         if (dwell >= DWELL) sell((Car) v);
     }

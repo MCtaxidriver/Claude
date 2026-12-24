@@ -83,9 +83,10 @@ public class SaveSystem implements GameSystem {
         if (ws != null) {
             sb.setLength(0);
             for (int i = 0; i < WeaponSystem.N; i++) {
-                if (!ws.owned[i] || i == Weapon.FISTS) continue;
+                boolean leih = i == Weapon.PISTOL && ws.eigenePistole != -2;
+                if (!ws.owned[i] || i == Weapon.FISTS || leih && ws.eigenePistole < 0) continue;
                 if (sb.length() > 0) sb.append(',');
-                sb.append(i).append(':').append(ws.totalAmmo(i));
+                sb.append(i).append(':').append(leih ? ws.eigenePistole : ws.totalAmmo(i));
             }
             p.putString("weapons", sb.toString());
         }

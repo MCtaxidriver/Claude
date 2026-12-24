@@ -142,7 +142,7 @@ public final class Netz {
         b.append('|').append(m).append('|').append(waffe).append('|').append(Math.round(p.health)).append('|').append(p.verreist && hier.isEmpty() ? "weg" : hier);
         b.append('|').append(gast ? ((Geist) f).wer.nr : 0);
         if (f != null && !gast && f.instance != null) {
-            String art = f instanceof Car c && c.type != null ? "t:" + c.type.id : "m:" + welt.models.nameVon(f.instance.model);
+            String art = f instanceof ch.blockcity.weltraum.Ufo ? "x:ufo" : f instanceof ch.blockcity.weltraum.Rover ? "x:rover" : f instanceof Car c && c.type != null ? "t:" + c.type.id : "m:" + welt.models.nameVon(f.instance.model);
             f.instance.transform.getRotation(q, true);
             b.append('|').append(art).append('|').append(farbe(f.instance, "paint"));
             z(f.length); z(f.width); fein(q.x); fein(q.y); fein(q.z); fein(q.w);
@@ -327,7 +327,7 @@ public final class Netz {
             rennStart -= dt;
             if (rennStart > -1 && MathUtils.ceil(vorher) != MathUtils.ceil(rennStart)) ch.blockcity.audio.AudioSystem.play("click", 1, rennStart <= 0 ? 1.6f : 1);
             float dx = p.pos.x - rennX, dz = p.pos.z - rennZ;
-            if (rennStart < 0 && dx * dx + dz * dz < 22 * 22 && !p.dead) {
+            if (rennStart < 0 && !(p.vehicle instanceof Geist) && dx * dx + dz * dz < 22 * 22 && !p.dead) {
                 rennen = false; sende("Z");
                 welt.toast("Du gewinnst das Rennen!", 5, GRUEN);
                 welt.addMoney(500, "Wettrennen gewonnen");

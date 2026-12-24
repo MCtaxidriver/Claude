@@ -33,7 +33,7 @@ final class Schatten implements ShadowMap {
     private FrameBuffer bild;
     private int gross;
     private float weit;
-    private final Vector3 mitte = new Vector3(1e9f, 0, 0), sonne = new Vector3(), rechts = new Vector3(), hoch = new Vector3(), v = new Vector3();
+    private final Vector3 mitte = new Vector3(1e9f, 0, 0), sonne = new Vector3(), kartenSonne = new Vector3(), rechts = new Vector3(), hoch = new Vector3(), v = new Vector3();
     private int stand = -1;
 
     // Flache Schatten
@@ -52,6 +52,9 @@ final class Schatten implements ShadowMap {
         batch = new ModelBatch(new DepthShaderProvider(c));
     }
 
+    /** Nach dem Zurückkehren in die App kann der Inhalt der Karte verloren sein. */
+    void neu() { if (bild != null) bild.dispose(); bild = null; }
+
     /** Karte bei Bedarf neu zeichnen. Gibt false zurück, wenn keine Schatten fallen sollen. */
     boolean vorbereiten(GameWorld w, CityRenderer stadt, Vector3 auge, Vector3 blick, Vector3 richtung, int stufe) {
         if (stufe <= 0) return false;
@@ -65,8 +68,8 @@ final class Schatten implements ShadowMap {
         // Die Mitte liegt etwas vor der Kamera, hinter mir brauche ich weniger
         v.set(auge.x + blick.x * r * .55f, 0, auge.z + blick.z * r * .55f); v.y = w.city.boden(v.x, v.z);
         int neu = stadt.bauStand(v.x, v.z, r);
-        if (Vector3.dst2(v.x, 0, v.z, mitte.x, 0, mitte.z) < r * r * .03f && sonne.dot(richtung) > .99985f && neu == stand) return true;
-        stand = neu; mitte.set(v); sonne.set(richtung).nor();
+        if (Vector3.dst2(v.x, 0, v.z, mitte.x, 0, mitte.z) < r * r * .03f && kartenSonne.dot(richtung) > .99985f && neu == stand) return true;
+        stand = neu; mitte.set(v); sonne.set(richtung).nor(); kartenSonne.set(sonne);
         rechts.set(sonne).crs(0, 0, 1).nor(); hoch.set(rechts).crs(sonne).nor();
         // Auf ganze Bildpunkte einrasten, sonst flimmern die Kanten beim Laufen
         float schritt = 2 * r / g, a = Math.round(v.dot(rechts) / schritt) * schritt - v.dot(rechts), b = Math.round(v.dot(hoch) / schritt) * schritt - v.dot(hoch);

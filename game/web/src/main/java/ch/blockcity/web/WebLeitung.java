@@ -11,7 +11,7 @@ final class WebLeitung implements Leitung {
     @Override public boolean kannOeffnen() { return false; }
     @Override public void oeffnen() { }
     @Override public void beitreten(String adresse) { fehler = null; verbinden(); }
-    @Override public void schliessen() { auflegen(); }
+    @Override public void schliessen() { alt = ZU; auflegen(); }
     @Override public void senden(String zeile) { schicke(zeile); }
     @Override public String holen() { return naechste(); }
     @Override public boolean gastgeber() { return false; }
@@ -19,7 +19,9 @@ final class WebLeitung implements Leitung {
     @Override public String fehler() { return fehler; }
     @Override public int lage() {
         int l = stand();
-        if (l == ZU && alt != ZU) fehler = alt == OFFEN ? "VERBINDUNG WEG" : "HIER IST KEINE STADT OFFEN";
+        // War der Browser kurz im Hintergrund, versuche ich es einmal von selber wieder
+        if (l == ZU && alt == OFFEN) { verbinden(); return alt = SUCHT; }
+        if (l == ZU && alt != ZU) fehler = "HIER IST KEINE STADT OFFEN";
         return alt = l;
     }
 

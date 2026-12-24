@@ -38,6 +38,7 @@ public final class Dienst extends Mission {
         else {
             Vector3 p = Places.nearestRoad(w.city, w.player.pos.x, w.player.pos.z, new Vector3());
             wagen = VehicleSpawner.spawnCar(w, WAGEN[art], p.x, p.z, Places.roadYaw(w.city, p.x, p.z), art == MUELL ? new Color(.95f, .5f, .1f, 1) : null);
+            wagen.dienst = true;
             ownVehicles.add(wagen);
         }
         timer = -1;

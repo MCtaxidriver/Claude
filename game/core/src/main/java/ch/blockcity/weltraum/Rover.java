@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 
 /** Offener Mondrover. Er fährt wie ein Auto, nur dass er bei jeder Kuppe lange in der Luft bleibt. */
-final class Rover extends Car {
+public final class Rover extends Car {
     private static Model modell;
 
     Rover(GameWorld w, float x, float z, float yaw) {
@@ -28,7 +28,7 @@ final class Rover extends Car {
     @Override public float cameraDistance() { return 10; }
     @Override public float cameraHeight() { return 4; }
 
-    private static Model modell() {
+    public static Model modell() {
         if (modell != null) return modell;
         Bau b = new Bau();
         ModelBuilder mb = new ModelBuilder();

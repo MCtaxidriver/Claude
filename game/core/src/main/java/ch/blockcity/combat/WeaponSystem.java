@@ -267,6 +267,9 @@ public class WeaponSystem implements GameSystem, GameListener {
     /** Zoomfaktor fuers Sichtfeld im Zielmodus (Scharfschuetzengewehr zoomt staerker). */
     private float aimZoom(Weapon wpn) { return wpn.id == Weapon.SNIPER ? 0.3f : wpn.isMelee() ? 0.86f : 0.68f; }
 
+    /** Am Schiessstand ist die Pistole geliehen. Hier steht meine eigene Munition für den Spielstand, -1 ohne eigene Pistole, -2 ausserhalb. */
+    public int eigenePistole = -2;
+
     private boolean handlersInstalled;
 
     private void installPickupHandlers(GameWorld w) {

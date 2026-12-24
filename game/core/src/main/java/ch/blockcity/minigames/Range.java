@@ -71,6 +71,7 @@ final class Range {
         }
         int P = Weapon.PISTOL;
         sCur = ws.current; sOwn = ws.owned[P]; sClip = ws.clip[P]; sRes = ws.reserve[P];
+        ws.eigenePistole = sOwn ? sClip + sRes : -1;
         ws.owned[P] = true; ws.current = P; ws.reloading = false;
         ws.clip[P] = Weapon.ALL[P].clip; ws.reserve[P] = 99;
         lastClip = ws.clip[P];
@@ -86,7 +87,7 @@ final class Range {
         WeaponSystem ws = WeaponSystem.get(w);
         if (ws == null) return;
         int P = Weapon.PISTOL;
-        ws.owned[P] = sOwn; ws.clip[P] = sClip; ws.reserve[P] = sRes; ws.current = sCur; ws.reloading = false;
+        ws.owned[P] = sOwn; ws.clip[P] = sClip; ws.reserve[P] = sRes; ws.current = sCur; ws.reloading = false; ws.eigenePistole = -2;
     }
 
     private void spawn() {

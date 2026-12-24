@@ -116,6 +116,7 @@ public class GameScreen extends ScreenAdapter {
     public void resume() {
         // GL-Kontext kann verloren gegangen sein: Touch-Zustand zuruecksetzen
         if (touch != null) touch.update();
+        renderer.schattenNeu();
     }
 
     @Override

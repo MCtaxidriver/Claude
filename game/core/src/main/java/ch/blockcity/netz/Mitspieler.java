@@ -90,8 +90,11 @@ public final class Mitspieler extends Character {
     void schritt(GameWorld w, float dt, boolean sichtbar) {
         seit += dt; spruchZeit -= dt; removed = false;
         boolean imAuto = geist != null || beifahrerVon != 0;
+        // Fliegt er zum Mond oder reisst die Verbindung ab, steige ich aus, bevor ich mitgerissen werde
+        if (!sichtbar && geist != null && w.player.vehicle == geist) w.player.exitVehicle(w);
         if (geist != null) {
-            geist.schritt(dt, seit);
+            geist.removed = false;
+            if (sichtbar) geist.schritt(dt, seit);
             if (sichtbar) { if (!w.vehicles.contains(geist, true)) w.vehicles.add(geist); } else w.vehicles.removeValue(geist, true);
             pos.set(geist.pos);
         } else {

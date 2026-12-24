@@ -16,6 +16,8 @@ public abstract class Vehicle extends Actor {
     public float length = 4.2f, width = 1.8f;
     public boolean exploded;
     /** Ausstellungsauto im Autohaus: nicht einsteigbar. */
+    /** Dienstwagen gehören der Stadt, die Autoverwertung nimmt sie nicht. */
+    public boolean dienst;
     public boolean display;
     /** Fahrer sichtbar auf dem Fahrzeug sitzen lassen (Motorrad, Boote). Sitzposition relativ zum Modell. */
     public boolean showsRider() { return false; }

@@ -36,13 +36,14 @@ public final class Geist extends ch.blockcity.entity.Vehicle {
         displayName = "Mitfahrt";
         maxHealth = health = 1000;
         String modell = art.startsWith("m:") ? art.substring(2) : null;
-        if (modell == null || !w.models.has(modell)) {
+        boolean ufo = art.equals("x:ufo"), all = ufo || art.equals("x:rover");
+        if (!all && (modell == null || !w.models.has(modell))) {
             VehicleType t = VehicleType.get(art.startsWith("t:") ? art.substring(2) : "sedan");
             if (t == null) t = VehicleType.get("sedan");
             VehicleFactory.ensureModel(w, t);
             modell = t.modelName();
         }
-        instance = new ModelInstance(w.models.get(modell));
+        instance = new ModelInstance(ufo ? ch.blockcity.weltraum.Ufo.modell() : all ? ch.blockcity.weltraum.Rover.modell() : w.models.get(modell));
         Material m = instance.getMaterial("paint");
         if (m != null) m.set(ColorAttribute.createDiffuse(new Color(farbe)));
         for (int i = 0; i < 4; i++) rad[i] = instance.getNode("wheel" + i);

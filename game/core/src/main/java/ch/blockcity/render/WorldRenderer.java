@@ -42,6 +42,7 @@ public class WorldRenderer implements Disposable {
     private Fernsicht fern;
     private Himmel himmel;
     private Schatten schatten;
+    public void schattenNeu() { if (schatten != null) schatten.neu(); }
     private final Vector3 gestirn = new Vector3();
     private float nacht;
     private final Color fernLicht = new Color();

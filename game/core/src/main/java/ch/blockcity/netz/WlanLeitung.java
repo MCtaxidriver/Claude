@@ -116,7 +116,7 @@ public final class WlanLeitung implements Leitung {
         if (schluessel == null) { ausliefern(p[1], out); return; }
         out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + Draht.antwort(schluessel) + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         out.flush();
-        s.setSoTimeout(15000);
+        s.setSoTimeout(90000); // ein langsames iPhone baut nach dem Verbinden zuerst noch die Stadt auf
         Gast g = new Gast(s, new Draht(in, out, false));
         int nr = 0;
         synchronized (gaeste) { for (int i = 2; i < 2 + PLAETZE && nr == 0; i++) if (!gaeste.containsKey(i)) { nr = i; gaeste.put(i, g); } }
@@ -124,6 +124,7 @@ public final class WlanLeitung implements Leitung {
         g.senden("0|I|" + nr);
         try {
             for (String z; (z = g.d.lesen()) != null && r == runde; ) {
+                s.setSoTimeout(25000);
                 String m = nr + "|" + z;
                 eingang.offer(m);
                 for (Gast a : gaeste.values()) if (a != g) a.senden(m);
@@ -224,7 +225,12 @@ public final class WlanLeitung implements Leitung {
         for (int i = 0; i < 32; i++) {
             Thread t = new Thread(() -> {
                 for (int n; (n = naechste.getAndIncrement()) < 255 && da.isEmpty() && r == runde; ) {
-                    try (Socket s = new Socket()) { s.connect(new InetSocketAddress(netz + n, TOR), 450); s.setSoTimeout(1500); if (istStadt(s)) da.add(netz + n); } catch (IOException ignored) { }
+                    // War 8080 beim Gastgeber besetzt, wartet er auf einem der nächsten vier
+                    for (int p = TOR; p < TOR + 5; p++) try (Socket s = new Socket()) {
+                        s.connect(new InetSocketAddress(netz + n, p), 450); s.setSoTimeout(1500);
+                        if (istStadt(s)) { da.add(netz + n + ":" + p); break; }
+                    } catch (java.net.ConnectException e) { // da ist ein Gerät, aber dieser Anschluss ist zu
+                    } catch (IOException e) { break; }
                 }
             }, "netz-klopfen");
             t.setDaemon(true); t.start(); faeden.add(t);

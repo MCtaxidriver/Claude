@@ -151,7 +151,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         // Wer noch im Haus steckt, steht danach vor der Haustür
         for (int i = 0; i < world.npcs.size; i++) {
             Character q = world.npcs.get(i);
-            if (!q.dead && q.vehicle == null && q.pos.y < h.haus - 0.5f && q.pos.x > h.erd.x0 && q.pos.x < h.erd.x1 && q.pos.z > h.erd.z0 && q.pos.z < h.erd.z1) vorDieTuer(q, h.erd);
+            if (!(q instanceof ch.blockcity.netz.Mitspieler) && !q.dead && q.vehicle == null && q.pos.y < h.haus - 0.5f && q.pos.x > h.erd.x0 && q.pos.x < h.erd.x1 && q.pos.z > h.erd.z0 && q.pos.z < h.erd.z1) vorDieTuer(q, h.erd);
         }
         for (Character q : nachzuegler) { vorDieTuer(q, h.erd); world.npcs.add(q); }
         nachzuegler.clear(); nachZeit.clear(); nachStock.clear();
@@ -222,7 +222,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         if (neu == jetzt) return;
         for (int i = w.npcs.size - 1; i >= 0; i--) {
             Character q = w.npcs.get(i);
-            if (q instanceof Insasse || q.dead || q.removed || !raum.drin(q.pos) || treppe.drin(q.pos)) continue;
+            if (q instanceof Insasse || q instanceof ch.blockcity.netz.Mitspieler || q.dead || q.removed || !raum.drin(q.pos) || treppe.drin(q.pos)) continue;
             float weg = (float) Math.hypot(q.pos.x - treppe.a.x, q.pos.z - treppe.a.z);
             w.npcs.removeIndex(i);
             nachzuegler.add(q); nachZeit.add(0.8f + weg / 3.2f); nachStock.add(jetzt);
@@ -412,7 +412,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         // Polizei im Raum verliert mich kurz und nimmt danach den nächsten Lift
         for (int i = 0; i < w.npcs.size; i++) {
             Character q = w.npcs.get(i);
-            if (raum != null && !(q instanceof Insasse) && !(q instanceof ch.blockcity.story.Figur) && !q.dead && raum.drin(q.pos)) q.pos.set(erd.weltX(MathUtils.random(-1.5f, 1.5f), -2f), 0, erd.weltZ(MathUtils.random(-1.5f, 1.5f), -2f));
+            if (raum != null && !(q instanceof Insasse) && !(q instanceof ch.blockcity.netz.Mitspieler) && !(q instanceof ch.blockcity.story.Figur) && !q.dead && raum.drin(q.pos)) q.pos.set(erd.weltX(MathUtils.random(-1.5f, 1.5f), -2f), 0, erd.weltZ(MathUtils.random(-1.5f, 1.5f), -2f));
         }
         Player p = w.player;
         nachTimer = 7f;

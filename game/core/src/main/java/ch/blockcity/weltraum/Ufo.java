@@ -55,7 +55,7 @@ public final class Ufo extends Helicopter {
     @Override public float cameraDistance() { return 17; }
     @Override public float cameraHeight() { return 6; }
 
-    private static Model modell() {
+    public static Model modell() {
         if (modell != null) return modell;
         Bau b = new Bau();
         ModelBuilder mb = new ModelBuilder();

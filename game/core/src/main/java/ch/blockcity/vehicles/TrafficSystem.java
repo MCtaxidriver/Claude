@@ -449,7 +449,7 @@ public class TrafficSystem implements GameSystem {
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
             // Fussgänger (Unterklassen) behandeln ihre Autokollision selbst.
-            if (c.getClass() != Character.class || c.vehicle != null || c.dead || c.removed) continue;
+            if (c.getClass() != Character.class && !(c instanceof ch.blockcity.netz.Mitspieler) || c.vehicle != null || c.dead || c.removed) continue;
             hitOne(w, car, c, fx, fz, hl, hw);
         }
     }
