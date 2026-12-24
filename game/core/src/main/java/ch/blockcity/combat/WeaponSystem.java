@@ -391,7 +391,8 @@ public class WeaponSystem implements GameSystem, GameListener {
         crosshair = aimMode || gun && w.camera.firstPerson(w); // Ego-Perspektive: Fadenkreuz immer
 
         if (wantFire && cooldown <= 0) {
-            if (wpn.isMelee()) melee(w, p, wpn);
+            if (wpn.id == Weapon.FISTS && aimMode && (target == null || target.pos.dst2(p.pos) > 9) && ch.blockcity.world.Winter.an() && w.city.fremd == null && !ch.blockcity.innen.InnenSystem.kameraDrin) schneeball(w, p);
+            else if (wpn.isMelee()) melee(w, p, wpn);
             else if (!reloading) fireRanged(w, p, wpn);
         }
         if (!reloading && wpn.usesAmmo() && clip[current] == 0 && reserve[current] > 0) startReload();
@@ -535,6 +536,14 @@ public class WeaponSystem implements GameSystem, GameListener {
         Schlag s = KOMBOS[kombo][folge];
         folge = (folge + 1) % KOMBOS[kombo].length;
         return s;
+    }
+
+    /** Im Winter werfe ich mit leeren Händen beim Zielen Schneebälle. */
+    private void schneeball(GameWorld w, Player p) {
+        cooldown = .5f; aimTimer = .4f;
+        p.punchTimer = .28f;
+        crosshairAim(w, p, null, muzzle, 60);
+        w.system(ch.blockcity.world.Winter.class).werfen(p, muzzle, aimPoint);
     }
 
     private void melee(GameWorld w, Player p, Weapon wpn) {

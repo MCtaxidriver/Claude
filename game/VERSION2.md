@@ -8,11 +8,12 @@ Der Versionscode steigt von 10 auf 11. Kennung und Signaturschlüssel bleiben gl
 
 | Bereich | Inhalt |
 |---|---|
-| Mehrspieler | In der Handy-App FREUNDE öffnet jemand seine Stadt, die anderen treten im gleichen WLAN bei, zusammen bis acht. Es gibt Mitfahren, Sprüche, Fangis und Wettrennen. |
+| Mehrspieler | In der Handy-App FREUNDE öffnet jemand seine Stadt, die anderen treten im gleichen WLAN bei, zusammen bis acht. Es gibt Mitfahren, Sprüche, Fangis und Wettrennen. Mitfahrer dürfen schiessen, und mit dem Knopf HIN stehe ich sofort neben einem Freund. |
 | Browser | Das ganze Spiel läuft auch im Browser. Das Android-Handy liefert es selber aus, ein iPhone scannt nur den QR-Code. |
 | Immobilien | Die Karte hat einen Filter IMMOBILIEN, und in der App führt der Knopf KARTE direkt zum Haus. |
 | Schlafen | Der Geldtrick ist weg. Mehrmals schlafen bringt keine Mieten mehr. |
-| Grafik | Echte Schatten und ein neuer Himmel. Wird das Handy zu langsam, schaltet das Spiel die Schatten selber ab. |
+| Grafik | Echte Schatten, ein neuer Himmel, Wellen auf dem Wasser und Spiegelungen in Fenstern und Autoscheiben. Nachts leuchten die Laternen den Boden an, bei Regen wird die Strasse nass. Läuft das Spiel zu langsam, schaltet es zuerst den Glanz und dann die Schatten selber ab. |
+| Winter | Von Dezember bis Februar liegt Schnee. Im Stadtpark beim Start steht ein Christbaum, unter dem ich jeden Tag ein Geschenk abhole. Mit der Faust zielen und schiessen wirft einen Schneeball. In der Wetter-App lässt sich der Schnee abstellen. |
 | Rakete | Links und rechts waren vertauscht. Jetzt fliegt sie dorthin, wohin ich drücke. |
 | Casino | Neuer Knopf ALL IN. |
 | Einstellungen | Kamera und Gyro lassen sich einzeln invertieren. |

@@ -102,6 +102,8 @@ public final class Netz {
         if (uhr <= 0 && leitung.gastgeber()) { uhr = 4; sende("T|" + Math.round(welt.dayTime * 1000) / 1000f); }
     }
 
+    public void schneeball(Vector3 o, Vector3 r) { if (dabei()) sende("W|" + zahl(o.x) + "|" + zahl(o.y) + "|" + zahl(o.z) + "|" + zahl(r.x) + "|" + zahl(r.y) + "|" + zahl(r.z)); }
+    private static float zahl(float a) { return Math.round(a * 100) / 100f; }
     private void sende(String s) { leitung.senden(s); }
     private String wo() { return welt.city.fremd == null ? "" : welt.city.fremd.getClass().getSimpleName(); }
 
@@ -181,6 +183,7 @@ public final class Netz {
             case "E" -> { int i = Integer.parseInt(p[2]); if (i >= 0 && i < SPRUECHE.length) { m.spruch = SPRUECHE[i]; m.spruchZeit = 5; if (m.pos.dst2(welt.player.pos) > 40 * 40 || m.geist != null) welt.toast(m.name + ": " + m.spruch, 4, m.farbe); ch.blockcity.audio.AudioSystem.play("click", .8f, 1.3f); } }
             case "B" -> { if (!m.welt.equals(wo())) return; WeaponSystem ws = WeaponSystem.get(welt); if (ws != null) { m.recoilTimer = .14f; ws.fremderSchuss(v.set(f(p[2]), f(p[3]), f(p[4])), new Vector3(f(p[5]), f(p[6]), f(p[7])), Integer.parseInt(p[8])); } }
             case "R" -> { WeaponSystem ws = WeaponSystem.get(welt); if (ws != null && m.welt.equals(wo())) ws.fremdeExplosion(v.set(f(p[2]), f(p[3]), f(p[4])), MathUtils.clamp(f(p[5]), 1, 15)); }
+            case "W" -> { ch.blockcity.world.Winter wi = welt.system(ch.blockcity.world.Winter.class); if (wi != null && m.welt.equals(wo())) { m.punchTimer = .28f; wi.fremderBall(m, m.name, f(p[2]), f(p[3]), f(p[4]), f(p[5]), f(p[6]), f(p[7])); } }
             case "H" -> m.punchTimer = .28f;
             case "D" -> {
                 if (Integer.parseInt(p[2]) != ich || welt.player.dead || !m.welt.equals(wo())) return;

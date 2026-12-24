@@ -204,6 +204,7 @@ public class TestScenario implements GameSystem {
             case "drive": drive(c); break;
             case "drivetouch": driveTouch(); break;
             case "shoot": shoot(c); break;
+            case "schnee": schnee(c); break;
             case "newweap": newWeap(c); break;
             case "wanted5": wanted5(c); break;
             case "armee": armee(c); break;
@@ -327,6 +328,21 @@ public class TestScenario implements GameSystem {
             if (stepT > 0.9f && (int) (stepT * 4) % 4 == 0) System.out.println("[SCN] newweap t=" + stepT + " npcHp=" + n.health + " clip=" + wsys.clip[id] + " res=" + wsys.reserve[id] + " cur=" + wsys.current);
             if (stepT > 4) next();
         }
+    }
+
+    /** Schneebälle auf den nächsten Passanten. */
+    private void schnee(Controls c) {
+        Character n = nearestNpc(false);
+        if (n == null) return;
+        float dx = n.pos.x - w.player.pos.x, dz = n.pos.z - w.player.pos.z, l = (float) Math.sqrt(dx * dx + dz * dz);
+        if (step == 0 && stepT > 2) { tp(n.pos.x - 8, n.pos.z); c.aimPressed = true; next(); return; }
+        if (step == 0) return;
+        if (l > 25) tp(n.pos.x - 8, n.pos.z);
+        com.badlogic.gdx.graphics.PerspectiveCamera k = w.camera.cam;
+        float zx = n.pos.x - k.position.x, zz = n.pos.z - k.position.z;
+        w.camera.yaw += MathUtils.sin(MathUtils.atan2(zx, zz) - MathUtils.atan2(k.direction.x, k.direction.z));
+        w.camera.pitch += ((k.position.y - n.pos.y - 1.2f) / Math.max(1, (float) Math.sqrt(zx * zx + zz * zz)) + k.direction.y) * .5f;
+        c.fire = stepT > 1;
     }
 
     private void shoot(Controls c) {

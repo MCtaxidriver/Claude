@@ -1,6 +1,8 @@
 package ch.blockcity.render;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
@@ -17,7 +19,22 @@ public final class Glanz {
     private Glanz() { }
     private static final long START = System.nanoTime();
 
+    private static int genau = -1;
+    /** Sehr alte Grafikchips rechnen pro Bildpunkt zu ungenau für Wellen und Schnee. Dort bleibt alles beim einfachen Shader. */
+    private static boolean kann() {
+        if (genau < 0) {
+            genau = 1;
+            if (Gdx.app != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android) {
+                java.nio.IntBuffer weite = com.badlogic.gdx.utils.BufferUtils.newIntBuffer(16), stellen = com.badlogic.gdx.utils.BufferUtils.newIntBuffer(16);
+                Gdx.gl.glGetShaderPrecisionFormat(GL20.GL_FRAGMENT_SHADER, GL20.GL_HIGH_FLOAT, weite, stellen);
+                if (stellen.get(0) == 0) genau = 0;
+            }
+        }
+        return genau == 1;
+    }
+
     static Material auf(Material m, int art) {
+        if (!kann()) return m;
         ColorAttribute c = ColorAttribute.createSpecular(0, art == WASSER ? 1 : 0, 0, 1);
         if (art == AUTO) c.color.r = -1; // Color.set würde auf 0 bis 1 kürzen
         if (art == LACK) c.color.r = -2;
@@ -37,12 +54,12 @@ public final class Glanz {
 
     /** Wellen weiterbewegen. In der tiefsten Grafikstufe fällt der Glanz weg. */
     static void takt(Material wasser, Material fenster, Material glas) {
-        boolean an = ch.blockcity.ui.Settings.quality > 0 && !aus;
+        boolean an = kann() && ch.blockcity.ui.Settings.quality > 0 && !aus;
         if (an != wasser.has(ColorAttribute.Specular)) {
             if (an) { auf(wasser, WASSER); auf(fenster, SCHEIBE); auf(glas, SCHEIBE); licht(fenster, licht); }
             else for (Material m : new Material[]{wasser, fenster, glas}) m.remove(ColorAttribute.Specular | FloatAttribute.Shininess);
         }
-        boolean schnee = ch.blockcity.world.Winter.an(), boden = an || schnee; // Schnee bleibt auch auf langsamen Geräten liegen
+        boolean schnee = kann() && ch.blockcity.world.Winter.an(), boden = an || schnee; // Schnee bleibt auch auf langsamen Geräten liegen
         for (Material m : aussen) {
             if (boden != m.has(ColorAttribute.Specular)) { if (boden) auf(m, KORN); else m.remove(ColorAttribute.Specular | FloatAttribute.Shininess); }
             if (boden) { Color c = ((ColorAttribute) m.get(ColorAttribute.Specular)).color; c.b = ch.blockcity.weather.WeatherSystem.naesse; c.r = schnee ? 1 : 0; }
