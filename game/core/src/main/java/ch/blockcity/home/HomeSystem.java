@@ -93,6 +93,12 @@ public class HomeSystem implements GameSystem {
     /** Anzahl gekaufter Safehouses (ohne Startwohnung). */
     public int boughtCount() { int n = 0; for (int i = 1; i < homes.length; i++) if (homes[i].owned) n++; return n; }
 
+    /** Bin ich gerade in einem meiner Häuser? */
+    public static boolean daheim(GameWorld w) {
+        HomeSystem s = get(w);
+        if (s != null) for (Home h : s.homes) if (h.roofInst != null && s.inside(h, w.player.pos)) return true;
+        return false;
+    }
     public static HomeSystem get(GameWorld w) { return w.system(HomeSystem.class); }
 
     public HomeSystem(GameWorld w) {

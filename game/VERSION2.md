@@ -30,7 +30,7 @@ Ich habe alles auf dem PC geprüft, die Browser-Version in Chromium ohne Bildsch
 - Alle Unit-Tests laufen ohne Fehler durch, ebenso alle 21 Story-Missionen und 18 Testszenen (Fahndung, Heli, Gangs, Rennen, Speichern und weitere).
 - Ein Spielstand von früher lädt mit dem alten Geld. Die Nummern der Häuser haben sich nicht verändert.
 - Zwei Spiele auf dem gleichen PC haben sich verbunden, einander gesehen und mit Schneebällen beworfen.
-- Die Browser-Version startet, legt eine Welt an und öffnet das Handy.
+- Im Browser laufen ebenfalls alle 21 Missionen durch, dazu Minispiele, Läden, Innenräume, Mond, Raumstation und Tauchen.
 
 Noch nicht geprüft: ein echtes Android-Handy, Safari auf dem iPhone und der Mehrspieler über ein richtiges WLAN. Die Töne habe ich nur gemessen und nie gehört.
 
