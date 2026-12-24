@@ -140,7 +140,7 @@ final class TestScenario2 {
         }
         else if (name.equals("stand")) { // Vor den Stand Nummer BLOCKCITY_SCN_ARG stellen und nach einer Weile etwas kaufen
             var alle = ch.blockcity.npc.Staende.get(w).alle;
-            var q = alle.get(Integer.parseInt(System.getenv().getOrDefault("BLOCKCITY_SCN_ARG", "0")) % alle.size);
+            var q = alle.get(Integer.parseInt(ch.blockcity.debug.TestScenario.wert("BLOCKCITY_SCN_ARG", "0")) % alle.size);
             if (step == 0 && t > 0.5f) { step = 1; System.out.println("[STAND] " + alle.size + " Stände, Art " + q.art + " bei " + (int) q.x + "," + (int) q.z);
                 w.player.pos.set(q.x + com.badlogic.gdx.math.MathUtils.sin(q.yaw) * 2.1f + com.badlogic.gdx.math.MathUtils.cos(q.yaw) * 0.8f, 0, q.z + com.badlogic.gdx.math.MathUtils.cos(q.yaw) * 2.1f - com.badlogic.gdx.math.MathUtils.sin(q.yaw) * 0.8f); w.player.yaw = q.yaw + com.badlogic.gdx.math.MathUtils.PI; w.camera.snapTo(w); w.player.health = 50; }
             if (step == 1 && t > 4) { step = 2; c.actionPressed = true; System.out.println("[STAND] Knopf " + w.player.actionContextLabel + " Leben " + w.player.health + " Geld " + w.money); }
@@ -617,7 +617,7 @@ final class TestScenario2 {
         }
         if (!m.objective.equals(lastObj)) { lastObj = m.objective; System.out.println("[SCN2] obj: " + lastObj + " st=" + m.state + " t=" + (int) t); }
         if (t - lastLog > 5f) { lastLog = t; System.out.println("[SCN2] t=" + (int) t + " veh=" + w.player.vehicle + " pos=" + w.player.pos + " info=" + m.info + " wanted=" + w.wantedLevel); }
-        if (t > Float.parseFloat(System.getenv().getOrDefault("BLOCKCITY_FORCE_AT", "6"))) Chapter2.debugForce(m, w, dt);
+        if (t > Float.parseFloat(ch.blockcity.debug.TestScenario.wert("BLOCKCITY_FORCE_AT", "6"))) Chapter2.debugForce(m, w, dt);
     }
 
     private static Object fld(Object o, String n) throws Exception { java.lang.reflect.Field f = o.getClass().getDeclaredField(n); f.setAccessible(true); return f.get(o); }

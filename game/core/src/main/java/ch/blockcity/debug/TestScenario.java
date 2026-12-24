@@ -41,6 +41,9 @@ public class TestScenario implements GameSystem {
     private float stepT;
     private float noMoveT; private int restarts;
 
+    /** Umgebungsvariable mit Ersatzwert. */
+    public static String wert(String name, String sonst) { String v = System.getenv(name); return v == null ? sonst : v; }
+
     public static String env() {
         try {
             if (Gdx.app == null || Gdx.app.getType() != com.badlogic.gdx.Application.ApplicationType.Desktop) return null;
@@ -212,7 +215,7 @@ public class TestScenario implements GameSystem {
             case "evade": evade(c); break;
             case "carjack": carjack(c); break;
             case "loot": loot(c); break;
-            case "hitdach": case "hitbruecke": case "hitverkehr": case "hitlm": case "hitauto": case "hitflug": HitboxScenario.lauf(w, c, name, Integer.parseInt(System.getenv().getOrDefault("BLOCKCITY_SCN_ARG", "0")), dt); break;
+            case "hitdach": case "hitbruecke": case "hitverkehr": case "hitlm": case "hitauto": case "hitflug": HitboxScenario.lauf(w, c, name, Integer.parseInt(ch.blockcity.debug.TestScenario.wert("BLOCKCITY_SCN_ARG", "0")), dt); break;
             case "foto": NeulandScenario.foto(w, c, dt); break;
             case "neuland": NeulandScenario.lauf(w, c, dt); break;
             case "orte": OrteScenario.lauf(w, c, dt); break;
@@ -369,7 +372,7 @@ public class TestScenario implements GameSystem {
     private Car pz;
     /** Armee bei fünf Sternen. BLOCKCITY_ARG: fuss (zu Fuss stehen), panzer (selber einen fahren), modell (nur anschauen). */
     private void armee(Controls c) {
-        String art = System.getenv().getOrDefault("BLOCKCITY_ARG", "fuss");
+        String art = ch.blockcity.debug.TestScenario.wert("BLOCKCITY_ARG", "fuss");
         var p = w.player;
         if (step == 0 && stepT > 1) {
             pz = enterCar(art.equals("panzer") || art.equals("modell") ? "panzer" : null);

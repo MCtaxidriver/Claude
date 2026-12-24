@@ -124,6 +124,9 @@ public class Hud implements Disposable {
         if (mapTexture != null) mapTexture.dispose();
         int n = CityMap.SIZE * MAPRES;
         Pixmap pm = new Pixmap(n, n, Pixmap.Format.RGBA8888);
+        // Alles in einen Puffer und erst dann ins Bild, einzelne Pixel sind im Browser quälend langsam
+        java.nio.ByteBuffer farben = com.badlogic.gdx.utils.BufferUtils.newByteBuffer(n * n * 4);
+        farben.order(java.nio.ByteOrder.BIG_ENDIAN);
         for (int z = 0; z < CityMap.SIZE; z++)
             for (int x = 0; x < CityMap.SIZE; x++) {
                 int c = mapColor(w, x, z);
@@ -132,8 +135,9 @@ public class Hud implements Disposable {
                     int g = ch.blockcity.activities.Gangs.gangOfDistrict(w.city.district[CityMap.idx(x, z)]);
                     if (g >= 0) c = tint(c, ch.blockcity.activities.Gangs.MAP_COLORS[g], 0.28f);
                 }
-                for (int dz = 0; dz < MAPRES; dz++) for (int dx = 0; dx < MAPRES; dx++) pm.drawPixel(x * MAPRES + dx, z * MAPRES + dz, c);
+                for (int dz = 0; dz < MAPRES; dz++) for (int dx = 0; dx < MAPRES; dx++) farben.putInt(((z * MAPRES + dz) * n + x * MAPRES + dx) * 4, c);
             }
+        pm.setPixels(farben);
         // managed=true: Pixmap bleibt erhalten, damit die Textur nach GL-Kontextverlust (Android Pause/Resume) neu geladen wird
         if (mapPixmap != null) mapPixmap.dispose();
         mapPixmap = pm;

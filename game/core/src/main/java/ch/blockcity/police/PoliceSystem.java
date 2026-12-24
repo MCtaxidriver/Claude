@@ -16,7 +16,6 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 
-import java.lang.reflect.Method;
 
 /** Polizeieinheiten: Streifenwagen, Fusstruppen, Strassensperren, Helikopter, Verhaftung. */
 public class PoliceSystem implements GameSystem {
@@ -43,8 +42,6 @@ public class PoliceSystem implements GameSystem {
     /** Ausgeschaltete Polizisten seit der letzten Verschnaufpause. */
     private int gefallen;
     private final Vector3 tmp = new Vector3(), refPos = new Vector3();
-    private static Method factory;
-    private static boolean factoryTried;
 
     public PoliceSystem(GameWorld w) {
         world = w;
@@ -175,20 +172,7 @@ public class PoliceSystem implements GameSystem {
 
     private Vehicle makeCar(GameWorld w, float x, float z, float yaw) { return makeCar(w, "police", x, z, yaw); }
     private Vehicle makeCar(GameWorld w, String art, float x, float z, float yaw) {
-        if (!factoryTried) {
-            factoryTried = true;
-            try {
-                Class<?> k = Class.forName("ch.blockcity.vehicles.VehicleFactory");
-                factory = k.getMethod("create", GameWorld.class, String.class, float.class, float.class, float.class);
-            } catch (Throwable ignored) { factory = null; }
-        }
-        Car car = null;
-        if (factory != null) {
-            try {
-                Object r = factory.invoke(null, w, art, x, z, yaw);
-                if (r instanceof Car) car = (Car) r;
-            } catch (Throwable ignored) { factory = null; }
-        }
+        Car car = ch.blockcity.vehicles.VehicleFactory.create(w, art, x, z, yaw);
         if (car == null) {
             car = new Car();
             car.modelName = "police_car";

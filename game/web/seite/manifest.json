@@ -1,0 +1,10 @@
+{
+  "name": "Block City 3",
+  "short_name": "Block City",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#10151f",
+  "theme_color": "#10151f",
+  "icons": [{ "src": "symbol.png", "sizes": "512x512", "type": "image/png" }]
+}

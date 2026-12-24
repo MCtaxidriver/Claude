@@ -1,0 +1,43 @@
+// Browser-Version: TeaVM übersetzt denselben Spielcode nach JavaScript
+plugins {
+    id 'java'
+    id 'com.github.xpenatan.gdx-teavm' version '1.7.1'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// Dateien unter src/main/java ersetzen gleichnamige aus core
+def eigene = fileTree('src/main/java').matching { include '**/*.java' }
+def kern = layout.buildDirectory.dir('kern')
+def quellen = tasks.register('quellen', Sync) {
+    from('../core/src/main/java')
+    into kern
+    eigene.visit { if (!it.directory) exclude it.relativePath.pathString }
+}
+sourceSets.main.java.srcDir files(kern) { builtBy quellen }
+
+dependencies {
+    implementation 'com.badlogicgames.gdx:gdx:1.14.2'
+}
+
+gdxTeaVM {
+    assets(file('build/assets'))
+    js {
+        mainClass = 'ch.blockcity.web.WebLauncher'
+        htmlTitle = 'Block City 3'
+        processMemory = 4096
+        obfuscated = !project.hasProperty('lesbar')
+        generateIndexHtml = false
+    }
+}
+
+// Meine eigene Startseite liegt neben dem erzeugten Spiel
+tasks.matching { it.name == 'gdx_teavm_web_js_build' }.configureEach {
+    def seite = file('seite'), ziel = file('build/dist/js/webapp')
+    doLast { ant.copy(todir: ziel, overwrite: true) { fileset(dir: seite) } }
+}

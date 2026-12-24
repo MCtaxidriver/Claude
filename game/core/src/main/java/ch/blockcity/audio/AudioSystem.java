@@ -17,7 +17,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ObjectMap;
 
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.ArrayDeque;
 
 /**
  * Spielt alle Klänge. Ein Hintergrundfaden erzeugt sie beim ersten Start (siehe {@link Klaenge}) und legt sie als WAV ab,
@@ -39,7 +39,11 @@ public class AudioSystem implements GameSystem, GameListener {
     private final Array<Klang> alle = Klaenge.neu();
     private final ObjectMap<String, Klang> klaenge = Klaenge.verzeichnis(alle);
     private static final class Datei { final Klang k; final int v, musik; final float dauer; Datei(Klang k, int v, int musik, float dauer) { this.k = k; this.v = v; this.musik = musik; this.dauer = dauer; } }
-    private final ConcurrentLinkedQueue<Datei> bereit = new ConcurrentLinkedQueue<>();
+    private final ArrayDeque<Datei> bereit = new ArrayDeque<>();
+    private void melde(Datei d) { synchronized (bereit) { bereit.add(d); } }
+    /** Im Browser rechne ich keine Klänge aus, dort liegen sie fertig neben dem Spiel. */
+    public static boolean mitgeliefert;
+    private final ObjectMap<String, String> liste = new ObjectMap<>();
     private final java.util.Random rnd = new java.util.Random();
     private final Fahrton fahrton;
     private final Umgebung umgebung;
@@ -55,6 +59,7 @@ public class AudioSystem implements GameSystem, GameListener {
         for (int i = 0; i < spaeter.length; i++) spaeter[i] = new Spaeter();
         fahrton = new Fahrton(this); umgebung = new Umgebung(this);
         if (!enabled) return;
+        if (mitgeliefert) { ausListe(); return; }
         Thread t = new Thread(this::erzeugen, "sfx-gen");
         t.setDaemon(true);
         t.setPriority(Thread.MIN_PRIORITY);
@@ -64,6 +69,20 @@ public class AudioSystem implements GameSystem, GameListener {
     Klang klang(String name) { return klaenge.get(name); }
 
     // ---------- Erzeugen und Laden ----------
+    /** Zeilen der Form "name endung dauer", geschrieben von scripts/build-web.sh. */
+    private void ausListe() {
+        FileHandle f = Gdx.files.internal("sfx/liste.txt");
+        if (!f.exists()) return;
+        ObjectMap<String, Float> dauer = new ObjectMap<>();
+        for (String z : f.readString("UTF-8").split("\n")) {
+            String[] p = z.trim().split(" ");
+            if (p.length == 3) { liste.put(p[0], p[0] + "." + p[1]); dauer.put(p[0], Float.parseFloat(p[2])); }
+        }
+        for (Klang k : alle) for (int v = 0; v < k.varianten; v++) if (dauer.containsKey(k.datei(v))) melde(new Datei(k, v, -1, dauer.get(k.datei(v))));
+        for (int m = 0; m < Musik.NAMEN.length; m++) if (dauer.containsKey(Musik.NAMEN[m])) melde(new Datei(null, 0, m, 0));
+    }
+    private FileHandle quelle(String name) { return mitgeliefert ? Gdx.files.internal("sfx/" + liste.get(name)) : Gdx.files.local(datei(name)); }
+
     private static String datei(String name) { return "sfx/" + name + "_" + VER + ".wav"; }
 
     private void erzeugen() {
@@ -76,9 +95,9 @@ public class AudioSystem implements GameSystem, GameListener {
             for (Klang k : alle) for (int v = 0; v < k.varianten && !zu; v++) {
                 float d = ablegen(k.datei(v), k, v);
                 if (d < 0) { neu++; d = -d; }
-                if (d > 0) bereit.add(new Datei(k, v, -1, d));
+                if (d > 0) melde(new Datei(k, v, -1, d));
             }
-            for (int m = 0; m < Musik.NAMEN.length && !zu; m++) if (ablegen(Musik.NAMEN[m], null, m) != 0) bereit.add(new Datei(null, 0, m, 0));
+            for (int m = 0; m < Musik.NAMEN.length && !zu; m++) if (ablegen(Musik.NAMEN[m], null, m) != 0) melde(new Datei(null, 0, m, 0));
             if (LOG) System.out.println("[TON] bereit nach " + (System.nanoTime() - t0) / 1000000 + " ms, neu erzeugt: " + neu);
         }
     }
@@ -99,11 +118,12 @@ public class AudioSystem implements GameSystem, GameListener {
     }
 
     private void ladeEinen() {
-        Datei d = bereit.poll();
+        Datei d;
+        synchronized (bereit) { d = bereit.poll(); }
         if (d == null) return;
         try {
-            if (d.musik >= 0) { Music m = Gdx.audio.newMusic(Gdx.files.local(datei(Musik.NAMEN[d.musik]))); m.setLooping(true); musik[d.musik] = m; }
-            else { d.k.toene[d.v] = Gdx.audio.newSound(Gdx.files.local(datei(d.k.datei(d.v)))); d.k.dauer[d.v] = d.dauer; d.k.geladen++; }
+            if (d.musik >= 0) { Music m = Gdx.audio.newMusic(quelle(Musik.NAMEN[d.musik])); m.setLooping(true); musik[d.musik] = m; }
+            else { d.k.toene[d.v] = Gdx.audio.newSound(quelle(d.k.datei(d.v))); d.k.dauer[d.v] = d.dauer; d.k.geladen++; }
         } catch (Throwable t) { if (LOG) System.out.println("[TON] lädt nicht: " + (d.k == null ? Musik.NAMEN[d.musik] : d.k.datei(d.v))); }
     }
 

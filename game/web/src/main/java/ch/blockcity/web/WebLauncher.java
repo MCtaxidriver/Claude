@@ -1,0 +1,31 @@
+package ch.blockcity.web;
+
+import ch.blockcity.BlockCityGame;
+import com.github.xpenatan.gdx.teavm.backends.web.WebApplication;
+import com.github.xpenatan.gdx.teavm.backends.web.WebApplicationConfiguration;
+import org.teavm.jso.JSBody;
+
+/** Startet das Spiel im Browser. */
+public final class WebLauncher {
+    private WebLauncher() { }
+
+    public static void main(String[] args) {
+        ch.blockcity.audio.AudioSystem.mitgeliefert = true;
+        ch.blockcity.Worlds.restarter = WebLauncher::neuLaden;
+        WebApplicationConfiguration c = new WebApplicationConfiguration("canvas");
+        c.width = 0; c.height = 0;
+        c.stencil = true;
+        c.useGL30 = true;
+        c.usePhysicalPixels = true;
+        c.storagePrefix = "blockcity";
+        new WebApplication(new BlockCityGame() {
+            @Override public void create() { super.create(); bereit(); }
+        }, c);
+    }
+
+    @JSBody(script = "location.reload();")
+    private static native void neuLaden();
+
+    @JSBody(script = "blockCityBereit();")
+    private static native void bereit();
+}

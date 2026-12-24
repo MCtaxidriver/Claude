@@ -225,7 +225,8 @@ final class Boxen extends Buehne {
             meiner.transform.setToTranslation(l); if (deckung) meiner.transform.rotate(Vector3.X, -50);
             ctx.batch.render(meiner, licht);
             r.set(ox + cx + s * .34f, oy + cy - .6f, oz + .1f);
-            meinArm.transform.setToTranslation(l.x, l.y, l.z).rotateTowardTarget(r, Vector3.Y).rotate(Vector3.Y, 0);
+            Vector3 az = new Vector3(l).sub(r).nor(), ax = new Vector3(Vector3.Y).crs(az).nor();
+            meinArm.transform.set(ax, new Vector3(az).crs(ax).nor(), az, l);
             float len = l.dst(r); meinArm.transform.setToTranslation(l).rotateTowardDirection(r.sub(l).scl(-1).nor(), Vector3.Y).rotate(Vector3.Y, 180).scale(1, 1, len);
             ctx.batch.render(meinArm, licht);
         }
