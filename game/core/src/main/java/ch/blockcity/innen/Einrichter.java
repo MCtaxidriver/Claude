@@ -675,7 +675,11 @@ class Einrichter {
             ding(Art.KATALOG, 0, 0, 0.3f, 1.25f, 0.95f, 0.9f, 0.4f, 1.1f);
         }
         com.badlogic.gdx.utils.Array<ch.blockcity.vehicles.VehicleType> liste = new com.badlogic.gdx.utils.Array<>();
-        for (ch.blockcity.vehicles.VehicleType t : ch.blockcity.vehicles.VehicleType.all()) if (ch.blockcity.economy.EconomySystem.sells(art, t) && t.length < 5.6f) liste.add(t);
+        com.badlogic.gdx.utils.Array<ch.blockcity.vehicles.VehicleType> typen = ch.blockcity.vehicles.VehicleType.all();
+        for (int i = 0; i < typen.size; i++) { // über den Index, weil die Tests mehrere Karten gleichzeitig einrichten
+            ch.blockcity.vehicles.VehicleType t = typen.get(i);
+            if (ch.blockcity.economy.EconomySystem.sells(art, t) && t.length < 5.6f) liste.add(t);
+        }
         int start = liste.size == 0 ? 0 : z.nextInt(liste.size), n = 0;
         for (int i = 0; i < liste.size && n < (art.equals("bike_shop") ? 7 : 6); i++) {
             ch.blockcity.vehicles.VehicleType t = liste.get((start + i * 3) % liste.size);
