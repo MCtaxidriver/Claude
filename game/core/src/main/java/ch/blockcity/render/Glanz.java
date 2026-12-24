@@ -1,0 +1,87 @@
+package ch.blockcity.render;
+
+import com.badlogic.gdx.graphics.g3d.Material;
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
+
+/**
+ * Spiegelung für Wasser und Glas, ganz ohne zweites Bild: Der Shader rechnet aus Blickwinkel, Himmelsfarbe und Sonnenstand,
+ * was man in der Fläche sähe. Nur Material mit einer Glanzfarbe bekommt den teureren Shader, alles andere bleibt wie vorher.
+ * In der Glanzfarbe stehen keine Farben, sondern Werte: r = Zeit der Wellen oder -1 bei Fahrzeugen, g = 1 bei Wasser, b = Licht im Zimmer.
+ */
+public final class Glanz {
+    static final int WASSER = 0, SCHEIBE = 1, AUTO = 2;
+    private Glanz() { }
+    private static final long START = System.nanoTime();
+
+    static Material auf(Material m, int art) {
+        ColorAttribute c = ColorAttribute.createSpecular(0, art == WASSER ? 1 : 0, 0, 1);
+        if (art == AUTO) c.color.r = -1; // Color.set würde auf 0 bis 1 kürzen
+        m.set(c, FloatAttribute.createShininess(20));
+        return m;
+    }
+    static void licht(Material m, float n) { ColorAttribute c = (ColorAttribute) m.get(ColorAttribute.Specular); if (c != null) c.color.b = n; licht = n; }
+    private static float licht;
+
+    /** Wellen weiterbewegen. In der tiefsten Grafikstufe fällt der Glanz weg. */
+    static void takt(Material wasser, Material fenster, Material glas) {
+        boolean an = ch.blockcity.ui.Settings.quality > 0;
+        if (an != wasser.has(ColorAttribute.Specular)) {
+            if (an) { auf(wasser, WASSER); auf(fenster, SCHEIBE); auf(glas, SCHEIBE); licht(fenster, licht); }
+            else for (Material m : new Material[]{wasser, fenster, glas}) m.remove(ColorAttribute.Specular | FloatAttribute.Shininess);
+        }
+        if (an) ((ColorAttribute) wasser.get(ColorAttribute.Specular)).color.r = (System.nanoTime() - START) / 1000000 % 3600000 / 1000f;
+    }
+
+    /** v_lightSpecular trägt bei mir den Weg vom Punkt zur Kamera. */
+    static String ecken(String s) {
+        return s.replace("v_lightSpecular = vec3(0.0);", "v_lightSpecular = u_cameraPosition.xyz - pos.xyz; v_sonne = vec3(0.0, 1.0, 0.0);")
+                .replace("v_lightSpecular += value * pow(halfDotView, u_shininess);", "v_sonne = lightDir;");
+    }
+
+    static String punkte(String s) {
+        return s.replace("varying vec3 v_lightSpecular;", "varying HIGH vec3 v_lightSpecular;\nvarying vec3 v_sonne;\nuniform HIGH vec4 u_cameraPosition;")
+                .replace("uniform vec4 u_specularColor;", "uniform HIGH vec4 u_specularColor;")
+                .replace("vec3 specular = u_specularColor.rgb * v_lightSpecular;", "vec3 specular = vec3(0.0);")
+                // Schatten liegen auf dem Wasser nur schwach
+                .replace("(getShadow() * v_lightDiffuse + v_ambientLight)", "(mix(getShadow(), 1.0, clamp(u_specularColor.g, 0.0, 1.0) * 0.65) * v_lightDiffuse + v_ambientLight)")
+                .replace("void main() {", HILFE + "void main() {")
+                .replace("\t#ifdef fogFlag\n\t\tgl_FragColor.rgb = mix(", "\t#if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)\n\t\tgl_FragColor.rgb = glanz(gl_FragColor.rgb, normal);\n\t#endif\n\t#ifdef fogFlag\n\t\tgl_FragColor.rgb = mix(");
+    }
+
+    private static final String HILFE = """
+            #if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)
+            HIGH float zufall(HIGH vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 4375.85); }
+            vec3 himmel(float hoch) { return mix(u_fogColor.rgb, u_fogColor.rgb * vec3(0.46, 0.7, 0.98), clamp(hoch * 1.7, 0.0, 1.0)); }
+            vec3 glanz(vec3 farbe, vec3 normal) {
+                HIGH float weit = length(v_lightSpecular);
+                vec3 blick = v_lightSpecular / weit;
+                HIGH vec3 ort = u_cameraPosition.xyz - v_lightSpecular;
+                float sonne = dot(v_lightDiffuse, vec3(0.33));
+                if (u_specularColor.g > 0.5) {
+                    // Wellen in Klötzchen, damit sie zum Rest der Stadt passen. In der Ferne werden sie flach, sonst flimmern sie
+                    HIGH vec2 o = floor(ort.xz * 2.0) * 0.5;
+                    HIGH float t = u_specularColor.r;
+                    vec2 a = vec2(0.8, 0.6), b = vec2(-0.5, 0.866), c = vec2(0.97, -0.26);
+                    float w1 = cos(dot(o, a) * 0.9 + t * 1.3), w2 = cos(dot(o, b) * 1.7 + t * 1.9), w3 = cos(dot(o, c) * 0.31 - t * 0.7);
+                    float nah = 1.0 / (1.0 + weit * 0.02);
+                    vec2 g = (a * w1 + b * w2 * 0.7 + c * w3) * (0.075 * nah + 0.012);
+                    vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
+                    float f = 0.05 + 0.62 * pow(1.0 - max(dot(n, blick), 0.0), 4.0);
+                    vec3 r = reflect(-blick, n);
+                    float kamm = (w1 + w2 * 0.7 + w3) * 0.05 * nah;
+                    return mix(farbe * (0.92 + kamm * 2.0) + kamm * 0.12 * sonne, himmel(abs(r.y)), f) + vec3(1.0, 0.9, 0.68) * pow(max(dot(r, v_sonne), 0.0), 90.0) * sonne * 0.9;
+                }
+                float auto_ = step(u_specularColor.r, -0.5);
+                float h = mix(zufall(vec2(floor((ort.x + ort.z) * 0.34), floor(ort.y * 0.333))), 0.5, auto_);
+                vec3 n = normalize(normal + (h - 0.5) * vec3(0.05, 0.07, 0.05));
+                vec3 r = reflect(-blick, n);
+                // Gegenüber stehen Häuser: Unten spiegelt sich eine Silhouette, darüber der Himmel
+                float haus = step(r.y, 0.05 + 0.24 * zufall(vec2(floor(atan(r.x, r.z) * 6.0), 3.0)));
+                vec3 bild = mix(himmel(r.y), u_fogColor.rgb * vec3(0.32, 0.36, 0.43), haus);
+                float f = (0.2 + 0.1 * h + 0.55 * pow(1.0 - max(dot(n, blick), 0.0), 3.0)) * (1.0 - 0.9 * u_specularColor.b);
+                return mix(farbe, bild, f) + vec3(1.0, 0.92, 0.75) * pow(max(dot(r, v_sonne), 0.0), 120.0) * sonne * 1.2;
+            }
+            #endif
+            """;
+}

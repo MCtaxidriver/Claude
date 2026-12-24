@@ -52,12 +52,20 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     private final Color c = new Color();
     private final Vector3 center = new Vector3();
     private final Material material = new Material("base", ColorAttribute.createDiffuse(Color.WHITE));
+    private final Material wasserMat = Glanz.auf(new Material("wasser", ColorAttribute.createDiffuse(Color.WHITE)), Glanz.WASSER);
+    /** Scheiben von Räumen, in denen nachts kein Licht brennt. */
+    private final Material glasMat = Glanz.auf(new Material("glas", ColorAttribute.createDiffuse(Color.WHITE)), Glanz.SCHEIBE);
     private final Material propMat = new Material("props", ColorAttribute.createDiffuse(Color.WHITE));
     /** Gemeinsame Materialien: Farben werden zur Laufzeit gesetzt (siehe setNight). */
     public final Material windowMat = new Material("win", ColorAttribute.createDiffuse(0.2f, 0.26f, 0.4f, 1f),
             ColorAttribute.createEmissive(0, 0, 0, 1));
     public final Material lampMat = new Material("lamp", ColorAttribute.createDiffuse(0.4f, 0.4f, 0.4f, 1f),
             ColorAttribute.createEmissive(0, 0, 0, 1));
+    /** Lichtkreis am Boden unter jeder Laterne. Er wird nachts einfach zum Bild addiert und kostet darum keine echte Lampe. */
+    private final Material scheinMat = new Material("schein", ColorAttribute.createDiffuse(Color.WHITE), ColorAttribute.createEmissive(1f, .74f, .38f, 1),
+            new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(true, GL20.GL_SRC_ALPHA, GL20.GL_ONE, 1f),
+            new com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute(GL20.GL_LEQUAL, false));
+    private boolean scheint;
     private final Color dayWin = new Color(0.27f, 0.37f, 0.54f, 1), nightWin = new Color(1f, 0.82f, 0.45f, 1);
     public float lodDistance = 190f;
     public long lastBuildNanos, maxBuildNanos;
@@ -95,7 +103,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
                 bounds[(bd.z0 / CHUNK) * CHUNKS + bd.x0 / CHUNK].max.y = bd.height + 14;
         // grosse Meeresflaeche bis zum Horizont
         mb.begin();
-        MeshPartBuilder sp = mb.part("sea", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, material);
+        MeshPartBuilder sp = mb.part("sea", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, wasserMat);
         sp.setColor(0.15f, 0.42f, 0.72f, 1);
         // Der Nebel wird pro Ecke gerechnet. Darum reise ich mit einem Gitter um die Kamera statt mit einer einzigen Riesenfläche.
         float[] g = {-6000, -1400, -750, -520, -400, -300, -200, -100, 0, 100, 200, 300, 400, 520, 750, 1400, 6000};
@@ -103,6 +111,19 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             sp.rect(g[i], -1.1f, g[j + 1], g[i + 1], -1.1f, g[j + 1], g[i + 1], -1.1f, g[j], g[i], -1.1f, g[j], 0, 1, 0);
         seaModel = mb.end();
         seaInst = new ModelInstance(seaModel);
+        teilen(seaInst);
+        Glanz.auf(windowMat, Glanz.SCHEIBE);
+    }
+
+    /** Alle Stücke sollen dasselbe Material benutzen, damit ich Uhrzeit und Wellen nur an einer Stelle setze. */
+    private void teilen(ModelInstance inst) {
+        for (Node n : inst.nodes) for (NodePart np : n.parts) {
+            if ("win".equals(np.material.id)) np.material = windowMat;
+            else if ("lamp".equals(np.material.id)) np.material = lampMat;
+            else if ("schein".equals(np.material.id)) { np.material = scheinMat; np.enabled = scheint; }
+            else if ("wasser".equals(np.material.id)) np.material = wasserMat;
+            else if ("glas".equals(np.material.id)) np.material = glasMat;
+        }
     }
 
     /** nightFactor 0 = Tag, 1 = Nacht: Fenster- und Lampenfarben. */
@@ -110,6 +131,13 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         ColorAttribute d = (ColorAttribute) windowMat.get(ColorAttribute.Diffuse);
         ColorAttribute e = (ColorAttribute) windowMat.get(ColorAttribute.Emissive);
         d.color.set(dayWin).lerp(nightWin, n);
+        Glanz.licht(windowMat, n);
+        ((com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute) scheinMat.get(com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute.Type)).opacity = n;
+        boolean an = n > .03f && ch.blockcity.ui.Settings.quality > 0;
+        if (an != scheint) {
+            scheint = an;
+            for (ModelInstance m : details) if (m != null) teilen(m);
+        }
         e.color.set(nightWin.r * 0.8f * n, nightWin.g * 0.75f * n, nightWin.b * 0.6f * n, 1);
         ColorAttribute ld = (ColorAttribute) lampMat.get(ColorAttribute.Diffuse);
         ColorAttribute le = (ColorAttribute) lampMat.get(ColorAttribute.Emissive);
@@ -155,6 +183,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
 
     public void render(RenderContext ctx) {
         frameNo++;
+        Glanz.takt(wasserMat, windowMat, glasMat);
         candN = 0;
         seaInst.transform.setToTranslation(ctx.cam.position.x, 0, ctx.cam.position.z);
         ctx.batch.render(seaInst, ctx.env);
@@ -235,19 +264,22 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         boolean anyWater = false;
         for (int z = z0; z < z0 + CHUNK && !anyWater; z++)
             for (int x = x0; x < x0 + CHUNK; x++) { byte t = city.tiles[idx(x, z)]; if (t == WATER || t == BRIDGE) { anyWater = true; break; } }
-        if (anyWater) {
-            p.setColor(0.15f, 0.42f, 0.72f, 1);
-            p.rect(x0 * CELL, -0.6f, (z0 + CHUNK) * CELL, (x0 + CHUNK) * CELL, -0.6f, (z0 + CHUNK) * CELL,
-                    (x0 + CHUNK) * CELL, -0.6f, z0 * CELL, x0 * CELL, -0.6f, z0 * CELL, 0, 1, 0);
-        }
         for (int z = z0; z < z0 + CHUNK; z++)
             for (int x = x0; x < x0 + CHUNK; x++) { ground(x,z); if (x>=512 || z>=512) { hang(x, z); strasse.fern(x, z); gerade(); } }
         if (city.roads != null) roadRibbons(x0, z0);
         if (city.gelaende != null) gipfelwege(x0 * CELL, z0 * CELL, (x0 + CHUNK) * CELL, (z0 + CHUNK) * CELL);
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
         if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); plan.koerper(bl.get(k)); tuer = null; }
+        // Ein neues Stück schliesst das vorherige ab, darum kommt das Wasser zuletzt
+        if (anyWater) {
+            p = mb.part("wasser", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, wasserMat);
+            p.setColor(0.15f, 0.42f, 0.72f, 1);
+            p.rect(x0 * CELL, -0.6f, (z0 + CHUNK) * CELL, (x0 + CHUNK) * CELL, -0.6f, (z0 + CHUNK) * CELL,
+                    (x0 + CHUNK) * CELL, -0.6f, z0 * CELL, x0 * CELL, -0.6f, z0 * CELL, 0, 1, 0);
+        }
         models[i] = mb.end();
         instances[i] = new ModelInstance(models[i]);
+        teilen(instances[i]);
         baseVerts[i] = vertsOf(models[i]);
         statLive++; statVerts += baseVerts[i];
         buildFar(chX, chZ);
@@ -269,6 +301,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); strasse.extra(x, z); gerade(); }
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
         if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); buildingProps(bl.get(k)); plan.dach(bl.get(k)); if (ch.blockcity.ui.Settings.quality > 0) plan.tafel(bl.get(k)); haustuer(bl.get(k)); }
+        p = mb.part("glas", GL20.GL_TRIANGLES, attr, glasMat);
         dunkel = true; // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
         if (bl != null) for (int k = 0; k < bl.size(); k++) windows(bl.get(k));
         dunkel = false;
@@ -278,15 +311,18 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); lamps(x, z); gerade(); }
         if (city.roads != null) roadLamps(x0, z0);
         if (bl != null) for (int k = 0; k < bl.size(); k++) glow(bl.get(k));
+        p = mb.part("schein", GL20.GL_TRIANGLES, attr, scheinMat);
+        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++)
+            if (city.tiles[idx(x, z)] == SIDEWALK && Mobiliar.art(city, x, z, mob) == Mobiliar.LATERNE) { hang(x, z); schein(mob[0] + mob[2] * .5f, mob[1] + mob[3] * .5f, .16f); gerade(); }
+        if (city.roads != null) {
+            int cnt = city.roads.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segBuf);
+            for (int k = 0; k < cnt; k++) if (ch.blockcity.city.Strassenbild.laterne(city, segBuf[k], tang)) { hebe(tang[0], tang[1]); schein(tang[0], tang[1], .18f); gerade(); }
+        }
         detailModels[i] = mb.end();
         detailVerts[i] = vertsOf(detailModels[i]);
         statVerts += detailVerts[i];
         ModelInstance inst = new ModelInstance(detailModels[i]);
-        for (Node n : inst.nodes)
-            for (NodePart np : n.parts) {
-                if ("win".equals(np.material.id)) np.material = windowMat;
-                else if ("lamp".equals(np.material.id)) np.material = lampMat;
-            }
+        teilen(inst);
         details[i] = inst;
         lastBuildNanos = System.nanoTime() - t0;
         maxBuildNanos = Math.max(maxBuildNanos, lastBuildNanos);
@@ -1260,6 +1296,18 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     }
 
     // ------------------------------------------------------------------ detail: leuchtende Teile (Lampen)
+
+    private void schein(float x, float z, float y) {
+        final int n = 10;
+        eck[0].setPos(x, y, z).setNor(0, 1, 0).setCol(0, 0, 0, .42f).setUV(null);
+        for (int k = 0; k < n; k++) {
+            for (int e = 1; e <= 2; e++) {
+                float w = (k + e - 1) * com.badlogic.gdx.math.MathUtils.PI2 / n;
+                eck[e].setPos(x + (float) Math.sin(w) * 7.5f, y, z + (float) Math.cos(w) * 7.5f).setNor(0, 1, 0).setCol(0, 0, 0, 0).setUV(null);
+            }
+            p.triangle(eck[0], eck[1], eck[2]);
+        }
+    }
 
     private void lamps(int x, int z) {
         byte t = city.tiles[idx(x, z)];

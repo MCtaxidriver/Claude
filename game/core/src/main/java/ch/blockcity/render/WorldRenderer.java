@@ -24,11 +24,12 @@ public class WorldRenderer implements Disposable {
         c.numDirectionalLights = 1; c.numPointLights = 0; c.numSpotLights = 0; c.numBones = 10; c.numBoneWeights = 1; // zehn Knochen für die Leute
         // Hohe Berge und Häuser verschwinden bei klarem Wetter nicht ganz im Nebel. Wie viel übrig bleibt, steht im Alpha der Nebelfarbe
         c.vertexShader = com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.getDefaultVertexShader()
-                .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;")
+                .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;\n#ifdef specularFlag\nvarying vec3 v_sonne;\n#endif")
                 // Umgebungslicht: von oben heller als von der Seite und von unten, sonst verschwimmen Kanten im Schatten
                 .replace("vec3 ambientLight = u_ambientLight;", "vec3 ambientLight = u_ambientLight * (0.93 + 0.15 * normal.y + 0.06 * normal.x);")
                 .replace("u_shadowMapProjViewTrans * pos;", "u_shadowMapProjViewTrans * (pos + vec4(normalize(u_normalMatrix * a_normal) * 0.14, 0.0));")
                 .replace("v_fog = min(fog, 1.0);", "v_fog = min(fog, 1.0);\nv_hoch = smoothstep(" + Fernsicht.TIEF + ", " + Fernsicht.HOCH + ", pos.y);");
+        c.vertexShader = Glanz.ecken(c.vertexShader);
         c.fragmentShader = com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.getDefaultFragmentShader()
                 .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;")
                 .replace("varying vec3 v_shadowMapUv;", "varying HIGH vec3 v_shadowMapUv;")
@@ -37,6 +38,7 @@ public class WorldRenderer implements Disposable {
                 .replace("float getShadow()", "float schatten()")
                 .replace("#endif //shadowMapFlag\n\n#if defined(ambientFlag) && defined(separateAmbientFlag)", "float getShadow() { vec2 r = abs(v_shadowMapUv.xy - 0.5); return mix(schatten(), 1.0, smoothstep(0.4, 0.49, max(r.x, r.y))); }\n#endif //shadowMapFlag\n\n#if defined(ambientFlag) && defined(separateAmbientFlag)")
                 .replace("u_fogColor.rgb, v_fog)", "u_fogColor.rgb, min(v_fog, 1.0 - u_fogColor.a * v_hoch))");
+        c.fragmentShader = Glanz.punkte(c.fragmentShader);
         return c;
     }
     private Fernsicht fern;
