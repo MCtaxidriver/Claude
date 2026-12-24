@@ -17,7 +17,20 @@ Der Versionscode steigt von 9 auf 10. Kennung und Signaturschlüssel bleiben gle
 | Eigene Häuser | Jedes Haus ist neu möbliert, mit Küche, Stube, Schlafecke und Dartscheibe. In grossen Häusern steht ein Billardtisch. Ich wähle gratis zwischen sieben Stilen, und im Regal sammeln sich Andenken aus den Spielen. |
 | Handy | Die App AUFTRÄGE führt zu allen neuen Orten. In der Hilfe stehen drei neue Seiten. |
 
-@@TEST@@
+## Wie es aussieht
+
+| | |
+|---|---|
+| ![Raketenstart](docs/version2/v30/raketenstart.jpg) | ![Mondrennen](docs/version2/v30/mondrennen.jpg) |
+| ![Raumstation](docs/version2/v30/raumstation.jpg) | ![Meeresgrund](docs/version2/v30/meeresgrund.jpg) |
+| ![Boxen](docs/version2/v30/boxen.jpg) | ![Skirennen](docs/version2/v30/skirennen.jpg) |
+| ![Haus im Stil Luxus](docs/version2/v30/haus-luxus.jpg) | ![Haus im Stil Gamer](docs/version2/v30/haus-gamer.jpg) |
+
+## Was ich an Version 3.0 getestet habe
+
+Alles am PC, nichts auf einem echten Handy, und die Töne habe ich nie gehört. Die automatischen Tests sind grün, und der Testspieler hat alle 21 Missionen beendet. 18 weitere Szenen mit Polizei, Rennen und Flug liefen ohne Fehler durch. Billard, Darts, Boxen und das Skirennen hat er bis zum Schluss gespielt, Minigolf nur über mehrere Bahnen.
+
+Zwei Prüfer haben den neuen Code gelesen und zusammen 23 verschiedene Fehler gefunden, darunter einen Absturz in der Zielliste der Karte. Ich habe alle behoben.
 
 # Block City 2 · Version 2.7: Leben auf allen Inseln
 

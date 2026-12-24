@@ -473,7 +473,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
                 int t = typeIdx(p.type);
                 if (!shown(t)) continue;
                 if ((p == sel) != (pass == 0)) continue;
-                if (zoom < minZoom()*1.7f && filter==0 && p!=sel && t!=7 && t!=8 && t!=16 && t!=18) continue;
+                if (zoom < minZoom()*1.7f && filter==0 && p!=sel && t!=7 && t!=8 && t!=16 && t!=18 && t!=28 && t!=31 && t!=32) continue;
                 xf.apply(p.pos.x, p.pos.z);
                 if (xf.x < -ir || xf.x > W + ir || xf.y < -ir || xf.y > H + ir) continue;
                 if (nd >= drawnX.length) continue;
@@ -609,16 +609,21 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
     }
 
+    /** Zeilenhöhe der Legende. Bei vielen Ortsarten rücken die Zeilen zusammen, damit der Massstab unten frei bleibt. */
+    private float reihe(float th, float H, float s) {
+        int n = 0; for (int i = 0; i < NT; i++) if (shown(i)) n++;
+        return Math.min(Math.max(th + 4 * s, 12 * s), (H - 52 * s) / Math.max(1, n));
+    }
     private void drawUiShapes(ShapeRenderer sh, GameWorld w, Navigator nav, float W, float H, float s) {
         // Legende links (nur Typen des Filters)
         float th = hud.textHeight(0.5f);
-        float row = Math.max(th + 4 * s, 12 * s);
+        float row = reihe(th, H, s);
         float lx = 8 * s, ly = H - 8 * s;
         int nl = 0; for (int i = 0; i < NT; i++) if (shown(i)) nl++;
         float lh = nl * row + 8 * s;
-        sh.setColor(0f, 0f, 0f, 0.55f); sh.rect(lx, ly - lh, 104 * s, lh);
+        sh.setColor(0f, 0f, 0f, 0.55f); sh.rect(lx, ly - lh, 116 * s, lh);
         int li = 0;
-        for (int i = 0; i < NT; i++) if (shown(i)) { icon(sh, lx + 11 * s, ly - 4 * s - li * row - row / 2, 5.5f * s, i); li++; }
+        for (int i = 0; i < NT; i++) if (shown(i)) { icon(sh, lx + 11 * s, ly - 4 * s - li * row - row / 2, Math.min(5.5f * s, row * .46f), i); li++; }
         // Massstab
         float mpp = CityMap.CELL / zoom; // Meter pro Pixel
         float len = 100; float[] opts = {50, 100, 200, 500, 1000, 2000};
@@ -689,7 +694,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
 
     private void drawUiText(GameWorld w, Navigator nav, float W, float H, float s) {
         float th = hud.textHeight(0.5f);
-        float row = Math.max(th + 4 * s, 12 * s);
+        float row = reihe(th, H, s);
         float lx = 8 * s, ly = H - 8 * s;
         int li = 0;
         for (int i = 0; i < NT; i++) if (shown(i)) {
