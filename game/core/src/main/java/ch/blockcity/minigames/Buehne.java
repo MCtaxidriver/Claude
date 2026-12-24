@@ -26,6 +26,7 @@ abstract class Buehne implements Minigames.Game {
     boolean fertig;
     String meldung = "";
     float meldungT;
+    private long schlussSeit, schlussZuletzt;
     private final Vector3 bild = new Vector3();
     private RenderContext letzter;
 
@@ -104,6 +105,12 @@ abstract class Buehne implements Minigames.Game {
 
     /** Im Schlussbild: nochmals spielen oder aufhören. */
     void schluss() {
+        // Kurz warten, sonst drückt der Finger vom Spiel gleich noch einen Schlussknopf
+        long jetzt = System.currentTimeMillis();
+        if (jetzt - schlussZuletzt > 400) schlussSeit = jetzt;
+        schlussZuletzt = jetzt;
+        if (jetzt - schlussSeit < 800) return;
+        if (mg.mainPressed) schlussZuletzt = 0;
         if (mg.mainPressed) begin();
         else if (mg.altPressed) mg.endGame();
     }

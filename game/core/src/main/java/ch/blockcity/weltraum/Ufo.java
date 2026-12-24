@@ -27,7 +27,7 @@ public final class Ufo extends Helicopter {
     public float obenZeit;
     private Actor beute;
     private static final class Fall { Actor a; float v, von; }
-    private final Array<Fall> fallend = new Array<>();
+    private static final Array<Fall> fallend = new Array<>();
     private float uhr;
     private final Vector3 v = new Vector3();
 
@@ -80,7 +80,7 @@ public final class Ufo extends Helicopter {
         AudioSystem.ufo(Math.abs(speed) / tempo);
         if (!ziehen || grounded) { loslassen(); return; }
         AudioSystem.ufoStrahl();
-        if (beute == null) suchen(w);
+        if (beute == null) { suchen(w); neuGefangen(); }
         if (beute == null) return;
         if (beute.removed || beute.dead) { beute = null; return; }
         float ziel = pos.y - 4.6f, k = Math.min(1, 5 * dt);
@@ -100,6 +100,7 @@ public final class Ufo extends Helicopter {
             float d = d2(c) + 6; if (d < best) { best = d; beute = c; }
         }
     }
+    private void neuGefangen() { for (int i = fallend.size - 1; i >= 0; i--) if (fallend.get(i).a == beute) fallend.removeIndex(i); }
     private float d2(Actor a) { float dx = a.pos.x - pos.x, dz = a.pos.z - pos.z; return dx * dx + dz * dz; }
 
     public void loslassen() {
@@ -108,8 +109,14 @@ public final class Ufo extends Helicopter {
         beute = null;
     }
 
+    /** Vor dem Sprung ins All setze ich alles ab, was noch fällt. */
+    static void absetzen(GameWorld w) {
+        for (Fall f : fallend) { f.a.pos.y = w.groundHeight(f.a.pos.x, f.a.pos.z, f.a.pos.y); if (f.a.pos.x < ch.blockcity.city.CityMap.WORLD_SIZE) f.a.damage(300, null); }
+        fallend.clear();
+    }
+    static void leeren() { fallend.clear(); }
     /** Losgelassene Autos fallen und gehen unten kaputt. Leute fallen von selber. */
-    void fallen(GameWorld w, float dt) {
+    static void fallen(GameWorld w, float dt) {
         for (int i = fallend.size - 1; i >= 0; i--) {
             Fall f = fallend.get(i);
             f.v += 22 * dt; f.a.pos.y -= f.v * dt;

@@ -96,12 +96,13 @@ public final class Freizeit {
         }
     }
 
+    /** Die Boxstufe liegt beim Spielstand, damit Preisgeld und Fortschritt zusammen gespeichert werden. */
     static void laden(Preferences p) {
-        billardSiege = p.getInteger("billard", 0); dartSiege = p.getInteger("darts", 0); dartRunden = p.getInteger("dartrunden", 0); boxStufe = p.getInteger("boxen", 0);
+        billardSiege = p.getInteger("billard", 0); dartSiege = p.getInteger("darts", 0); dartRunden = p.getInteger("dartrunden", 0);
         golfRekord = p.getInteger("minigolf", 0); fische = p.getInteger("fische", 0); arten = p.getInteger("fischarten", 0); fischRekord = p.getFloat("fischkg", 0); skiMs = p.getInteger("ski", 0);
     }
     static void sichern(Preferences p) {
-        p.putInteger("billard", billardSiege); p.putInteger("darts", dartSiege); p.putInteger("dartrunden", dartRunden); p.putInteger("boxen", boxStufe);
+        p.putInteger("billard", billardSiege); p.putInteger("darts", dartSiege); p.putInteger("dartrunden", dartRunden);
         p.putInteger("minigolf", golfRekord); p.putInteger("fische", fische); p.putInteger("fischarten", arten); p.putFloat("fischkg", fischRekord); p.putInteger("ski", skiMs);
     }
 
@@ -119,6 +120,7 @@ public final class Freizeit {
     /** Knopf anbieten, wenn ich auf der Anlage oder am Angelplatz stehe. Gibt true zurück, wenn ein Spiel beginnt. */
     boolean update(float dt) {
         golfUhr += dt;
+        if (w.wantedLevel > 0) return false; // mit der Polizei im Nacken spiele ich nicht
         Vector3 p = w.player.pos;
         int g = golfNah();
         if (g >= 0) {

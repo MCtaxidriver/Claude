@@ -74,6 +74,7 @@ public class SaveSystem implements GameSystem {
         p.putInteger("jobsDone", ch.blockcity.activities.MissionenApp.done);
         p.putInteger("haare", w.player.haarfarbe);
         WeaponSystem ws = WeaponSystem.get(w);
+        p.putInteger("boxStufe", ch.blockcity.minigames.Freizeit.boxStufe);
         p.putInteger("schirme", w.player.fallschirme);
         p.putBoolean("jetpack", w.player.jetpack); p.putBoolean("jetpackAn", w.player.jetpackAn);
         if (ws != null) {
@@ -111,6 +112,7 @@ public class SaveSystem implements GameSystem {
         ch.blockcity.minigames.Minigames.bestBowl = Math.max(ch.blockcity.minigames.Minigames.bestBowl, p.getInteger("mgBowl", 0));
         ch.blockcity.activities.MissionenApp.done = Math.max(ch.blockcity.activities.MissionenApp.done, p.getInteger("jobsDone", 0));
         ch.blockcity.minigames.Minigames.bestWave = Math.max(ch.blockcity.minigames.Minigames.bestWave, p.getInteger("mgWave", 0));
+        ch.blockcity.minigames.Freizeit.boxStufe = p.getInteger("boxStufe", 0);
         w.player.fallschirme = p.getInteger("schirme", 0);
         w.player.jetpack = p.getBoolean("jetpack", false); w.player.jetpackAn = p.getBoolean("jetpackAn", true);
         w.player.haare(p.getInteger("haare", -1));

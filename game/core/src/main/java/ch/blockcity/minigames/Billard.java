@@ -323,7 +323,7 @@ final class Billard extends Buehne {
         float W = hud.W(), H = hud.H();
         if (phase == ENDE) {
             boolean g = sieger == 1;
-            tafel(hud, g ? "GEWONNEN!" : "VERLOREN", g ? Ui.GOLD : Ui.RED, g ? "DIE SCHWARZE IST DRIN" : rest(true) > 0 && !ich ? "DER GEGNER WAR SCHNELLER" : "DIE SCHWARZE FIEL ZU FRÜH", g ? "GEWINN: 150 CHF" : "DAS SPIEL WAR GRATIS", "SIEGE BISHER: " + Freizeit.billardSiege, "NOCHMAL");
+            tafel(hud, g ? "GEWONNEN!" : "VERLOREN", g ? Ui.GOLD : Ui.RED, g ? "DIE SCHWARZE IST DRIN" : !ich ? "DER GEGNER WAR SCHNELLER" : "DIE SCHWARZE FIEL ZU FRÜH", g ? "GEWINN: 150 CHF" : "DAS SPIEL WAR GRATIS", "SIEGE BISHER: " + Freizeit.billardSiege, "NOCHMAL");
             return;
         }
         kopf(hud, "ROT (DU): " + rest(true) + "     BLAU: " + rest(false), rest(true) == 0 && ich ? "JETZT DIE SCHWARZE" : ich ? "VERSENKE DIE ROTEN KUGELN" : "DER GEGNER SPIELT");

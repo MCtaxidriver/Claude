@@ -78,6 +78,10 @@ public class Character extends Actor {
         vel.y -= g * dt;
         float vorY = pos.y;
         pos.mulAdd(vel, dt);
+        if (vel.y > 0) { // Mit dem Kopf an der Decke geht es nicht weiter hoch
+            float decke = world.city.decke(pos.x, pos.z, vorY + 1.7f, pos.y + 1.7f, radius);
+            if (decke < Float.MAX_VALUE) { pos.y = Math.min(pos.y, decke - 1.71f); vel.y = 0; }
+        }
         // Im schnellen Fall suche ich den Boden ab der alten Höhe, sonst falle ich in einem Schritt durch ein Dach
         float ground = world.groundHeight(pos.x, pos.z, vel.y < -6f ? Math.max(pos.y, vorY) : pos.y);
         // Treppab bleibe ich auf den Stufen, statt von Kante zu Kante zu fallen

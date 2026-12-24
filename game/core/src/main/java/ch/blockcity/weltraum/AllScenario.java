@@ -15,6 +15,7 @@ public final class AllScenario {
     private static float seit, logT;
     private static final String TUN = System.getenv("BLOCKCITY_TUN") == null ? "" : System.getenv("BLOCKCITY_TUN");
 
+    private static float hoch;
     public static void lauf(GameWorld w, Controls c, float t, float dt) {
         if (t < 1) return;
         Weltraum all = Weltraum.get(w);
@@ -45,6 +46,7 @@ public final class AllScenario {
             case "rover" -> { c.moveY = 1; c.moveX = MathUtils.sin(seit * .5f) * .4f; }
             case "rennen", "golf", "jagd" -> { if (seit > .5f && !gedrueckt) { gedrueckt = true; c.actionPressed = true; } all.testLenken(c, seit); }
             case "vor" -> c.moveY = 1;
+            case "hoch" -> { c.jump = seit % 1.7f > .3f; if (w.player.pos.y > hoch) System.out.printf("[ALL] hoch %.2f bei %.1f,%.1f%n", hoch = w.player.pos.y, w.player.pos.x, w.player.pos.z); }
             case "jet" -> { c.jump = seit > .5f && seit < 6; c.moveY = 1; }
             case "meer" -> all.testTauchen(c, seit);
             case "raus" -> { c.moveY = seit < 7 ? 1 : 0; }

@@ -9,7 +9,12 @@ Ich erkunde in Block City 2 eine Inselwelt von 7,168 × 7,168 km. Die [Versionsn
 
 ## Spielinhalt
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
-- Neu im Osten und Süden: die Hochhausstadt Hochwil, das Bergdorf Schneehorn, die Rennstrecke Kurvental und die Kaserne Wehrau mit Panzern und Jeeps
+- Weltraum: Rakete am Kap, Flug zum Mond mit Rovern, Kristallen und einem UFO zum Erobern, dazu eine Raumstation ohne Schwerkraft
+- Tauchgang mit dem gelben U-Boot: Perlen, Wrack, versunkene Stadt, Haie, ein Wal zum Reiten und ein Kraken
+- Freizeit: Billard, Darts, Boxen, Minigolf, Angeln und ein Skirennen in Schneehorn
+- Eigene Häuser auf allen Inseln mit sieben Einrichtungsstilen und einem Regal für Andenken
+- Jetpack vom Raketenplatz: SPRUNG halten und fliegen
+- Im Osten und Süden: die Hochhausstadt Hochwil, das Bergdorf Schneehorn, die Rennstrecke Kurvental und die Kaserne Wehrau mit Panzern und Jeeps
 - Vier Berge mit Gipfelwegen, Seilbahn, Gleitschirm und Schlittelrennen, dazu Hügel, Kühe, Schafe und Steinböcke
 - Passanten mit 19 Rollen und eigenem Tagesablauf. Mit REDEN frage ich nach dem Weg
 - Rund 260 Klänge für Motoren, Waffen, Schritte und Gegenden, dazu ein Autoradio mit drei Sendern

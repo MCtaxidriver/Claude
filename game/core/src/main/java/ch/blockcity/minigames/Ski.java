@@ -23,7 +23,7 @@ final class Ski extends Buehne {
     boolean luft, hocke, neuerRekord;
     private float sturz, schub, wackel;
     final float[][] tore = new float[TORE][3];
-    final float[][] dinge = new float[150][4];
+    final float[][] dinge = new float[300][4];
     int nDinge;
     private ModelInstance[] piste;
     private ModelInstance fahrer, skiL, skiR, stangeR, stangeB, tuch, tuchB, baum, fels, schanze, himmel, ziel, wolke;

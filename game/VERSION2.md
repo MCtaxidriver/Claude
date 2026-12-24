@@ -1,3 +1,24 @@
+# Block City 2 · Version 3.0: Weltraum, Meer und Freizeit
+
+[APK](dist/BlockCity2.apk) · [Bilder](docs/version2/v30)
+
+Der Versionscode steigt von 9 auf 10. Kennung und Signaturschlüssel bleiben gleich, alte Spielstände laufen weiter.
+
+## Was neu ist
+
+| Bereich | Inhalt |
+|---|---|
+| Weltraum | Am Raketenplatz Kap im Südosten steige ich ein und fliege selber durch Sterne und Asteroiden. Der Flug ist gratis, und heim komme ich jederzeit. |
+| Mond | Wenig Schwerkraft, Rover, 25 Kristalle, ein Rennen durch die Krater und Mondgolf. Im grossen Krater bewachen Aliens ein UFO. Wer es erobert, behält es und hebt damit auf der Erde Autos hoch. |
+| Raumstation | Ich schwebe durch die Module, fange Schoggitafeln und flicke draussen Lecks. |
+| Unter Wasser | Vier gelbe U-Boote liegen am Ufer. Unten gibt es 20 Perlen, ein Wrack, eine versunkene Stadt, Haie, einen Wal zum Reiten und im Graben einen Kraken. |
+| Jetpack | Für CHF 12'000 am Raketenplatz. SPRUNG halten heisst fliegen, beim Loslassen sinke ich sanft. |
+| Freizeit | Billard und Darts in den Bars, Boxen gegen vier Gegner im Boxclub, fünf Minigolfanlagen, 14 Angelplätze und ein Skirennen in Schneehorn. |
+| Eigene Häuser | Jedes Haus ist neu möbliert, mit Küche, Stube, Schlafecke und Dartscheibe. In grossen Häusern steht ein Billardtisch. Ich wähle gratis zwischen sieben Stilen, und im Regal sammeln sich Andenken aus den Spielen. |
+| Handy | Die App AUFTRÄGE führt zu allen neuen Orten. In der Hilfe stehen drei neue Seiten. |
+
+@@TEST@@
+
 # Block City 2 · Version 2.7: Leben auf allen Inseln
 
 [APK](dist/BlockCity2.apk) · [Bilder](docs/version2/inseln)

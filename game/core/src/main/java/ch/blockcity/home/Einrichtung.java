@@ -69,7 +69,20 @@ final class Einrichtung {
         m.fest(sx - 1.3f, oy, sz - .1f, sx + 1.3f, oy + .55f, sz + .85f); m.fest(sx - 1.3f, oy, sz + .65f, sx + 1.3f, oy + .98f, sz + .85f);
         m.fest(sx - 1.1f, oy, oz + s.zf() + .3f, sx + 1.1f, oy + .55f, oz + s.zf() + .75f);
         m.fest(kx, oy, kz, kx + .62f, oy + 1.02f, kz + (gross(s) ? 4.2f : 2.6f));
+        float rz = oz + Math.min(s.zf() + s.d * .7f + .75f, s.wardZ() - 1.35f), rx = ox + s.x0() + s.w - .3f;
+        m.fest(rx - .38f, oy, rz - .78f, rx, oy + 2, rz + .78f); // Regal mit den Andenken
         if (gross(s)) { float tx = ox + tischX(s), tz = oz + tischZ(s); m.fest(tx - .8f, oy, tz - 1.4f, tx + .8f, oy + .9f, tz + 1.4f); m.fest(kx + 1.75f, oy, kz + 1.2f, kx + 2.45f, oy + .95f, kz + 3.2f); }
+    }
+
+    /** Grosse Stücke, die nur zu einem Stil gehören: Mitte x, z und halbe Masse. HomeSystem schiebt mich dort hinaus. */
+    static float[] stueck(HouseBuilder.Spec s, int stil) {
+        float vorn = s.zf() + .3f;
+        return switch (stil) {
+            case 3 -> gross(s) ? new float[]{s.x0() + s.w - 1.75f, sofaZ(s) + 2.3f, 1, .65f} : null;
+            case 4 -> new float[]{Math.max(s.doorX() - 1.45f, s.x0() + 1.9f), vorn + .75f, .65f, .7f};
+            case 6 -> new float[]{s.doorX() + 1.5f, vorn + .35f, .45f, .27f};
+            default -> null;
+        };
     }
 
     private void q(int f, float x, float y, float z, float sx, float sy, float sz) { b.q(f, x, Y + y + sy / 2, z, sx, sy, sz); }

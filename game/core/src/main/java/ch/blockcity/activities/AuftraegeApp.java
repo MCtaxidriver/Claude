@@ -113,7 +113,7 @@ public class AuftraegeApp extends PhoneApp {
         mini(mg, Minigames.A_BOWL, Icons.MAP + 11, 0x9c3f63, "Bowling", "Fünf Runden, Strike und Spare geben Bonus.", "BIS CHF 300", "REKORD " + Minigames.bestBowl);
         mini(mg, Minigames.A_ZOMBIE, Icons.MAP + 25, 0x3f7a33, "Zombies", "Im Labor den roten Knopf drücken und die Wellen überleben.", "GELD PRO WELLE", "REKORD WELLE " + Minigames.bestWave);
         mini(mg, Minigames.A_CHOP, Icons.MAP + 9, 0x59606b, "Autoverwertung", "Geklaute Autos verkaufen. Wunschliste mit 50 % mehr: " + mg.wunschliste(), "BIS CHF 500", "VERKAUFT " + Minigames.carsSold);
-        mini(mg, Minigames.A_GOLF, Icons.MAP + 29, 0x2f8a4c, "Minigolf", "Sechs Bahnen mit Windmühle und Hügel. Unter 17 Schlägen gibt es am meisten.", "BIS CHF 500", ch.blockcity.minigames.Freizeit.golfRekord > 0 ? "REKORD " + ch.blockcity.minigames.Freizeit.golfRekord : "NEU");
+        mini(mg, Minigames.A_GOLF, Icons.MAP + 29, 0x2f8a4c, "Minigolf", "Sechs Bahnen mit Windmühle und Hügel. Mit höchstens 12 Schlägen gibt es am meisten.", "BIS CHF 500", ch.blockcity.minigames.Freizeit.golfRekord > 0 ? "REKORD " + ch.blockcity.minigames.Freizeit.golfRekord : "NEU");
         mini(mg, Minigames.A_ANGELN, Icons.MAP + 30, 0x2a68a8, "Angeln", "Auswerfen, auf den Biss warten und den Fisch einholen. Acht Arten leben im Wasser.", "NACH GEWICHT", "ARTEN " + Integer.bitCount(ch.blockcity.minigames.Freizeit.arten) + "/8");
         lokal(Vorlage.BAR, Icons.AIM, 0x1f6b3a, "Billard und Darts", "In jeder Bar gegen einen Gast. Geh an den Tisch oder an die Scheibe.", "CHF 120 BIS 150");
         lokal(Vorlage.BOXCLUB, Icons.MISSION, 0xa82828, "Boxkampf", "Vier Gegner im Ring des Boxclubs. Weich aus und schlag zurück.", "BIS CHF 1200");

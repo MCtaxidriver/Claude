@@ -14,7 +14,7 @@ final class Darts extends Buehne {
     static final float BULL = .013f, HALB = .03f, T0 = .135f, T1 = .155f, D0 = .222f, D1 = .242f, TAFEL_Z = 2.4f, TAFEL_Y = 1.7f;
     static final int ZIEL = 0, FLUG = 1, SCHAUEN = 2, GEGNER = 3, ENDE = 4;
 
-    int phase, wurf, punkteIch, punkteEr, vorher, runde, wert, sieger;
+    int phase, wurf, stecken, punkteIch, punkteEr, vorher, runde, wert, sieger;
     boolean ich;
     float zx, zy, ruhe, t, flug, warte, zielX, zielY;
     final float[] px = new float[3], py = new float[3];
@@ -70,7 +70,7 @@ final class Darts extends Buehne {
         sag("VON 301 GENAU AUF NULL", 2.5f);
     }
     private void neu(boolean dran) {
-        ich = dran; wurf = 0; phase = dran ? ZIEL : GEGNER; warte = 1.1f; vorher = dran ? punkteIch : punkteEr; ruhe = 0; zx = 0; zy = 0; was = "";
+        ich = dran; wurf = stecken = 0; phase = dran ? ZIEL : GEGNER; warte = 1.1f; vorher = dran ? punkteIch : punkteEr; ruhe = 0; zx = 0; zy = 0; was = "";
     }
 
     @Override public void layout(float W, float H) {
@@ -133,7 +133,7 @@ final class Darts extends Buehne {
         float r = (float) Math.sqrt(px[wurf] * px[wurf] + py[wurf] * py[wurf]);
         int z = zahl(px[wurf], py[wurf]);
         was = wert == 50 ? "BULL! 50" : wert == 0 ? "DANEBEN" : r >= D0 ? "DOPPEL " + z : r >= T0 && r < T1 ? "DREIFACH " + z : "" + wert;
-        wurf++; sieger = 0;
+        stecken = ++wurf; sieger = 0;
         ton("dart", .9f);
         int p = (ich ? punkteIch : punkteEr) - wert;
         warte = ich ? .7f : .5f;
@@ -149,7 +149,7 @@ final class Darts extends Buehne {
         scheibe.transform.setToTranslation(ox, oy + TAFEL_Y, oz + TAFEL_Z + .06f).rotate(Vector3.X, -90);
         ctx.batch.render(scheibe, licht);
         ModelInstance m = ich ? pfeilIch : pfeilEr;
-        for (int i = 0; i < wurf; i++) pfeilBei(ctx, m, px[i], py[i], TAFEL_Z + .04f, 4 + i * 3);
+        for (int i = 0; i < stecken; i++) pfeilBei(ctx, m, px[i], py[i], TAFEL_Z + .04f, 4 + i * 3);
         if (phase == FLUG) { float f = flug; pfeilBei(ctx, m, px[wurf] * f + .12f * (1 - f), py[wurf] * f - .12f * (1 - f) + .12f * f * (1 - f), .7f + (TAFEL_Z - .66f) * f, 10 - 14 * f); }
     }
     /** Die Kamera schaut nach +Z, darum liegt rechts auf dem Bildschirm bei -X. */

@@ -176,6 +176,7 @@ public class WantedSystem implements GameSystem, GameListener {
 
     @Override
     public void onCrime(GameWorld w, String type, Vector3 where, int severity) {
+        if (w.city.fremd != null) return; // auf dem Mond gibt es keine Polizei
         if (severity <= 0 || w.player.dead) return;
         if (!(severity >= 3 || w.wantedLevel > 0 || witnessed(w, where))) return;
         float amt = severity == 1 ? 0.6f : severity == 2 ? 1.0f : severity == 3 ? 1.6f : severity == 4 ? 2.2f : 3f;
@@ -192,7 +193,7 @@ public class WantedSystem implements GameSystem, GameListener {
 
     @Override
     public void onActorKilled(GameWorld w, Actor victim, Actor killer) {
-        if (killer != w.player) return;
+        if (killer != w.player || w.city.fremd != null) return;
         if (victim instanceof Officer) {
             add(2.2f, 5f);
             if (police == null) police = w.system(PoliceSystem.class);

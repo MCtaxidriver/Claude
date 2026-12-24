@@ -203,7 +203,7 @@ public class Player extends Character {
         if (jetpack && jetpackAn && !drin && world.city.fremd == null && !swimming) {
             if (c.jump && luftzeit > .22f) {
                 duese = true;
-                vel.y = Math.min(vel.y + 48 * dt, pos.y > 170 ? 0 : 9);
+                vel.y = Math.min(vel.y + 48 * dt, pos.y > world.city.boden(pos.x, pos.z) + 170 ? 0 : 9);
             }
             if (!onGround && luftzeit > .22f) { wx *= 2.1f; wz *= 2.1f; if (vel.y < -9) vel.y = Math.min(-9, vel.y + 60 * dt); }
         }

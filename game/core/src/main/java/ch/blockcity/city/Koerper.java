@@ -192,6 +192,25 @@ public final class Koerper {
         }
         return hit;
     }
+    /** Tiefste Unterkante zwischen altem und neuem Scheitel, sonst MAX_VALUE. */
+    float decke(float x, float z, float alt, float neu, float r) {
+        float best = Float.MAX_VALUE;
+        int cx = cellOf(x), cz = cellOf(z);
+        for (int j = cz - 1; j <= cz + 1; j++) for (int i = cx - 1; i <= cx + 1; i++) {
+            if (!inside(i, j)) continue;
+            bereit(i, j);
+            int q = idx(i, j), nr = m.buildingId[q];
+            if (nr >= 0 && !m.hohlesHaus(nr, alt - 1.7f)) for (int n = von[nr]; n < von[nr + 1]; n++) best = Math.min(best, unten(n, nr, x, z, alt, neu, r));
+            for (int n = kopf.get(q, 0); n > 0; n = weiter.items[n - 1]) best = Math.min(best, unten(nummer.items[n - 1], -1, x, z, alt, neu, r));
+        }
+        return best;
+    }
+    private float unten(int j, int haus, float x, float z, float alt, float neu, float r) {
+        float[] a = k.items;
+        int i = j * N, f = (int) a[i + 7];
+        if (a[i + 1] < alt - .05f || a[i + 1] > neu || x <= a[i] - r || x >= a[i + 3] + r || z <= a[i + 2] - r || z >= a[i + 5] + r) return Float.MAX_VALUE;
+        return (f & LEICHT) != 0 || !gilt(f, haus) ? Float.MAX_VALUE : a[i + 1];
+    }
     private boolean stoss(int j, int haus, Vector3 pos, float r, boolean leicht) {
         float[] a = k.items;
         int i = j * N;

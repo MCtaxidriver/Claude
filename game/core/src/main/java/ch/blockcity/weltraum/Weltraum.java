@@ -40,6 +40,11 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     private Tiefsee meer;
     /** Tauchgang: 1 hinunter, 2 hinauf. Der Platz merkt sich, wo ich eingestiegen bin. */
     private int tauchReise, tauchPlatz;
+    /** Truhen, Kraken und Lecks füllen sich erst nach zehn Minuten wieder auf. */
+    private static final float PAUSE = 600;
+    private float uhr = PAUSE, meerSeit = 0, stationSeit = 0;
+    private void ankunftMeer() { boolean neu = uhr - meerSeit >= PAUSE; if (neu) meerSeit = uhr; meer.ankunft(neu); }
+    private void ankunftStation() { boolean neu = uhr - stationSeit >= PAUSE; if (neu) stationSeit = uhr; station.ankunft(neu); }
     private ModelInstance steg;
     public int perlen;
     public boolean krakenBesiegt;
@@ -72,6 +77,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         this.w = w;
         ch.blockcity.economy.SaveSystem s = ch.blockcity.economy.SaveSystem.get(w);
         jetzt = this;
+        Ufo.leeren();
         if (s != null) s.ladeWeltraum(this);
         float y = w.city.boden(KAP_X, KAP_Z);
         w.city.fest(KAP_X - 1.7f, y, KAP_Z - 1.7f, KAP_X + 1.7f, y + 18, KAP_Z + 1.7f);
@@ -101,7 +107,9 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     @Override public void update(GameWorld w, float dt) {
         t += dt;
         schwarz = MathUtils.clamp(schwarz + (blende - schwarz > 0 ? 1 : -1) * dt * 1.8f, Math.min(schwarz, blende), Math.max(schwarz, blende));
-        if (ufo != null) ufo.fallen(w, dt);
+        uhr += dt;
+        Ufo.fallen(w, dt);
+        if (w.city.fremd != null) ch.blockcity.weather.WeatherSystem.gripFactor = 1; // auf dem Mond regnet es nicht
         jetpack.update(w);
         switch (phase) {
             case START -> start(dt);
@@ -117,7 +125,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     private void frei(float dt) {
         Player p = w.player;
         if (ufoReise != 0) { ufoSprung(); return; }
-        if (tauchReise != 0) { tauchSprung(); return; }
+        if (tauchReise != 0) { p.claimAction(tauchReise == 1 ? "TAUCHEN" : "AUFTAUCHEN"); w.controls.actionPressed = false; tauchSprung(); return; }
         if (w.city.fremd == null) { kap(dt); steg(); return; }
         AudioSystem.raumklang(imMeer() || amStation() && station.drinnen(p.pos) ? .5f : .12f);
         w.city.fremd.update(w, dt);
@@ -128,7 +136,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     private void kap(float dt) {
         Player p = w.player;
         float d = Vector3.dst(p.pos.x, 0, p.pos.z, KAP_X, 0, KAP_Z);
-        if (p.vehicle == null && !p.dead && d < 7) {
+        if (p.vehicle == null && !p.dead && p.onGround && d < 7) {
             if (w.wantedLevel > 0 || beschaeftigt()) { if (w.controls.actionPressed) w.toast(w.wantedLevel > 0 ? "Mit Fahndung startet die Rakete nicht." : "Erst den laufenden Auftrag beenden.", 2.5f); }
             p.claimAction("RAKETE");
             if (w.controls.actionPressed && w.wantedLevel == 0 && !beschaeftigt()) {
@@ -163,7 +171,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         }
     }
 
-    private boolean beschaeftigt() { MissionSystem ms = MissionSystem.get(w); return ms != null && ms.active != null || w.city.innen != null && w.city.innen.drin(w.player.pos); }
+    private boolean beschaeftigt() { MissionSystem ms = MissionSystem.get(w); ch.blockcity.minigames.Minigames mg = ch.blockcity.minigames.Minigames.get(w); return ms != null && ms.active != null || mg != null && mg.isBusy() || w.city.innen != null && w.city.innen.drin(w.player.pos); }
 
     /** Rakete starten. heim: zurück zur Erde. */
     void los(boolean mondziel, boolean heim) {
@@ -232,7 +240,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         if (lohn > 0) w.addMoney(lohn, f.sterne + " Sterne, " + f.abschuss + " Asteroiden");
         if (heim) w.city.fremd = null;
         else if (zumMond) { w.city.fremd = mond(); mondBesetzen(); }
-        else { w.city.fremd = station(); station.ankunft(); }
+        else { w.city.fremd = station(); ankunftStation(); }
         phase = LANDUNG; t = 0; blende = 0;
         w.player.pos.set(fuss()).add(3.5f, 0, 3.5f);
         for (float[] c : wolken) c[4] = 0;
@@ -283,7 +291,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     private void steg() {
         Player p = w.player;
         ch.blockcity.minigames.Freizeit f = freizeit();
-        if (f == null || p.dead || p.vehicle != null) return;
+        if (f == null || p.dead || !p.onGround || p.vehicle != null) return;
         for (int i = 0; i < f.nTauch; i++) {
             if (Vector3.dst2(p.pos.x, 0, p.pos.z, f.tauch[i][0], 0, f.tauch[i][1]) > 3.2f * 3.2f) continue;
             p.claimAction("TAUCHEN");
@@ -297,9 +305,10 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     private void tauchSprung() {
         if (schwarz < .99f) return;
         Player p = w.player;
+        if (tauchReise == 1 && (p.vehicle != null || p.dead)) { tauchReise = 0; blende = 0; return; }
         p.vel.setZero(); p.knockdownTimer = 0;
         if (tauchReise == 1) {
-            w.city.fremd = meer(); meer.ankunft(); meer.aufwachen(p.pos);
+            w.city.fremd = meer(); ankunftMeer(); meer.aufwachen(p.pos);
             anzug.anziehen(p, true);
             WeaponSystem ws = WeaponSystem.get(w); if (ws != null) ws.select(Weapon.FISTS);
             p.yaw = w.camera.yaw = .8f; w.camera.pitch = .2f;
@@ -317,7 +326,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     }
     private void imMeerFrei() {
         Player p = w.player;
-        if (p.dead || meer.reitet) return;
+        if (p.dead || meer.reitet || meer.haiNah) return;
         float dx = p.pos.x - meer.mx, dz = p.pos.z - meer.mz;
         if (dx * dx + dz * dz < 81 && p.pos.y < 24 || p.pos.y > Tiefsee.OBEN - 3) {
             p.claimAction("AUFTAUCHEN");
@@ -330,7 +339,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         if (schwarz < .99f) return;
         Vehicle u = w.player.vehicle;
         if (u instanceof Ufo x) {
-            x.loslassen(); x.obenZeit = 0; x.vel.setZero(); x.speed = 0;
+            x.loslassen(); Ufo.absetzen(w); x.obenZeit = 0; x.vel.setZero(); x.speed = 0;
             if (ufoReise == 1) {
                 w.city.fremd = mond(); mondBesetzen(); anzug.anziehen(w.player);
                 x.pos.set(mond.mx - 30, 70, mond.mz + 60); x.yaw = MathUtils.PI;
@@ -512,7 +521,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
             float weit = (float) Math.hypot(ball.x - abschlag.x, ball.z - abschlag.z), nah = 1e9f;
             for (float[] f : FAHNEN) nah = Math.min(nah, (float) Math.hypot(ball.x - mond.mx - f[0], ball.z - mond.mz - f[1]));
             bestSchlag = Math.max(bestSchlag, weit);
-            int geld = nah < 3 ? 1000 : nah < 8 ? 400 : nah < 16 ? 150 : 0;
+            int geld = nah < 3 ? 400 : nah < 8 ? 150 : nah < 16 ? 50 : 0;
             golfGeld += geld;
             w.toast(Math.round(weit) + " m weit, " + Math.round(nah) + " m neben der Fahne" + (geld > 0 ? ": CHF " + geld : ""), 3, geld > 0 ? GRUEN : Color.WHITE);
             AudioSystem.play(w, geld > 0 ? "erfolg" : "tippen", 1);
@@ -779,7 +788,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         if (z == null) return;
         float dx = z.x - w.player.pos.x, dy = z.y - w.player.pos.y - .5f, dz = z.z - w.player.pos.z;
         w.camera.yaw = MathUtils.atan2(dx, dz); w.camera.pitch = .3f - MathUtils.atan2(dy, (float) Math.hypot(dx, dz)); c.moveY = 1;
-        c.actionPressed = !meer.reitet && (int) (seit * 60) % 20 == 0;
+        c.actionPressed = seit > 3 && !meer.reitet && (int) (seit * 60) % 20 == 0;
     }
 
     /** Springt ohne Flug direkt an einen Ort: mond, station, flug, start. */
@@ -796,8 +805,8 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         switch (wohin) {
             case "start" -> { w.player.pos.set(KAP_X + 4, 0, KAP_Z + 5); los(true, false); return; }
             case "flug" -> { los(true, false); t = START_ZEIT; return; }
-            case "meer" -> { w.city.fremd = meer(); meer.ankunft(); anzug.anziehen(w.player, true); }
-            case "station" -> { w.city.fremd = station(); station.ankunft(); }
+            case "meer" -> { w.city.fremd = meer(); ankunftMeer(); anzug.anziehen(w.player, true); }
+            case "station" -> { w.city.fremd = station(); ankunftStation(); }
             default -> { w.city.fremd = mond(); mondBesetzen(); }
         }
         anzug.anziehen(w.player);

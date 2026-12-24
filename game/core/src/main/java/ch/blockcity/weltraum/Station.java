@@ -166,7 +166,7 @@ final class Station extends Fremdwelt {
 
     // ------------------------------------------------------------------ Ablauf
 
-    void ankunft() { jagd = false; flicken = 0; java.util.Arrays.fill(dicht, false); }
+    void ankunft(boolean neu) { jagd = false; flicken = 0; if (neu) java.util.Arrays.fill(dicht, false); }
 
     void jagdStarten(GameWorld w) {
         jagd = true; rest = ZEIT; gefangen = 0;

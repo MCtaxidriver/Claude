@@ -49,9 +49,18 @@ public abstract class Fremdwelt {
         return best;
     }
 
+    /** Tiefste Unterkante zwischen altem und neuem Scheitel. */
+    public float decke(float x, float z, float alt, float neu, float r) {
+        float best = Float.MAX_VALUE;
+        float[] k = kaesten.items;
+        for (int i = 0; i < kaesten.size; i += 6)
+            if (k[i + 1] >= alt - .05f && k[i + 1] <= neu && x > k[i] - r && x < k[i + 3] + r && z > k[i + 2] - r && z < k[i + 5] + r) best = Math.min(best, k[i + 1]);
+        return best;
+    }
     /** Schiebt einen Kreis aus allem Festen. n sammelt die Richtung. */
     public boolean stoss(Vector3 p, float r, Vector3 n) {
-        boolean hit = rand(p);
+        rand(p); // der Rand hält mich nur auf, er zählt nicht als Aufprall
+        boolean hit = false;
         float nx = 0, nz = 0;
         float[] k = kaesten.items;
         for (int i = 0; i < kaesten.size; i += 6) {

@@ -292,7 +292,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         for (TouchControls.TouchButton b : screen.touch.buttons) { b.held = false; }
         screen.touch.joyPointer = -1;
         w.camera.override = true;
-        for (int i = 0; i < MAXP; i++) { pd[i] = pdPrev[i] = Gdx.input.isTouched(i); }
+        for (int i = 0; i < MAXP; i++) { pd[i] = pdPrev[i] = Gdx.input.isTouched(i); ptxPrev[i] = ptx[i] = Gdx.input.getX(i); ptyPrev[i] = pty[i] = Gdx.graphics.getHeight() - Gdx.input.getY(i); }
         mainWasDown = false;
         g.begin();
     }

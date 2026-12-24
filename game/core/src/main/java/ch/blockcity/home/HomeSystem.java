@@ -284,6 +284,8 @@ public class HomeSystem implements GameSystem {
                 if (w.controls.actionPressed) { w.controls.actionPressed = false; if (h.owned) openWardrobe(h); else openHome(h); }
                 return;
             }
+            float[] st = h.owned ? Einrichtung.stueck(sp, h.stil) : null;
+            if (st != null) hinaus(w, st, lx, lz);
             if (spieltisch(w, h, lx, lz)) return;
             float tdx = lx - sp.doorX(), tdz = lz - (sp.zf() + INNEN_Z);
             if (tdx * tdx + tdz * tdz < 2.2f * 2.2f) { // Kaufen und Verwalten geht im Eingang, nicht mehr vor dem Haus
@@ -312,8 +314,14 @@ public class HomeSystem implements GameSystem {
         }
     }
 
+    private static void hinaus(GameWorld w, float[] k, float x, float z) {
+        float r = 0.35f, dx = x - k[0], dz = z - k[1], tx = k[2] + r - Math.abs(dx), tz = k[3] + r - Math.abs(dz);
+        if (tx <= 0 || tz <= 0) return;
+        if (tx < tz) w.player.pos.x += dx < 0 ? -tx : tx; else w.player.pos.z += dz < 0 ? -tz : tz;
+    }
     /** Dartscheibe in jedem Haus, Billardtisch in den grossen. */
     private boolean spieltisch(GameWorld w, Home h, float x, float z) {
+        if (w.wantedLevel > 0) return false;
         HouseBuilder.Spec s = h.spec;
         float dx = x - Einrichtung.dartX(s), dz = Einrichtung.dartZ(s) - z;
         int was = Math.abs(dx) < 0.7f && dz < 2.6f ? 1 : -1;
@@ -503,6 +511,10 @@ public class HomeSystem implements GameSystem {
         if (!h.owned || h.stil != stil) {
             debugStil(haus, stil);
             regalFuellen(); w.player.pos.set(h.ox + s.doorX(), h.oy + 0.1f, h.oz + s.zf() + 1.6f); w.player.yaw = 0; w.camera.yaw = 0; w.camera.snapTo(w);
+        }
+        if (blick == 4) { // Jetpack unter der Decke
+            w.player.jetpack = w.controls.jump = true;
+            System.out.printf("[HEIM] %.2f %.2f %.2f boden=%.2f%n", w.player.pos.x - h.ox - s.doorX(), w.player.pos.y - h.oy, w.player.pos.z - h.oz - s.zf(), w.player.vel.y);
         }
         if (blick > 2) return;
         w.camera.override = true;

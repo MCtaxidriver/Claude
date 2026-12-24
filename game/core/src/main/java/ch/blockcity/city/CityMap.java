@@ -305,6 +305,11 @@ public class CityMap {
         return loesen(pos, radius, normalOut, pos == ich, pos.x, pos.z);
     }
 
+    /** Unterkante, an der ein Kopf auf dem Weg nach oben anschlägt, sonst MAX_VALUE. alt und neu sind die Scheitelhöhen. */
+    public float decke(float x, float z, float alt, float neu, float r) {
+        return fremd != null ? fremd.decke(x, z, alt, neu, r) : koerper().decke(x, z, alt, neu, r);
+    }
+
     private final Vector3 stelle = new Vector3(), einzel = new Vector3();
     /**
      * Löst ein ganzes Fahrzeug aus allem Festen. Ich lege Kreise über die Karosserie, damit weder Nase noch Heck in einer

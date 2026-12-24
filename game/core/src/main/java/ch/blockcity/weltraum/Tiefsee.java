@@ -37,6 +37,8 @@ public final class Tiefsee extends Fremdwelt {
     final Hai[] haie = new Hai[HAIE];
     final Vector3 wal = new Vector3();
     boolean reitet;
+    /** Ein Hai ist in Schlagweite, dann gehört der Knopf ihm. */
+    boolean haiNah;
     private float walW;
     private final Array<ModelInstance> stuecke = new Array<>();
     private final Array<Vector3> stueckMitte = new Array<>();
@@ -120,8 +122,8 @@ public final class Tiefsee extends Fremdwelt {
     }
     @Override public void aufwachen(Vector3 aus) { aus.set(amGrund(BOOT[0] + 6, BOOT[1] + 3, 4)); }
 
-    /** Neuer Tauchgang: Truhen sind wieder zu, der Kraken ist zurück. */
-    void ankunft() { reitet = false; kraken = 0; java.util.Arrays.fill(siegelAn, false); java.util.Arrays.fill(truheOffen, false); for (Hai x : haie) { x.jagt = false; x.flucht = 4; } }
+    /** Neuer Tauchgang. neu: Truhen sind wieder zu, der Kraken ist zurück. */
+    void ankunft(boolean neu) { reitet = false; if (neu || kraken != 2) { kraken = 0; java.util.Arrays.fill(siegelAn, false); } if (neu) java.util.Arrays.fill(truheOffen, false); for (Hai x : haie) { x.jagt = false; x.flucht = 4; } }
 
     // ------------------------------------------------------------------ Bauten
 
@@ -369,6 +371,7 @@ public final class Tiefsee extends Fremdwelt {
             if (d < 5.5f) nah = x;
             if (d < 1.9f) { x.flucht = 7; x.jagt = false; p.damage(14, null); AudioSystem.play(w, "punch", 1); w.camera.shake(.5f); }
         }
+        haiNah = nah != null;
         if (nah != null) {
             p.claimAction("HAI BOXEN");
             if (w.controls.actionPressed) { w.controls.actionPressed = false; nah.jagt = false; nah.flucht = 25; nah.dir.scl(-1); AudioSystem.play(w, "punch", 1); w.addMoney(150, "Hai vertrieben"); }
@@ -414,7 +417,7 @@ public final class Tiefsee extends Fremdwelt {
             p.claimAction("ABSTEIGEN");
             p.pos.set(wal.x, wal.y + 1.9f, wal.z); p.vel.setZero(); p.yaw = walW + MathUtils.PI / 2;
             if (w.controls.actionPressed || w.controls.jump || p.dead) { w.controls.actionPressed = false; reitet = false; p.vel.y = 5; }
-        } else if (!p.dead && wal.dst2(p.pos.x, p.pos.y, p.pos.z) < 49) {
+        } else if (!p.dead && !haiNah && wal.dst2(p.pos.x, p.pos.y, p.pos.z) < 49) {
             p.claimAction("WAL REITEN");
             if (w.controls.actionPressed) { w.controls.actionPressed = false; reitet = true; AudioSystem.play(w, "pickup", 1); }
         }
