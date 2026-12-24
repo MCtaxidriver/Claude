@@ -151,7 +151,7 @@ public class WorldRenderer implements Disposable {
         ch.blockcity.entity.Player p = w.player;
         if (!all.kino() && !all.imFlug()) {
             if (p.vehicle == null) { p.syncInstance(); if (!w.camera.firstPerson(w)) batch.render(p.instance, ctx.env); }
-            else if (p.vehicle.showsRider() && p.vehicle.instance != null && !p.dead) renderRider(p, p.vehicle);
+            else if (p.vehicle.showsRider() && p.vehicle.instance != null && !p.dead) renderRider(p, p.vehicle, 0);
         }
         for (int i = 0; i < w.systems.size; i++) {
             ch.blockcity.systems.GameSystem s = w.systems.get(i);
@@ -217,6 +217,7 @@ public class WorldRenderer implements Disposable {
             if (v.pos.dst2(ctx.cam.position) > vm * vm) continue;
             v.syncInstance();
             ctx.draw(v.instance, v.pos, Math.max(v.length, 4f));
+            if (v instanceof ch.blockcity.netz.Geist g && g.showsRider() && !g.wer.dead) renderRider(g.wer, v, 0);
         }
         float npcMax = Math.min(ctx.viewDistance, ch.blockcity.ui.Settings.npcDistance());
         Vector3 cp = ctx.cam.position;
@@ -252,7 +253,7 @@ public class WorldRenderer implements Disposable {
             w.player.syncInstance(); // auch in der Ego-Perspektive: Waffenmodul braucht die Armstellung
             if (!w.camera.firstPerson(w) && !w.camera.figurWeg) batch.render(w.player.instance, innen.lichtFuer(w.player, env));
         } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
-            renderRider(w.player, w.player.vehicle);
+            renderRider(w.player, w.player.vehicle, w.player.vehicle instanceof ch.blockcity.netz.Geist ? -.65f : 0);
         }
         if (!H_SYS) for (int i = 0; i < w.systems.size; i++) {
             boolean hand = w.systems.get(i) instanceof ch.blockcity.combat.WeaponSystem;
@@ -279,11 +280,11 @@ public class WorldRenderer implements Disposable {
         return dx * dx + dz * dz < 0.95f * 0.95f && dy > -0.2f && dy < 2.5f;
     }
 
-    private void renderRider(ch.blockcity.entity.Player p, Vehicle v) {
+    private void renderRider(Character p, Vehicle v, float hinten) {
         p.walkPhase = 0f;
         p.syncInstance();
         ModelInstance mi = p.instance;
-        mi.transform.set(v.instance.transform).translate(0, v.riderY, v.riderZ);
+        mi.transform.set(v.instance.transform).translate(0, v.riderY, v.riderZ + hinten);
         com.badlogic.gdx.graphics.g3d.model.Node n;
         if ((n = mi.getNode("legL")) != null) n.rotation.set(Vector3.X, v.riderLegDeg);
         if ((n = mi.getNode("legR")) != null) n.rotation.set(Vector3.X, v.riderLegDeg);

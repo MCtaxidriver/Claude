@@ -25,6 +25,7 @@ public class GameScreen extends ScreenAdapter {
     public final Hud hud;
     public final GameMenu menu;
     public final ch.blockcity.ui.Fotomodus foto;
+    public final ch.blockcity.netz.Netz netz;
     /** Für Desktop-Tests: Spieler läuft/fährt automatisch (Env BLOCKCITY_AUTOPILOT=1). */
     private final boolean autopilot;
 
@@ -51,6 +52,8 @@ public class GameScreen extends ScreenAdapter {
         hud.overlays.add(menu);
         foto = new ch.blockcity.ui.Fotomodus(this);
         hud.overlays.add(foto);
+        netz = new ch.blockcity.netz.Netz(world);
+        hud.overlays.add(new ch.blockcity.netz.FreundeHud(netz));
         menu.apply();
         ch.blockcity.ui.Tutorial.install(this);
         if (autopilot || System.getenv("BLOCKCITY_NOTITLE") != null) menu.startNow();
@@ -77,6 +80,7 @@ public class GameScreen extends ScreenAdapter {
         if (controls.mapPressed) hud.showBigMap = !hud.showBigMap;
         long p0 = ch.blockcity.debug.Profiler.t();
         world.update(dt);
+        netz.update(delta);
         ch.blockcity.audio.AudioSystem.tick(world, dt);
         ch.blockcity.debug.Profiler.addUpdate(p0);
         p0 = ch.blockcity.debug.Profiler.t();

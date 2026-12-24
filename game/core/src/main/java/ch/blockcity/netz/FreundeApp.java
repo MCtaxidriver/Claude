@@ -1,0 +1,99 @@
+package ch.blockcity.netz;
+
+import ch.blockcity.activities.PhoneApp;
+import ch.blockcity.ui.Hud;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+
+/** Handy-App FREUNDE: Stadt öffnen oder beitreten, Sprüche schicken, Fangis und Wettrennen starten. */
+public final class FreundeApp extends PhoneApp {
+    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, FANGIS = 5, RENNEN = 6, SPRUCH0 = 10;
+    private QrCode qr;
+    private String qrFuer;
+
+    @Override public String title() { return "FREUNDE"; }
+    @Override public boolean gross() { return true; }
+
+    @Override protected void draw(Hud hud, float x, float y, float w, float h, float m) {
+        Netz n = Netz.inst;
+        Leitung l = Netz.leitung;
+        float th = hud.textHeight(1);
+        if (l == null || n == null) { fit(hud, "AUF DIESEM GERÄT GIBT ES KEINEN MULTIPLAYER", x + w / 2, y + h / 2, w - 2 * m, 1, WHITE, 1); return; }
+        float oben = y + h - m;
+        fit(hud, "DU BIST " + n.meinName(), x + m, oben - th * .2f, w * .55f, 1, GOLD, 0);
+        btn(hud, x + w - m - w * .3f, oben - th * 1.9f, w * .3f, th * 2.3f, "NAME ÄNDERN", .8f, .25f, .3f, .4f, NAME);
+        float inhalt = oben - th * 3;
+        if (l.lage() == Leitung.ZU) start(hud, l, x, y, w, inhalt - y, m, th);
+        else if (l.lage() == Leitung.SUCHT) {
+            fit(hud, l.gastgeber() ? "ICH ÖFFNE DEINE STADT ..." : "ICH SUCHE IM WLAN ...", x + w / 2, y + h * .5f, w - 2 * m, 1.1f, WHITE, 1);
+            btn(hud, x + w * .35f, y + h * .15f, w * .3f, th * 3, "ABBRECHEN", .9f, .5f, .25f, .25f, ENDE);
+        } else drin(hud, n, l, x, y, w, inhalt - y, m, th);
+    }
+
+    private void start(Hud hud, Leitung l, float x, float y, float w, float h, float m, float th) {
+        float bh = Math.min(h * .3f, th * 5), by = y + h - bh - m;
+        boolean kann = l.kannOeffnen();
+        if (kann) btn(hud, x + m, by, w * .5f - m * 1.5f, bh, "STADT ÖFFNEN", 1.2f, .2f, .55f, .3f, OEFFNEN);
+        btn(hud, kann ? x + w * .5f + m * .5f : x + w * .2f, by, kann ? w * .5f - m * 1.5f : w * .6f, bh, "BEITRETEN", 1.2f, .2f, .4f, .75f, BEITRETEN);
+        String[] text = kann ? new String[]{"ALLE MÜSSEN IM GLEICHEN WLAN SEIN, EIN HOTSPOT GEHT AUCH.", "EINER TIPPT AUF STADT ÖFFNEN, DIE ANDEREN AUF BEITRETEN.", "IPHONE: DEN QR-CODE SCANNEN, DER NACH DEM ÖFFNEN ERSCHEINT.", "JEDER BEHÄLT SEIN GELD UND SEINE SACHEN."}
+                : new String[]{"DAS GEHT, WENN DU DAS SPIEL ÜBER DEN QR-CODE EINES FREUNDES GEÖFFNET HAST.", "ER TIPPT AUF SEINEM ANDROID-HANDY AUF STADT ÖFFNEN."};
+        float ty = by - th * 1.4f;
+        for (String t : text) { fit(hud, t, x + w / 2, ty, w - 2 * m, .8f, WHITE, 1); ty -= th * 1.7f; }
+        if (l.fehler() != null) fit(hud, l.fehler(), x + w / 2, ty - th * .3f, w - 2 * m, .9f, RED, 1);
+    }
+
+    private void drin(Hud hud, Netz n, Leitung l, float x, float y, float w, float h, float m, float th) {
+        float links = w * .36f;
+        if (l.gastgeber() && l.adresse() != null) {
+            String a = l.adresse();
+            if (!a.equals(qrFuer)) { qr = new QrCode(a); qrFuer = a; }
+            float g = Math.min(links - m, h - th * 5), qx = x + m + (links - m - g) / 2, qy = y + h - g - th * .3f, f = (float) Math.floor(g / (QrCode.N + 6));
+            float rand = (g - f * QrCode.N) / 2;
+            box(hud, qx, qy, g, g, 1, 1, 1, 1);
+            hud.batch.begin();
+            hud.batch.setColor(0, 0, 0, 1);
+            for (int r = 0; r < QrCode.N; r++) for (int c = 0; c < QrCode.N; c++) if (qr.dunkel(c, r)) hud.batch.draw(hud.pf.weiss(), Math.round(qx + rand) + c * f, Math.round(qy + rand) + (QrCode.N - 1 - r) * f, f, f);
+            hud.batch.setColor(1, 1, 1, 1);
+            hud.batch.end();
+            fit(hud, "IPHONE: MIT DER KAMERA SCANNEN", x + m + (links - m) / 2, qy - th * .5f, links - m, .7f, GOLD, 1);
+            fit(hud, a.substring(7), x + m + (links - m) / 2, qy - th * 1.8f, links - m, .85f, WHITE, 1);
+        } else fit(hud, "DU BIST BEI " + (n.finde(1) == null ? "DEINEN FREUNDEN" : n.finde(1).name), x + m, y + h - th, links - m, .9f, GREEN, 0);
+        btn(hud, x + m, y + m, links - m, th * 2.3f, l.gastgeber() ? "STADT SCHLIESSEN" : "VERLASSEN", .8f, .5f, .22f, .22f, ENDE);
+
+        float rx = x + links + m, rw = w - links - 2 * m, ty = y + h - th * .3f;
+        fit(hud, n.leute.size == 0 ? "NOCH NIEMAND DA. DU KANNST DAS HANDY ZUMACHEN UND SPIELEN." : "IN DER STADT:", rx, ty, rw, .85f, GRAY, 0);
+        ty -= th * 1.7f;
+        for (int i = 0; i < n.leute.size; i++) {
+            Mitspieler p = n.leute.get(i);
+            fit(hud, p.name + (p.vehicle != null ? "  FÄHRT" : "") + "  " + Math.round(p.pos.dst(world.player.pos)) + " M", rx + (i % 2) * rw / 2, ty, rw / 2 - m, .9f, p.farbe, 0);
+            if (i % 2 == 1) ty -= th * 1.5f;
+        }
+        float bh = Math.min(th * 2.6f, h * .16f), l2 = m * .6f, by = y + m;
+        boolean geht = n.leute.size > 0;
+        btn(hud, rx, by, rw / 2 - l2 / 2, bh, n.faenger != 0 ? "FANGIS STOPPEN" : "FANGIS", .95f, geht ? .75f : .3f, geht ? .3f : .3f, geht ? .2f : .32f, FANGIS);
+        btn(hud, rx + rw / 2 + l2 / 2, by, rw / 2 - l2 / 2, bh, "WETTRENNEN", .95f, geht ? .75f : .3f, geht ? .5f : .3f, geht ? .1f : .32f, RENNEN);
+        by += bh + l2 * 1.6f;
+        for (int i = 0; i < Netz.SPRUECHE.length; i++) btn(hud, rx + (i % 3) * (rw + l2) / 3, by + (1 - i / 3) * (bh + l2), (rw - 2 * l2) / 3, bh, Netz.SPRUECHE[i], .85f, .2f, .35f, .55f, SPRUCH0 + i);
+    }
+
+    @Override protected void press(int id) {
+        Netz n = Netz.inst;
+        Leitung l = Netz.leitung;
+        if (n == null || l == null) return;
+        switch (id) {
+            case OEFFNEN -> l.oeffnen();
+            case BEITRETEN -> l.beitreten(null);
+            case ENDE -> l.schliessen();
+            case NAME -> Gdx.input.getTextInput(new Input.TextInputListener() {
+                @Override public void input(String text) { Gdx.app.postRunnable(() -> n.nenne(text)); }
+                @Override public void canceled() { }
+            }, "Wie heisst du?", n.name, "Höchstens 12 Zeichen");
+            case FANGIS, RENNEN -> {
+                if (n.leute.size == 0) { say("DAFÜR MUSS NOCH JEMAND DA SEIN", 2.5f); return; }
+                if (id == RENNEN) n.rennenStarten(); else if (n.faenger != 0) n.fangenStoppen(); else n.fangenStarten();
+                closePhone.run();
+            }
+            default -> { if (id >= SPRUCH0 && id < SPRUCH0 + Netz.SPRUECHE.length) { n.sage(id - SPRUCH0); closePhone.run(); } }
+        }
+    }
+}

@@ -11,6 +11,8 @@ public final class WebLauncher {
 
     public static void main(String[] args) {
         ch.blockcity.audio.AudioSystem.mitgeliefert = true;
+        ch.blockcity.netz.Netz.leitung = new WebLeitung();
+        if (WebLeitung.vomHandy()) ch.blockcity.netz.Netz.leitung.beitreten(null);
         ch.blockcity.Worlds.restarter = WebLauncher::neuLaden;
         WebApplicationConfiguration c = new WebApplicationConfiguration("canvas");
         c.width = 0; c.height = 0;

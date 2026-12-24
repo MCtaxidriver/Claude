@@ -603,6 +603,8 @@ public class Hud implements Disposable {
             npcDot(w, c.pos.x, c.pos.z, px, pz, cells, 2.3f * s);
         }
         dotColor.set(1f, 0.15f, 0.15f, 1f);
+        if (ch.blockcity.netz.Netz.inst != null) for (ch.blockcity.netz.Mitspieler m : ch.blockcity.netz.Netz.inst.leute) { dotColor.set(m.farbe); npcDot(w, m.pos.x, m.pos.z, px, pz, cells, 4f * s); }
+        dotColor.set(1f, 0.15f, 0.15f, 1f);
         for (int i = 0; i < w.vehicles.size; i++) {
             Vehicle v = w.vehicles.get(i);
             if (v.police && !v.removed && !v.exploded) npcDot(w, v.pos.x, v.pos.z, px, pz, cells, 3.2f * s);

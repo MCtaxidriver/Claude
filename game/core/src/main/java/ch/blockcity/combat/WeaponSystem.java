@@ -794,7 +794,17 @@ public class WeaponSystem implements GameSystem, GameListener {
         ws.explSource[ws.explCount] = source;
         ws.explCount++;
         ws.effects.explosion(pos, radius);
+        if (source == w.player) ch.blockcity.netz.Netz.explosion(pos, radius);
     }
+
+    /** Schuss eines Mitspielers: nur Bild und Ton, den Schaden meldet sein Gerät selber. */
+    public void fremderSchuss(Vector3 von, Vector3 bis, int waffe) {
+        v3.set(bis).sub(von).nor();
+        effects.muzzleFlash(von, v3, Math.max(0, Math.min(Weapon.ALL.length - 1, waffe)));
+        effects.tracer(von, bis, 1f, 0.85f, 0.45f, 0.035f, 0.07f);
+        effects.impact(bis, v3);
+    }
+    public void fremdeExplosion(Vector3 wo, float radius) { effects.explosion(wo, radius); }
 
     private void processExplosions(GameWorld w) {
         int n = explCount;
@@ -995,11 +1005,12 @@ public class WeaponSystem implements GameSystem, GameListener {
             else if (c instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) c).armed) wid = (System.identityHashCode(c) >> 4) % 3 == 0 ? Weapon.SMG : Weapon.PISTOL;
             else if (c instanceof ch.blockcity.innen.Insasse && ((ch.blockcity.innen.Insasse) c).kaempft()) wid = Weapon.PISTOL;
             else if (c instanceof ch.blockcity.story.Figur f && f.bewaffnet()) wid = Weapon.PISTOL;
+            else if (c instanceof ch.blockcity.netz.Mitspieler m && m.waffe > 0 && m.waffe < weaponInstances.length) wid = m.waffe;
             else continue;
             if (c.dead || c.removed || c.vehicle != null || c.instance == null || c.knockdownTimer > 0 || ch.blockcity.render.WorldRenderer.vorDerLinse(w, c, ctx.cam.position)) continue;
             float dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z;
             if (dx * dx + dz * dz > 3600f) continue;
-            c.twoHanded = wid == Weapon.SMG || wid == Weapon.RIFLE;
+            if (!(c instanceof ch.blockcity.netz.Mitspieler)) c.twoHanded = wid == Weapon.SMG || wid == Weapon.RIFLE;
             ModelInstance wi = weaponInstances[wid];
             Node arm = c.instance.getNode("armR");
             if (wi == null || arm == null) continue;

@@ -44,6 +44,12 @@ public class Lwjgl3Launcher {
             config.disableAudio(true);
         }
 
+        String web = setting("BLOCKCITY_WEB", "../web/build/dist/js/webapp");
+        ch.blockcity.netz.WlanLeitung netz = new ch.blockcity.netz.WlanLeitung(p -> com.badlogic.gdx.Gdx.files.absolute(new java.io.File(web, p).getAbsolutePath()));
+        ch.blockcity.netz.Netz.leitung = netz;
+        String mit = setting("BLOCKCITY_NETZ", null); // "oeffnen" oder die Adresse einer offenen Stadt
+        if (mit != null) { if (mit.equals("oeffnen")) netz.oeffnen(); else netz.beitreten(mit); }
+
         ApplicationListener game = new BlockCityGame();
         if (screenshotMode) {
             game = new ScreenshotListener(game, shot, setting("BLOCKCITY_SCREENSHOT_AFTER", "5"));

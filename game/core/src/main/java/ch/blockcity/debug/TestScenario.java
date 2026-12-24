@@ -219,6 +219,7 @@ public class TestScenario implements GameSystem {
             case "foto": NeulandScenario.foto(w, c, dt); break;
             case "neuland": NeulandScenario.lauf(w, c, dt); break;
             case "orte": OrteScenario.lauf(w, c, dt); break;
+            case "netz": NetzScenario.lauf(w, c, dt); break;
             case "berg": if (berg == null) berg = new BergScenario(w); berg.lauf(c, dt); break;
             default: TestScenario2.run(name, w, c, dt); break;
         }

@@ -33,6 +33,10 @@ public class Models implements Disposable {
         return m;
     }
 
+    public boolean has(String name) { return models.containsKey(name); }
+    /** Unter diesem Namen steht das Modell hier, leer wenn es niemand angemeldet hat. */
+    public String nameVon(Model m) { String n = models.findKey(m, true); return n == null ? "" : n; }
+
     /** Eigene Modelle anderer Module registrieren (Name muss eindeutig sein). */
     public void register(String name, Model model) { models.put(name, model); }
 

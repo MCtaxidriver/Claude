@@ -11,6 +11,7 @@ public final class Icons {
             PHONE = 15, BULLET = 16, AIM = 17, JUMP = 18, CARDOOR = 19, BRAKEDISC = 20, MISSION = 21, EGG = 22, PIZZA = 23, STORY = 24, SPIELE = 25, AUFTRAG = 26, DISKETTE = 27;
     /** Kartentyp t (MapScreen-Index) -> Icon-Id MAP + t */
     public static final int MAP = 32;
+    public static final int FREUNDE = 200;
 
     /** Handyspiele in der Reihenfolge der App SPIELE. */
     public static final int SPIEL = 80;
@@ -43,6 +44,7 @@ public final class Icons {
             case "SPEICHERN": return DISKETTE;
             case "SCHATZSUCHE": return SCHATZ;
             case "SPIELE": return SPIELE;
+            case "FREUNDE": return FREUNDE;
             case "STORY": return STORY;
             case "CASINO": return CASINO;
             case "BANK": return BANK;
@@ -146,6 +148,12 @@ public final class Icons {
                 r(0.44f, 0.2f, 0.12f, 0.2f, 0.45f, 0.3f, 0.15f);
                 r(0.3f, 0.36f, 0.1f, 0.08f, 0.5f, 0.75f, 1f);
                 r(0.6f, 0.36f, 0.1f, 0.08f, 0.5f, 0.75f, 1f);
+                break;
+            case FREUNDE:
+                r(0.24f, 0.56f, 0.18f, 0.18f, 1f, 0.8f, 0.6f);
+                r(0.18f, 0.2f, 0.3f, 0.34f, 1f, 0.8f, 0.2f);
+                r(0.58f, 0.56f, 0.18f, 0.18f, 0.6f, 0.42f, 0.3f);
+                r(0.52f, 0.2f, 0.3f, 0.34f, 0.45f, 1f, 0.5f);
                 break;
             case MISSION:
                 r(0.24f, 0.14f, 0.52f, 0.68f, 0.55f, 0.35f, 0.12f);
