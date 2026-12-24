@@ -15,7 +15,8 @@ Ich erkunde in Block City 3 eine Inselwelt von 7,168 × 7,168 km. Die [Versionsn
 Wir sehen einander, fahren im gleichen Auto mit, spielen Fangis oder machen ein Wettrennen. Verkehr und Passanten rechnet jedes Gerät selber, die sind also nicht überall gleich. Der Spielstand im Browser gehört zur Adresse des Handys. Ändert sich diese, beginnt das iPhone mit einer leeren Welt.
 
 ## Spielinhalt
-- Vergnügungspark, Stadtpärke, Museum mit meiner Sammlung, Coiffeur und drei Berufe: Feuerwehr, Bus und Müllabfuhr
+- Vergnügungspark, Tierpark, Stadtpärke, Museum mit meiner Sammlung, Coiffeur und drei Berufe: Feuerwehr, Bus und Müllabfuhr
+- Im Winter liegt Schnee: Christbaum mit täglichem Geschenk und Schneeballschlacht
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
 - Weltraum: Rakete am Kap, Flug zum Mond mit Rovern, Kristallen und einem UFO zum Erobern, dazu eine Raumstation ohne Schwerkraft
 - Tauchgang mit dem gelben U-Boot: Perlen, Wrack, versunkene Stadt, Haie, ein Wal zum Reiten und ein Kraken

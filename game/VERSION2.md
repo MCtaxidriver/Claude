@@ -25,7 +25,14 @@ Der Versionscode steigt von 10 auf 11. Kennung und Signaturschlüssel bleiben gl
 
 ## Was ich an Version 3.1 getestet habe
 
-@TEST@
+Ich habe alles auf dem PC geprüft, die Browser-Version in Chromium ohne Bildschirm.
+
+- Alle Unit-Tests laufen ohne Fehler durch, ebenso alle 21 Story-Missionen und 18 Testszenen (Fahndung, Heli, Gangs, Rennen, Speichern und weitere).
+- Ein Spielstand von früher lädt mit dem alten Geld. Die Nummern der Häuser haben sich nicht verändert.
+- Zwei Spiele auf dem gleichen PC haben sich verbunden, einander gesehen und mit Schneebällen beworfen.
+- Die Browser-Version startet, legt eine Welt an und öffnet das Handy.
+
+Noch nicht geprüft: ein echtes Android-Handy, Safari auf dem iPhone und der Mehrspieler über ein richtiges WLAN. Die Töne habe ich nur gemessen und nie gehört.
 
 # Block City 3 · Version 3.0: Weltraum, Meer und Freizeit
 

@@ -7,7 +7,7 @@
 - [ ] Ein altes Haus steht halb auf der Strasse (Zelle 606, 530)
 
 ### Erledigt in 3.1
-- Mehrspieler im WLAN, Browser-Version, Vergnügungspark, Museumssammlung, Coiffeur und drei Berufe
+- Mehrspieler im WLAN, Browser-Version, Vergnügungspark, Tierpark, Winter mit Schneebällen, Museumssammlung, Coiffeur und drei Berufe
 - Schatten, Himmel, Autospeichern und ALL IN
 
 ### Erledigt in 3.0

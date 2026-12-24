@@ -269,6 +269,7 @@ public class GameMenu implements Hud.Overlay {
             {"NEU IN DER STADT",
                     "VERGNÜGUNGSPARK: RIESENRAD, KARUSSELL, ACHTERBAHN",
                     "COIFFEUR: HAARE UND BART. BRILLEN: KLEIDERLADEN",
+                    "TIERPARK: AM ZAUN DIE TIERE FÜTTERN",
                     "JOBS: FEUERWEHR, BUS UND MÜLLABFUHR",
                     "IMMOBILIEN: KARTE, FILTER IMMOBILIEN",
                     "WINTER: CHRISTBAUM IM PARK, JEDEN TAG EIN GESCHENK",
