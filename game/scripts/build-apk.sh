@@ -4,6 +4,16 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
+# Zuerst die Browser-Version, sie kommt mit ins Paket. Der Ordner sfx heisst dort toene, weil das Paket sfx auslässt
+"$GAME_DIR/scripts/build-web.sh"
+WEB="$GAME_DIR/web/build/dist/js/webapp"
+ZIEL="$GAME_DIR/web/build/apk/web"
+[ -s "$WEB/app.js" ] && [ -s "$WEB/assets/sfx/liste.txt" ] || { echo "[apk] ERROR: Browser-Version unvollständig. Das Desktop-Spiel muss einmal gelaufen sein" >&2; exit 1; }
+rm -rf "$ZIEL" && mkdir -p "$ZIEL"
+cp -r "$WEB/." "$ZIEL/"
+rm -rf "$ZIEL/WEB-INF"
+mv "$ZIEL/assets/sfx" "$ZIEL/assets/toene"
+
 gradle_locked :android:assembleRelease "$@"
 
 APK="$GAME_DIR/android/build/outputs/apk/release/android-release.apk"
@@ -22,6 +32,7 @@ OUT="$GAME_DIR/dist/BlockCity3.apk"
 LISTING="$(unzip -l "$OUT")"
 missing=0
 for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+    if ! grep -q "assets/web/app.js" <<<"$LISTING" || ! grep -q "assets/web/assets/toene/liste.txt" <<<"$LISTING"; then echo "[apk] ERROR: Browser-Version fehlt" >&2; missing=1; fi
     if ! grep -q "lib/$abi/libgdx.so" <<<"$LISTING"; then
         echo "[apk] ERROR: lib/$abi/libgdx.so missing from APK" >&2
         missing=1

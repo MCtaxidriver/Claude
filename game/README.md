@@ -7,7 +7,15 @@ Ich erkunde in Block City 3 eine Inselwelt von 7,168 × 7,168 km. Die [Versionsn
 2. Öffnen und „Installation aus unbekannten Quellen“ für den Browser bzw. die Dateien-App erlauben.
 3. Ich installiere Block City 3 über Version 2. Die Spielstände bleiben erhalten. Block City 1 ist eine eigene App und bleibt daneben bestehen. Für alle Updates verwende ich denselben Schlüssel.
 
+## Auf dem iPhone und zusammen spielen
+1. Alle gehen ins gleiche WLAN. Der Hotspot eines Handys geht auch.
+2. Auf einem Android-Handy tippe ich im Spiel auf das Handy, App FREUNDE, STADT ÖFFNEN.
+3. Andere Android-Handys tippen dort auf BEITRETEN. Ein iPhone scannt mit der Kamera den QR-Code und spielt im Browser.
+
+Wir sehen einander, fahren im gleichen Auto mit, spielen Fangis oder machen ein Wettrennen. Verkehr und Passanten rechnet jedes Gerät selber, die sind also nicht überall gleich. Der Spielstand im Browser gehört zur Adresse des Handys. Ändert sich diese, beginnt das iPhone mit einer leeren Welt.
+
 ## Spielinhalt
+- Vergnügungspark, Stadtpärke, Museum mit meiner Sammlung, Coiffeur und drei Berufe: Feuerwehr, Bus und Müllabfuhr
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
 - Weltraum: Rakete am Kap, Flug zum Mond mit Rovern, Kristallen und einem UFO zum Erobern, dazu eine Raumstation ohne Schwerkraft
 - Tauchgang mit dem gelben U-Boot: Perlen, Wrack, versunkene Stadt, Haie, ein Wal zum Reiten und ein Kraken
@@ -51,6 +59,7 @@ Ich erkunde in Block City 3 eine Inselwelt von 7,168 × 7,168 km. Die [Versionsn
 ## Bauen
 ```
 cd game
-scripts/build-apk.sh        # signierte APK nach dist/BlockCity3.apk
+scripts/build-apk.sh        # Browser-Version und signierte APK nach dist/BlockCity3.apk
+scripts/build-web.sh        # nur die Browser-Version nach web/build/dist/js/webapp
 scripts/screenshot.sh 5 /tmp/shot.png   # Desktop-Screenshot (Xvfb)
 ```

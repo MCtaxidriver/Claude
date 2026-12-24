@@ -1,9 +1,14 @@
 # Block City: Pläne für später
 
 ## Offen
-### Nach 3.0
+### Nach 3.1
+- [ ] Mehrspieler mit zwei echten Handys und einem iPhone prüfen, auch über einen Hotspot
 - [ ] Auf einem echten Handy prüfen: Bildrate am Meeresgrund und auf dem Mond, Klang, Grösse der Knöpfe
 - [ ] Ein altes Haus steht halb auf der Strasse (Zelle 606, 530)
+
+### Erledigt in 3.1
+- Mehrspieler im WLAN, Browser-Version, Vergnügungspark, Museumssammlung, Coiffeur und drei Berufe
+- Schatten, Himmel, Autospeichern und ALL IN
 
 ### Erledigt in 3.0
 - Weltraum mit Rakete, Flug, Mond, Raumstation und UFO

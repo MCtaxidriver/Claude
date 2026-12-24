@@ -41,7 +41,7 @@ final class NetzScenario {
         switch (A) {
             case "geht" -> { c.moveY = MathUtils.sin(t) * .7f; c.moveX = MathUtils.cos(t) * .7f; if (schritt == 1 && t > 12) { schritt = 2; n.nenne("Bruder"); n.sage(1); } }
             case "faehrt" -> { if (t > 14) { c.moveY = 1; c.moveX = .35f; } }
-            case "schiesst" -> { if (t > 6) { if (!w.player.aiming) c.aimPressed = true; w.camera.yaw = MathUtils.atan2(m.pos.x - w.player.pos.x, m.pos.z - w.player.pos.z); c.fire = t > 8 && t < 12; } }
+            case "schiesst" -> { if (t > 6) { if (!w.player.aiming) c.aimPressed = true; var k = w.camera.cam; float zx = m.pos.x - k.position.x, zz = m.pos.z - k.position.z, l = (float) Math.sqrt(zx * zx + zz * zz); w.camera.yaw += MathUtils.sin(MathUtils.atan2(zx, zz) - MathUtils.atan2(k.direction.x, k.direction.z)); w.camera.pitch += ((k.position.y - m.pos.y - 1.1f) / l + k.direction.y) * .5f; c.fire = t > 8 && t < 12; } }
             case "mit" -> { if (t > 7 && w.player.vehicle == null && m.geist != null && schritt == 1) { c.actionPressed = ((int) (t * 4) & 1) == 0; if (!c.actionPressed) return; } if (w.player.vehicle != null) schritt = 2; }
             case "fangis" -> { if (schritt == 1 && t > 6) { schritt = 2; n.fangenStarten(); } if (n.faenger == n.ich) { w.camera.yaw = MathUtils.atan2(m.pos.x - w.player.pos.x, m.pos.z - w.player.pos.z); c.moveY = 1; } }
             case "rennen" -> { if (schritt == 1 && t > 6) { schritt = 2; n.rennenStarten(); } if (n.rennen && n.rennStart < -4) { w.player.pos.set(n.rennX + 6, 0, n.rennZ); w.player.pos.y = w.groundHeight(n.rennX + 6, n.rennZ, 9); } }

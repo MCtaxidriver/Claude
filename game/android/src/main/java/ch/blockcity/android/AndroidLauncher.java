@@ -38,7 +38,7 @@ public class AndroidLauncher extends AndroidApplication {
         });
         ch.blockcity.ui.Fotomodus.ablage = this::fotoAblegen;
         // Die Browser-Version liegt in der App, damit ein iPhone sie von diesem Handy laden kann
-        ch.blockcity.netz.Netz.leitung = new ch.blockcity.netz.WlanLeitung(p -> com.badlogic.gdx.Gdx.files.internal("web/" + p));
+        ch.blockcity.netz.Netz.leitung = new ch.blockcity.netz.WlanLeitung(p -> com.badlogic.gdx.Gdx.files.internal("web/" + p.replace("assets/sfx/", "assets/toene/")));
         initialize(new BlockCityGame(), config);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }

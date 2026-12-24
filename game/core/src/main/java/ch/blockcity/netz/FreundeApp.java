@@ -50,11 +50,12 @@ public final class FreundeApp extends PhoneApp {
             float g = Math.min(links - m, h - th * 5), qx = x + m + (links - m - g) / 2, qy = y + h - g - th * .3f, f = (float) Math.floor(g / (QrCode.N + 6));
             float rand = (g - f * QrCode.N) / 2;
             box(hud, qx, qy, g, g, 1, 1, 1, 1);
-            hud.batch.begin();
+            boolean lief = hud.batch.isDrawing();
+            if (!lief) hud.batch.begin();
             hud.batch.setColor(0, 0, 0, 1);
             for (int r = 0; r < QrCode.N; r++) for (int c = 0; c < QrCode.N; c++) if (qr.dunkel(c, r)) hud.batch.draw(hud.pf.weiss(), Math.round(qx + rand) + c * f, Math.round(qy + rand) + (QrCode.N - 1 - r) * f, f, f);
             hud.batch.setColor(1, 1, 1, 1);
-            hud.batch.end();
+            if (!lief) hud.batch.end();
             fit(hud, "IPHONE: MIT DER KAMERA SCANNEN", x + m + (links - m) / 2, qy - th * .5f, links - m, .7f, GOLD, 1);
             fit(hud, a.substring(7), x + m + (links - m) / 2, qy - th * 1.8f, links - m, .85f, WHITE, 1);
         } else fit(hud, "DU BIST BEI " + (n.finde(1) == null ? "DEINEN FREUNDEN" : n.finde(1).name), x + m, y + h - th, links - m, .9f, GREEN, 0);

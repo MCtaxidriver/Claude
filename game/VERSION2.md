@@ -1,3 +1,30 @@
+# Block City 3 · Version 3.1: Zusammen spielen
+
+[APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v31)
+
+Der Versionscode steigt von 10 auf 11. Kennung und Signaturschlüssel bleiben gleich, alte Spielstände laufen weiter. Neu braucht die App das Recht für das Netzwerk, sonst geht der Mehrspieler nicht.
+
+## Was neu ist
+
+| Bereich | Inhalt |
+|---|---|
+| Mehrspieler | In der Handy-App FREUNDE öffnet jemand seine Stadt, die anderen treten im gleichen WLAN bei, zusammen bis acht. Es gibt Mitfahren, Sprüche, Fangis und Wettrennen. |
+| Browser | Das ganze Spiel läuft auch im Browser. Das Android-Handy liefert es selber aus, ein iPhone scannt nur den QR-Code. |
+| Immobilien | Die Karte hat einen Filter IMMOBILIEN, und in der App führt der Knopf KARTE direkt zum Haus. |
+| Schlafen | Der Geldtrick ist weg. Mehrmals schlafen bringt keine Mieten mehr. |
+| Grafik | Echte Schatten und ein neuer Himmel. Wird das Handy zu langsam, schaltet das Spiel die Schatten selber ab. |
+| Rakete | Links und rechts waren vertauscht. Jetzt fliegt sie dorthin, wohin ich drücke. |
+| Casino | Neuer Knopf ALL IN. |
+| Einstellungen | Kamera und Gyro lassen sich einzeln invertieren. |
+| Aussehen | Coiffeur mit neun Schnitten, dazu Brillen im Kleiderladen und in der Garderobe zu Hause. |
+| Speichern | Das Spiel speichert von selber. Wer nicht will, schaltet es in den Einstellungen aus. |
+| Töne | Neue Schritte auf Gras und anderen Böden. |
+| Orte und Berufe | Vergnügungspark mit Riesenrad, Karussell und Achterbahn, Stadtpärke mit Trampolin, eine Sammlung im Museum sowie Feuerwehr, Buslinie und Müllabfuhr. |
+
+## Was ich an Version 3.1 getestet habe
+
+@TEST@
+
 # Block City 3 · Version 3.0: Weltraum, Meer und Freizeit
 
 [APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v30)

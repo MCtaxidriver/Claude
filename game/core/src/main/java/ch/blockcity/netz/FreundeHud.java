@@ -30,7 +30,7 @@ public final class FreundeHud implements Hud.Overlay {
             schild(hud, text, v.x, v.y + h * 1.6f, gr, n.faenger == m.nr ? ROT : m.farbe);
             if (m.spruchZeit > 0) schild(hud, m.spruch, v.x, v.y + h * 3.6f, gr * 1.15f, Color.WHITE);
         }
-        float y = hud.H() * .8f;
+        float y = hud.H() * .9f;
         if (n.faenger != 0) {
             Mitspieler f = n.finde(n.faenger);
             int s = Math.max(0, MathUtils.ceil(n.fangZeit));
