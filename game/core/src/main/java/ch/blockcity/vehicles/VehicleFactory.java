@@ -528,11 +528,20 @@ public final class VehicleFactory {
                     ColorAttribute.createEmissive(1f, 0.93f, 0.65f, 1f),
                     new BlendingAttribute(GL20.GL_SRC_ALPHA, GL20.GL_ONE, 0.2f),
                     IntAttribute.createCullFace(GL20.GL_NONE), new DepthTestAttribute(GL20.GL_LEQUAL, false));
-            float nw = bike ? 0.4f : W * 0.85f, fw = bike ? 1.8f : W * 2.2f, cl2 = t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS ? 13f : 10f;
-            float z0 = frontZ + 0.4f, z1 = z0 + cl2;
+            float nw = bike ? 0.4f : W * 0.85f, fw = bike ? 4 : W * 3.4f, cl2 = t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS ? 21 : 18;
+            float z0 = frontZ + 0.2f;
             mb.node().id = "cone";
-            MeshPartBuilder b = mb.part("cone", GL20.GL_TRIANGLES, Models.ATTR, cone);
-            b.rect(-nw / 2f, 0.05f, z0, nw / 2f, 0.05f, z0, fw / 2f, 0.05f, z1, -fw / 2f, 0.05f, z1, 0, 1, 0);
+            MeshPartBuilder b = mb.part("cone", GL20.GL_TRIANGLES, Models.ATTR | com.badlogic.gdx.graphics.VertexAttributes.Usage.ColorPacked, cone);
+            // Zum Rand und in die Ferne wird das Licht schwächer, darum trägt jede Ecke ihre eigene Deckkraft
+            MeshPartBuilder.VertexInfo[] e = {new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo()};
+            float[] weit = {0, .1f, .3f, .6f, 1}, stark = {.35f, 1, .85f, .4f, 0}, quer = {-1, -.6f, 0, .6f, 1}, mitte = {0, .75f, 1, .75f, 0};
+            for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
+                for (int k = 0; k < 4; k++) {
+                    int a = i + (k == 1 || k == 2 ? 1 : 0), q = j + (k > 1 ? 1 : 0);
+                    e[k].setPos(quer[q] * (nw + (fw - nw) * weit[a]) / 2, .17f + .1f * weit[a], z0 + cl2 * weit[a]).setNor(0, 1, 0).setCol(0, 0, 0, stark[a] * mitte[q]).setUV(null);
+                }
+                b.rect(e[0], e[1], e[2], e[3]);
+            }
         }
         // Rauch / Feuer (anfangs unsichtbar)
         for (int i = 0; i < 3; i++) box(mb, "smoke" + i, smoke, 0, top, L * 0.28f, 0.6f, 0.6f, 0.6f);

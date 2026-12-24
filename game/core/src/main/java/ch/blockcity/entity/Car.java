@@ -543,7 +543,7 @@ public class Car extends Vehicle {
             }
             if (coneM != null) {
                 BlendingAttribute ba = (BlendingAttribute) coneM.get(BlendingAttribute.Type);
-                if (ba != null) ba.opacity = 0.3f * level;
+                if (ba != null) ba.opacity = 0.55f * level;
             }
         }
         if (coneNode != null) {
