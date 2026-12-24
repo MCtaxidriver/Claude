@@ -37,6 +37,41 @@ canvas { display: block; border: 0; outline: none; touch-action: none }
 })();
 function blockCityBereit() { var l = document.getElementById('laden'); if (l) l.remove(); }
 function blockCityFehler(text) { var s = document.getElementById('stand'); if (s) s.textContent = text; }
+// Private Tabs und eingebettete Seiten sperren oft den Speicher. Dann merke ich mir alles nur bis zum Schliessen
+function speicherPruefen(weiter) {
+  var fertig = false;
+  function ende(gut) { if (fertig) return; fertig = true; if (!gut) ersatz(); weiter(gut); }
+  try { localStorage.setItem('bc-probe', '1'); localStorage.removeItem('bc-probe'); } catch (e) {
+    // window.name überlebt ein Neuladen, darum bleibt die gewählte Welt erhalten
+    var m = {};
+    try { if (window.name.indexOf('bc:') === 0) m = JSON.parse(window.name.slice(3)); } catch (x) { }
+    var merken = function () { window.name = 'bc:' + JSON.stringify(m); };
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: {
+      getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); merken(); }, removeItem: function (k) { delete m[k]; merken(); },
+      clear: function () { m = {}; merken(); }, key: function (i) { return Object.keys(m)[i] || null; }, get length() { return Object.keys(m).length; } } });
+  }
+  try {
+    var r = indexedDB.open('bc-probe', 1);
+    r.onsuccess = function () { r.result.close(); ende(true); };
+    r.onerror = function (e) { if (e.preventDefault) e.preventDefault(); ende(false); };
+    setTimeout(function () { ende(false); }, 3000);
+  } catch (e) { ende(false); }
+  function ersatz() {
+    function anfrage(wert) { var q = { result: wert }; setTimeout(function () { if (q.onsuccess) q.onsuccess({ target: q, type: 'success' }); }, 0); return q; }
+    function kiste() { return anfrage(null); }
+    var db = { objectStoreNames: { contains: function () { return false; }, length: 0 }, close: function () { }, createObjectStore: function () { return {}; },
+      transaction: function () {
+        var t = { objectStore: function () { return { put: kiste, add: kiste, get: kiste, 'delete': kiste, clear: kiste, openCursor: kiste }; } };
+        setTimeout(function () { if (t.oncomplete) t.oncomplete({ target: t, type: 'complete' }); }, 5);
+        return t;
+      } };
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: { open: function () {
+      var q = { result: db };
+      setTimeout(function () { if (q.onupgradeneeded) q.onupgradeneeded({ target: q, type: 'upgradeneeded' }); if (q.onsuccess) q.onsuccess({ target: q, type: 'success' }); }, 0);
+      return q;
+    } } });
+  }
+}
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 document.addEventListener('dblclick', function (e) { e.preventDefault(); });
 // Android und PC: beim ersten Tippen ins Vollbild. Auf dem iPhone geht das nur über den Startbildschirm
@@ -49,7 +84,10 @@ document.addEventListener('touchend', function () {
 window.addEventListener('error', function () { blockCityFehler('Das Spiel startet hier nicht. Versuch es mit einem neueren Browser.'); });
 window.addEventListener('load', function () {
   if (!document.createElement('canvas').getContext('webgl2')) { blockCityFehler('Dein Browser kann kein WebGL 2.'); return; }
-  setTimeout(function () { main(); }, 30);
+  speicherPruefen(function (gut) {
+    if (!gut) blockCityFehler('Ich lade die Stadt ... Achtung, dieser Browser speichert deinen Spielstand nicht.');
+    setTimeout(function () { main(); }, 30);
+  });
 });
 </script>
 <script src="app.js"></script>
