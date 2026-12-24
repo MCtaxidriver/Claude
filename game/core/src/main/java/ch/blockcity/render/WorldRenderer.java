@@ -165,12 +165,17 @@ public class WorldRenderer implements Disposable {
     }
 
     private float messZeit; private int messBilder;
-    /** Schafft das Handy mit Schatten keine 26 Bilder pro Sekunde, schalte ich sie einmal ab. In den Einstellungen gehen sie wieder an. */
+    /** Schafft das Gerät keine 26 Bilder pro Sekunde, lasse ich zuerst den Glanz weg und danach den Schatten. Den Schatten kann man in den Einstellungen wieder anschalten. */
     private void tempoPruefen(GameWorld w) {
-        if (env.shadowMap == null || w.time < 20 || Gdx.app.getType() != com.badlogic.gdx.Application.ApplicationType.Android) return;
-        messZeit += Gdx.graphics.getDeltaTime(); messBilder++;
+        if (w.time < 20 || Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop || Glanz.aus && env.shadowMap == null) return;
+        float dt = Gdx.graphics.getDeltaTime();
+        if (dt > .5f) return; // Tab war weg oder das Handy gesperrt
+        messZeit += dt; messBilder++;
         if (messZeit < 8) return;
-        if (messBilder / messZeit < 26) { ch.blockcity.ui.Settings.schatten = false; ch.blockcity.ui.Settings.save(); w.toast("Schatten ausgeschaltet, damit es flüssig läuft", 3f); }
+        if (messBilder / messZeit < 26) {
+            if (!Glanz.aus) { Glanz.aus = true; w.toast("Einfachere Oberflächen, damit es flüssig läuft", 3f); }
+            else { ch.blockcity.ui.Settings.schatten = false; ch.blockcity.ui.Settings.save(); w.toast("Schatten ausgeschaltet, damit es flüssig läuft", 3f); }
+        }
         messZeit = 0; messBilder = 0;
     }
 

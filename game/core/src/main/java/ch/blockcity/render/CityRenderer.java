@@ -113,12 +113,16 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         seaInst = new ModelInstance(seaModel);
         teilen(seaInst);
         Glanz.auf(windowMat, Glanz.SCHEIBE);
+        Glanz.auf(material, Glanz.KORN);
+        Glanz.auf(propMat, Glanz.KORN);
     }
 
     /** Alle Stücke sollen dasselbe Material benutzen, damit ich Uhrzeit und Wellen nur an einer Stelle setze. */
     private void teilen(ModelInstance inst) {
         for (Node n : inst.nodes) for (NodePart np : n.parts) {
             if ("win".equals(np.material.id)) np.material = windowMat;
+            else if ("base".equals(np.material.id)) np.material = material;
+            else if ("props".equals(np.material.id)) np.material = propMat;
             else if ("lamp".equals(np.material.id)) np.material = lampMat;
             else if ("schein".equals(np.material.id)) { np.material = scheinMat; np.enabled = scheint; }
             else if ("wasser".equals(np.material.id)) np.material = wasserMat;
@@ -183,7 +187,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
 
     public void render(RenderContext ctx) {
         frameNo++;
-        Glanz.takt(wasserMat, windowMat, glasMat);
+        Glanz.takt(wasserMat, windowMat, glasMat, material, propMat);
         candN = 0;
         seaInst.transform.setToTranslation(ctx.cam.position.x, 0, ctx.cam.position.z);
         ctx.batch.render(seaInst, ctx.env);
@@ -661,6 +665,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             for (int x = x0; x < x0 + CHUNK; x++) if (city.tiles[idx(x, z)] == TREE) { treeFar(x, z); gerade(); }
         farModels[i] = mb.end();
         fars[i] = new ModelInstance(farModels[i]);
+        teilen(fars[i]);
         int vv = vertsOf(farModels[i]);
         baseVerts[i] += vv; statVerts += vv;
     }

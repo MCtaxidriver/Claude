@@ -7,28 +7,34 @@ import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
 /**
  * Spiegelung für Wasser und Glas, ganz ohne zweites Bild: Der Shader rechnet aus Blickwinkel, Himmelsfarbe und Sonnenstand,
  * was man in der Fläche sähe. Nur Material mit einer Glanzfarbe bekommt den teureren Shader, alles andere bleibt wie vorher.
- * In der Glanzfarbe stehen keine Farben, sondern Werte: r = Zeit der Wellen oder -1 bei Fahrzeugen, g = 1 bei Wasser, b = Licht im Zimmer.
+ * In der Glanzfarbe stehen keine Farben, sondern Werte: r = Zeit der Wellen, -1 bei Autoscheiben oder -2 bei Lack,
+ * g = 1 bei Wasser oder -1 bei Körnung, b = Licht im Zimmer.
  */
 public final class Glanz {
-    static final int WASSER = 0, SCHEIBE = 1, AUTO = 2;
+    static final int WASSER = 0, SCHEIBE = 1, AUTO = 2, LACK = 3, KORN = 4;
     private Glanz() { }
     private static final long START = System.nanoTime();
 
     static Material auf(Material m, int art) {
         ColorAttribute c = ColorAttribute.createSpecular(0, art == WASSER ? 1 : 0, 0, 1);
         if (art == AUTO) c.color.r = -1; // Color.set würde auf 0 bis 1 kürzen
+        if (art == LACK) c.color.r = -2;
+        if (art == KORN) c.color.g = -1;
         m.set(c, FloatAttribute.createShininess(20));
         return m;
     }
     static void licht(Material m, float n) { ColorAttribute c = (ColorAttribute) m.get(ColorAttribute.Specular); if (c != null) c.color.b = n; licht = n; }
     private static float licht;
+    /** Auf langsamen Geräten schalte ich den Glanz für diese Sitzung ab. */
+    static boolean aus = "aus".equals(System.getenv("BLOCKCITY_GLANZ"));
 
     /** Wellen weiterbewegen. In der tiefsten Grafikstufe fällt der Glanz weg. */
-    static void takt(Material wasser, Material fenster, Material glas) {
-        boolean an = ch.blockcity.ui.Settings.quality > 0;
+    static void takt(Material wasser, Material fenster, Material glas, Material... korn) {
+        boolean an = ch.blockcity.ui.Settings.quality > 0 && !aus;
         if (an != wasser.has(ColorAttribute.Specular)) {
-            if (an) { auf(wasser, WASSER); auf(fenster, SCHEIBE); auf(glas, SCHEIBE); licht(fenster, licht); }
+            if (an) { auf(wasser, WASSER); auf(fenster, SCHEIBE); auf(glas, SCHEIBE); licht(fenster, licht); for (Material m : korn) auf(m, KORN); }
             else for (Material m : new Material[]{wasser, fenster, glas}) m.remove(ColorAttribute.Specular | FloatAttribute.Shininess);
+            if (!an) for (Material m : korn) m.remove(ColorAttribute.Specular | FloatAttribute.Shininess);
         }
         if (an) ((ColorAttribute) wasser.get(ColorAttribute.Specular)).color.r = (System.nanoTime() - START) / 1000000 % 3600000 / 1000f;
     }
@@ -55,6 +61,15 @@ public final class Glanz {
             vec3 himmel(float hoch) { return mix(u_fogColor.rgb, u_fogColor.rgb * vec3(0.46, 0.7, 0.98), clamp(hoch * 1.7, 0.0, 1.0)); }
             vec3 glanz(vec3 farbe, vec3 normal) {
                 HIGH float weit = length(v_lightSpecular);
+                if (u_specularColor.g < -0.5) {
+                    // Jedes Klötzchen von einem halben Meter ist ein wenig heller oder dunkler. Weit weg blende ich das aus, sonst flimmert es
+                    float nahe = 1.0 - weit * 0.014;
+                    if (nahe <= 0.0) return farbe;
+                    HIGH vec3 k = floor((u_cameraPosition.xyz - v_lightSpecular - normal * 0.03) * 2.0);
+                    HIGH vec3 m = floor(k * 0.25);
+                    float z = zufall(k.xz + k.y * 7.31) - 0.5 + (zufall(m.zx + m.y * 3.17) - 0.5) * 0.6;
+                    return farbe * (1.0 + z * 0.13 * nahe);
+                }
                 vec3 blick = v_lightSpecular / weit;
                 HIGH vec3 ort = u_cameraPosition.xyz - v_lightSpecular;
                 float sonne = dot(v_lightDiffuse, vec3(0.33));
@@ -71,6 +86,11 @@ public final class Glanz {
                     vec3 r = reflect(-blick, n);
                     float kamm = (w1 + w2 * 0.7 + w3) * 0.05 * nah;
                     return mix(farbe * (0.92 + kamm * 2.0) + kamm * 0.12 * sonne, himmel(abs(r.y)), f) + vec3(1.0, 0.9, 0.68) * pow(max(dot(r, v_sonne), 0.0), 90.0) * sonne * 0.9;
+                }
+                if (u_specularColor.r < -1.5) { // Lack: nur der Himmel und ein Lichtpunkt der Sonne
+                    vec3 l = reflect(-blick, normal);
+                    float s = 0.06 + 0.5 * pow(1.0 - max(dot(normal, blick), 0.0), 3.0);
+                    return mix(farbe, himmel(max(l.y, 0.0)), s * step(-0.05, l.y)) + vec3(1.0, 0.95, 0.85) * pow(max(dot(l, v_sonne), 0.0), 40.0) * sonne * 0.5;
                 }
                 float auto_ = step(u_specularColor.r, -0.5);
                 float h = mix(zufall(vec2(floor((ort.x + ort.z) * 0.34), floor(ort.y * 0.333))), 0.5, auto_);

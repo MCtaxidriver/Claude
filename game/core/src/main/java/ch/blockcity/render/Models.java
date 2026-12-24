@@ -56,6 +56,7 @@ public class Models implements Disposable {
     public static Material mat(String id, Color c) {
         Material m = new Material(id, ColorAttribute.createDiffuse(c));
         if (id.equals("glass")) Glanz.auf(m, Glanz.AUTO);
+        else if (id.equals("paint")) Glanz.auf(m, Glanz.LACK);
         return m;
     }
 
