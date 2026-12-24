@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
  * Spiegelung für Wasser und Glas, ganz ohne zweites Bild: Der Shader rechnet aus Blickwinkel, Himmelsfarbe und Sonnenstand,
  * was man in der Fläche sähe. Nur Material mit einer Glanzfarbe bekommt den teureren Shader, alles andere bleibt wie vorher.
  * In der Glanzfarbe stehen keine Farben, sondern Werte: r = Zeit der Wellen, -1 bei Autoscheiben oder -2 bei Lack,
- * g = 1 bei Wasser oder -1 bei Körnung, b = Licht im Zimmer.
+ * g = 1 bei Wasser oder -1 bei Körnung, b = Licht im Zimmer oder Nässe am Boden.
  */
 public final class Glanz {
     static final int WASSER = 0, SCHEIBE = 1, AUTO = 2, LACK = 3, KORN = 4;
@@ -36,6 +36,7 @@ public final class Glanz {
             else for (Material m : new Material[]{wasser, fenster, glas}) m.remove(ColorAttribute.Specular | FloatAttribute.Shininess);
             if (!an) for (Material m : korn) m.remove(ColorAttribute.Specular | FloatAttribute.Shininess);
         }
+        if (an) for (Material m : korn) ((ColorAttribute) m.get(ColorAttribute.Specular)).color.b = ch.blockcity.weather.WeatherSystem.naesse;
         if (an) ((ColorAttribute) wasser.get(ColorAttribute.Specular)).color.r = (System.nanoTime() - START) / 1000000 % 3600000 / 1000f;
     }
 
@@ -61,17 +62,24 @@ public final class Glanz {
             vec3 himmel(float hoch) { return mix(u_fogColor.rgb, u_fogColor.rgb * vec3(0.46, 0.7, 0.98), clamp(hoch * 1.7, 0.0, 1.0)); }
             vec3 glanz(vec3 farbe, vec3 normal) {
                 HIGH float weit = length(v_lightSpecular);
+                vec3 blick = v_lightSpecular / weit;
+                HIGH vec3 ort = u_cameraPosition.xyz - v_lightSpecular;
                 if (u_specularColor.g < -0.5) {
                     // Jedes Klötzchen von einem halben Meter ist ein wenig heller oder dunkler. Weit weg blende ich das aus, sonst flimmert es
                     float nahe = 1.0 - weit * 0.014;
                     if (nahe <= 0.0) return farbe;
-                    HIGH vec3 k = floor((u_cameraPosition.xyz - v_lightSpecular - normal * 0.03) * 2.0);
+                    HIGH vec3 k = floor((ort - normal * 0.03) * 2.0);
                     HIGH vec3 m = floor(k * 0.25);
                     float z = zufall(k.xz + k.y * 7.31) - 0.5 + (zufall(m.zx + m.y * 3.17) - 0.5) * 0.6;
-                    return farbe * (1.0 + z * 0.13 * nahe);
+                    farbe *= 1.0 + z * 0.13 * nahe;
+                    if (u_specularColor.b > 0.01 && normal.y > 0.8) { // Regen: Der Boden wird dunkler und spiegelt, in Pfützen am stärksten
+                        HIGH vec2 q = ort.xz * 0.45;
+                        float tief = smoothstep(0.35, 0.75, 0.5 + 0.25 * sin(q.x + 1.7 * sin(q.y * 0.6)) + 0.25 * sin(q.y * 1.3 + 1.3 * sin(q.x * 0.7)));
+                        float s = (0.1 + 0.3 * tief + 0.45 * pow(1.0 - max(blick.y, 0.0), 3.0)) * u_specularColor.b * nahe;
+                        farbe = mix(farbe * (1.0 - 0.25 * u_specularColor.b * nahe), himmel(abs(blick.y)) * 0.9, s);
+                    }
+                    return farbe;
                 }
-                vec3 blick = v_lightSpecular / weit;
-                HIGH vec3 ort = u_cameraPosition.xyz - v_lightSpecular;
                 float sonne = dot(v_lightDiffuse, vec3(0.33));
                 if (u_specularColor.g > 0.5) {
                     // Wellen in Klötzchen, damit sie zum Rest der Stadt passen. In der Ferne werden sie flach, sonst flimmern sie

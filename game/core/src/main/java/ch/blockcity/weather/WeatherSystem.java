@@ -26,6 +26,8 @@ public class WeatherSystem implements GameSystem {
     public static float flash;
     /** 0..1: Regenstärke. */
     public static float rain;
+    /** Wie nass der Boden ist. Er wird im Regen schnell nass und trocknet danach langsam. */
+    public static float naesse;
     /** Faktor auf den Autogrip (nass = weniger). */
     public static float gripFactor = 1f;
 
@@ -38,11 +40,11 @@ public class WeatherSystem implements GameSystem {
     public static WeatherSystem get(GameWorld w) { return w.system(WeatherSystem.class); }
 
     public WeatherSystem(GameWorld w) {
-        dark = 0f; fogMul = 1f; flash = 0f; rain = 0f; gripFactor = 1f;
+        dark = 0f; fogMul = 1f; flash = 0f; rain = 0f; naesse = 0f; gripFactor = 1f;
         enabled = ch.blockcity.ui.Settings.weather;
         String dbg = System.getenv("BLOCKCITY_WEATHER"); // nur Desktop-Debug
         if (dbg != null) {
-            try { state = MathUtils.clamp(Integer.parseInt(dbg), 0, 4); timer = 1e9f; dark = DARK[state]; fogMul = FOGM[state]; rain = RAINI[state]; } catch (RuntimeException ignored) { }
+            try { state = MathUtils.clamp(Integer.parseInt(dbg), 0, 4); timer = 1e9f; dark = DARK[state]; fogMul = FOGM[state]; rain = naesse = RAINI[state]; } catch (RuntimeException ignored) { }
         }
     }
 
@@ -80,6 +82,7 @@ public class WeatherSystem implements GameSystem {
         dark += (DARK[state] - dark) * k;
         fogMul += (FOGM[state] - fogMul) * k;
         rain += (RAINI[state] - rain) * k;
+        naesse += MathUtils.clamp(rain - naesse, -dt / 45f, dt / 12f);
         gripFactor = 1f - 0.22f * rain;
         if (state == STORM && rain > 0.6f) {
             flashTimer -= dt;
