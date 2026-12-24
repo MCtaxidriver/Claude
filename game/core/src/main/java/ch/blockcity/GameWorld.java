@@ -120,6 +120,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.world.Gipfel());
         systems.add(new ch.blockcity.world.Aussenposten(this));
         systems.add(new ch.blockcity.world.Orte(this));
+        systems.add(new ch.blockcity.world.Winter(this));
         systems.add(new ch.blockcity.npc.Tiere());
         systems.add(new ch.blockcity.weltraum.Weltraum(this));
         // [DEBUG]

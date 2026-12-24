@@ -39,8 +39,8 @@ final class Fernsicht {
         shader = new ShaderProgram(
                 "attribute vec3 a_position; attribute vec4 a_color; uniform mat4 u_pv; uniform vec3 u_auge; varying vec3 v_farbe; varying float v_da; varying float v_weit;\n"
                 + "void main() { v_farbe = a_color.rgb; v_da = smoothstep(" + TIEF + ", " + HOCH + ", a_position.y); vec3 d = a_position - u_auge; v_weit = length(d) * 0.001; gl_Position = u_pv * vec4(a_position, 1.0); }",
-                "#ifdef GL_ES\nprecision mediump float;\n#endif\nvarying vec3 v_farbe; varying float v_da; varying float v_weit; uniform vec3 u_himmel; uniform vec3 u_licht; uniform float u_klar; uniform float u_nah;\n"
-                + "void main() { if (v_weit < u_nah || v_da < 0.02) discard; gl_FragColor = vec4(mix(u_himmel, v_farbe * u_licht, v_da * u_klar), 1.0); }");
+                "#ifdef GL_ES\nprecision mediump float;\n#endif\nvarying vec3 v_farbe; varying float v_da; varying float v_weit; uniform vec3 u_himmel; uniform vec3 u_licht; uniform float u_klar; uniform float u_nah; uniform float u_schnee;\n"
+                + "void main() { if (v_weit < u_nah || v_da < 0.02) discard; gl_FragColor = vec4(mix(u_himmel, mix(v_farbe, vec3(0.86, 0.9, 0.96), u_schnee) * u_licht, v_da * u_klar), 1.0); }");
         if (!shader.isCompiled()) { Gdx.app.error("Fernsicht", shader.getLog()); return; }
         for (int i = 0; i < punkte.length; i++) { punkte[i] = new FloatArray(); ecken[i] = new ShortArray(); }
         Gelaende g = m.gelaende;
@@ -111,6 +111,7 @@ final class Fernsicht {
         shader.setUniformf("u_himmel", himmel.r, himmel.g, himmel.b);
         shader.setUniformf("u_licht", licht.r, licht.g, licht.b);
         shader.setUniformf("u_klar", klar);
+        shader.setUniformf("u_schnee", ch.blockcity.world.Winter.an() ? .85f : 0);
         shader.setUniformf("u_nah", sicht * .93f * .001f);
         float nah = sicht * .93f;
         for (int i = 0; i < netze.length; i++) {

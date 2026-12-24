@@ -114,7 +114,7 @@ final class Umgebung {
         if (n != meinSchritt && sp2 > 0.5f && (p.onGround || p.swimming)) {
             float sp = (float) Math.sqrt(sp2);
             a.spiele(schritt[p.swimming ? WASSER : boden(p.pos)], 0.4f + 0.09f * Math.min(7, sp), (n & 1) == 0 ? 0.08f : -0.08f, 0.97f, 1);
-            if (WeatherSystem.rain > 0.4f && !a.ichDrin() && (n & 1) == 0) a.spiele(schritt[WASSER], 0.22f, 0, 1.3f, 0);
+            if (WeatherSystem.rain > 0.4f && !ch.blockcity.world.Winter.an() && !a.ichDrin() && (n & 1) == 0) a.spiele(schritt[WASSER], 0.22f, 0, 1.3f, 0);
         }
         meinSchritt = n;
     }
@@ -187,7 +187,7 @@ final class Umgebung {
         }
         float zeit = w.dayTime, hoch = p.y;
         boolean nacht = zeit < 5.6f || zeit > 20.8f, drin = a.ichDrin(), auto = w.player.vehicle != null;
-        float nass = WeatherSystem.rain, daempf = drin ? 0.22f : auto ? 0.45f : 1;
+        float nass = ch.blockcity.world.Winter.an() ? 0 : WeatherSystem.rain, daempf = drin ? 0.22f : auto ? 0.45f : 1;
         // Regen, drinnen und im Auto gedämpft
         if (nass > 0.05f) a.schleife(AudioSystem.REGEN, drin || auto ? regenDrin : regen, nass * (drin ? 0.45f : auto ? 0.6f : 0.75f), 1, 0);
         boolean land = acker(bezirk), gruen = bezirk == CityMap.D_FOREST || bezirk == CityMap.D_PARK;

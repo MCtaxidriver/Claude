@@ -179,7 +179,7 @@ public final class Rummel implements Minigames.Game {
         g.q(0x2a4a9a, TX, 40.5f, TZ, 3, 1.4f, 3).kugel((p, q, r) -> 0xffd040, TX, 42, TZ, 1, 1, 10, 8, -1);
         // Karussellmast
         g.rohr(0xf0e8dc, KX, 0, KZ, 1, 8.6f, .7f, 10).rohr(0xd83a58, KX, 0, KZ, 3.2f, .3f, 3.2f, 16);
-        platz = new ModelInstance(g.modell(Bau.matt()));
+        platz = ch.blockcity.render.Glanz.draussen(new ModelInstance(g.modell(Bau.matt())));
         for (int i = 0; i < 12; i++) { float w0 = i * MathUtils.PI2 / 12, w1 = w0 + MathUtils.PI2 / 12; g.farbe(i % 2 == 0 ? 0xe84060 : 0xfff0c0).dreieck(0, 10.4f, 0, MathUtils.sin(w0) * 5, 8.4f, MathUtils.cos(w0) * 5, MathUtils.sin(w1) * 5, 8.4f, MathUtils.cos(w1) * 5).dreieck(0, 8.3f, 0, MathUtils.sin(w1) * 5, 8.4f, MathUtils.cos(w1) * 5, MathUtils.sin(w0) * 5, 8.4f, MathUtils.cos(w0) * 5); }
         dreh = new ModelInstance(g.modell(Bau.matt()));
         sitz = new ModelInstance(g.q(0x40a0e8, 0, 0, 0, .6f, .1f, .5f).q(0x40a0e8, 0, .3f, -.25f, .6f, .6f, .08f).q(0x909090, -.28f, 2.7f, 0, .03f, 5, .03f).q(0x909090, .28f, 2.7f, 0, .03f, 5, .03f).modell(Bau.matt()));

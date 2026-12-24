@@ -28,7 +28,10 @@ public class WeatherHud implements Hud.Overlay {
 
     @Override
     public void draw(GameWorld w, Hud hud) {
+        boolean schnee = ch.blockcity.world.Winter.an();
         float r = WeatherSystem.rain;
+        // Im Winter schneit es auch bei Wolken und in der ersten Minute ein wenig
+        if (schnee) r = Math.max(r, Math.max(Math.min(1, WeatherSystem.dark * 2) * .3f, MathUtils.clamp((75 - w.time) / 20, 0, 1) * .4f));
         if (r < 0.02f || ch.blockcity.innen.InnenSystem.kameraDrin || w.camera.override && w.camera.overridePos.x > ch.blockcity.city.CityMap.WORLD_SIZE) return;
         int n = (int) (MAX * r);
         float dt = Math.min(Gdx.graphics.getDeltaTime(), 0.05f);
@@ -38,6 +41,22 @@ public class WeatherHud implements Hud.Overlay {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         ShapeRenderer sr = hud.shapes;
+        if (schnee) {
+            sr.begin(ShapeRenderer.ShapeType.Filled);
+            for (int i = 0; i < n; i++) {
+                float tief = len[i] * 20; // 0.4 weit weg bis 1 ganz nah
+                if (!w.paused) {
+                    y[i] -= spd[i] * dt * .13f * (.5f + tief);
+                    x[i] += MathUtils.sin(w.time * .9f + i) * dt * .02f - dt * .03f * WeatherSystem.rain;
+                    if (y[i] < -0.02f) reset(i, false);
+                }
+                float g = H * .0085f * tief;
+                sr.setColor(1, 1, 1, .35f + .5f * tief);
+                sr.rect(x[i] * W, y[i] * H, g, g);
+            }
+            sr.end();
+            return;
+        }
         sr.begin(ShapeRenderer.ShapeType.Line);
         sr.setColor(0.78f, 0.84f, 0.95f, 0.38f);
         for (int i = 0; i < n; i++) {

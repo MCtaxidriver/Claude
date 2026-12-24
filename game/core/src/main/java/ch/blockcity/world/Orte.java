@@ -52,6 +52,8 @@ public class Orte implements GameSystem {
         if (System.getenv("BLOCKCITY_SCENARIO") != null) for (int i = 0; i < nPark; i++) System.out.println("[PARK] " + CityMap.cellOf(park[i][0]) + "," + CityMap.cellOf(park[i][1]));
     }
 
+    boolean ersterPark(Vector3 aus) { if (nPark == 0) return false; aus.set(park[0][0], 0, park[0][1]); return true; }
+
     /** Erst wenn alle Haustüren stehen, kann ich Coiffeur, Museum und Mietobjekte eintragen. */
     public void nachTueren() {
         CityMap m = w.city;
@@ -150,7 +152,7 @@ public class Orte implements GameSystem {
         b.q(0xe04040, 11, 1.4f, 7, .12f, 2.8f, .12f).q(0xe04040, 15, 1.4f, 7, .12f, 2.8f, .12f).q(0xe04040, 13, 2.8f, 7, 4.2f, .12f, .12f);
         for (int i = 0; i < 2; i++) { float x = 12.2f + i * 1.6f; b.q(0x303030, x, .55f, 7, .6f, .08f, .3f).q(0x909090, x - .27f, 1.7f, 7, .03f, 2.2f, .03f).q(0x909090, x + .27f, 1.7f, 7, .03f, 2.2f, .03f); }
         for (int i = 0; i < 60; i++) { float x = -18 + r.nextFloat() * 36, z = r.nextBoolean() ? 14.5f + r.nextFloat() * 4 : -18.5f + r.nextFloat() * 3; if (Math.abs(x) < 2) continue; b.q(new int[]{0xf04848, 0xffd040, 0xf0f0f0, 0xb060e0}[r.nextInt(4)], x, .16f, z, .16f, .2f, .16f); }
-        bild = new ModelInstance(b.modell(Bau.matt()));
+        bild = ch.blockcity.render.Glanz.draussen(new ModelInstance(b.modell(Bau.matt())));
         ente = new ModelInstance(b.q(0xf4f0e4, 0, .14f, 0, .3f, .22f, .5f).q(0x2f7a48, 0, .36f, .2f, .18f, .26f, .18f).q(0xf0a020, 0, .36f, .34f, .1f, .06f, .14f).q(0xe0dccc, 0, .22f, -.28f, .2f, .1f, .12f).modell(Bau.matt()));
     }
 

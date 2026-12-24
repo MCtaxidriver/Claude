@@ -24,6 +24,8 @@ public final class Settings {
     public static boolean invertFlug;
     /** Schatten der Häuser und Bäume. Auf Qualität Niedrig sind sie immer aus. */
     public static boolean schatten = true;
+    /** Schnee: 0 nach Kalender, 1 immer, 2 nie. */
+    public static int winter;
     /** Von selbst speichern. */
     public static boolean autosave = true;
     /** Grafikqualität: 0 = niedrig, 1 = mittel, 2 = hoch (steuert Sichtweite). */
@@ -90,6 +92,7 @@ public final class Settings {
             sensitivity = clamp(p.getFloat("sensitivity", sensitivity), 0.3f, 2.5f);
             invertLook = p.getBoolean("invertLook", invertLook);
             invertGyro = p.getBoolean("invertGyro", invertLook);
+            winter = Math.max(0, Math.min(2, p.getInteger("winter", winter)));
             schatten = p.getBoolean("schatten", schatten);
             invertFlug = p.getBoolean("invertFlug", invertFlug);
             autosave = p.getBoolean("autosave", autosave);
@@ -121,6 +124,7 @@ public final class Settings {
             p.putBoolean("invertLook", invertLook);
             p.putBoolean("invertGyro", invertGyro);
             p.putBoolean("schatten", schatten);
+            p.putInteger("winter", winter);
             p.putBoolean("invertFlug", invertFlug);
             p.putBoolean("autosave", autosave);
             p.putInteger("quality", quality);

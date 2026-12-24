@@ -82,9 +82,9 @@ public class WeatherSystem implements GameSystem {
         dark += (DARK[state] - dark) * k;
         fogMul += (FOGM[state] - fogMul) * k;
         rain += (RAINI[state] - rain) * k;
-        naesse += MathUtils.clamp(rain - naesse, -dt / 45f, dt / 12f);
+        naesse += MathUtils.clamp((ch.blockcity.world.Winter.an() ? 0 : rain) - naesse, -dt / 45f, dt / 12f);
         gripFactor = 1f - 0.22f * rain;
-        if (state == STORM && rain > 0.6f) {
+        if (state == STORM && rain > 0.6f && !ch.blockcity.world.Winter.an()) {
             flashTimer -= dt;
             if (flashTimer <= 0) {
                 flashTimer = 5f + MathUtils.random(12f);

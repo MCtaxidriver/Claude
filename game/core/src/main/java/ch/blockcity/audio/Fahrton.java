@@ -160,7 +160,7 @@ final class Fahrton {
         if (b != null) { a.schleife(AudioSystem.ROLLEN, wasser, 0.05f + 0.55f * Math.min(1, sp / 22), 0.75f + sp / 50, 0); return; }
         if (c == null || luft) return;
         boolean lose = !fest(w, v);
-        boolean feucht = !lose && WeatherSystem.rain > 0.25f;
+        boolean feucht = !lose && WeatherSystem.rain > 0.25f && !ch.blockcity.world.Winter.an();
         a.schleife(AudioSystem.ROLLEN, lose ? natur : feucht ? nass : asphalt, Math.min(0.8f, sp / (lose ? 26 : 42)), 0.7f + sp / 55, 0);
         // Quietschen: quer rutschen, Handbremse, Vollbremsung oder durchdrehende Räder
         float rutsch = MathUtils.clamp((Math.abs(c.slip) - 1.6f) / 6, 0, 1);

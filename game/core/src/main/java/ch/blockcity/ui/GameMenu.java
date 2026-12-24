@@ -272,7 +272,7 @@ public class GameMenu implements Hud.Overlay {
                     "MUSEUM: DEINE FUNDE STEHEN IN DER SAMMLUNG",
                     "JOBS: FEUERWEHR, BUS UND MÜLLABFUHR",
                     "IMMOBILIEN: KARTE, FILTER IMMOBILIEN",
-                    "EINSTELLUNGEN: KAMERA UND GYRO INVERTIEREN",
+                    "WINTER: CHRISTBAUM IM PARK, JEDEN TAG EIN GESCHENK",
                     "DAS SPIEL SPEICHERT VON SELBER"},
             {"LÄDEN UND GELD",
                     "LÄDEN FINDEN: KARTE, FILTER SHOPS, ROUTE",

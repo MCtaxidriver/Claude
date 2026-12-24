@@ -113,8 +113,8 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         seaInst = new ModelInstance(seaModel);
         teilen(seaInst);
         Glanz.auf(windowMat, Glanz.SCHEIBE);
-        Glanz.auf(material, Glanz.KORN);
-        Glanz.auf(propMat, Glanz.KORN);
+        Glanz.draussen(material);
+        Glanz.draussen(propMat);
     }
 
     /** Alle Stücke sollen dasselbe Material benutzen, damit ich Uhrzeit und Wellen nur an einer Stelle setze. */
@@ -187,7 +187,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
 
     public void render(RenderContext ctx) {
         frameNo++;
-        Glanz.takt(wasserMat, windowMat, glasMat, material, propMat);
+        Glanz.takt(wasserMat, windowMat, glasMat);
         candN = 0;
         seaInst.transform.setToTranslation(ctx.cam.position.x, 0, ctx.cam.position.z);
         ctx.batch.render(seaInst, ctx.env);

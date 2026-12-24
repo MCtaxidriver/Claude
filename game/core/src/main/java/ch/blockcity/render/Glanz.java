@@ -1,5 +1,6 @@
 package ch.blockcity.render;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
@@ -9,6 +10,7 @@ import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
  * was man in der Fläche sähe. Nur Material mit einer Glanzfarbe bekommt den teureren Shader, alles andere bleibt wie vorher.
  * In der Glanzfarbe stehen keine Farben, sondern Werte: r = Zeit der Wellen, -1 bei Autoscheiben oder -2 bei Lack,
  * g = 1 bei Wasser oder -1 bei Körnung, b = Licht im Zimmer oder Nässe am Boden.
+ * Bei Körnung heisst r = 1, dass Schnee liegt.
  */
 public final class Glanz {
     static final int WASSER = 0, SCHEIBE = 1, AUTO = 2, LACK = 3, KORN = 4;
@@ -23,20 +25,28 @@ public final class Glanz {
         m.set(c, FloatAttribute.createShininess(20));
         return m;
     }
+    private static final com.badlogic.gdx.utils.Array<Material> aussen = new com.badlogic.gdx.utils.Array<>();
+    /** Für alles, was unter freiem Himmel fest dasteht: Körnung, Nässe und Schnee. */
+    public static Material draussen(Material m) { aussen.add(m); return auf(m, KORN); }
+    /** Eine Instanz kopiert ihr Material, darum melde ich hier die Kopien an. */
+    public static com.badlogic.gdx.graphics.g3d.ModelInstance draussen(com.badlogic.gdx.graphics.g3d.ModelInstance i) { for (Material m : i.materials) draussen(m); return i; }
     static void licht(Material m, float n) { ColorAttribute c = (ColorAttribute) m.get(ColorAttribute.Specular); if (c != null) c.color.b = n; licht = n; }
     private static float licht;
     /** Auf langsamen Geräten schalte ich den Glanz für diese Sitzung ab. */
     static boolean aus = "aus".equals(System.getenv("BLOCKCITY_GLANZ"));
 
     /** Wellen weiterbewegen. In der tiefsten Grafikstufe fällt der Glanz weg. */
-    static void takt(Material wasser, Material fenster, Material glas, Material... korn) {
+    static void takt(Material wasser, Material fenster, Material glas) {
         boolean an = ch.blockcity.ui.Settings.quality > 0 && !aus;
         if (an != wasser.has(ColorAttribute.Specular)) {
-            if (an) { auf(wasser, WASSER); auf(fenster, SCHEIBE); auf(glas, SCHEIBE); licht(fenster, licht); for (Material m : korn) auf(m, KORN); }
+            if (an) { auf(wasser, WASSER); auf(fenster, SCHEIBE); auf(glas, SCHEIBE); licht(fenster, licht); }
             else for (Material m : new Material[]{wasser, fenster, glas}) m.remove(ColorAttribute.Specular | FloatAttribute.Shininess);
-            if (!an) for (Material m : korn) m.remove(ColorAttribute.Specular | FloatAttribute.Shininess);
         }
-        if (an) for (Material m : korn) ((ColorAttribute) m.get(ColorAttribute.Specular)).color.b = ch.blockcity.weather.WeatherSystem.naesse;
+        boolean schnee = ch.blockcity.world.Winter.an(), boden = an || schnee; // Schnee bleibt auch auf langsamen Geräten liegen
+        for (Material m : aussen) {
+            if (boden != m.has(ColorAttribute.Specular)) { if (boden) auf(m, KORN); else m.remove(ColorAttribute.Specular | FloatAttribute.Shininess); }
+            if (boden) { Color c = ((ColorAttribute) m.get(ColorAttribute.Specular)).color; c.b = ch.blockcity.weather.WeatherSystem.naesse; c.r = schnee ? 1 : 0; }
+        }
         if (an) ((ColorAttribute) wasser.get(ColorAttribute.Specular)).color.r = (System.nanoTime() - START) / 1000000 % 3600000 / 1000f;
     }
 
@@ -66,7 +76,17 @@ public final class Glanz {
                 HIGH vec3 ort = u_cameraPosition.xyz - v_lightSpecular;
                 if (u_specularColor.g < -0.5) {
                     // Jedes Klötzchen von einem halben Meter ist ein wenig heller oder dunkler. Weit weg blende ich das aus, sonst flimmert es
-                    float nahe = 1.0 - weit * 0.014;
+                    float nahe = max(1.0 - weit * 0.014, 0.0);
+                    #ifdef colorFlag
+                    if (u_specularColor.r > 0.5 && normal.y > 0.55) {
+                        // Schnee bleibt überall liegen, ausser auf Asphalt und Sand. Am Rand entscheidet jedes Klötzchen für sich
+                        vec3 grund = max(v_color.rgb, vec3(0.05));
+                        float hell = dot(grund, vec3(0.333));
+                        float bunt = 1.0 - min(grund.r, min(grund.g, grund.b)) / max(grund.r, max(grund.g, grund.b));
+                        float bleibt = max(smoothstep(0.27, 0.42, hell), step(0.25, bunt)) * (1.0 - step(1.28, grund.r / grund.b) * step(grund.g, grund.r) * step(0.55, hell));
+                        if (bleibt + (zufall(floor(ort.xz * 2.0)) - 0.5) * 0.7 > 0.33) farbe = min(farbe / grund, vec3(1.15)) * vec3(0.84, 0.88, 0.95);
+                    }
+                    #endif
                     if (nahe <= 0.0) return farbe;
                     HIGH vec3 k = floor((ort - normal * 0.03) * 2.0);
                     HIGH vec3 m = floor(k * 0.25);

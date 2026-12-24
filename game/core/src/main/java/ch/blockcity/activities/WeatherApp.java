@@ -7,6 +7,8 @@ import ch.blockcity.weather.WeatherSystem;
 public class WeatherApp extends PhoneApp {
     private static final String[] NAMES = {"SONNIG", "BEWÖLKT", "NEBEL", "REGEN", "GEWITTER"};
 
+    private static String name(int i) { return i < 3 || !ch.blockcity.world.Winter.an() ? NAMES[i] : i == 3 ? "SCHNEEFALL" : "SCHNEESTURM"; }
+
     @Override public String title() { return "WETTER"; }
 
     @Override
@@ -17,7 +19,7 @@ public class WeatherApp extends PhoneApp {
         sb.setLength(0); sb.append("UHRZEIT ").append(hr < 10 ? "0" : "").append(hr).append(':').append(mn < 10 ? "0" : "").append(mn);
         float ly = y + h - m * 0.5f - hud.textHeight(1f) * 1.8f;
         hud.drawText(sb.toString(), x + m, ly, 0.9f, WHITE, 0);
-        sb.setLength(0); sb.append("JETZT: ").append(ws == null ? "-" : NAMES[ws.state()]);
+        sb.setLength(0); sb.append("JETZT: ").append(ws == null ? "-" : name(ws.state()));
         hud.drawText(sb.toString(), x + m, ly - hud.textHeight(0.9f) * 1.8f, 0.9f, GREEN, 0);
         float top = ly - hud.textHeight(0.9f) * 3.2f;
         float bh = (top - y - m * 1.2f) / 5f - m * 0.45f;
@@ -25,8 +27,10 @@ public class WeatherApp extends PhoneApp {
         for (int i = 0; i < 5; i++) {
             float cx = x + m + (i % 2) * (cw + m), cy = top - (i / 2 + 1) * (bh + m * 0.4f);
             boolean on = ws != null && ws.state() == i;
-            btn(hud, cx, cy, cw, bh, NAMES[i], 0.8f, on ? 0.15f : 0.22f, on ? 0.6f : 0.32f, on ? 0.3f : 0.5f, 10 + i);
+            btn(hud, cx, cy, cw, bh, name(i), 0.8f, on ? 0.15f : 0.22f, on ? 0.6f : 0.32f, on ? 0.3f : 0.5f, 10 + i);
         }
+        int s = ch.blockcity.ui.Settings.winter;
+        btn(hud, x + 2 * m + cw, top - 3 * (bh + m * 0.4f), cw, bh, "SCHNEE: " + (s == 0 ? "IM WINTER" : s == 1 ? "IMMER" : "NIE"), 0.8f, 0.35f, 0.5f, 0.62f, 30);
         float cy2 = top - 3 * (bh + m * 0.4f) - m * 0.6f - bh;
         btn(hud, x + m, cy2, cw, bh, "MORGEN 07:00", 0.8f, 0.5f, 0.4f, 0.15f, 20);
         btn(hud, x + 2 * m + cw, cy2, cw, bh, "MITTAG 12:00", 0.8f, 0.6f, 0.5f, 0.15f, 21);
@@ -38,7 +42,8 @@ public class WeatherApp extends PhoneApp {
     @Override
     protected void press(int id) {
         WeatherSystem ws = WeatherSystem.get(world);
-        if (id >= 10 && id < 15 && ws != null) { ws.force(id - 10); say("Wetter: " + NAMES[id - 10], 2f); }
+        if (id >= 10 && id < 15 && ws != null) { ws.force(id - 10); say("Wetter: " + name(id - 10), 2f); }
+        else if (id == 30) { ch.blockcity.ui.Settings.winter = (ch.blockcity.ui.Settings.winter + 1) % 3; ch.blockcity.ui.Settings.save(); }
         else if (id == 20) world.dayTime = 7f;
         else if (id == 21) world.dayTime = 12f;
         else if (id == 22) world.dayTime = 19f;
