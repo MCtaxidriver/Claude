@@ -483,7 +483,7 @@ public class GameMenu implements Hud.Overlay {
                 float px = PixelFont.px(s, 4.2f);
                 float bob = (float) Math.sin(anim * 1.5f) * 4 * s;
                 hud.drawText("BLOCK", W / 2, H * 0.97f + bob, 4.2f, tc.set(1f, 0.8f, 0.2f, 1), 1);
-                hud.drawText("CITY", W / 2, H * 0.97f - hud.textHeight(4.2f) * 1.25f + bob, 4.2f, tc.set(0.35f, 0.75f, 1f, 1), 1);
+                hud.drawText("CITY " + ch.blockcity.GameWorld.VERSION, W / 2, H * 0.97f - hud.textHeight(4.2f) * 1.25f + bob, 4.2f, tc.set(0.35f, 0.75f, 1f, 1), 1);
                 hud.drawText("OFFENE KLÖTZCHEN-STADT", W / 2, H * 0.63f, 0.8f, tc.set(0.85f, 0.85f, 0.85f, 1), 1);
                 break;
             }

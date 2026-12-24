@@ -1,11 +1,11 @@
-# Block City 2
+# Block City 3
 
-Ich erkunde in Block City 2 eine Inselwelt von 7,168 × 7,168 km. Die [Versionsnotizen mit Bildern und Testbericht](VERSION2.md) beschreiben die neuen Gebiete, Fahrzeuge und Spielregeln.
+Ich erkunde in Block City 3 eine Inselwelt von 7,168 × 7,168 km. Die [Versionsnotizen mit Bildern und Testbericht](VERSION2.md) beschreiben die neuen Gebiete, Fahrzeuge und Spielregeln.
 
 ## Installieren
-1. APK auf dem Handy herunterladen: [dist/BlockCity2.apk](https://github.com/MCtaxidriver/Claude/raw/codex/block-city-2/game/dist/BlockCity2.apk)
+1. APK auf dem Handy herunterladen: [dist/BlockCity3.apk](https://github.com/MCtaxidriver/Claude/raw/codex/block-city-2/game/dist/BlockCity3.apk)
 2. Öffnen und „Installation aus unbekannten Quellen“ für den Browser bzw. die Dateien-App erlauben.
-3. Ich installiere Block City 2 separat. Die bisherige App und ihre Spielstände bleiben auf dem Gerät. Für spätere Updates von Version 2 verwende ich denselben Schlüssel.
+3. Ich installiere Block City 3 über Version 2. Die Spielstände bleiben erhalten. Block City 1 ist eine eigene App und bleibt daneben bestehen. Für alle Updates verwende ich denselben Schlüssel.
 
 ## Spielinhalt
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
@@ -51,6 +51,6 @@ Ich erkunde in Block City 2 eine Inselwelt von 7,168 × 7,168 km. Die [Versionsn
 ## Bauen
 ```
 cd game
-scripts/build-apk.sh        # signierte APK nach dist/BlockCity2.apk
+scripts/build-apk.sh        # signierte APK nach dist/BlockCity3.apk
 scripts/screenshot.sh 5 /tmp/shot.png   # Desktop-Screenshot (Xvfb)
 ```

@@ -23,6 +23,8 @@ import java.util.Random;
  * Regeln für parallele Arbeit: in dieser Datei nur kleine, gezielte Änderungen in "eurem" Abschnitt machen.
  */
 public class GameWorld {
+    /** Steht im Startmenü und in der Begrüssung. Muss zu versionName in android/build.gradle passen. */
+    public static final String VERSION = "3.0";
     public final Models models;
     public final CityMap city;
     public final Controls controls;
@@ -71,7 +73,7 @@ public class GameWorld {
         ch.blockcity.vehicles.VehicleFactory.create(this, "sports", city.playerSpawn.x + 6, city.playerSpawn.z - 6,
                 (float) Math.PI / 2f, new Color(0.9f, 0.75f, 0.1f, 1));
         registerSystems();
-        toast("Willkommen in Block City!", 4f);
+        toast("Willkommen in Block City " + VERSION + "!", 4f);
     }
 
     /** Hier tragen die Module ihre Systeme ein. Jeder Bereich hat seinen eigenen Abschnitt. */

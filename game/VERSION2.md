@@ -1,8 +1,8 @@
-# Block City 2 · Version 3.0: Weltraum, Meer und Freizeit
+# Block City 3 · Version 3.0: Weltraum, Meer und Freizeit
 
-[APK](dist/BlockCity2.apk) · [Bilder](docs/version2/v30)
+[APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v30)
 
-Der Versionscode steigt von 9 auf 10. Kennung und Signaturschlüssel bleiben gleich, alte Spielstände laufen weiter.
+Der Versionscode steigt von 9 auf 10. Kennung und Signaturschlüssel bleiben gleich, alte Spielstände laufen weiter. Die App heisst auf dem Handy jetzt Block City 3.
 
 ## Was neu ist
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the signed release APK and copies it to game/dist/BlockCity2.apk
+# Builds the signed release APK and copies it to game/dist/BlockCity3.apk
 # Usage: scripts/build-apk.sh [extra gradle args]
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -12,9 +12,11 @@ if [ ! -f "$APK" ]; then
     exit 1
 fi
 mkdir -p "$GAME_DIR/dist"
-cp -f "$APK" "$GAME_DIR/dist/BlockCity2.apk.tmp"
-mv -f "$GAME_DIR/dist/BlockCity2.apk.tmp" "$GAME_DIR/dist/BlockCity2.apk"
-OUT="$GAME_DIR/dist/BlockCity2.apk"
+cp -f "$APK" "$GAME_DIR/dist/BlockCity3.apk.tmp"
+mv -f "$GAME_DIR/dist/BlockCity3.apk.tmp" "$GAME_DIR/dist/BlockCity3.apk"
+# Derselbe Inhalt unter dem alten Namen, damit der bisherige Link weiter funktioniert
+cp -f "$GAME_DIR/dist/BlockCity3.apk" "$GAME_DIR/dist/BlockCity2.apk"
+OUT="$GAME_DIR/dist/BlockCity3.apk"
 
 # sanity checks: natives present for every ABI, signature valid
 LISTING="$(unzip -l "$OUT")"
