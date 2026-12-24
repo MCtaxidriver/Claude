@@ -213,12 +213,13 @@ public final class Gelaende {
         for (int k = 0; k < m.buildings.size; k++) {
             Building b = m.buildings.get(k);
             if (!"Rock".equals(b.name) || b.kind != D_FOREST) continue;
-            boolean kueste = false;
+            boolean kueste = false, strasse = false; // Am Ufer bleiben sie stehen, ausser sie ragen auf eine Strasse
             for (int z = b.z0 - 2; z < b.z1 + 2; z++) for (int x = b.x0 - 2; x < b.x1 + 2; x++) {
                 byte t = m.tile(x, z);
                 kueste |= t == WATER || t == BEACH;
+                strasse |= t == ROAD && x >= b.x0 - 1 && x <= b.x1 && z >= b.z0 - 1 && z <= b.z1;
             }
-            if (kueste) continue;
+            if (kueste && !strasse) continue;
             b.weg = true;
             for (int z = b.z0; z < b.z1; z++) for (int x = b.x0; x < b.x1; x++) {
                 int i = idx(x, z);

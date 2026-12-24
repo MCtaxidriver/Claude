@@ -391,7 +391,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         crosshair = aimMode || gun && w.camera.firstPerson(w); // Ego-Perspektive: Fadenkreuz immer
 
         if (wantFire && cooldown <= 0) {
-            if (wpn.id == Weapon.FISTS && aimMode && (target == null || target.pos.dst2(p.pos) > 9) && ch.blockcity.world.Winter.an() && w.city.fremd == null && !ch.blockcity.innen.InnenSystem.kameraDrin) schneeball(w, p);
+            if (wpn.id == Weapon.FISTS && aimMode && target == null && ch.blockcity.world.Winter.an() && w.city.fremd == null && !ch.blockcity.innen.InnenSystem.kameraDrin) schneeball(w, p);
             else if (wpn.isMelee()) melee(w, p, wpn);
             else if (!reloading) fireRanged(w, p, wpn);
         }

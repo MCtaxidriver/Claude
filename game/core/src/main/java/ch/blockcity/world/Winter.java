@@ -24,7 +24,7 @@ public class Winter implements GameSystem {
     private static final float BX = -10.5f, BZ = -9.5f, SX = 5.5f, SZ = 1.8f;
     private static final int[] FARBEN = {0xe03838, 0xf0c030, 0x3878e0, 0x40b050, 0xd050c0};
     private final Vector3 ort = new Vector3();
-    private boolean steht, geholt;
+    private boolean steht, geholt, gesagt;
     private ModelInstance baum, lichter, geschenke;
     private float uhr;
 
@@ -61,6 +61,7 @@ public class Winter implements GameSystem {
     @Override public void update(GameWorld w, float dt) {
         uhr += dt;
         if (baelle.size > 0 || raecher != null) fliegen(dt);
+        if (steht && !geholt && !gesagt && w.time > 40 && w.wantedLevel == 0) { gesagt = true; w.toast("Unter dem Christbaum im Stadtpark liegt ein Geschenk", 5f, new Color(1f, .85f, .4f, 1)); }
         if (!steht || geholt || w.player.dead || w.player.vehicle != null) return;
         if (Vector3.dst2(w.player.pos.x, 0, w.player.pos.z, ort.x + BX, 0, ort.z + BZ + 2.6f) > 2.8f * 2.8f || Math.abs(w.player.pos.y - ort.y) > 2) return;
         geholt = true;

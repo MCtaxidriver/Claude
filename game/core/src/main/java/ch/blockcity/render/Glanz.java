@@ -100,7 +100,7 @@ public final class Glanz {
                         vec3 grund = max(v_color.rgb, vec3(0.05));
                         float hell = dot(grund, vec3(0.333));
                         float bunt = 1.0 - min(grund.r, min(grund.g, grund.b)) / max(grund.r, max(grund.g, grund.b));
-                        float bleibt = max(smoothstep(0.27, 0.42, hell), step(0.25, bunt)) * (1.0 - step(1.28, grund.r / grund.b) * step(grund.g, grund.r) * step(0.55, hell));
+                        float bleibt = max(smoothstep(0.27, 0.42, hell), step(0.25, bunt)) * (1.0 - step(1.28, grund.r / grund.b) * step(grund.r / grund.b, 2.0) * step(grund.g, grund.r) * step(0.55, hell));
                         if (bleibt + (zufall(floor(ort.xz * 2.0)) - 0.5) * 0.7 > 0.33) farbe = min(farbe / grund, vec3(1.15)) * vec3(0.84, 0.88, 0.95);
                     }
                     #endif
