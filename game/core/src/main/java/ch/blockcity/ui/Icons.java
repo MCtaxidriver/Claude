@@ -482,6 +482,21 @@ public final class Icons {
                 tri(0.12f, 0.16f, 0.24f, 0.1f, 0.84f, 0.8f, 1f, 1f, 1f); tri(0.12f, 0.16f, 0.84f, 0.8f, 0.74f, 0.88f, 1f, 1f, 1f);
                 tri(0.88f, 0.16f, 0.76f, 0.1f, 0.16f, 0.8f, 0.85f, 0.2f, 0.2f); tri(0.88f, 0.16f, 0.16f, 0.8f, 0.26f, 0.88f, 0.85f, 0.2f, 0.2f);
                 break;
+            case MAP + 33: // Coiffeur: Schere
+                tri(0.44f, 0.5f, 0.56f, 0.46f, 0.84f, 0.92f, 1f, 1f, 1f); tri(0.44f, 0.46f, 0.56f, 0.5f, 0.16f, 0.92f, 0.85f, 0.88f, 0.95f);
+                circ(0.33f, 0.28f, 0.17f, 1f, 1f, 1f); circ(0.33f, 0.28f, 0.08f, 0.9f, 0.4f, 0.55f); circ(0.67f, 0.28f, 0.17f, 1f, 1f, 1f); circ(0.67f, 0.28f, 0.08f, 0.9f, 0.4f, 0.55f);
+                break;
+            case MAP + 34: // Museum: Säulen mit Giebel
+                tri(0.1f, 0.68f, 0.9f, 0.68f, 0.5f, 0.92f, 1f, 1f, 1f); r(0.12f, 0.12f, 0.76f, 0.1f, 1f, 1f, 1f);
+                for (int i = 0; i < 4; i++) r(0.18f + i * 0.18f, 0.24f, 0.1f, 0.4f, 1f, 1f, 1f);
+                break;
+            case MAP + 35: // Park: Baum
+                r(0.44f, 0.1f, 0.12f, 0.35f, 0.55f, 0.35f, 0.2f); circ(0.5f, 0.68f, 0.24f, 0.75f, 1f, 0.6f); circ(0.32f, 0.52f, 0.18f, 0.75f, 1f, 0.6f); circ(0.68f, 0.52f, 0.18f, 0.75f, 1f, 0.6f);
+                break;
+            case MAP + 36: // Mietobjekt: Schlüssel
+                circ(0.3f, 0.62f, 0.2f, 1f, 1f, 1f); circ(0.3f, 0.62f, 0.09f, 0.9f, 0.7f, 0.2f);
+                r(0.42f, 0.56f, 0.46f, 0.12f, 1f, 1f, 1f); r(0.66f, 0.38f, 0.09f, 0.2f, 1f, 1f, 1f); r(0.79f, 0.42f, 0.09f, 0.16f, 1f, 1f, 1f);
+                break;
             case MAP + 23: // Strassenrennen: Zielflagge (Schachbrett) an Stange
                 r(0.2f, 0.1f, 0.08f, 0.8f, 1f, 1f, 1f);
                 for (int yy = 0; yy < 3; yy++) for (int xx = 0; xx < 4; xx++) {

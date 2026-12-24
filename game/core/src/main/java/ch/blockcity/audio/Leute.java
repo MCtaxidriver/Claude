@@ -5,11 +5,12 @@ final class Leute {
     private Leute() {}
 
     static float[] schritt(Synth s, String boden) {
-        float[] o = s.neu(boden.equals("wasser") ? 0.34f : boden.equals("kies") || boden.equals("sand") ? 0.2f : 0.15f);
+        float[] o = s.neu(boden.equals("wasser") ? 0.34f : boden.equals("kies") || boden.equals("sand") || boden.equals("gras") ? 0.2f : 0.15f);
         float v = s.z(0.88f, 1.12f);
         switch (boden) {
-            case "gras" -> { s.stoss(o, 0, 0.14f, 1900 * v, 900, 0.7f, 26, 0.7f, 'b'); s.stoss(o, 0.03f, 0.1f, 3400, 2200, 0.8f, 30, 0.4f, 'b'); s.bumm(o, 0, 95, 60, 45, 0.5f); }
-            case "sand" -> { s.stoss(o, 0, 0.19f, 1100 * v, 600, 0.6f, 17, 0.9f, 'b'); s.stoss(o, 0.05f, 0.13f, 2600, 1800, 0.6f, 24, 0.35f, 'b'); }
+            // Gras und Sand: weicher Tritt, darüber viele winzige Halme oder Körner. Kein Rauschen mit wandernder Tonhöhe, das klang nach Trickfilm
+            case "gras" -> { s.stoss(o, 0, 0.1f, 210 * v, 210 * v, 0.6f, 42, 1.1f, 't'); koerner(s, o, 0, 0.09f, 26, 1700, 5200, 0.42f); s.stoss(o, 0.075f, 0.09f, 260 * v, 260 * v, 0.6f, 46, 0.5f, 't'); koerner(s, o, 0.07f, 0.1f, 20, 2100, 6000, 0.3f); s.tiefpass(o, 5200); return s.fertig(o, 0.24f); }
+            case "sand" -> { s.stoss(o, 0, 0.12f, 240 * v, 240 * v, 0.6f, 34, 1, 't'); koerner(s, o, 0, 0.13f, 60, 1100, 3600, 0.3f); koerner(s, o, 0.08f, 0.1f, 40, 1400, 4200, 0.2f); return s.fertig(o, 0.26f); }
             case "kies" -> { for (int i = 0; i < 11; i++) s.stoss(o, s.z(0, 0.13f), 0.02f, s.z(1500, 4600), 1300, 2.5f, 160, s.z(0.4f, 1), 'b'); s.stoss(o, 0, 0.15f, 1500, 700, 0.7f, 25, 0.4f, 'b'); }
             case "holz" -> { float g = 175 * v; s.ton(o, 0, 0.13f, g, g * 0.86f, 22, 30, 1); s.ton(o, 0, 0.09f, g * 2.6f, g * 2.4f, 22, 48, 0.35f); s.stoss(o, 0, 0.03f, 2400, 900, 0.9f, 110, 0.7f, 'b'); s.stoss(o, 0.055f, 0.03f, 2000, 900, 0.9f, 120, 0.35f, 'b'); }
             case "teppich" -> { s.stoss(o, 0, 0.13f, 520 * v, 260, 0.7f, 30, 1, 't'); s.bumm(o, 0, 85, 55, 42, 0.6f); }
@@ -20,7 +21,11 @@ final class Leute {
         }
         return s.fertig(o, 0.42f);
     }
-    static float[] springen(Synth s) { float[] o = s.neu(0.2f); s.stoss(o, 0, 0.18f, 500, 1700, 0.9f, 15, 0.8f, 'b'); s.bumm(o, 0, 130, 75, 38, 0.5f); return s.fertig(o, 0.32f); }
+    /** Viele sehr kurze, leise Knister, am Anfang dichter als am Schluss. */
+    private static void koerner(Synth s, float[] o, float t0, float dauer, int zahl, float tief, float hoch, float laut) {
+        for (int i = 0; i < zahl; i++) { float x = s.z() * s.z(), f = s.z(tief, hoch); s.stoss(o, t0 + x * dauer, 0.012f, f, f, 0.9f, 260, laut * s.z(0.3f, 1) * (1 - 0.6f * x), 'b'); }
+    }
+    static float[] springen(Synth s) { float[] o = s.neu(0.16f); s.stoss(o, 0, 0.12f, 900, 900, 0.6f, 30, 0.6f, 'b'); s.stoss(o, 0, 0.08f, 180, 180, 0.6f, 45, 0.9f, 't'); return s.fertig(o, 0.22f); }
     static float[] landen(Synth s) { float[] o = s.neu(0.26f); s.bumm(o, 0, 130, 48, 22, 1); s.stoss(o, 0, 0.12f, 1500, 350, 0.7f, 32, 0.8f, 't'); s.stoss(o, 0.05f, 0.12f, 1900, 900, 0.8f, 32, 0.25f, 'b'); return s.fertig(o, 0.55f); }
 
     // ---------- Stimmen ----------

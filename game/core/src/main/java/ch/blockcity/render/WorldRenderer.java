@@ -25,13 +25,25 @@ public class WorldRenderer implements Disposable {
         // Hohe Berge und Häuser verschwinden bei klarem Wetter nicht ganz im Nebel. Wie viel übrig bleibt, steht im Alpha der Nebelfarbe
         c.vertexShader = com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.getDefaultVertexShader()
                 .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;")
+                // Umgebungslicht: von oben heller als von der Seite und von unten, sonst verschwimmen Kanten im Schatten
+                .replace("vec3 ambientLight = u_ambientLight;", "vec3 ambientLight = u_ambientLight * (0.93 + 0.15 * normal.y + 0.06 * normal.x);")
+                .replace("u_shadowMapProjViewTrans * pos;", "u_shadowMapProjViewTrans * (pos + vec4(normalize(u_normalMatrix * a_normal) * 0.14, 0.0));")
                 .replace("v_fog = min(fog, 1.0);", "v_fog = min(fog, 1.0);\nv_hoch = smoothstep(" + Fernsicht.TIEF + ", " + Fernsicht.HOCH + ", pos.y);");
         c.fragmentShader = com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.getDefaultFragmentShader()
                 .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;")
+                .replace("varying vec3 v_shadowMapUv;", "varying HIGH vec3 v_shadowMapUv;")
+                .replace("const vec4 bitShifts", "const HIGH vec4 bitShifts")
+                .replace("step(v_shadowMapUv.z,", "step(v_shadowMapUv.z - 0.0006,")
+                .replace("float getShadow()", "float schatten()")
+                .replace("#endif //shadowMapFlag\n\n#if defined(ambientFlag) && defined(separateAmbientFlag)", "float getShadow() { vec2 r = abs(v_shadowMapUv.xy - 0.5); return mix(schatten(), 1.0, smoothstep(0.4, 0.49, max(r.x, r.y))); }\n#endif //shadowMapFlag\n\n#if defined(ambientFlag) && defined(separateAmbientFlag)")
                 .replace("u_fogColor.rgb, v_fog)", "u_fogColor.rgb, min(v_fog, 1.0 - u_fogColor.a * v_hoch))");
         return c;
     }
     private Fernsicht fern;
+    private Himmel himmel;
+    private Schatten schatten;
+    private final Vector3 gestirn = new Vector3();
+    private float nacht;
     private final Color fernLicht = new Color();
     public final Environment env = new Environment();
     private ch.blockcity.innen.Schilder schilder;
@@ -64,7 +76,7 @@ public class WorldRenderer implements Disposable {
     public void setLighting(Color skyColor, float ambientLevel, Color sunColor) {
         sky.set(skyColor);
         fog.color.set(skyColor);
-        ambient.color.set(ambientLevel, ambientLevel, ambientLevel * 1.05f, 1);
+        ambient.color.set(ambientLevel, ambientLevel * 1.02f, ambientLevel * 1.12f, 1);
         sun.color.set(sunColor);
     }
 
@@ -88,11 +100,14 @@ public class WorldRenderer implements Disposable {
         else if (e >= -0.12f) tmpSky.set(SKY_TWI).lerp(SKY_DUSK, smooth(-0.12f, 0.04f, e));
         else tmpSky.set(SKY_NIGHT).lerp(SKY_TWI, smooth(-0.32f, -0.12f, e));
         tmpSun.set(SUN_NIGHT).lerp(SUN_DAY, day).lerp(SUN_DUSK, MathUtils.clamp(dusk * 0.6f, 0, 0.6f) * day);
-        float amb = 0.23f + 0.16f * day;
+        float amb = 0.24f + 0.2f * day;
         setLighting(tmpSky, amb, tmpSun);
         float side = MathUtils.cos(ang);                     // Ost->West
         float el = Math.max(0.25f, e);                       // nachts schwaches Mondlicht von oben
         sun.direction.set(-side * 0.9f, -el * 1.1f - 0.1f, -0.35f).nor();
+        nacht = 1f - smooth(-0.12f, 0.12f, e);
+        // Nachts steht der Mond am Himmel, wo am Tag die Sonne war
+        if (e > -0.12f) gestirn.set(side * 0.9f, e * 1.1f + 0.05f, 0.35f).nor(); else gestirn.set(-side * 0.9f, -e * 1.1f, 0.35f).nor();
         city.setNight(1f - smooth(0.0f, 0.4f, e));
     }
 
@@ -111,6 +126,8 @@ public class WorldRenderer implements Disposable {
         float sk = 1f - 0.75f * dark;
         sun.color.set(sun.color.r * sk, sun.color.g * sk, sun.color.b * sk, 1f);
     }
+
+    private float sonnenkraft() { return sun.color.r * .5f + sun.color.g * .5f; }
 
     private static float smooth(float a, float b, float v) {
         float t = MathUtils.clamp((v - a) / (b - a), 0f, 1f);
@@ -144,6 +161,16 @@ public class WorldRenderer implements Disposable {
         ctx.env = env;
     }
 
+    private float messZeit; private int messBilder;
+    /** Schafft das Handy mit Schatten keine 26 Bilder pro Sekunde, schalte ich sie einmal ab. In den Einstellungen gehen sie wieder an. */
+    private void tempoPruefen(GameWorld w) {
+        if (env.shadowMap == null || w.time < 20 || Gdx.app.getType() != com.badlogic.gdx.Application.ApplicationType.Android) return;
+        messZeit += Gdx.graphics.getDeltaTime(); messBilder++;
+        if (messZeit < 8) return;
+        if (messBilder / messZeit < 26) { ch.blockcity.ui.Settings.schatten = false; ch.blockcity.ui.Settings.save(); w.toast("Schatten ausgeschaltet, damit es flüssig läuft", 3f); }
+        messZeit = 0; messBilder = 0;
+    }
+
     public void render(GameWorld w) {
         if (w.city.fremd != null) { imAll(w, ch.blockcity.weltraum.Weltraum.get(w)); return; }
         w.dayTime = (w.dayTime + Gdx.graphics.getDeltaTime() * HOURS_PER_SECOND) % 24f;
@@ -167,11 +194,17 @@ public class WorldRenderer implements Disposable {
         innen.kamera(ctx);
         float klar = luftbild ? 0 : Fernsicht.KLAR * smooth(.5f, .95f, ch.blockcity.weather.WeatherSystem.fogMul);
         fog.color.a = klar;
+        if (himmel == null) himmel = new Himmel();
+        float wetter = ch.blockcity.weather.WeatherSystem.dark;
+        if (!luftbild) himmel.zeichnen(ctx.cam, sky, gestirn, sun.color, nacht, Math.min(1, wetter * 1.3f), smooth(.3f, .9f, ch.blockcity.weather.WeatherSystem.fogMul));
         if (!ch.blockcity.innen.InnenSystem.kameraDrin) {
             if (fern == null) fern = new Fernsicht(w.city);
             fernLicht.set(ambient.color).add(sun.color.r * .6f, sun.color.g * .6f, sun.color.b * .6f, 0);
             fern.zeichnen(ctx.cam, sky, fernLicht, klar, ctx.cam.far);
         }
+        boolean schatt = !luftbild && !ch.blockcity.innen.InnenSystem.kameraDrin && ctx.cam.position.y < 160 && sonnenkraft() > .06f;
+        if (schatten == null) schatten = new Schatten();
+        env.shadowMap = schatt && schatten.vorbereiten(w, city, ctx.cam.position, ctx.cam.direction, sun.direction, ch.blockcity.ui.Settings.schatten ? ch.blockcity.ui.Settings.quality : 0) ? schatten : null;
         batch.begin(ctx.cam);
         long tc = ch.blockcity.debug.Profiler.t();
         if (!H_CITY) city.render(ctx);
@@ -228,6 +261,9 @@ public class WorldRenderer implements Disposable {
             ctx.env = env;
         }
         batch.end();
+        tempoPruefen(w);
+        env.shadowMap = null;
+        if (schatt) schatten.flache(w, ctx.cam, sun.direction, Math.min(.34f, sonnenkraft() * .55f));
         innen.tuerblick(w, ctx);
         if (schilder == null) schilder = new ch.blockcity.innen.Schilder();
         schilder.zeichnen(w, ctx, com.badlogic.gdx.Gdx.graphics.getDeltaTime(), 0.55f + 0.45f * MathUtils.clamp(MathUtils.sin((w.dayTime - 6f) / 12f * MathUtils.PI) * 2.5f, 0f, 1f));
@@ -271,6 +307,8 @@ public class WorldRenderer implements Disposable {
     public void dispose() {
         if (schilder != null) schilder.dispose();
         if (fern != null) fern.dispose();
+        if (himmel != null) himmel.dispose();
+        if (schatten != null) schatten.dispose();
         batch.dispose();
         city.dispose();
     }

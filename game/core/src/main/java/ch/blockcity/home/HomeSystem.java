@@ -617,6 +617,10 @@ public class HomeSystem implements GameSystem {
             if (es != null) { es.shirt = 0; es.pants = 0; }
             world.player.setColors(new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.15f, 0.25f, 0.55f, 1), null);
         });
+        if (es != null) {
+            m.add("Hüte", es.hat > 0 ? EconomySystem.hutName(es.hat) : null, pp -> es.schrank(true, () -> openWardrobe(h)));
+            m.add("Brillen", es.glasses > 0 ? EconomySystem.brillenName(es.glasses) : null, pp -> es.schrank(false, () -> openWardrobe(h)));
+        }
         for (int i = 0; i < nShirts; i++) {
             final Color c = new Color(); Color.rgba8888ToColor(c, shirts[i]);
             final int v = shirts[i];

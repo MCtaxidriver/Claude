@@ -106,6 +106,11 @@ public class Models implements Disposable {
         boxes("h_afro", hair, new float[]{0, 0.45f, -0.03f, 0.52f, 0.34f, 0.52f}, new float[]{0, 0.2f, -0.2f, 0.5f, 0.3f, 0.12f});
         boxes("h_cap", hair, new float[]{0, 0.45f, 0, 0.4f, 0.12f, 0.4f}, new float[]{0, 0.4f, 0.26f, 0.34f, 0.03f, 0.16f});
         boxes("h_beard", hair, new float[]{0, 0.03f, 0.17f, 0.3f, 0.16f, 0.05f}, new float[]{0, 0.14f, 0.185f, 0.2f, 0.04f, 0.03f});
+        boxes("h_iro", hair, new float[]{0, 0.55f, -0.02f, 0.08f, 0.26f, 0.42f}, new float[]{0, 0.4f, -0.2f, 0.08f, 0.3f, 0.08f});
+        boxes("h_dutt", hair, new float[]{0, 0.56f, -0.1f, 0.18f, 0.18f, 0.18f});
+        boxes("h_locken", hair, new float[]{-0.14f, 0.47f, 0.12f, 0.16f, 0.14f, 0.14f}, new float[]{0.02f, 0.5f, 0.12f, 0.16f, 0.16f, 0.14f}, new float[]{0.16f, 0.46f, 0.1f, 0.12f, 0.14f, 0.16f},
+                new float[]{-0.18f, 0.38f, -0.08f, 0.12f, 0.22f, 0.3f}, new float[]{0.18f, 0.38f, -0.08f, 0.12f, 0.22f, 0.3f}, new float[]{0, 0.34f, -0.2f, 0.4f, 0.34f, 0.12f});
+        boxes("h_schnauz", hair, new float[]{0, 0.125f, 0.19f, 0.2f, 0.045f, 0.03f});
         boxes("a_glasses", dark, new float[]{0, 0.24f, 0.185f, 0.4f, 0.08f, 0.02f});
         boxes("a_beanie", acc, new float[]{0, 0.46f, 0, 0.4f, 0.14f, 0.42f}, new float[]{0, 0.35f, 0, 0.4f, 0.06f, 0.42f});
         boxes("a_hat", acc, new float[]{0, 0.5f, 0, 0.4f, 0.14f, 0.4f}, new float[]{0, 0.43f, 0, 0.64f, 0.03f, 0.64f});
@@ -122,6 +127,16 @@ public class Models implements Disposable {
         boxes("x_sun", xbl, new float[]{-0.09f, 0.24f, 0.19f, 0.15f, 0.1f, 0.02f}, new float[]{0.09f, 0.24f, 0.19f, 0.15f, 0.1f, 0.02f},
                 new float[]{0, 0.26f, 0.19f, 0.04f, 0.03f, 0.02f});
         boxes("x_ski", xo, new float[]{0, 0.25f, 0.2f, 0.4f, 0.16f, 0.03f}, new float[]{0, 0.25f, 0, 0.4f, 0.04f, 0.4f});
+        Material xw = mat("x_weiss", new Color(0.95f, 0.95f, 0.95f, 1)), xp = mat("x_pink", new Color(1f, 0.3f, 0.6f, 1)), xt = mat("x_tuerkis", new Color(0.15f, 0.8f, 0.8f, 1));
+        for (int i = 0; i < 4; i++) { // Rahmenbrillen: Lesebrille, Pilot, Disco, Party
+            Material q = i == 0 ? xbl : i == 1 ? xgo : i == 2 ? xp : xw;
+            String id = i == 0 ? "x_lese" : i == 1 ? "x_pilot" : i == 2 ? "x_disco" : "x_party";
+            float b = i == 1 ? 0.17f : 0.15f, h = i == 2 ? 0.13f : i == 3 ? 0.11f : 0.1f, z = 0.19f, y = 0.24f;
+            boxes(id, q, new float[]{-0.09f, y + h / 2, z, b, 0.018f, 0.02f}, new float[]{0.09f, y + h / 2, z, b, 0.018f, 0.02f}, new float[]{-0.09f, y - h / 2, z, b, 0.018f, 0.02f}, new float[]{0.09f, y - h / 2, z, b, 0.018f, 0.02f},
+                    new float[]{-0.09f - b / 2, y, z, 0.018f, h, 0.02f}, new float[]{-0.09f + b / 2, y, z, 0.018f, h, 0.02f}, new float[]{0.09f - b / 2, y, z, 0.018f, h, 0.02f}, new float[]{0.09f + b / 2, y, z, 0.018f, h, 0.02f},
+                    new float[]{-0.19f, y + 0.02f, 0.09f, 0.015f, 0.025f, 0.2f}, new float[]{0.19f, y + 0.02f, 0.09f, 0.015f, 0.025f, 0.2f});
+            if (i > 0) boxes(id, i == 1 ? xbl : i == 2 ? xt : xbl, new float[]{-0.09f, y, z - 0.004f, b - 0.02f, h - 0.02f, 0.012f}, new float[]{0.09f, y, z - 0.004f, b - 0.02f, h - 0.02f, 0.012f});
+        }
         Model m = mb.end();
         // Knie hängen am Oberschenkel
         for (int i = 0; i < 2; i++) {

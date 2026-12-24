@@ -46,6 +46,9 @@ public final class MenuUi {
     public static boolean isOpen() { return open != null; }
     public static MenuPanel current() { return open; }
 
+    /** Nach dem Neuaufbau an dieselbe Stelle der Liste zurück. */
+    public static void rolle(int zeile) { if (open != null) open.scroll = zeile; }
+
     public static void open(MenuPanel p) {
         GameScreen s = screen != null ? screen : GameScreen.current;
         if (s == null) return;

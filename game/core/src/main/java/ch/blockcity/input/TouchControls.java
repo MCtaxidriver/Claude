@@ -133,7 +133,7 @@ public class TouchControls extends InputAdapter {
 
     public boolean active(TouchButton b) {
         if (!b.visible || kino) return false;
-        if (film && !b.id.equals("action") && !b.id.equals("menu") && !b.id.equals("fire")) return false;
+        if (film && !b.id.equals("action") && !b.id.equals("menu") && !b.id.equals("fire") && !b.id.equals("jump")) return false;
         if (imAll && b.id.equals("phone")) return false;
         if (schwebt && !b.driveOnly && (b.icon == ICON_BULLET || b.icon == ICON_AIM || b.id.startsWith("w"))) return false;
         if (b.driveOnly) return driveMode;

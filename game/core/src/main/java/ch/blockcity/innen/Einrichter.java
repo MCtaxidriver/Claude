@@ -733,6 +733,15 @@ class Einrichter {
                 ding(i <= 5 ? Art.HUT : Art.BRILLE, k, a, 0.28f, 1.38f, 0.48f, 0.55f, 0.4f, 1.1f);
             }
         }
+        if (wand(2.3f, 0.5f, 0.8f, ALLE)) { // Brillenständer
+            q(0, 2.3f, 0, 0.45f, 0, 1f, HELL); fest(0, 2.3f, 0, 0.45f, 1f);
+            for (int i = 0; i < 4; i++) {
+                float a = -0.81f + i * 0.54f; int f = i == 0 ? 0x181818 : i == 1 ? 0xf0c030 : i == 2 ? 0xff50a0 : 0xf4f4f4;
+                q(a, 0.1f, 0.15f, 0.25f, 1f, 1.15f, DUNKEL); q(a, 0.26f, 0.08f, 0.34f, 1.15f, 1.45f, 0xd8b898);
+                q(a, 0.3f, 0.34f, 0.37f, 1.27f, 1.36f, f);
+                ding(Art.BRILLE, i + 3, a, 0.25f, 1.35f, 0.48f, 0.5f, 0.4f, 1.1f);
+            }
+        }
         if (wand(1.2f, 0.4f, 0.9f, ALLE)) {
             q(0, 1.2f, 0, 0.1f, 0.1f, 2.1f, 0xd8b050); q(0, 1.08f, 0.1f, 0.11f, 0.16f, 2.04f, 0xb8d8e4); fest(0, 1.2f, 0, 0.12f, 2.1f);
             ding(Art.STANDARD, 0, 0, 0.15f, 1.3f, 1.1f, 1.6f, 0.3f, 1f);

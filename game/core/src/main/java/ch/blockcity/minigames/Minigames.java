@@ -297,6 +297,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         g.begin();
     }
 
+    boolean laeuft(Game g) { return active == g; }
     void endGame() {
         if (active == null) return;
         active = null;
@@ -307,6 +308,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             screen.hud.hideHud = false;
         }
         w.camera.override = false;
+        w.camera.overrideUp.set(Vector3.Y);
         w.camera.snapTo(w);
         save();
     }
@@ -409,7 +411,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     }
 
     // ---------------- Für die Handy-App AUFTRÄGE ----------------
-    public static final int A_TAXI = 0, A_CHOP = 1, A_BASKET = 2, A_BOWL = 3, A_ZOMBIE = 4, A_RENNEN = 5, A_PIZZA = 6, A_STAND = 7, A_GOLF = 8, A_ANGELN = 9;
+    public static final int A_TAXI = 0, A_CHOP = 1, A_BASKET = 2, A_BOWL = 3, A_ZOMBIE = 4, A_RENNEN = 5, A_PIZZA = 6, A_STAND = 7, A_GOLF = 8, A_ANGELN = 9, A_RUMMEL = 10;
 
     /** Taste M: Die Aktivitäten stehen jetzt in der Handy-App AUFTRÄGE. */
     public void openMenu() {
@@ -428,6 +430,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             case A_STAND: xz[0] = range.x; xz[1] = range.z; return range.ok;
             case A_GOLF: { int i = freizeit.golfNah(); if (i < 0) return false; xz[0] = freizeit.golf[i][0]; xz[1] = freizeit.golf[i][1] - 10; return true; }
             case A_ANGELN: { int i = freizeit.uferNah(); if (i < 0) return false; xz[0] = freizeit.ufer[i][0]; xz[1] = freizeit.ufer[i][1]; return true; }
+            case A_RUMMEL: xz[0] = freizeit.rummel.x; xz[1] = freizeit.rummel.z - 27; return freizeit.rummel.da;
             default: return false;
         }
     }

@@ -213,29 +213,47 @@ public final class Ueberfall {
             default -> { }
         }
     }
-    private static final String[][] ANGEBOT = {{"Frisierstuhl", "Neue Haarfarbe", "HAARE"}, {"Kinokasse", "Ein Film dauert 2 Stunden und tut gut", "TICKET"}, {"Whirlpool", "Volle Gesundheit, 1 Stunde später", "BADEN"},
-            {"Altar", "Kerze anzünden", "ANZÜNDEN"}, {"Bar", "Hausgetränk, +15 % Gesundheit", "BESTELLEN"}};
-    private static final int[] ANGEBOTSPREIS = {45, 18, 60, 2, 14};
+    private static final String[][] ANGEBOT = {{"Frisierstuhl", "Schnitt, Bart und Farbe", "FRISUR"}, {"Kinokasse", "Ein Film dauert 2 Stunden und tut gut", "TICKET"}, {"Whirlpool", "Volle Gesundheit, 1 Stunde später", "BADEN"},
+            {"Altar", "Kerze anzünden", "ANZÜNDEN"}, {"Bar", "Hausgetränk, +15 % Gesundheit", "BESTELLEN"}, {"Sammlung", "Deine Fundstücke aus aller Welt", "ANSCHAUEN"}};
+    private static final int[] ANGEBOTSPREIS = {45, 18, 60, 2, 14, 0};
     private static final int[] HAARE = {0x1a120c, 0x5a3a1c, 0xd8b060, 0xb84a20, 0x9a9a9a, 0x3a78d8, 0xd84a9a, 0x48b058};
 
     private void angebot(GameWorld w, int was) {
         if ((was == 1 || was == 2) && w.wantedLevel > 0) { w.toast("Nicht mit der Polizei im Nacken.", 2f, ROT); return; }
+        if (was == 0) { coiffeur(w); return; }
+        if (was == 5) { ch.blockcity.world.Sammlung.oeffnen(w); return; }
         if (!w.spendMoney(ANGEBOTSPREIS[was], ANGEBOT[was][0])) return;
         kasseTon(w);
         Player p = w.player;
         float plus = was == 2 ? 1f : was == 1 ? 0.3f : was == 4 ? 0.15f : was == 3 ? 0.05f : 0;
         p.health = Math.min(p.maxHealth, p.health + plus * p.maxHealth);
         switch (was) {
-            case 0 -> {
-                int i = MathUtils.random(HAARE.length - 2);
-                p.haare(HAARE[i] == p.haarfarbe ? HAARE[HAARE.length - 1] : HAARE[i]);
-                w.toast("Frisch vom Coiffeur!", 2.5f, GOLD);
-            }
             case 1 -> { w.dayTime = (w.dayTime + 2) % 24; w.toast("Guter Film. Zwei Stunden später.", 3f); }
             case 2 -> { w.dayTime = (w.dayTime + 1) % 24; w.toast("Herrlich entspannt.", 2.5f); }
             case 3 -> w.toast("Es wird ganz ruhig.", 2.5f, GOLD);
             default -> w.toast("Zum Wohl!", 2f, GOLD);
         }
+    }
+    private static final String[] HAARNAME = {"Schwarz", "Braun", "Blond", "Rot", "Grau", "Blau", "Pink", "Grün"};
+    /** Schnitt, Bart und Farbe aussuchen. Jede Änderung kostet CHF 45. */
+    private void coiffeur(GameWorld w) {
+        ch.blockcity.economy.MenuPanel m = new ch.blockcity.economy.MenuPanel("Coiffeur");
+        m.text = "Was darf es sein? Jede Änderung kostet " + MenuUi.chf(ANGEBOTSPREIS[0]) + ".";
+        String[] s = ch.blockcity.entity.HumanLook.SCHNITT_NAME, b = ch.blockcity.entity.HumanLook.BART_NAME;
+        for (int i = 0; i < s.length; i++) { int schnitt = ch.blockcity.entity.HumanLook.SCHNITT[i]; frisurWahl(w, m, "Schnitt: " + s[i], w.player.frisur == schnitt, () -> w.player.frisieren(schnitt, w.player.bart)); }
+        for (int i = 0; i < b.length; i++) { int bart = i; frisurWahl(w, m, "Bart: " + b[i], w.player.bart == i, () -> w.player.frisieren(w.player.frisur, bart)); }
+        for (int i = 0; i < HAARE.length; i++) { int f = HAARE[i]; frisurWahl(w, m, "Farbe: " + HAARNAME[i], w.player.haarfarbe == f, () -> w.player.haare(f)).swatch = new com.badlogic.gdx.graphics.Color((f << 8) | 255); }
+        m.add("Fertig", null, pp -> MenuUi.close());
+        MenuUi.open(m);
+    }
+    private ch.blockcity.economy.MenuPanel.Item frisurWahl(GameWorld w, ch.blockcity.economy.MenuPanel m, String name, boolean habe, Runnable tun) {
+        ch.blockcity.economy.MenuPanel.Item it = m.add(name, habe ? "AKTUELL" : MenuUi.chf(ANGEBOTSPREIS[0]), pp -> {
+            if (habe || !w.spendMoney(ANGEBOTSPREIS[0], "Coiffeur")) return;
+            tun.run(); AudioSystem.play(w, "schere", 0.8f);
+            int rolle = pp.scroll; coiffeur(w); MenuUi.rolle(rolle);
+        });
+        it.highlight = habe;
+        return it;
     }
     private float bohrt;
     private final com.badlogic.gdx.math.Vector3 alarmOrt = new com.badlogic.gdx.math.Vector3();

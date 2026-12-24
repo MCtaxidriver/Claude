@@ -34,7 +34,7 @@ final class Welt {
             case "feld" -> { // Sommerwiese: leichter Wind und Insekten
                 Synth.Filter a = s.new Filter(700, 0.6f); int n = 5 * s.sr;
                 float[] o = s.schleife(5, 0.8f, (i, t) -> a.band(s.w()) * (0.4f + 0.6f * Synth.wiege(i, n, 1, 0.1f)));
-                for (int i = 0; i < n; i++) { float z = Synth.wiege(i, n, 40, 0) * Synth.wiege(i, n, 2, 0.3f); o[i] += 0.05f * z * z * Synth.sin(i * (double) (4800 * 5) / n) + 0.02f * Synth.sin(i * (double) (215 * 5) / n + 0.4 * Synth.sin(i * 7.0 / n)) * hoch4(Synth.wiege(i, n, 1, 0.6f)); }
+                for (int i = 0; i < n; i++) { float z = Synth.wiege(i, n, 40, 0) * Synth.wiege(i, n, 2, 0.3f); o[i] += 0.012f * z * z * Synth.sin(i * (double) (4800 * 5) / n) + 0.004f * Synth.sin(i * (double) (215 * 5) / n + 0.4 * Synth.sin(i * 7.0 / n)) * hoch4(Synth.wiege(i, n, 1, 0.6f)); }
                 return s.rund(o, 0.05f);
             }
             case "regen" -> { // Rauschen aus vielen Tropfen, dazu einzelne deutliche
@@ -114,6 +114,7 @@ final class Welt {
             case "schloss_falsch" -> { o = s.neu(0.28f); s.klick(o, 0, 700, 0.9f); s.metall(o, 0, 330, 24, 0.5f); s.stoss(o, 0.03f, 0.16f, 1900, 800, 2, 20, 0.7f, 'b'); return s.fertig(o, 0.5f); }
             case "schloss_auf" -> { o = s.neu(0.6f); s.klick(o, 0, 1800, 0.6f); s.klick(o, 0.09f, 900, 0.9f); s.bumm(o, 0.1f, 190, 80, 28, 0.7f); glocke(s, o, 0.16f, 1319, 7, 0.4f); return s.fertig(o, 0.55f); }
             case "bohren" -> { o = s.neu(0.8f); double p = 0; Synth.Filter f = s.new Filter(2600, 1.5f); for (int i = 0; i < o.length; i++) { float t = i / (float) s.sr; p += (310 + 22 * Synth.sin(t * 7)) / s.sr; o[i] = ((float) (p % 1) - 0.5f + f.band(s.w()) * 1.4f) * Math.min(1, t * 20) * Math.min(1, (0.8f - t) * 12); } return s.fertig(o, 0.45f); }
+            case "schere" -> { o = s.neu(0.75f); for (int i = 0; i < 4; i++) { s.stoss(o, i * 0.17f, 0.06f, 3600, 5200, 1.4f, 60, 0.5f, 'b'); s.klick(o, i * 0.17f + 0.055f, 2600, 0.6f); } return s.fertig(o, 0.3f); }
             case "rascheln" -> { o = s.neu(0.45f); for (int i = 0; i < 7; i++) s.stoss(o, s.z(0, 0.3f), 0.1f, s.z(1800, 5000), 2500, 0.9f, 35, s.z(0.3f, 1), 'b'); return s.fertig(o, 0.34f); }
             case "essen" -> { o = s.neu(0.7f); for (int i = 0; i < 3; i++) for (int k = 0; k < 5; k++) s.stoss(o, i * 0.22f + s.z(0, 0.06f), 0.03f, s.z(1200, 3400), 1000, 2, 90, s.z(0.4f, 1), 'b'); return s.fertig(o, 0.4f); }
             default -> { o = s.neu(1.4f); for (int i = 0; i < 3; i++) glocke(s, o, i * 0.16f, 523.25f * (i == 0 ? 1 : i == 1 ? 1.26f : 1.5f), 4, 0.8f); return s.fertig(o, 0.4f); } // heilen

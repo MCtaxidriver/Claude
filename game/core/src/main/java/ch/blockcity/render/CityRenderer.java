@@ -137,6 +137,22 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         candD[k] = d; candKey[k] = key;
     }
 
+    /** Zählt die fertigen Stücke in der Nähe, damit der Schatten nachzieht, sobald ein neues Stück gebaut ist. */
+    int bauStand(float mx, float mz, float r) {
+        int s = 0, b = CHUNK * (int) CELL;
+        for (int z = Math.max(0, (int) ((mz - r) / b)); z <= Math.min(CHUNKS - 1, (int) ((mz + r) / b)); z++) for (int x = Math.max(0, (int) ((mx - r) / b)); x <= Math.min(CHUNKS - 1, (int) ((mx + r) / b)); x++) { int i = z * CHUNKS + x; s = s * 3 + (instances[i] != null ? 1 : 0) + (details[i] != null ? 1 : 0); }
+        return s;
+    }
+    /** Alles, was in der Nähe Schatten wirft. */
+    void schatten(com.badlogic.gdx.graphics.g3d.ModelBatch batch, float mx, float mz, float r) {
+        float b = CHUNK * CELL;
+        for (int z = Math.max(0, (int) ((mz - r) / b)); z <= Math.min(CHUNKS - 1, (int) ((mz + r) / b)); z++) for (int x = Math.max(0, (int) ((mx - r) / b)); x <= Math.min(CHUNKS - 1, (int) ((mx + r) / b)); x++) {
+            int i = z * CHUNKS + x;
+            if (instances[i] != null) batch.render(instances[i]);
+            if (details[i] != null) batch.render(details[i]); else if (fars[i] != null) batch.render(fars[i]);
+        }
+    }
+
     public void render(RenderContext ctx) {
         frameNo++;
         candN = 0;

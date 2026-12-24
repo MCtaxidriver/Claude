@@ -43,12 +43,13 @@ public class ImmobilienApp extends PhoneApp {
             float ry = top - (i % PRO_SEITE + 1) * rh - i % PRO_SEITE * gap;
             boolean own = es.propOwned(i);
             box(hud, x + m, ry, w - 2 * m, rh, own ? 0.15f : 0.18f, own ? 0.35f : 0.22f, own ? 0.25f : 0.3f, 1f);
-            float tx = x + m * 1.5f, mw = w - 2 * m - bw - m * 2.5f;
+            float tx = x + m * 1.5f, mw = w - 2 * m - 2 * bw - m * 3f;
             fit(hud, es.propName(i), tx, ry + rh - rh * 0.14f, mw, 0.8f, WHITE, 0);
             fit(hud, pRow[i], tx, ry + rh * 0.5f, mw, 0.75f, own ? GREEN : GRAY, 0);
             float bx = x + w - m * 1.5f - bw, bh = rh * 0.7f, by = ry + (rh - bh) / 2;
             btn(hud, bx, by, bw, bh, "ROUTE", 0.8f, 0.2f, 0.4f, 0.65f, 200 + i);
-            if (own) fit(hud, "GEKAUFT", x + w - m * 1.5f - bw - m * 0.5f, ry + rh - rh * 0.14f, bw, 0.75f, GREEN, 2);
+            btn(hud, bx - bw - m * 0.4f, by, bw, bh, "KARTE", 0.8f, 0.45f, 0.35f, 0.15f, 500 + i);
+            if (own) fit(hud, "GEKAUFT", x + w - m * 2.4f - 2 * bw, ry + rh - rh * 0.14f, bw, 0.75f, GREEN, 2);
         }
     }
 
@@ -63,7 +64,7 @@ public class ImmobilienApp extends PhoneApp {
             ch.blockcity.home.HomeSystem.Home hm = hs.homes[i];
             float ry = top - (i % PRO_SEITE + 1) * rh - i % PRO_SEITE * gap;
             box(hud, x + m, ry, w - 2 * m, rh, hm.owned ? 0.15f : 0.18f, hm.owned ? 0.28f : 0.22f, hm.owned ? 0.42f : 0.3f, 1f);
-            float tx = x + m * 1.5f, mw = w - 2 * m - bw - m * 2.5f;
+            float tx = x + m * 1.5f, mw = w - 2 * m - 2 * bw - m * 3f;
             fit(hud, hm.name.toUpperCase(java.util.Locale.ROOT), tx, ry + rh - rh * 0.14f, mw, 0.8f, WHITE, 0);
             sb.setLength(0);
             if (hm.owned) sb.append("GEHÖRT DIR  GARAGE ").append(hm.count).append("/").append(hm.cap);
@@ -71,6 +72,7 @@ public class ImmobilienApp extends PhoneApp {
             fit(hud, sb.toString(), tx, ry + rh * 0.5f, mw, 0.75f, hm.owned ? GREEN : GRAY, 0);
             float bx = x + w - m * 1.5f - bw, bh = rh * 0.7f, by = ry + (rh - bh) / 2;
             btn(hud, bx, by, bw, bh, hm.owned ? "ROUTE" : "ANSCHAUEN", 0.8f, 0.2f, 0.4f, 0.65f, 300 + i);
+            btn(hud, bx - bw - m * 0.4f, by, bw, bh, "KARTE", 0.8f, 0.45f, 0.35f, 0.15f, 600 + i);
         }
     }
 
@@ -96,15 +98,17 @@ public class ImmobilienApp extends PhoneApp {
         float gap = m * 0.3f, rh = (top - bottom - gap * (PRO_SEITE - 1)) / PRO_SEITE;
         blaettern(hud, x, y, w, m, Immobilien.N);
         float bw = w * 0.2f;
+        ch.blockcity.world.Orte orte = ch.blockcity.world.Orte.get(world);
         for (int i = seite * PRO_SEITE; i < Math.min(Immobilien.N, (seite + 1) * PRO_SEITE); i++) {
             float ry = top - (i % PRO_SEITE + 1) * rh - i % PRO_SEITE * gap;
             boolean own = im.owns(i);
             box(hud, x + m, ry, w - 2 * m, rh, own ? 0.15f : 0.18f, own ? 0.35f : 0.22f, own ? 0.25f : 0.3f, 1f);
-            float tx = x + m * 1.5f, mw = w - 2 * m - bw - m * 2.5f;
+            float tx = x + m * 1.5f, mw = w - 2 * m - 2 * bw - m * 3f;
             fit(hud, Immobilien.NAMES[i], tx, ry + rh - rh * 0.14f, mw, 0.8f, WHITE, 0);
             sb.setLength(0); sb.append("CHF ").append(Immobilien.PRICE[i]).append("  ->  CHF ").append(Immobilien.INCOME[i]).append(" PRO TAG");
             fit(hud, sb.toString(), tx, ry + rh * 0.5f, mw, 0.75f, own ? GREEN : GRAY, 0);
             float bx = x + w - m * 1.5f - bw, bh = rh * 0.7f, by = ry + (rh - bh) / 2;
+            if (orte != null && orte.miet[i] != null) btn(hud, bx - bw - m * 0.4f, by, bw, bh, "KARTE", 0.8f, 0.45f, 0.35f, 0.15f, 400 + i);
             if (own) box(hud, bx, by, bw, bh, 0.1f, 0.2f, 0.15f, 1f);
             else btn(hud, bx, by, bw, bh, "KAUFEN", 0.8f, world.money >= Immobilien.PRICE[i] ? 0.2f : 0.35f, world.money >= Immobilien.PRICE[i] ? 0.55f : 0.3f, world.money >= Immobilien.PRICE[i] ? 0.3f : 0.3f, i);
             if (own) fit(hud, "BESITZT", bx + bw / 2, by + bh / 2 + hud.textHeight(0.8f) / 2, bw - 8f, 0.8f, GREEN, 1);
@@ -117,6 +121,12 @@ public class ImmobilienApp extends PhoneApp {
         if (id == 110) {
             int n = tab == 1 ? EconomySystem.get(world).propCount() : tab == 2 ? ch.blockcity.home.HomeSystem.get(world).homes.length : Immobilien.N;
             seite = (seite + 1) % seiten(n);
+            return;
+        }
+        if (id >= 400) { // Auf der grossen Karte zeigen
+            CityMap.PointOfInterest p = id >= 600 ? ch.blockcity.home.HomeSystem.get(world).homes[id - 600].poi : id >= 500 ? EconomySystem.get(world).propPoi(id - 500) : ch.blockcity.world.Orte.get(world).miet[id - 400];
+            if (closePhone != null) closePhone.run();
+            if (p != null && ch.blockcity.nav.MapScreen.instance != null) ch.blockcity.nav.MapScreen.instance.zeige(p);
             return;
         }
         if (id >= 300) { // Wohnhaus: Route (kaufen vor Ort an der Haustür)

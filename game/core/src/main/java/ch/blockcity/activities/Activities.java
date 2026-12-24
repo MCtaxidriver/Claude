@@ -36,6 +36,8 @@ public class Activities implements GameSystem, GameListener {
     private float saveTimer;
     /** Zählt jede Mitternacht, damit es Belohnungen nur einmal pro Spieltag gibt. */
     public int spieltag;
+    private float tagZeit;
+    private boolean wartetAufTag;
     private float letzteZeit = -1;
     private boolean dirty;
 
@@ -78,7 +80,11 @@ public class Activities implements GameSystem, GameListener {
     public void update(GameWorld w, float dt) {
         if (clearHeat) { clearHeat = false; WantedSystem.clear(w); }
         prevWanted = w.wantedLevel;
-        if (letzteZeit >= 0 && w.dayTime < letzteZeit - 12f) { spieltag++; dirty = true; }
+        tagZeit += dt;
+        if (letzteZeit >= 0 && w.dayTime < letzteZeit - 12f) { // Ein neuer Tag zählt erst nach zehn gespielten Minuten, sonst wäre Schlafen eine Geldmaschine
+            if (tagZeit > 600) { wartetAufTag = false; tagZeit = 0; spieltag++; dirty = true; }
+            else wartetAufTag = true;
+        } else if (wartetAufTag && tagZeit > 600) { wartetAufTag = false; tagZeit = 0; spieltag++; dirty = true; }
         letzteZeit = w.dayTime;
         gangs.update(w, dt);
         stunts.update(w, dt);

@@ -175,12 +175,29 @@ public class EconomySystem implements GameSystem {
         applyAcc();
     }
 
-    private void applyAcc() { ch.blockcity.entity.HumanLook.setAccessories(world.player.instance, hat, glasses); }
+    private void applyAcc() { world.player.aufsetzen(hat, glasses); }
 
     private static final String[] HAT_NAMES = {"Ohne", "Cap", "Cowboyhut", "Zylinder", "Helm", "Krone"};
     private static final int[] HAT_PRICE = {0, 150, 400, 900, 600, 25000};
-    private static final String[] GL_NAMES = {"Ohne", "Sonnenbrille", "Skibrille"};
-    private static final int[] GL_PRICE = {0, 120, 300};
+    private static final String[] GL_NAMES = {"Ohne", "Sonnenbrille", "Skibrille", "Lesebrille", "Pilotenbrille", "Discobrille", "Partybrille"};
+    private static final int[] GL_PRICE = {0, 120, 300, 90, 450, 250, 180};
+
+    /** Hüte oder Brillen, die mir schon gehören, daheim im Schrank wechseln. */
+    public void schrank(boolean isHat, Runnable zurueck) {
+        MenuPanel m = new MenuPanel(isHat ? "Hüte" : "Brillen");
+        String[] names = isHat ? HAT_NAMES : GL_NAMES;
+        int da = 0;
+        for (int i = 0; i < names.length; i++) {
+            if (i > 0 && !(isHat ? hatHut(i) : hatBrille(i))) continue;
+            final int idx = i;
+            da++;
+            MenuPanel.Item it = m.add(names[i], (isHat ? hat : glasses) == i ? "TRÄGST DU" : null, pp -> { if (isHat) hat = idx; else glasses = idx; applyAcc(); schrank(isHat, zurueck); });
+            it.highlight = (isHat ? hat : glasses) == i;
+        }
+        m.text = da > 1 ? "Alles hier gehört dir schon." : "Noch leer. Im Kleiderladen gibt es " + (isHat ? "Hüte." : "Brillen.");
+        m.add("Zurück", null, pp -> zurueck.run());
+        MenuUi.open(m);
+    }
 
     private void openAcc(CityMap.PointOfInterest shop, boolean isHat) {
         MenuPanel m = new MenuPanel(isHat ? "Hüte" : "Brillen");

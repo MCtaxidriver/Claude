@@ -99,6 +99,8 @@ public final class Bau {
         return this;
     }
 
+    public static int heller(int rgb, float k) { return Math.min(255, (int) ((rgb >> 16 & 255) * k)) << 16 | Math.min(255, (int) ((rgb >> 8 & 255) * k)) << 8 | Math.min(255, (int) ((rgb & 255) * k)); }
+
     public boolean leer() { return d.size == 0; }
 
     public static Material matt() { return new Material(ColorAttribute.createDiffuse(Color.WHITE)); }

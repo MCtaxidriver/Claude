@@ -18,17 +18,17 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     public static MapScreen instance;
 
     // Legende: Typ-Index -> Name, Symbol, Farbe, Gruppe (0 Shop, 1 Aktivitaet, 2 Wichtig)
-    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Mein Haus", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler", "Wahrzeichen", "Sprungschanze", "Haus zu kaufen", "Geschäft (Einnahmen)", "Spritzwerk", "Strassenrennen", "Casino", "Zombie-Labor", "Stunt-Rampe", "Essen und Trinken", "Raketenplatz", "Minigolf", "Angelplatz", "U-Boot", "Skirennen"};
-    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH", "WZ", "SC", "HK", "G", "SW", "RE", "CA", "ZL", "ST", "ES", "RA", "MG", "AN", "UB", "SK"};
+    public static final String[] NAMES = {"Waffenladen", "Autohaus", "Spital", "Polizei", "Kleider", "Bank", "Tankstelle", "Flughafen", "Mein Haus", "Autoverwertung", "Basketball", "Bowling", "Tuning", "Schiessstand", "Luxus-Autohaus", "Töff-Laden", "Bootshändler", "Flugzeughändler", "Wahrzeichen", "Sprungschanze", "Haus zu kaufen", "Geschäft (Einnahmen)", "Spritzwerk", "Strassenrennen", "Casino", "Zombie-Labor", "Stunt-Rampe", "Essen und Trinken", "Raketenplatz", "Minigolf", "Angelplatz", "U-Boot", "Skirennen", "Coiffeur", "Museum", "Park", "Mietobjekt"};
+    public static final String[] LET = {"W", "A", "+", "P", "K", "B", "T", "F", "H", "V", "BA", "BO", "TU", "S", "LA", "TÖ", "BH", "FH", "WZ", "SC", "HK", "G", "SW", "RE", "CA", "ZL", "ST", "ES", "RA", "MG", "AN", "UB", "SK", "CO", "MU", "PA", "MO"};
     public static final float[][] COL = {{1f, .3f, .2f}, {.2f, .6f, 1f}, {.9f, .15f, .3f}, {.15f, .25f, .9f}, {.9f, .3f, .7f}, {.8f, .62f, .1f},
             {.95f, .8f, .1f}, {.1f, .75f, .8f}, {.3f, .72f, .35f}, {.62f, .42f, .22f}, {1f, .5f, .12f}, {.65f, .3f, .9f}, {.95f, .45f, .05f}, {.45f, .5f, .55f},
-            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}, {.6f, .62f, .66f}, {.95f, .8f, .1f}, {.62f, .64f, .6f}, {.85f, .7f, .15f}, {.55f, .3f, .8f}, {.85f, .2f, .2f}, {.1f, .5f, .28f}, {.3f, .55f, .15f}, {.95f, .5f, .1f}, {.3f, .65f, .25f}, {.25f, .35f, .75f}, {.25f, .75f, .4f}, {.2f, .55f, .85f}, {.1f, .5f, .65f}, {.35f, .65f, .95f}};
-    static final int[] GRP = {0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 2, 0, 2, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1};
-    static final String[] FILTERS = {"ALLE", "SHOPS", "AKTIVITÄTEN", "WICHTIG"};
+            {.75f, .35f, 1f}, {.95f, .6f, .2f}, {.2f, .45f, .95f}, {.4f, .85f, .95f}, {.6f, .62f, .66f}, {.95f, .8f, .1f}, {.62f, .64f, .6f}, {.85f, .7f, .15f}, {.55f, .3f, .8f}, {.85f, .2f, .2f}, {.1f, .5f, .28f}, {.3f, .55f, .15f}, {.95f, .5f, .1f}, {.3f, .65f, .25f}, {.25f, .35f, .75f}, {.25f, .75f, .4f}, {.2f, .55f, .85f}, {.1f, .5f, .65f}, {.35f, .65f, .95f}, {.9f, .4f, .55f}, {.55f, .4f, .3f}, {.25f, .65f, .3f}, {.9f, .7f, .2f}};
+    static final int[] GRP = {0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 2, 0, 2, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0};
+    static final String[] FILTERS = {"ALLE", "SHOPS", "AKTIVITÄTEN", "WICHTIG", "IMMOBILIEN"};
     static final String[] GROUP_NAMES = {"SHOPS", "AKTIVITÄTEN", "WICHTIG"};
     static final int NT = NAMES.length;
 
-    public static boolean minor(int t) { return t == 20 || t == 21 || t == 10 || t == 11 || t == 13 || t == 6 || t == 27; }
+    public static boolean minor(int t) { return t == 20 || t == 21 || t == 10 || t == 11 || t == 13 || t == 6 || t == 27 || t == 33 || t == 36; }
 
     public static int typeIdx(String t) {
         switch (t) {
@@ -64,12 +64,16 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case "angeln": return 30;
             case "tauchen": return 31;
             case "ski": return 32;
+            case "coiffeur": return 33;
+            case "museum": return 34;
+            case "park": return 35;
+            case "miete": return 36;
             case "race": return 23;
             default: return -1;
         }
     }
 
-    private static final int B_CLOSE = 1, B_ZIN = 2, B_ZOUT = 3, B_ME = 4, B_GOALS = 5, B_DEL = 6, B_LIST = 7, B_F0 = 10, B_ROUTE = 14;
+    private static final int B_CLOSE = 1, B_ZIN = 2, B_ZOUT = 3, B_ME = 4, B_GOALS = 5, B_DEL = 6, B_LIST = 7, B_F0 = 10, B_ROUTE = 16;
 
     private final GameScreen gs;
     private final Hud hud;
@@ -166,6 +170,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         cx = w.player.pos.x / CityMap.CELL; cz = w.player.pos.z / CityMap.CELL;
         zoom = Math.max(minZoom(), hud.H() / 130f);
         gs.controls.mapPressed = false;
+        if (wunsch != null) { filter = 4; sel = wunsch; cx = wunsch.pos.x / CityMap.CELL; cz = wunsch.pos.z / CityMap.CELL; clampCenter(); wunsch = null; }
     }
 
     private void closeMap(GameWorld w) {
@@ -302,7 +307,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         Navigator nav = Navigator.get(w);
         if (id == -1) { goalsOpen = false; return; }
         if (id == B_LIST) { listActive = true; moved = false; return; }
-        if (id >= B_F0 && id < B_F0 + 4) { filter = id - B_F0; if (sel != null && !shown(typeIdx(sel.type))) sel = null; return; }
+        if (id >= B_F0 && id < B_F0 + 5) { filter = id - B_F0; if (sel != null && !shown(typeIdx(sel.type))) sel = null; return; }
         switch (id) {
             case B_CLOSE: if (goalsOpen) goalsOpen = false; else closeMap(w); break;
             case B_ZIN: zoomAround(hud.W() / 2, hud.H() / 2, 1.6f); break;
@@ -331,7 +336,11 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         return true;
     }
 
-    private boolean shown(int t) { return t >= 0 && (filter == 0 || GRP[t] == filter - 1); }
+    private boolean shown(int t) { return t >= 0 && (filter == 0 || (filter == 4 ? immobilie(t) : GRP[t] == filter - 1)); }
+    private static boolean immobilie(int t) { return t == 8 || t == 20 || t == 21 || t == 36; }
+    private CityMap.PointOfInterest wunsch;
+    /** Karte beim nächsten Bild öffnen und diesen Ort gleich auswählen. */
+    public void zeige(CityMap.PointOfInterest p) { wunsch = p; hud.showBigMap = true; }
 
     private void buildGoals(GameWorld w) {
         int cnt = 0;
@@ -598,8 +607,8 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         btn(B_GOALS, W - gw - 8 * s, H - b - 8 * s - g - 26 * s, gw, 26 * s, "ZIELE", true, 0);
         if (goalsOpen) return;
         // Filterleiste oben
-        float fw = 76 * s, fh = 28 * s, fx0 = (W - 4 * fw - 26 * s - 3 * g) / 2;
-        for (int i = 0; i < 4; i++) { float ww = i == 2 ? fw + 26 * s : fw; btn(B_F0 + i, fx0, H - fh - 8 * s, ww, fh, FILTERS[i], true, 3); fx0 += ww + g; }
+        float fw = 76 * s, fh = 28 * s, fx0 = (W - 5 * fw - 52 * s - 4 * g) / 2;
+        for (int i = 0; i < 5; i++) { float ww = i == 2 || i == 4 ? fw + 26 * s : fw; btn(B_F0 + i, fx0, H - fh - 8 * s, ww, fh, FILTERS[i], true, 3); fx0 += ww + g; }
         if (sel != null) {
             cardW = Math.min(W * 0.6f, 320 * s); cardH = 52 * s; cardX = (W - cardW) / 2; cardY = 10 * s;
             btn(B_ROUTE, cardX + cardW - 92 * s, cardY + 6 * s, 86 * s, cardH - 12 * s, "ROUTE", true, 4);
@@ -645,7 +654,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             if (id == B_DEL) sh.setColor(0.7f, 0.15f, 0.15f, a);
             else if (id == B_CLOSE) sh.setColor(0.65f, 0.15f, 0.15f, a);
             else if (id == B_ROUTE) sh.setColor(0.15f, 0.6f, 0.25f, 1f);
-            else if (id >= B_F0 && id < B_F0 + 4) { if (id - B_F0 == filter) sh.setColor(0.85f, 0.65f, 0.1f, 1f); else sh.setColor(0.18f, 0.24f, 0.36f, a); }
+            else if (id >= B_F0 && id < B_F0 + 5) { if (id - B_F0 == filter) sh.setColor(0.85f, 0.65f, 0.1f, 1f); else sh.setColor(0.18f, 0.24f, 0.36f, a); }
             else sh.setColor(0.18f, 0.24f, 0.36f, a);
             sh.rect(bx[i], by[i], bw[i], bh[i]);
             sh.setColor(1f, 1f, 1f, 0.35f);

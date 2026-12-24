@@ -28,8 +28,11 @@ public class SaveSystem implements GameSystem {
         return Gdx.app != null ? Gdx.app.getPreferences("saveload".equals(sc) ? PREFS + "-test" : ch.blockcity.Worlds.prefs(PREFS)) : null;
     }
 
-    /** Früher automatisches Speichern: jetzt bewusst leer. Gespeichert wird nur noch über die Handy-App SPEICHERN (saveNow). */
-    public void save() { }
+    /** Nach einem Kauf, beim Verlassen und alle 30 Sekunden. Abschalten kann ich es in den Einstellungen. */
+    public void save() {
+        if (!ch.blockcity.ui.Settings.autosave) return;
+        try { saveNow(); } catch (RuntimeException e) { Gdx.app.error("SaveSystem", "Autospeichern fehlgeschlagen", e); }
+    }
 
     /** Spieltag-Zeit (world.time) des letzten Speicherns, -1 = in dieser Sitzung noch nie. */
     public float lastSaved = -1f;
@@ -72,7 +75,7 @@ public class SaveSystem implements GameSystem {
         ch.blockcity.weltraum.Weltraum all = ch.blockcity.weltraum.Weltraum.get(w);
         if (all != null) { p.putInteger("mondKristalle", all.kristalle); p.putBoolean("ufo", all.ufoMein); p.putInteger("mondRennen", all.kraterMs); p.putInteger("mondGolf", all.golfRekord); p.putInteger("schoggi", all.stationRekord); p.putInteger("perlen", all.perlen); p.putBoolean("kraken", all.krakenBesiegt); }
         p.putInteger("jobsDone", ch.blockcity.activities.MissionenApp.done);
-        p.putInteger("haare", w.player.haarfarbe);
+        p.putInteger("haare", w.player.haarfarbe); p.putInteger("museum", ch.blockcity.world.Sammlung.gezeigt); p.putInteger("frisur", w.player.frisur); p.putInteger("bart", w.player.bart);
         WeaponSystem ws = WeaponSystem.get(w);
         p.putInteger("boxStufe", ch.blockcity.minigames.Freizeit.boxStufe);
         p.putInteger("schirme", w.player.fallschirme);
@@ -116,6 +119,8 @@ public class SaveSystem implements GameSystem {
         w.player.fallschirme = p.getInteger("schirme", 0);
         w.player.jetpack = p.getBoolean("jetpack", false); w.player.jetpackAn = p.getBoolean("jetpackAn", true);
         w.player.haare(p.getInteger("haare", -1));
+        ch.blockcity.world.Sammlung.gezeigt = p.getInteger("museum", 0);
+        w.player.frisieren(p.getInteger("frisur", ch.blockcity.entity.HumanLook.SHORT), p.getInteger("bart", 0));
         w.player.armor = 0f; // Schutzweste gibt es nicht mehr, alte Spielstände starten ohne
         WeaponSystem ws = WeaponSystem.get(w);
         String wp = p.getString("weapons", "");
@@ -135,7 +140,8 @@ public class SaveSystem implements GameSystem {
 
     @Override
     public void update(GameWorld w, float dt) {
-        timer += dt;
-        // kein Autosave mehr: Speichern nur per App SPEICHERN
+        if ((timer += dt) < 30) return;
+        timer = 0;
+        save();
     }
 }

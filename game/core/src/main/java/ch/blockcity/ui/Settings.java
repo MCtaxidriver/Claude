@@ -18,6 +18,14 @@ public final class Settings {
     public static float sensitivity = 1f;
     /** Vertikale Kamera-Achse invertieren. */
     public static boolean invertLook;
+    /** Oben und unten beim Gyroskop umkehren, unabhängig vom Wischen. */
+    public static boolean invertGyro;
+    /** Rakete wie ein Flugzeug: Joystick nach unten zieht hoch. */
+    public static boolean invertFlug;
+    /** Schatten der Häuser und Bäume. Auf Qualität Niedrig sind sie immer aus. */
+    public static boolean schatten = true;
+    /** Von selbst speichern. */
+    public static boolean autosave = true;
     /** Grafikqualität: 0 = niedrig, 1 = mittel, 2 = hoch (steuert Sichtweite). */
     public static int quality = 1;
     /** FPS-Anzeige. */
@@ -81,6 +89,10 @@ public final class Settings {
             music = p.getBoolean("music", music);
             sensitivity = clamp(p.getFloat("sensitivity", sensitivity), 0.3f, 2.5f);
             invertLook = p.getBoolean("invertLook", invertLook);
+            invertGyro = p.getBoolean("invertGyro", invertLook);
+            schatten = p.getBoolean("schatten", schatten);
+            invertFlug = p.getBoolean("invertFlug", invertFlug);
+            autosave = p.getBoolean("autosave", autosave);
             quality = Math.max(0, Math.min(2, p.getInteger("quality", quality)));
             showFps = p.getBoolean("showFps", showFps);
             vibration = p.getBoolean("vibration", vibration);
@@ -107,6 +119,10 @@ public final class Settings {
             p.putBoolean("music", music);
             p.putFloat("sensitivity", sensitivity);
             p.putBoolean("invertLook", invertLook);
+            p.putBoolean("invertGyro", invertGyro);
+            p.putBoolean("schatten", schatten);
+            p.putBoolean("invertFlug", invertFlug);
+            p.putBoolean("autosave", autosave);
             p.putInteger("quality", quality);
             p.putBoolean("showFps", showFps);
             p.putBoolean("vibration", vibration);

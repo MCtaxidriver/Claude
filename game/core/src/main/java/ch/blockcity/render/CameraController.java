@@ -51,7 +51,7 @@ public class CameraController {
 
     // [MINIGAMES] Kamera-Override (Basketball/Bowling): feste Kamera statt Verfolgerkamera
     public boolean override;
-    public final Vector3 overridePos = new Vector3(), overrideLook = new Vector3();
+    public final Vector3 overridePos = new Vector3(), overrideLook = new Vector3(), overrideUp = new Vector3(0, 1, 0);
     public float overrideFov = 60f;
 
     public CameraController() {
@@ -106,7 +106,7 @@ public class CameraController {
         if (Math.abs(gy) < 0.02f) gy = 0f;
         float k = dt * Settings.gyroSens;
         yaw += gx * k;                       // Handy nach rechts drehen: gyroX < 0 -> yaw sinkt (wie Ziehen nach rechts)
-        pitch = MathUtils.clamp(pitch - gy * k * (Settings.invertLook ? -1f : 1f), -0.2f, 1.2f); // Handy nach oben kippen: gyroY > 0 -> hochschauen
+        pitch = MathUtils.clamp(pitch - gy * k * (Settings.invertGyro ? -1f : 1f), -0.2f, 1.2f); // Handy nach oben kippen: gyroY > 0 -> hochschauen
         if (Math.abs(gx) > 0.4f || Math.abs(gy) > 0.4f) sinceLook = 0f;
     }
 
@@ -118,7 +118,7 @@ public class CameraController {
         if (override) { // [MINIGAMES]
             cam.position.set(overridePos);
             cam.direction.set(overrideLook).sub(overridePos).nor();
-            cam.up.set(Vector3.Y);
+            cam.up.set(overrideUp);
             cam.fieldOfView = overrideFov; cam.near = 0.15f;
             hasSmooth = false;
             cam.update();

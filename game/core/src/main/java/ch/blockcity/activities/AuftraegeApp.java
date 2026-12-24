@@ -115,6 +115,10 @@ public class AuftraegeApp extends PhoneApp {
         mini(mg, Minigames.A_CHOP, Icons.MAP + 9, 0x59606b, "Autoverwertung", "Geklaute Autos verkaufen. Wunschliste mit 50 % mehr: " + mg.wunschliste(), "BIS CHF 500", "VERKAUFT " + Minigames.carsSold);
         mini(mg, Minigames.A_GOLF, Icons.MAP + 29, 0x2f8a4c, "Minigolf", "Sechs Bahnen mit Windmühle und Hügel. Mit höchstens 12 Schlägen gibt es am meisten.", "BIS CHF 500", ch.blockcity.minigames.Freizeit.golfRekord > 0 ? "REKORD " + ch.blockcity.minigames.Freizeit.golfRekord : "NEU");
         mini(mg, Minigames.A_ANGELN, Icons.MAP + 30, 0x2a68a8, "Angeln", "Auswerfen, auf den Biss warten und den Fisch einholen. Acht Arten leben im Wasser.", "NACH GEWICHT", "ARTEN " + Integer.bitCount(ch.blockcity.minigames.Freizeit.arten) + "/8");
+        mini(mg, Minigames.A_RUMMEL, Icons.MAP + 35, 0xb83a68, "Vergnügungspark", "Achterbahn mit Looping, Freifallturm und Karussell. Jede Fahrt kostet CHF 10.", "SPASS", "");
+        { CityMap.PointOfInterest pk = nahPark(); if (pk != null) ort(neu(AKTIV, Icons.MAP + 35, 0x2f8a4c, "Stadtpark", "Trampoline, Brunnen und ein Teich mit Enten zum Füttern.", "GRATIS"), pk.pos.x, pk.pos.z); }
+        lokal(Vorlage.MUSEUM, Icons.MAP + 34, 0x6a4a38, "Museum", "In der Vitrine landet, was du auf dem Mond, im Meer und in der Stadt gefunden hast.", "CHF 500 PRO FUND");
+        lokal(Vorlage.COIFFEUR, Icons.MAP + 33, 0xb04a70, "Coiffeur", "Neun Schnitte, Bart und Haarfarbe. Setz dich auf einen Frisierstuhl.", "PREIS CHF 45");
         lokal(Vorlage.BAR, Icons.AIM, 0x1f6b3a, "Billard und Darts", "In jeder Bar gegen einen Gast. Geh an den Tisch oder an die Scheibe.", "CHF 120 BIS 150");
         lokal(Vorlage.BOXCLUB, Icons.MISSION, 0xa82828, "Boxkampf", "Vier Gegner im Ring des Boxclubs. Weich aus und schlag zurück.", "BIS CHF 1200");
         CityMap.PointOfInterest tp = world.city.nearestPoi("tauchen", world.player.pos);
@@ -124,6 +128,9 @@ public class AuftraegeApp extends PhoneApp {
         CityMap.PointOfInterest rp = world.city.nearestPoi("rocket", world.player.pos);
         if (rp != null) ort(neu(AKTIV, Icons.MAP + 28, 0x30345a, "Flug zum Mond", "Am Raketenplatz Kap ganz im Südosten einsteigen. Oben warten Rover, Kristalle und eine Raumstation.", "ABENTEUER"), rp.pos.x, rp.pos.z);
         var v = world.player.vehicle;
+        dienst("Feuerwehr", "Vier Brände löschen. Nah ans Feuer fahren und stehen bleiben, der Wagen spritzt von selbst.", Icons.MISSION, 0xc02a1c, 3, "BIS CHF 1020");
+        dienst("Buslinie", "Sieben Haltestellen anfahren und warten, bis alle eingestiegen sind.", Icons.TAXI, 0x2a5ab0, 4, "BIS CHF 1000");
+        dienst("Müllabfuhr", "Acht Haufen Abfallsäcke in der Nähe einsammeln.", Icons.SCHATZ, 0xc4681c, 5, "CHF 640");
         schicht("Ambulanz-Dienst", "Patienten ins Spital bringen. Dafür brauchst du eine Ambulanz.", Icons.MAP + 2, 0xb8362f, 1, VehicleSpawner.isAmbulance(v), "AMBULANZ NÖTIG");
         schicht("Paketdienst", "Pakete ausliefern. Dafür brauchst du einen Lieferwagen oder Pickup.", Icons.SCHATZ, 0x7a5a34, 2, VehicleSpawner.isVan(v), "LIEFERWAGEN NÖTIG");
         CityMap.PointOfInterest c = world.city.nearestPoi("casino", world.player.pos);
@@ -157,6 +164,17 @@ public class AuftraegeApp extends PhoneApp {
         String t = mg.startText(typ);
         if (t == null && typ == Minigames.A_RENNEN) e.meta = "AUTO NÖTIG   " + e.meta;
         if (t != null) { e.start = S_MINI; e.nr = typ; e.startText = t; }
+    }
+
+    private CityMap.PointOfInterest nahPark() {
+        CityMap.PointOfInterest best = null; float bd = Float.MAX_VALUE;
+        for (CityMap.PointOfInterest p : world.city.pois) if (p.name.equals("Stadtpark")) { float d = p.pos.dst2(world.player.pos); if (d < bd) { bd = d; best = p; } }
+        return best;
+    }
+    /** Beruf mit gestelltem Wagen, geht überall los. */
+    private void dienst(String titel, String info, int icon, int farbe, int nr, String lohn) {
+        Eintrag e = neu(AKTIV, icon, farbe, titel, info, lohn);
+        e.start = S_SCHICHT; e.nr = nr; e.startText = "STARTEN"; e.meta = "WAGEN STEHT BEREIT";
     }
 
     private void schicht(String titel, String info, int icon, int farbe, int nr, boolean da, String fehlt) {
@@ -382,7 +400,7 @@ public class AuftraegeApp extends PhoneApp {
         closePhone.run();
         switch (e.start) {
             case S_JOB -> boerse.accept(ms, boerse.offer(e.nr));
-            case S_SCHICHT -> ms.begin(e.nr == 1 ? Jobs.ambulance() : Jobs.parcel());
+            case S_SCHICHT -> ms.begin(e.nr > 2 ? new ch.blockcity.missions.Dienst(e.nr - 3) : e.nr == 1 ? Jobs.ambulance() : Jobs.parcel());
             default -> mg.starte(e.nr);
         }
     }

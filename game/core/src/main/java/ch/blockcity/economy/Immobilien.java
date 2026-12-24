@@ -15,10 +15,20 @@ public class Immobilien implements GameSystem {
     private final GameWorld world;
     private int owned; // Bitmaske
     private float lastDay = -1f;
+    /** Spielzeit seit der letzten Miete. Schlafen dreht nur die Uhr vor, Miete gibt es für wirklich gespielte Zeit. */
+    private float gespielt;
+    private static final float TAG = 20 * 60;
 
     public static Immobilien get(GameWorld w) { return w.system(Immobilien.class); }
 
     public Immobilien(GameWorld w) { world = w; }
+
+    /** Name in normaler Schreibweise, für Karte und Kaufmenü. */
+    public static String schoen(int i) {
+        StringBuilder b = new StringBuilder(NAMES[i].toLowerCase(java.util.Locale.ROOT));
+        for (int k = 0; k < b.length(); k++) if (k == 0 || b.charAt(k - 1) == ' ' || b.charAt(k - 1) == '-') b.setCharAt(k, java.lang.Character.toUpperCase(b.charAt(k)));
+        return b.toString().replace(" Am ", " am ");
+    }
 
     public boolean owns(int i) { return (owned & (1 << i)) != 0; }
 
@@ -41,16 +51,18 @@ public class Immobilien implements GameSystem {
     public void setMask(int m) { owned = m; }
 
     /** Debug: Tageswechsel ausloesen. */
-    public void debugPayDay() { payDay(); }
+    public void debugPayDay() { gespielt = TAG; payDay(); }
 
     private void payDay() {
-        int inc = dailyIncome();
+        int inc = Math.round(dailyIncome() * Math.min(1, gespielt / TAG));
+        gespielt = 0;
         if (inc > 0) world.addMoney(inc, "Mieteinnahmen");
     }
 
     @Override
     public void update(GameWorld w, float dt) {
         float d = w.dayTime;
+        gespielt += dt;
         if (lastDay >= 0f && d < lastDay - 12f) payDay(); // Mitternacht ueberschritten
         lastDay = d;
     }

@@ -11,7 +11,10 @@ import java.util.Random;
 
 /** Aussehen der Klötzchen-Menschen: Frisur, Bart, Brille, Hut, Körperbau (Teile des Modells "human" werden pro Instanz ein-/ausgeschaltet). */
 public final class HumanLook {
-    public static final int BALD = 0, SHORT = 1, LONG = 2, PONY = 3, BUZZ = 4, AFRO = 5, CAP = 6;
+    public static final int BALD = 0, SHORT = 1, LONG = 2, PONY = 3, BUZZ = 4, AFRO = 5, CAP = 6, IRO = 7, DUTT = 8, LOCKEN = 9;
+    /** Schnitte beim Coiffeur, in der Reihenfolge des Menüs. */
+    public static final int[] SCHNITT = {SHORT, BUZZ, LOCKEN, AFRO, LONG, PONY, DUTT, IRO, BALD};
+    public static final String[] SCHNITT_NAME = {"Kurz", "Ganz kurz", "Locken", "Afro", "Lang", "Rossschwanz", "Dutt", "Irokese", "Glatze"}, BART_NAME = {"Rasiert", "Schnauz", "Vollbart"};
     public static final int HAT_NONE = 0, HAT_BEANIE = 1, HAT_HAT = 2;
     private static final Color[] HAT_COLORS = {
             new Color(0.55f, 0.15f, 0.15f, 1), new Color(0.15f, 0.25f, 0.5f, 1), new Color(0.2f, 0.2f, 0.22f, 1),
@@ -31,10 +34,14 @@ public final class HumanLook {
                 String id = np.meshPart.id;
                 boolean on;
                 switch (id) {
-                    case "hair": on = hair != BALD && hair != CAP && hair != AFRO && hat != HAT_HAT && hat != HAT_BEANIE; break;
-                    case "h_short_b": on = hair == SHORT || hair == PONY || hair == BUZZ ? hair != BUZZ : false; break;
+                    case "hair": on = hair != BALD && hair != IRO && hair != CAP && hair != AFRO && hat != HAT_HAT && hat != HAT_BEANIE; break;
+                    case "h_short_b": on = hair == SHORT || hair == PONY || hair == DUTT || hair == BUZZ ? hair != BUZZ : false; break;
                     case "h_long": on = hair == LONG; break;
                     case "h_pony": on = hair == PONY; break;
+                    case "h_iro": on = hair == IRO; break;
+                    case "h_dutt": on = hair == DUTT; break;
+                    case "h_locken": on = hair == LOCKEN; break;
+                    case "h_schnauz": on = false; break;
                     case "h_afro": on = hair == AFRO && hat == HAT_NONE; break;
                     case "h_cap": on = hair == CAP; break;
                     case "h_beard": on = beard; break;
@@ -61,7 +68,7 @@ public final class HumanLook {
 
     /** Shop-Accessoires (Hut/Brille, 0 = keiner) am Kopf ein-/ausblenden. Hut ersetzt Haar-Oberseite nicht, sitzt darueber. */
     public static final String[] HATS = {null, "x_cap", "x_cowboy", "x_top", "x_helm", "x_crown"};
-    public static final String[] GLASSES = {null, "x_sun", "x_ski"};
+    public static final String[] GLASSES = {null, "x_sun", "x_ski", "x_lese", "x_pilot", "x_disco", "x_party"};
 
     public static void setAccessories(ModelInstance mi, int hat, int glasses) {
         if (mi == null) return;
@@ -78,9 +85,18 @@ public final class HumanLook {
         if (hat > 0 && hat < HATS.length) {
             for (int i = 0; i < h.parts.size; i++) {
                 String id = h.parts.get(i).meshPart.id;
-                if (id.equals("hair") || id.equals("h_afro") || id.equals("h_cap") || id.equals("a_hat") || id.equals("a_beanie")) h.parts.get(i).enabled = false;
+                if (id.equals("hair") || id.equals("h_afro") || id.equals("h_iro") || id.equals("h_dutt") || id.equals("h_cap") || id.equals("a_hat") || id.equals("a_beanie")) h.parts.get(i).enabled = false;
             }
         }
+    }
+
+    /** Der ganze Kopf der Spielfigur: Schnitt, Bart (0 rasiert, 1 Schnauz, 2 Vollbart), Hut und Brille. */
+    public static void kopf(ModelInstance mi, int frisur, int bart, int hat, int glasses) {
+        if (mi == null) return;
+        apply(mi, frisur, bart == 2, false, HAT_NONE, 1, false);
+        Node h = mi.getNode("hair");
+        if (h != null) for (int i = 0; i < h.parts.size; i++) if (h.parts.get(i).meshPart.id.equals("h_schnauz")) h.parts.get(i).enabled = bart == 1;
+        setAccessories(mi, hat, glasses);
     }
 
     private static void scale(Node n, float x, float y, float z) {

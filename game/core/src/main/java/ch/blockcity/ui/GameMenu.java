@@ -26,12 +26,12 @@ public class GameMenu implements Hud.Overlay {
     private final Color tc = new Color();
     private boolean pausedByMe;
 
-    private final float[] bx = new float[16], by = new float[16], bw = new float[16], bh = new float[16];
-    private final String[] bl = new String[16];
-    private final int[] bid = new int[16];
-    private final boolean[] barrow = new boolean[16];
+    private final float[] bx = new float[24], by = new float[24], bw = new float[24], bh = new float[24];
+    private final String[] bl = new String[24];
+    private final int[] bid = new int[24];
+    private final boolean[] barrow = new boolean[24];
     private int nb;
-    private final String[] setLabels = new String[12];
+    private final String[] setLabels = new String[16];
     private boolean setDirty = true;
     private String[] statLines = new String[0];
     private float anim;
@@ -158,7 +158,8 @@ public class GameMenu implements Hud.Overlay {
             case B_CREATE: ch.blockcity.Worlds.create(newSlot, false); ch.blockcity.Worlds.load(newSlot); break;
             case B_CREATECHEAT: ch.blockcity.Worlds.create(newSlot, true); ch.blockcity.Worlds.load(newSlot); break;
             case B_MAINMENU: {
-                openTitle(); // ohne Speichern: gespeichert wird nur per App SPEICHERN
+                ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(gs.world); if (ss != null) ss.save();
+                openTitle();
                 break;
             }
             case B_SETTINGS: backTo = screen; screen = SETTINGS; setDirty = true; break;
@@ -188,6 +189,8 @@ public class GameMenu implements Hud.Overlay {
         }
     }
 
+    /** Links Ton, Bild und Spiel, rechts alles zur Kamera und zum Gyroskop. */
+    private static final int[] SET_ORDNUNG = {0, 1, 4, 14, 7, 6, 5, 13, 2, 3, 10, 11, 12, 15, 8, 9};
     private void changeSetting(int i, int d) {
         switch (i) {
             case 0: Settings.volume = Math.max(0f, Math.min(1f, Math.round((Settings.volume + d * 0.1f) * 10f) / 10f)); break;
@@ -200,6 +203,10 @@ public class GameMenu implements Hud.Overlay {
             case 7: Settings.weather = !Settings.weather; break;
             case 8: Settings.rotateMinimap = !Settings.rotateMinimap; break;
             case 9: Settings.gpsArrow = !Settings.gpsArrow; break;
+            case 12: Settings.invertGyro = !Settings.invertGyro; break;
+            case 14: Settings.schatten = !Settings.schatten; break;
+            case 15: Settings.invertFlug = !Settings.invertFlug; break;
+            case 13: Settings.autosave = !Settings.autosave; break;
             case 10: Settings.gyro = !Settings.gyro; break;
             case 11: Settings.gyroSens = Math.max(0.5f, Math.min(3f, Math.round((Settings.gyroSens + d * 0.25f) * 4f) / 4f)); break;
         }
@@ -209,7 +216,7 @@ public class GameMenu implements Hud.Overlay {
         setLabels[0] = "LAUTSTÄRKE: " + Math.round(Settings.volume * 100) + "%";
         setLabels[1] = "MUSIK: " + (Settings.music ? "AN" : "AUS");
         setLabels[2] = "KAMERA: " + (Math.round(Settings.sensitivity * 10) / 10f);
-        setLabels[3] = "Y-ACHSE UMKEHREN: " + (Settings.invertLook ? "JA" : "NEIN");
+        setLabels[3] = "WISCHEN OBEN/UNTEN: " + (Settings.invertLook ? "UMGEKEHRT" : "NORMAL");
         setLabels[4] = "GRAFIK: " + QUALITY[Math.max(0, Math.min(2, Settings.quality))];
         setLabels[5] = "FPS ANZEIGEN: " + (Settings.showFps ? "JA" : "NEIN");
         setLabels[6] = "VIBRATION: " + (Settings.vibration ? "AN" : "AUS");
@@ -218,6 +225,10 @@ public class GameMenu implements Hud.Overlay {
         setLabels[9] = "GPS-PFEIL: " + (Settings.gpsArrow ? "AN" : "AUS");
         setLabels[10] = "GYROSKOP: " + (Settings.gyro ? "AN" : "AUS");
         setLabels[11] = "GYRO-EMPFINDLICHKEIT: " + (Math.round(Settings.gyroSens * 100) / 100f) + "x";
+        setLabels[12] = "GYRO OBEN/UNTEN: " + (Settings.invertGyro ? "UMGEKEHRT" : "NORMAL");
+        setLabels[13] = "AUTOSPEICHERN: " + (Settings.autosave ? "AN" : "AUS");
+        setLabels[14] = "SCHATTEN: " + (!Settings.schatten ? "AUS" : Settings.quality == 0 ? "ERST AB MITTEL" : "AN");
+        setLabels[15] = "RAKETE OBEN/UNTEN: " + (Settings.invertFlug ? "UMGEKEHRT" : "NORMAL");
         setDirty = false;
     }
 
@@ -401,14 +412,14 @@ public class GameMenu implements Hud.Overlay {
             }
             case SETTINGS: {
                 if (setDirty) buildSettingLabels();
-                float h = H * 0.085f, g = H * 0.015f, colW = W * 0.44f, gap = W * 0.03f;
-                float y0 = H * 0.80f - h;
-                for (int i = 0; i < 12; i++) {
-                    int col = i < 6 ? 0 : 1, row = i < 6 ? i : i - 6;
+                float h = H * 0.07f, g = H * 0.011f, colW = W * 0.44f, gap = W * 0.03f;
+                float y0 = H * 0.82f - h;
+                for (int n = 0; n < 16; n++) {
+                    int i = SET_ORDNUNG[n], col = n < 8 ? 0 : 1, row = n % 8;
                     float x = col == 0 ? cx - gap / 2 - colW : cx + gap / 2;
                     btn(B_SET0 + i, setLabels[i], x, y0 - row * (h + g), colW, h, i == 0 || i == 2 || i == 4 || i == 11);
                 }
-                btn(B_BACK, "ZURÜCK", cx - colW / 2, y0 - 6 * (h + g), colW, h, false);
+                btn(B_BACK, "ZURÜCK", cx - colW / 2, y0 - 8 * (h + g), colW, h, false);
                 break;
             }
             default: {
@@ -495,7 +506,7 @@ public class GameMenu implements Hud.Overlay {
                 break;
             case PAUSE:
                 hud.drawText("PAUSE", W / 2, H * 0.95f, 2.2f, tc.set(1, 1, 1, 1), 1);
-                hud.drawText(ch.blockcity.activities.SpeichernApp.status(gs.world) + ". SPEICHERN: HANDY, APP SPEICHERN", W / 2, H * 0.06f + hud.textHeight(0.7f), 0.7f, tc.set(1f, 0.85f, 0.4f, 1), 1);
+                hud.drawText(ch.blockcity.activities.SpeichernApp.status(gs.world) + (Settings.autosave ? ". AUTOSPEICHERN IST AN" : ". SPEICHERN: HANDY, APP SPEICHERN"), W / 2, H * 0.06f + hud.textHeight(0.7f), 0.7f, tc.set(1f, 0.85f, 0.4f, 1), 1);
                 break;
             case SETTINGS: hud.drawText("EINSTELLUNGEN", W / 2, H * 0.95f, 1.8f, tc.set(1, 1, 1, 1), 1); break;
             case HELP: {

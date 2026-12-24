@@ -251,6 +251,13 @@ class Einrichtungen extends Einrichter {
         }
         fest(0, 0.8f, 0.2f, 1f, 1.5f);
     }
+    /** Vitrine für das, was ich selber gefunden habe. */
+    void sammlung() {
+        if (!wand(3, 0.7f, 1.1f, ALLE)) return;
+        q(0, 3, 0, 0.6f, 0, 0.9f, 0x4a3426); q(0, 2.9f, 0.05f, 0.55f, 0.9f, 1.9f, 0xb8e0f0, true); q(0, 3, 0, 0.62f, 1.9f, 2f, 0x4a3426); q(0, 2.2f, 0.62f, 0.64f, 0.35f, 0.65f, 0xf0c850);
+        q(-1, 0.3f, 0.2f, 0.4f, 0.95f, 1.3f, 0x80e0ff, true); q(-0.3f, 0.25f, 0.2f, 0.4f, 0.95f, 1.2f, 0xf4f0f8); q(0.4f, 0.2f, 0.2f, 0.4f, 0.95f, 1.5f, 0xe8e0c8); q(1.05f, 0.35f, 0.2f, 0.4f, 0.95f, 1.25f, 0xf0c030);
+        fest(0, 3, 0, 0.6f, 2); ding(Art.ANGEBOT, 5, 0, 0.6f, 1.2f, 2.8f, 0.8f, 1f, 1.5f);
+    }
     void saurier() {
         if (!insel(2.2f, 6f)) { sockel(0); return; }
         int k = 0xe8e0c8; q(0, 2.1f, 0, 5.8f, 0.07f, 0.25f, 0x5a4a3a);
@@ -453,7 +460,7 @@ class Einrichtungen extends Einrichter {
             case BUCHLADEN -> { theke(2.2f, true, false, 0x5a4030); for (int i = 0; i < 6; i++) buecher(); gondel(); sofa(); tisch(2, true, HOLZ); gaeste(1); }
             case ELEKTRONIK -> { theke(2.6f, true, false, 0x2848a0); bildschirme(); bildschirme(); bildschirme(); vitrine(1); vitrine(1); vitrine(1); maschine(0x78a8c8); maschine(0x78a8c8); gaeste(2); }
             case POST -> { theke(4.2f, true, false, 0xe8b820); paketregal(); paketregal(); paketregal(); bank2(0xe8b820); automat(); schreibtisch(true, ALLE); gaeste(2); }
-            case MUSEUM -> { theke(2f, true, false, 0x6a5040); saurier(); for (int i = 0; i < 5; i++) sockel(i + z.nextInt(3)); gemaelde(5); vitrine(2); vitrine(2); bank2(0x6a2830); wachmann(); gaeste(2); }
+            case MUSEUM -> { theke(2f, true, false, 0x6a5040); sammlung(); saurier(); for (int i = 0; i < 5; i++) sockel(i + z.nextInt(3)); gemaelde(5); vitrine(2); vitrine(2); bank2(0x6a2830); wachmann(); gaeste(2); }
             case KINO -> { theke(2.4f, true, true, 0x8a1828); kinokasse(); kinosaal(); automat(); }
             case PIZZERIA -> { theke(3f, true, true, 0x3a7a50); pizzaofen(); for (int i = 0; i < (gross ? 6 : 3); i++) tisch(2, mal(0.6f), 0xc83830); fass(); bild(); bild(); }
             case APOTHEKE -> { theke(3f, true, false, 0x3a9a58); for (int i = 0; i < 4; i++) medikamente(); verbandregal(); bank2(0x3a9a58); pflanze(); gaeste(1); }

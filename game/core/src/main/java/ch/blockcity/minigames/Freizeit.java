@@ -23,6 +23,7 @@ public final class Freizeit {
     final Minigolf minigolf;
     final Angeln angeln;
     final Ski ski;
+    public final Rummel rummel;
     /** Skihütte bei Schneehorn. */
     public float skiX, skiZ;
     public boolean skiDa;
@@ -63,6 +64,7 @@ public final class Freizeit {
             c.fest(skiX - 4.5f, y, skiZ - 1, skiX + 4.5f, y + 5, skiZ + 6);
             c.fest(skiX + 7.6f, y, skiZ + 3.6f, skiX + 8.4f, y + 9, skiZ + 4.4f);
         }
+        rummel = new Rummel(mg);
         if (System.getenv("BLOCKCITY_SCENARIO") != null) System.out.println("[FREIZEIT] minigolf " + nGolf + ", angelplaetze " + nUfer + ", tauchplaetze " + nTauch + ", ski " + skiDa + " " + CityMap.cellOf(skiX) + "," + CityMap.cellOf(skiZ));
     }
 
@@ -121,6 +123,7 @@ public final class Freizeit {
     boolean update(float dt) {
         golfUhr += dt;
         if (w.wantedLevel > 0) return false; // mit der Polizei im Nacken spiele ich nicht
+        if (rummel.angebot(dt)) return true;
         Vector3 p = w.player.pos;
         int g = golfNah();
         if (g >= 0) {
@@ -164,6 +167,7 @@ public final class Freizeit {
                     .q(0x505050, .5f, .2f, -.3f, .03f, .42f, .4f).q(0x505050, .9f, .2f, -.3f, .03f, .42f, .4f).rohr(0x3a78b8, -.8f, .04f, -.4f, .15f, .36f, .19f, 10).rohr(0x9ad0e8, -.8f, .3f, -.4f, .17f, .33f, .17f, 10)
                     .q(0x7a5030, -.95f, .8f, .5f, .08f, 1.6f, .08f).q(0x2a68b0, -.95f, 1.45f, .5f, .6f, .42f, .05f).q(0xffffff, -.98f, 1.45f, .47f, .28f, .12f, .02f).q(0xffffff, -.8f, 1.45f, .47f, .06f, .22f, .02f).modell(Bau.matt()));
         }
+        rummel.zeichnen(ctx);
         Vector3 p = ctx.cam.position;
         if (skiDa && Vector3.dst2(skiX, 0, skiZ, p.x, 0, p.z) < 300 * 300) {
             if (huette == null) huette = new ModelInstance(huetteModell());

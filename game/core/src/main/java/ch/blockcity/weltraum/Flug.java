@@ -23,6 +23,9 @@ final class Flug extends Fremdwelt {
     private final Random z = new Random();
     private ModelInstance[] brocken;
     private ModelInstance stern, strahl, rakete, flamme;
+    /** Fadenkreuz weiss: nichts vor dem Lauf, grün: Asteroid in der Schusslinie. */
+    private boolean imVisier;
+    float schub;
     private final Vector3 auge = new Vector3();
 
     Flug(float mx, float mz) { super(mx, mz); }
@@ -50,10 +53,16 @@ final class Flug extends Fremdwelt {
     @Override public void update(GameWorld w, float dt) {
         t += dt;
         ch.blockcity.entity.Player c = w.player;
-        vx = MathUtils.lerp(vx, c.steuerX * 21, Math.min(1, 6 * dt)); vy = MathUtils.lerp(vy, c.steuerY * 15, Math.min(1, 6 * dt));
+        // Die Kamera schaut nach +Z, rechts auf dem Bild ist darum -X. Wischen lenkt genauso wie der Joystick
+        float lenkX = MathUtils.clamp(c.steuerX + w.controls.lookDX * .045f, -1.6f, 1.6f), lenkY = MathUtils.clamp(c.steuerY - w.controls.lookDY * .045f, -1.6f, 1.6f);
+        if (ch.blockcity.ui.Settings.invertFlug) lenkY = -lenkY;
+        vx = MathUtils.lerp(vx, -lenkX * 25, Math.min(1, 10 * dt)); vy = MathUtils.lerp(vy, lenkY * 18, Math.min(1, 10 * dt));
+        schub = MathUtils.lerp(schub, w.controls.jump ? 1 : 0, Math.min(1, 4 * dt));
         x = MathUtils.clamp(x + vx * dt, -BREIT, BREIT); y = MathUtils.clamp(y + vy * dt, -HOCH, HOCH);
         treffer -= dt; feuerPause -= dt;
-        float tempo = 62 + 26 * Math.min(1, t / dauer);
+        float tempo = (62 + 26 * Math.min(1, t / dauer)) * (1 + .8f * schub);
+        t += dt * .8f * schub;
+        imVisier = false;
         if (c.steuerFeuer && feuerPause <= 0) {
             feuerPause = .22f;
             for (float[] q : k) if (q[2] < 0) { q[0] = x; q[1] = y; q[2] = 6; AudioSystem.play(w, "laser", .5f); break; }
@@ -69,6 +78,7 @@ final class Flug extends Fremdwelt {
                 AudioSystem.play(w, "explosion", .5f);
                 neu(q, 400 + z.nextFloat() * 60, 1.3f); break;
             }
+            if (q[2] > 10 && q[2] < 260 && Math.hypot(x - q[0], y - q[1]) < q[3] + 1.4f) imVisier = true;
             if (Math.abs(q[2]) < 2.4f + q[3] && Math.hypot(x - q[0], y - q[1]) < q[3] + .9f && treffer <= 0) {
                 treffer = 1.6f; sterne = Math.max(0, sterne - 2);
                 knall(q[0], q[1], q[2]); neu(q, 420, 1.3f);
@@ -77,12 +87,13 @@ final class Flug extends Fremdwelt {
         }
         for (float[] q : s) {
             q[2] -= tempo * dt;
+            if (q[2] > 0 && q[2] < 45) { float zug = Math.min(1, 1.6f * dt); if (Math.hypot(x - q[0], y - q[1]) < 6.5f) { q[0] += (x - q[0]) * zug; q[1] += (y - q[1]) * zug; } }
             if (Math.abs(q[2]) < 3.4f && Math.hypot(x - q[0], y - q[1]) < 2.9f) { sterne++; AudioSystem.play(w, "pickup", .7f); neu(q, 340 + z.nextFloat() * 90, .8f); }
             else if (q[2] < -14) { if (ende) q[2] = -14; else neu(q, 340 + z.nextFloat() * 90, .8f); }
         }
         float wack = treffer > 1 ? (treffer - 1) * .7f : 0;
         auge.set(mx + x * .72f + MathUtils.random(-wack, wack), y * .72f + 3.4f + MathUtils.random(-wack, wack), mz - 15);
-        w.camera.override = true; w.camera.overrideFov = 66;
+        w.camera.override = true; w.camera.overrideFov = 66 + 12 * schub;
         w.camera.overridePos.set(auge);
         w.camera.overrideLook.set(mx + x * .8f, y * .8f + 1, mz + 40);
     }
@@ -130,7 +141,7 @@ final class Flug extends Fremdwelt {
         rakete.transform.setToTranslation(mx + x, y, mz - 3.5f).rotate(0, 1, 0, vx * .7f).rotate(1, 0, 0, 90 - vy * 1.3f).rotate(0, 1, 0, -vx * 1.6f).scale(m, m, m);
         if (treffer <= 0 || (int) (treffer * 12) % 2 == 0) ctx.batch.render(rakete, ctx.env);
         flamme.transform.set(rakete.transform).translate(0, 1.6f, 0);
-        Rakete.flackern(flamme, .8f);
+        Rakete.flackern(flamme, .8f + schub);
         ctx.batch.render(flamme, ctx.env);
     }
 
@@ -144,6 +155,7 @@ final class Flug extends Fremdwelt {
             else { h.erde(ctx.batch, c, 160 + 200 * n, -430, 640, 330, 40 + t * .6f); h.mond(ctx.batch, c, -260, 190, 800, 22); }
         }
     }
+    private final Vector3 ziel = new Vector3();
     private static final Color GOLD = new Color(1, .85f, .3f, 1);
     void hud(ch.blockcity.ui.Hud hud) {
         float W = hud.W(), H = hud.H();
@@ -151,6 +163,12 @@ final class Flug extends Fremdwelt {
         hud.drawText("STERNE " + sterne + "    ASTEROIDEN " + abschuss, W / 2, H * .87f, 1, GOLD, 1);
         hud.box(W / 2 - H * .3f, H * .805f, H * .6f, H * .012f, 1, 1, 1, .2f);
         hud.box(W / 2 - H * .3f, H * .805f, H * .6f * Math.min(1, t / dauer), H * .012f, .4f, .9f, 1, 1);
-        if (t < 5) hud.drawText("JOYSTICK: LENKEN    FEUER: SCHIESSEN    GELBE STERNE BRINGEN GELD", W / 2, H * .3f, .8f, Color.WHITE, 1);
+        // Fadenkreuz genau dort, wo die Schüsse hinfliegen
+        ziel.set(mx + x, y, mz + 90);
+        ch.blockcity.GameScreen.current.world.camera.cam.project(ziel, 0, 0, W, H);
+        float r = H * .028f, d = H * .005f, cr = imVisier ? .3f : 1, cb = imVisier ? .3f : 1;
+        hud.box(ziel.x - r, ziel.y - d / 2, r * .6f, d, cr, 1, cb, .85f); hud.box(ziel.x + r * .4f, ziel.y - d / 2, r * .6f, d, cr, 1, cb, .85f);
+        hud.box(ziel.x - d / 2, ziel.y - r, d, r * .6f, cr, 1, cb, .85f); hud.box(ziel.x - d / 2, ziel.y + r * .4f, d, r * .6f, cr, 1, cb, .85f);
+        if (t < 5) hud.drawText("JOYSTICK ODER WISCHEN: LENKEN    FEUER: SCHIESSEN    SPRUNG: VOLLGAS", W / 2, H * .3f, .8f, Color.WHITE, 1);
     }
 }

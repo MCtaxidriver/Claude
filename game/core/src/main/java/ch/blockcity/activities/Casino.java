@@ -16,7 +16,7 @@ public class Casino extends PhoneApp {
     // Blackjack-Zustände
     private static final int S_BET = 0, S_PLAY = 1, S_DEALER = 2, S_DONE = 3;
     private static final int B_BJ = 1, B_SLOT = 2, B_ROU = 3, B_CHIP0 = 10, B_DEAL = 20, B_HIT = 21, B_STAND = 22, B_DOUBLE = 23, B_AGAIN = 24,
-            B_SPIN = 30, B_BT0 = 40, B_LOBBY = 60, B_NMINUS = 50, B_NPLUS = 51, B_COIN = 4, B_HEADS = 70, B_TAILS = 71, B_FLIP = 72, B_CLEAR = 73;
+            B_SPIN = 30, B_BT0 = 40, B_LOBBY = 60, B_NMINUS = 50, B_NPLUS = 51, B_COIN = 4, B_HEADS = 70, B_TAILS = 71, B_FLIP = 72, B_CLEAR = 73, B_ALLIN = 74;
     private static final int[] CHIPS = {10, 50, 100, 500};
     private static final String[] RANKS = {"A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "B", "D", "K"};
     private static final Color DARK = new Color(0.1f, 0.1f, 0.12f, 1),
@@ -93,6 +93,15 @@ public class Casino extends PhoneApp {
 
     private int chipAmt() { if (!busy() && curBet > 0 && !bezahlbar(curBet)) curBet = 0; return curBet; }
 
+    /** Der höchste Einsatz, den ich mitsamt Gebühr noch bezahlen kann. */
+    private int allesGeld() {
+        int g = Math.min(world.money, Integer.MAX_VALUE / 50);
+        if (!vorOrt) g = (int) (g / 1.05);
+        while (g > 0 && !bezahlbar(g)) g--;
+        while (bezahlbar(g + 1)) g++;
+        return Math.max(0, g);
+    }
+
     private void addChip(int v) {
         if (!bezahlbar(curBet + v)) { say("ZU WENIG GELD", 1.2f); return; }
         int old = curBet; curBet += v;
@@ -108,6 +117,7 @@ public class Casino extends PhoneApp {
         else if (id == B_COIN) { game = COIN; popupT = 0; }
         else if (id >= B_CHIP0 && id < B_CHIP0 + 4) addChip(CHIPS[id - B_CHIP0]);
         else if (id == B_CLEAR) curBet = 0;
+        else if (id == B_ALLIN) curBet = allesGeld();
         else if (id == B_HEADS) coinPick = 0;
         else if (id == B_TAILS) coinPick = 1;
         else if (id == B_FLIP) flipCoin();
@@ -379,8 +389,9 @@ public class Casino extends PhoneApp {
     /** Grosse Einsatz-Anzeige mit LÖSCHEN-Knopf. */
     private void betBar(Hud hud, float x, float y, float w, float h, float m, int amt, boolean on) {
         hud.box(x, y, w, h, 0.2f, 0.17f, 0.05f, 1f);
-        float cw2 = w * 0.34f;
-        fit(hud, fm(4, "EINSATZ CHF ", amt, null, 0), x + m * 0.6f, y + h / 2 + hud.textHeight(1f) / 2, w - cw2 - m * 1.2f, 1f, GOLD, 0);
+        float cw2 = w * 0.25f;
+        fit(hud, fm(4, "EINSATZ CHF ", amt, null, 0), x + m * 0.6f, y + h / 2 + hud.textHeight(1f) / 2, w - 2 * cw2 - m * 1.8f, 1f, GOLD, 0);
+        button(hud, x + w - 2 * cw2 - m * 0.6f, y + m * 0.3f, cw2, h - m * 0.6f, "ALL IN", 0.85f, 0.55f, 0.1f, B_ALLIN, on && world.money > 0, 0.75f);
         button(hud, x + w - cw2 - m * 0.3f, y + m * 0.3f, cw2, h - m * 0.6f, "LÖSCHEN", 0.6f, 0.2f, 0.2f, B_CLEAR, on && curBet > 0, 0.75f);
     }
 

@@ -26,6 +26,11 @@ public class Player extends Character {
     /** Beim Coiffeur gewählte Haarfarbe, -1 = noch nie dort gewesen. */
     public int haarfarbe = -1;
 
+    /** Schnitt aus HumanLook, Bart 0 bis 2. Hut und Brille merke ich mir hier, damit der Coiffeur sie nicht verliert. */
+    public int frisur = HumanLook.SHORT, bart, hut, brille;
+    public void frisieren(int schnitt, int neuerBart) { frisur = schnitt; bart = neuerBart; HumanLook.kopf(instance, frisur, bart, hut, brille); }
+    public void aufsetzen(int neuerHut, int neueBrille) { hut = neuerHut; brille = neueBrille; HumanLook.kopf(instance, frisur, bart, hut, brille); }
+
     public void haare(int rgb) {
         haarfarbe = rgb;
         var m = rgb < 0 || instance == null ? null : instance.getMaterial("hair");
