@@ -169,7 +169,7 @@ public class Hud implements Disposable {
 
     public float safeX() { return touch.safeX; }
     /** Rechte Kante von Geld und Sternen: zu Fuss links vom Waffenfeld, im Fahrzeug neben Pause. */
-    private float moneyX() { return W() - touch.safeX - (touch.inVehicle ? 0.15f : 0.56f) * H(); }
+    private float moneyX() { return W() - touch.safeX - (touch.inVehicle && !touch.mitfahrt ? 0.15f : 0.56f) * H(); }
     public float W() { return Gdx.graphics.getWidth(); }
     public float H() { return Gdx.graphics.getHeight(); }
 
@@ -265,7 +265,7 @@ public class Hud implements Disposable {
                 if (!touch.active(b) || b.icon == TouchControls.ICON_PANEL) continue;
                 drawTouchButton(b, s);
             }
-            if (touch.driveMode) {
+            if (touch.driveMode || touch.mitfahrt) {
                 // keine Joystick-Markierung im Fahrzeug
             } else if (touch.joyPointer >= 0) {
                 shapes.setColor(1, 1, 1, 0.18f); shapes.circle(touch.joyOriginX, touch.joyOriginY, touch.joyRadius, 32);

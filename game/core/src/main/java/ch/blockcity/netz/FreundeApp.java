@@ -7,7 +7,7 @@ import com.badlogic.gdx.Input;
 
 /** Handy-App FREUNDE: Stadt öffnen oder beitreten, Sprüche schicken, Fangis und Wettrennen starten. */
 public final class FreundeApp extends PhoneApp {
-    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, FANGIS = 5, RENNEN = 6, SPRUCH0 = 10;
+    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, FANGIS = 5, RENNEN = 6, SPRUCH0 = 10, ZU0 = 30;
     private QrCode qr;
     private String qrFuer;
 
@@ -66,8 +66,10 @@ public final class FreundeApp extends PhoneApp {
         ty -= th * 1.7f;
         for (int i = 0; i < n.leute.size; i++) {
             Mitspieler p = n.leute.get(i);
-            fit(hud, p.name + (p.vehicle != null ? "  FÄHRT" : "") + "  " + Math.round(p.pos.dst(world.player.pos)) + " M", rx + (i % 2) * rw / 2, ty, rw / 2 - m, .9f, p.farbe, 0);
-            if (i % 2 == 1) ty -= th * 1.5f;
+            float zx = rx + (i % 2) * rw / 2, kb = rw * .16f;
+            btn(hud, zx, ty - th * 1.5f, kb, th * 1.9f, "HIN", .8f, .2f, .45f, .3f, ZU0 + p.nr);
+            fit(hud, p.name + "  " + (p.hier(world) ? Math.round(p.pos.dst(world.player.pos)) + " M" : "WEG"), zx + kb + m * .5f, ty, rw / 2 - kb - m, .9f, p.farbe, 0);
+            if (i % 2 == 1) ty -= th * 2.2f;
         }
         float bh = Math.min(th * 2.6f, h * .16f), l2 = m * .6f, by = y + m;
         boolean geht = n.leute.size > 0;
@@ -94,7 +96,7 @@ public final class FreundeApp extends PhoneApp {
                 if (id == RENNEN) n.rennenStarten(); else if (n.faenger != 0) n.fangenStoppen(); else n.fangenStarten();
                 closePhone.run();
             }
-            default -> { if (id >= SPRUCH0 && id < SPRUCH0 + Netz.SPRUECHE.length) { n.sage(id - SPRUCH0); closePhone.run(); } }
+            default -> { if (id >= ZU0) { if (n.hin(id - ZU0)) closePhone.run(); else say("DAS GEHT GERADE NICHT", 2.5f); } else if (id >= SPRUCH0 && id < SPRUCH0 + Netz.SPRUECHE.length) { n.sage(id - SPRUCH0); closePhone.run(); } }
         }
     }
 }

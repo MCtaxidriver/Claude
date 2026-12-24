@@ -30,6 +30,7 @@ public final class Netz {
     public final Array<Mitspieler> leute = new Array<>();
     /** Meine Nummer, 0 solange ich allein bin. */
     public int ich;
+    private static int nummer;
     public String name;
     private float takt, gruss, uhr, meinSpruch;
     private int alteLage;
@@ -51,7 +52,8 @@ public final class Netz {
     public Netz(GameWorld w) {
         welt = w; inst = this;
         name = saeubern(prefs() == null ? "" : prefs().getString("name", ""));
-        if (leitung != null && leitung.lage() == Leitung.OFFEN) ich = 0;
+        // Nach dem Wechsel in eine andere Welt steht die Leitung noch, dann behalte ich meine Nummer
+        if (leitung != null && leitung.lage() == Leitung.OFFEN) ich = nummer;
     }
 
     private static com.badlogic.gdx.Preferences prefs() { return Gdx.app == null ? null : Gdx.app.getPreferences("blockcity-netz"); }
@@ -156,7 +158,7 @@ public final class Netz {
         int von = Integer.parseInt(p[0]);
         if (von == 0) {
             switch (p[1]) {
-                case "I" -> { ich = Integer.parseInt(p[2]); gruss = 0; welt.toast(leitung.gastgeber() ? "Deine Stadt ist offen" : "Du bist in der Stadt deiner Freunde", 4, GRUEN); }
+                case "I" -> { ich = nummer = Integer.parseInt(p[2]); gruss = 0; welt.toast(leitung.gastgeber() ? "Deine Stadt ist offen" : "Du bist in der Stadt deiner Freunde", 4, GRUEN); }
                 case "X" -> { Mitspieler m = finde(Integer.parseInt(p[2])); if (m != null) { welt.toast(m.name + " ist gegangen", 3); weg(m); } }
                 case "V" -> welt.toast("Die Stadt ist voll", 4);
                 default -> { }
@@ -197,7 +199,7 @@ public final class Netz {
     private static final Color GRUEN = new Color(.4f, 1, .5f, 1);
 
     private void weg(Mitspieler m) { m.geistWeg(welt); welt.npcs.removeValue(m, true); leute.removeValue(m, true); if (faenger == m.nr) faenger = 0; }
-    private void alleWeg() { while (leute.size > 0) weg(leute.first()); ich = 0; faenger = 0; rennen = false; }
+    private void alleWeg() { while (leute.size > 0) weg(leute.first()); ich = nummer = 0; faenger = 0; rennen = false; }
 
     // ---------------------------------------------------------------- Kampf
 
@@ -219,6 +221,23 @@ public final class Netz {
         n.sende(n.b.toString());
     }
     private boolean schlug;
+
+    /** Bringt mich direkt neben einen Freund, sonst sucht man sich auf der grossen Karte ewig. Während Fangis und Rennen gilt das nicht. */
+    public boolean hin(int nr) {
+        Mitspieler m = finde(nr);
+        Player p = welt.player;
+        var ms = ch.blockcity.missions.MissionSystem.get(welt);
+        if (m == null || !m.hier(welt) || m.dead || p.dead || p.vehicle != null || p.verreist || welt.city.fremd != null || faenger != 0 || rennen || ms != null && ms.active != null) return false;
+        for (int i = 0; i < 24; i++) {
+            float w = i * 2.4f, r = 2.5f + i * .5f, x = m.pos.x + MathUtils.sin(w) * r, z = m.pos.z + MathUtils.cos(w) * r, y = welt.groundHeight(x, z, m.pos.y + 1);
+            if (Math.abs(y - m.pos.y) > 3 && m.geist == null || welt.city.isSolid(ch.blockcity.city.CityMap.cellOf(x), ch.blockcity.city.CityMap.cellOf(z), y + 1)) continue;
+            p.pos.set(x, y, z); p.vel.setZero();
+            p.yaw = welt.camera.yaw = MathUtils.atan2(m.pos.x - x, m.pos.z - z);
+            welt.camera.snapTo(welt);
+            return true;
+        }
+        return false;
+    }
 
     // ---------------------------------------------------------------- Mitfahren
 

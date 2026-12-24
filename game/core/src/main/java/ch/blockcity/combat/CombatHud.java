@@ -96,7 +96,7 @@ public class CombatHud implements Hud.Overlay {
         if (ab != null) ab.visible = !hud.hideHud && ws.shopOpen == null && !w.player.dead;
         ch.blockcity.input.TouchControls.TouchButton fb = touch.get("fire");
         if (fb != null) fb.visible = !hud.hideHud && ws.shopOpen == null;
-        boolean panel = !hud.hideHud && ws.shopOpen == null && !w.player.dead && !w.paused && w.player.vehicle == null;
+        boolean panel = !hud.hideHud && ws.shopOpen == null && !w.player.dead && !w.paused && (w.player.vehicle == null || touch.mitfahrt);
         String[] pn = {"wprev", "wnext", "wammo"};
         for (String id : pn) { ch.blockcity.input.TouchControls.TouchButton pb = touch.get(id); if (pb != null) pb.visible = panel; }
 

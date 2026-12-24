@@ -131,8 +131,12 @@ public class TouchControls extends InputAdapter {
     /** Im All fehlen manche Knöpfe: kein Handyempfang, im Flug kein Sprung, schwerelos keine Waffen. */
     public boolean imAll, kino, film, schwebt;
 
+    /** Als Beifahrer eines Freundes lenke ich nicht, darf aber schiessen. */
+    public boolean mitfahrt;
+
     public boolean active(TouchButton b) {
         if (!b.visible || kino) return false;
+        if (mitfahrt) return b.mode == ALWAYS || b.id.equals("fire") || b.id.startsWith("w") && b.mode == FOOT;
         if (film && !b.id.equals("action") && !b.id.equals("menu") && !b.id.equals("fire") && !b.id.equals("jump")) return false;
         if (imAll && b.id.equals("phone")) return false;
         if (schwebt && !b.driveOnly && (b.icon == ICON_BULLET || b.icon == ICON_AIM || b.id.startsWith("w"))) return false;
@@ -235,7 +239,8 @@ public class TouchControls extends InputAdapter {
         ch.blockcity.entity.Player p = world.player;
         inVehicle = p.vehicle != null;
         boolean was = driveMode;
-        driveMode = inVehicle && !p.vehicle.isAircraft();
+        mitfahrt = p.vehicle instanceof ch.blockcity.netz.Geist;
+        driveMode = inVehicle && !mitfahrt && !p.vehicle.isAircraft();
         if (was != driveMode) releaseAll();
         TouchButton kn = get("kanone");
         if (kn != null) kn.visible = p.vehicle instanceof ch.blockcity.entity.Car car && car.panzer();
@@ -275,7 +280,7 @@ public class TouchControls extends InputAdapter {
             if (active(b) && b.hit(x, y)) { b.held = true; b.pressed = true; b.pointer = pointer; return true; }
         }
         if (driveMode && ch.blockcity.audio.AudioSystem.radioTipp(x, y)) return true;
-        if (!driveMode && x < w * 0.42f && y < h * 0.75f && joyPointer < 0) {
+        if (!driveMode && !mitfahrt && x < w * 0.42f && y < h * 0.75f && joyPointer < 0) {
             joyPointer = pointer; joyOriginX = joyX = x; joyOriginY = joyY = y;
             return true;
         }

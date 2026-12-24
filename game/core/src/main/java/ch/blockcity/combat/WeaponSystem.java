@@ -646,18 +646,19 @@ public class WeaponSystem implements GameSystem, GameListener {
         Vehicle veh = p.vehicle;
         target = null;
         if (veh instanceof ch.blockcity.entity.Car pz && pz.panzer()) { panzer(w, p, pz, c); return; }
-        if (true) return; // Schiessen aus dem Fahrzeug ist abgeschaltet
-        if (veh.isAircraft()) return;
+        if (!(veh instanceof ch.blockcity.netz.Geist)) return; // nur als Beifahrer eines Freundes
+        if (c.weaponNextPressed) nextWeapon();
+        if (c.weaponPrevPressed) prevWeapon();
         if (c.reloadPressed) manualReload(w);
         int wid = -1;
         Weapon cw = weapon();
-        if ((current == Weapon.PISTOL || current == Weapon.SMG) && totalAmmo(current) > 0) wid = current;
+        if (!cw.isMelee() && cw.kind != Weapon.ROCKET && cw.kind != Weapon.THROWN && totalAmmo(current) > 0) wid = current;
         else if (owned[Weapon.SMG] && totalAmmo(Weapon.SMG) > 0) wid = Weapon.SMG;
         else if (owned[Weapon.PISTOL] && totalAmmo(Weapon.PISTOL) > 0) wid = Weapon.PISTOL;
         crosshair = wid >= 0;
         if (!c.fire) return;
         if (wid < 0) {
-            if (noAmmoToast <= 0) { w.toast("Keine Pistole/MP mit Munition", 2f, new Color(1f, 0.5f, 0.4f, 1)); noAmmoToast = 4f; ch.blockcity.audio.AudioSystem.play(w, "empty", 0.6f); }
+            if (noAmmoToast <= 0) { w.toast("Du hast keine Waffe mit Munition", 2f, new Color(1f, 0.5f, 0.4f, 1)); noAmmoToast = 4f; ch.blockcity.audio.AudioSystem.play(w, "empty", 0.6f); }
             return;
         }
         firing = true;

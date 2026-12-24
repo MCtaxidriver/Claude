@@ -77,6 +77,9 @@ public final class Mitspieler extends Character {
     }
     private static float zahl(String s) { float f = Float.parseFloat(s); if (!(Math.abs(f) < 100000)) throw new NumberFormatException(s); return f; }
 
+    /** Ist er im gleichen Gebiet wie ich, also nicht zum Beispiel auf dem Mond? */
+    public boolean hier(GameWorld w) { return w.npcs.contains(this, true); }
+
     void geistWeg(GameWorld w) {
         if (geist == null) return;
         if (w.player.vehicle == geist) w.player.exitVehicle(w);

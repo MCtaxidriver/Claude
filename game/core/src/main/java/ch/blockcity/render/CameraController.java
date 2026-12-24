@@ -133,7 +133,7 @@ public class CameraController {
         }
         boolean fp = firstPerson(w);
         float sens = 0.005f * Settings.sensitivity * (0.4f + 0.6f * aimZoom);
-        if (w.controls.lookDX != 0 || w.controls.lookDY != 0) sinceLook = 0; else sinceLook += dt;
+        if (w.controls.lookDX != 0 || w.controls.lookDY != 0 || w.player.vehicle instanceof ch.blockcity.netz.Geist && w.controls.fire) sinceLook = 0; else sinceLook += dt;
         yaw -= w.controls.lookDX * sens;
         float dy = w.controls.lookDY * sens * (Settings.invertLook ? -1f : 1f);
         pitch = MathUtils.clamp(pitch + dy, fp ? -1.3f : -0.2f, fp ? 1.3f : 1.2f);

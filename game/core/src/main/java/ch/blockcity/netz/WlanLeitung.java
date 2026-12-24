@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -34,7 +33,8 @@ public final class WlanLeitung implements Leitung {
     public interface Dateien { FileHandle datei(String pfad); }
 
     private final Dateien dateien;
-    private final ConcurrentLinkedQueue<String> eingang = new ConcurrentLinkedQueue<>();
+    /** Begrenzt, weil niemand liest, solange das Spiel im Hintergrund liegt. */
+    private final LinkedBlockingQueue<String> eingang = new LinkedBlockingQueue<>(3000);
     private volatile int lage = ZU;
     private volatile boolean gastgeber;
     private volatile String adresse, fehler;
@@ -91,7 +91,7 @@ public final class WlanLeitung implements Leitung {
             }
             tuer = t;
             adresse = "http://" + ip + ":" + t.getLocalPort();
-            eingang.add("0|I|1");
+            eingang.offer("0|I|1");
             lage = OFFEN;
             while (r == runde) {
                 try {
@@ -125,14 +125,14 @@ public final class WlanLeitung implements Leitung {
         try {
             for (String z; (z = g.d.lesen()) != null && r == runde; ) {
                 String m = nr + "|" + z;
-                eingang.add(m);
+                eingang.offer(m);
                 for (Gast a : gaeste.values()) if (a != g) a.senden(m);
             }
         } finally {
             g.weg();
             gaeste.remove(nr);
             String m = "0|X|" + nr;
-            if (r == runde) eingang.add(m);
+            if (r == runde) eingang.offer(m);
             for (Gast a : gaeste.values()) a.senden(m);
         }
     }
@@ -171,7 +171,7 @@ public final class WlanLeitung implements Leitung {
                 String name = n.getName();
                 int r = name.startsWith("wlan") || name.startsWith("ap") || name.startsWith("swlan") ? 3 : name.startsWith("e") ? 2 : name.startsWith("rmnet") || name.startsWith("tun") || name.startsWith("ccmni") ? 0 : 1;
                 for (InetAddress a : Collections.list(n.getInetAddresses())) {
-                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress() && r == 0) continue;
+                    if (!(a instanceof Inet4Address) || r == 0) continue; // über das Mobilfunknetz erreicht mich niemand
                     if (r > rang) { rang = r; beste = a.getHostAddress(); }
                 }
             }
@@ -206,10 +206,10 @@ public final class WlanLeitung implements Leitung {
                 gastgeberDraht = g;
                 adresse = "http://" + ip + (t < 0 ? ":" + TOR : "");
                 lage = OFFEN;
-                for (String z; (z = g.d.lesen()) != null && r == runde; ) eingang.add(z);
+                for (String z; (z = g.d.lesen()) != null && r == runde; ) eingang.offer(z);
                 g.weg();
             } catch (IOException | RuntimeException e) { if (r == runde && lage != OFFEN) fehler = "VERBINDUNG KLAPPT NICHT"; }
-            if (r == runde) { if (lage == OFFEN) fehler = "VERBINDUNG WEG"; eingang.add("0|W"); lage = ZU; gastgeberDraht = null; }
+            if (r == runde) { if (lage == OFFEN) fehler = "VERBINDUNG WEG"; eingang.offer("0|W"); lage = ZU; gastgeberDraht = null; }
         });
     }
 
