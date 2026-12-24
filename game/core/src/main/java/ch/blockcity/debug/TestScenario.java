@@ -205,6 +205,7 @@ public class TestScenario implements GameSystem {
             case "drivetouch": driveTouch(); break;
             case "shoot": shoot(c); break;
             case "schnee": schnee(c); break;
+            case "tierpark": tierpark(c); break;
             case "newweap": newWeap(c); break;
             case "wanted5": wanted5(c); break;
             case "armee": armee(c); break;
@@ -331,6 +332,21 @@ public class TestScenario implements GameSystem {
     }
 
     /** Schneebälle auf den nächsten Passanten. */
+    /** Der Reihe nach alle Gehege füttern (oder nur eines mit BLOCKCITY_SCN_ARG). */
+    private void tierpark(Controls c) {
+        ch.blockcity.world.Tierpark p = w.system(ch.blockcity.world.Tierpark.class);
+        String arg = wert("BLOCKCITY_SCN_ARG", null);
+        int a = arg != null && !arg.isEmpty() ? Integer.parseInt(arg) : step / 2;
+        if (a > 3) { if (stepT < .05f) System.out.println("[TIERPARK] gefüttert " + p.gefuettert() + " Geld " + w.money); return; }
+        if (step % 2 == 0) {
+            com.badlogic.gdx.math.Vector3 o = p.davor(a);
+            tp(o.x, o.z); w.player.yaw = w.camera.yaw = o.y; w.camera.pitch = .3f; next();
+        } else {
+            if (stepT > .7f && stepT < .8f) c.actionPressed = true;
+            if (arg == null && stepT > 1.5f) next();
+        }
+    }
+
     private void schnee(Controls c) {
         Character n = nearestNpc(false);
         if (n == null) return;

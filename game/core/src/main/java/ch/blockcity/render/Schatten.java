@@ -85,6 +85,8 @@ final class Schatten implements ShadowMap {
         if (o != null) o.schatten(batch, v, r + 60);
         ch.blockcity.world.Winter wi = w.system(ch.blockcity.world.Winter.class);
         if (wi != null) wi.schatten(batch, v, r + 60);
+        ch.blockcity.world.Tierpark tp = w.system(ch.blockcity.world.Tierpark.class);
+        if (tp != null) tp.schatten(batch, v, r + 60);
         ch.blockcity.minigames.Minigames m = ch.blockcity.minigames.Minigames.get(w);
         if (m != null) m.freizeit.rummel.schatten(batch, v, r + 60);
         batch.end();

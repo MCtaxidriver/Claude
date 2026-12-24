@@ -13,6 +13,7 @@ Der Versionscode steigt von 10 auf 11. Kennung und Signaturschlüssel bleiben gl
 | Immobilien | Die Karte hat einen Filter IMMOBILIEN, und in der App führt der Knopf KARTE direkt zum Haus. |
 | Schlafen | Der Geldtrick ist weg. Mehrmals schlafen bringt keine Mieten mehr. |
 | Grafik | Echte Schatten, ein neuer Himmel, Wellen auf dem Wasser und Spiegelungen in Fenstern und Autoscheiben. Nachts leuchten die Laternen den Boden an, bei Regen wird die Strasse nass. Läuft das Spiel zu langsam, schaltet es zuerst den Glanz und dann die Schatten selber ab. |
+| Tierpark | Elefanten, Giraffen, Löwen und Pinguine leben im neuen Tierpark östlich vom Zentrum. Am Zaun kann ich sie füttern, dann kommen sie zu mir. Wer alle vier Arten füttert, bekommt einmal CHF 5000. |
 | Winter | Von Dezember bis Februar liegt Schnee. Im Stadtpark beim Start steht ein Christbaum, unter dem ich jeden Tag ein Geschenk abhole. Mit der Faust zielen und schiessen wirft einen Schneeball. In der Wetter-App lässt sich der Schnee abstellen. |
 | Rakete | Links und rechts waren vertauscht. Jetzt fliegt sie dorthin, wohin ich drücke. |
 | Casino | Neuer Knopf ALL IN. |
