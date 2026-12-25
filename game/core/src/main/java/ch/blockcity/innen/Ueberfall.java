@@ -197,7 +197,7 @@ public final class Ueberfall {
             }
             case ZIMMER -> {
                 if (w.wantedLevel > 0) { w.toast("Mit der Polizei im Nacken schläfst du nicht ein.", 2.5f, ROT); return; }
-                if (w.spendMoney(120, "Hotelzimmer")) { w.dayTime = (w.dayTime + 8) % 24; w.player.health = w.player.maxHealth; w.toast("Gut geschlafen.", 2f); }
+                if (w.spendMoney(120, "Hotelzimmer")) { w.zeitVor(8); w.player.health = w.player.maxHealth; w.toast("Gut geschlafen.", 2f); }
             }
             case LIFT -> { if (Stockwerke.anzahl(haus.raum.t) == 1) haus.fahre(haus.raum.t, 1); else haus.liftMenu(haus.raum.t, 0); }
             case ANGEBOT -> angebot(w, d.wert);
@@ -228,8 +228,8 @@ public final class Ueberfall {
         float plus = was == 2 ? 1f : was == 1 ? 0.3f : was == 4 ? 0.15f : was == 3 ? 0.05f : 0;
         p.health = Math.min(p.maxHealth, p.health + plus * p.maxHealth);
         switch (was) {
-            case 1 -> { w.dayTime = (w.dayTime + 2) % 24; w.toast("Guter Film. Zwei Stunden später.", 3f); }
-            case 2 -> { w.dayTime = (w.dayTime + 1) % 24; w.toast("Herrlich entspannt.", 2.5f); }
+            case 1 -> { w.zeitVor(2); w.toast("Guter Film. Zwei Stunden später.", 3f); }
+            case 2 -> { w.zeitVor(1); w.toast("Herrlich entspannt.", 2.5f); }
             case 3 -> w.toast("Es wird ganz ruhig.", 2.5f, GOLD);
             default -> w.toast("Zum Wohl!", 2f, GOLD);
         }

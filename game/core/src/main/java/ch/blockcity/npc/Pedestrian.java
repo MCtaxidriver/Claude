@@ -799,9 +799,9 @@ public class Pedestrian extends Character {
     // --- Hände hoch, Telefon, Gaffen ---
 
     /** Jemand zielt auf ihn. */
-    void bedroht() {
+    public void bedroht(Character von) {
         if (dead || knockdownTimer > 0 || state == State.SCRIPTED || state == State.FIGHT || state == State.TUER) return;
-        Player p = world.player;
+        Character p = drohtIhm = von;
         if (kind) { startFlee(p.pos.x, p.pos.z, 8f); return; }
         if (state == State.HAENDE) { stateTimer = 1.6f; return; }
         if (state == State.FLEE && pos.dst2(p.pos) > 100f) return;
@@ -810,11 +810,14 @@ public class Pedestrian extends Character {
         sag(Anlass.HAENDE, true);
     }
 
+    /** Wer ihn gerade bedroht, ich oder ein Mitspieler. */
+    private Character drohtIhm;
     private void updateHaende(float dt) {
+        Character p = drohtIhm == null ? world.player : drohtIhm;
         stateTimer -= dt;
         moveWithVelocity(world, 0, 0, dt);
-        zuwenden(world.player.pos.x, world.player.pos.z, 7f, dt);
-        if (stateTimer <= 0) startFlee(world.player.pos.x, world.player.pos.z, 8f);
+        zuwenden(p.pos.x, p.pos.z, 7f, dt);
+        if (stateTimer <= 0) startFlee(p.pos.x, p.pos.z, 8f);
     }
 
     private void zuwenden(float x, float z, float tempo, float dt) { yaw = lerpAngle(yaw, MathUtils.atan2(x - pos.x, z - pos.z), Math.min(1f, tempo * dt)); }
@@ -1019,6 +1022,25 @@ public class Pedestrian extends Character {
         if (stateTimer < 9f && accessory == 0) { accessory = essen; lookYaw += MathUtils.PI * 0.6f; }
         if (world.rnd.nextFloat() < dt * 0.04f) sag(Anlass.STAND, false);
         if (stateTimer <= 0) { accessory = 0; enterReturn(); }
+    }
+
+    // --- Mehrspieler ---
+    private static final State[] ZUSTAENDE = State.values();
+    public int netzZustand() { return state.ordinal(); }
+    public int netzGeste() { return geste; }
+    public boolean netzHandy() { return handyGang; }
+    protected final void netzGang(boolean handy) { handyGang = handy; }
+    public int netzMerker() { return (schirm ? 32 : 0) | (foto ? 64 : 0) | (pause > 0 ? 128 : 0) | (standWait ? 256 : 0) | (winken > 0 ? 512 : 0); }
+    /** Übernimmt die Haltung vom Gerät, das diese Figur rechnet. */
+    protected final void netzSetzen(int zustand, int g, int zubehoer, int m) {
+        state = ZUSTAENDE[MathUtils.clamp(zustand, 0, ZUSTAENDE.length - 1)]; geste = g; accessory = zubehoer;
+        schirm = (m & 32) != 0; foto = (m & 64) != 0; pause = (m & 128) != 0 ? 1 : 0; standWait = (m & 256) != 0;
+        if ((m & 512) != 0 && winken <= 0) winken = 1.6f;
+    }
+    /** Ich übernehme jemanden von einem Mitspieler, der weggefahren ist. */
+    public void netzUebernehmen(ch.blockcity.npc.Aussehen a, com.badlogic.gdx.math.Vector3 wo, float blick) {
+        anziehen(a); kind = look.kind;
+        placeAt(wo.x, wo.z); pos.y = wo.y; yaw = blick;
     }
 
     // --- Prüfläufe ---

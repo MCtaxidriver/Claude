@@ -42,6 +42,8 @@ public class WeatherApp extends PhoneApp {
     @Override
     protected void press(int id) {
         WeatherSystem ws = WeatherSystem.get(world);
+        String chef = ch.blockcity.netz.Netz.wetterChef();
+        if (chef != null) { say("UHR UND WETTER STELLT GERADE " + chef, 2.5f); return; }
         if (id >= 10 && id < 15 && ws != null) { ws.force(id - 10); say("Wetter: " + name(id - 10), 2f); }
         else if (id == 30) { ch.blockcity.ui.Settings.winter = (ch.blockcity.ui.Settings.winter + 1) % 3; ch.blockcity.ui.Settings.save(); }
         else if (id == 20) world.dayTime = 7f;

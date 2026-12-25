@@ -84,7 +84,7 @@ public final class Jobs {
                 if (playerAtTarget() && playerSpeed() < 7f) {
                 int pay = fareNow();
                 if (!ambulance) w.toast("Fahrgast: " + BYE[w.rnd.nextInt(BYE.length)] + " +" + pay + " CHF", 3f);
-                w.addMoney(pay, ambulance ? "Patient geliefert" : "Fahrt");
+                lohn(pay, ambulance ? "Patient geliefert" : "Fahrt");
                 earned += pay; fares++; if (!ambulance) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.TAXI);
                 nextPassenger();
                 }

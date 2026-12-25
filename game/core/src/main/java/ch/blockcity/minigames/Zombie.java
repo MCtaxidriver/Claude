@@ -32,14 +32,15 @@ public final class Zombie extends Character {
         if (dead) { deadT -= dt; if (deadT <= 0) removed = true; vel.x *= 0.9f; vel.z *= 0.9f; return; }
         if (knockdownTimer > 0) { knockdownTimer -= dt; moveWithVelocity(w, 0, 0, dt); return; }
         attackCd -= dt;
-        Vehicle pv = w.player.vehicle;
-        float tx = pv != null ? pv.pos.x : w.player.pos.x, tz = pv != null ? pv.pos.z : w.player.pos.z;
+        Character ziel = ch.blockcity.netz.Netz.naechster(w, pos, true); // zusammen: wer am nächsten steht
+        Vehicle pv = ziel.vehicle;
+        float tx = pv != null ? pv.pos.x : ziel.pos.x, tz = pv != null ? pv.pos.z : ziel.pos.z;
         float dx = tx - pos.x, dz = tz - pos.z;
         float d = (float) Math.sqrt(dx * dx + dz * dz);
         float reach = pv != null ? 0.9f + pv.length * 0.45f : 1.15f;
         float want = 0f, ang = MathUtils.atan2(dx, dz);
         wob += dt;
-        if (d > reach * 0.85f && !w.player.dead) {
+        if (d > reach * 0.85f && !ziel.dead) {
             want = speed * (1f + 0.18f * MathUtils.sin(wob * 2.3f));
             // haengt fest? seitlich ausweichen
             float moved = (pos.x - lastX) * (pos.x - lastX) + (pos.z - lastZ) * (pos.z - lastZ);
@@ -51,11 +52,11 @@ public final class Zombie extends Character {
         moveWithVelocity(w, MathUtils.sin(ang) * want, MathUtils.cos(ang) * want, dt);
         if (want == 0f) yaw = lerpAngle(yaw, MathUtils.atan2(dx, dz), Math.min(1f, 8f * dt));
         // Angriff
-        if (d < reach && attackCd <= 0f && !w.player.dead && Math.abs(pos.y - w.player.pos.y) < 2.2f) {
+        if (d < reach && attackCd <= 0f && !ziel.dead && Math.abs(pos.y - ziel.pos.y) < 2.2f) {
             attackCd = 0.95f;
             punchTimer = 0.28f;
-            w.player.damage(pv != null ? dmg * 0.4f : dmg, this);
-            w.camera.shake(0.15f);
+            ziel.damage(pv != null ? dmg * 0.4f : dmg, this);
+            if (ziel == w.player) w.camera.shake(0.15f);
         }
     }
 }

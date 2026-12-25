@@ -80,6 +80,7 @@ final class Range {
         for (int i = 0; i < MAXT; i++) tt[i] = 0;
         Navigator nv = Navigator.get(w);
         if (nv != null && nv.hasWp && "Schiessstand".equals(nv.wpName)) nv.clearWaypoint();
+        ch.blockcity.netz.Truppe.spielBeginnt();
         w.toast("Schiessstand: 60 Sekunden, triff die Scheiben!", 3f);
     }
 

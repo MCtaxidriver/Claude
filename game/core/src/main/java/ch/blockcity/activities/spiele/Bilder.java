@@ -429,7 +429,7 @@ final class Bilder {
                 muenze(p, x, s.oy + h + c * 0.52f + (sp >= 0 ? 0 : (float) Math.sin(uhr * 4) * 0.8f), c * 0.38f, Viererreihe.ICH);
             } else if (s.denkt > 0) muenze(p, s.breite / 2 + (float) Math.sin(uhr * 6) * c * 2, s.oy + h + c * 0.52f, c * 0.38f, Viererreihe.ER);
             if (s.ende > 0 && s.sieger != 0 && (int) (uhr * 6) % 2 == 0) for (int i : s.linie) ring(p, s.ox + (i % 7 + 0.5f) * c, s.oy + (i / 7 + 0.5f) * c, c);
-            if (s.ende > 0) p.text(s.sieger == Viererreihe.ICH ? "RUNDE GEWONNEN" : s.sieger == 0 ? "UNENTSCHIEDEN" : "VIER FÜR DEN COMPUTER", s.breite / 2, s.oy + h + c * 0.75f, 6, s.breite - 6, 0xffe27a, 1);
+            if (s.ende > 0) p.text(s.sieger == Viererreihe.ICH ? "RUNDE GEWONNEN" : s.sieger == 0 ? "UNENTSCHIEDEN" : "VIER FÜR " + s.gegner(), s.breite / 2, s.oy + h + c * 0.75f, 6, s.breite - 6, 0xffe27a, 1);
         }
         private static void ring(Stift p, float x, float y, float c) {
             float a = c / 2 - 0.3f;

@@ -45,6 +45,7 @@ final class Pizza {
         ox = w.player.vehicle.pos.x; oz = w.player.vehicle.pos.z;
         { Navigator n0 = Navigator.get(w); if (n0 != null) n0.pushWaypoint("Pizza"); }
         if (!next()) { active = false; w.toast("Hier ist keine Lieferung möglich", 3f); return; }
+        ch.blockcity.netz.Truppe.spielBeginnt();
         w.toast("Pizza-Kurier: Liefere 5 Pizzen rechtzeitig aus!", 3f);
     }
 

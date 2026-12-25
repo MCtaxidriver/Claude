@@ -1,5 +1,7 @@
 package ch.blockcity.minigames;
 
+import ch.blockcity.netz.Netz;
+import ch.blockcity.netz.Truppe;
 import ch.blockcity.render.RenderContext;
 import ch.blockcity.ui.Hud;
 import ch.blockcity.weltraum.Bau;
@@ -66,9 +68,12 @@ final class Darts extends Buehne {
     @Override public void begin() {
         bauen();
         punkteIch = punkteEr = 301; runde = 1; fertig = false; letzte = "";
-        neu(true);
+        netz = Truppe.gegen("darts");
+        neu(!netz || Netz.inst.truppe.ichBeginne);
         sag("VON 301 GENAU AUF NULL", 2.5f);
     }
+    /** Spiele ich gegen einen Mitspieler? Dann kommen seine Würfe über das Netz. */
+    private boolean netz;
     private void neu(boolean dran) {
         ich = dran; wurf = stecken = 0; phase = dran ? ZIEL : GEGNER; warte = 1.1f; vorher = dran ? punkteIch : punkteEr; ruhe = 0; zx = 0; zy = 0; was = "";
     }
@@ -88,7 +93,12 @@ final class Darts extends Buehne {
     @Override public void update(float dt) {
         t += dt;
         if (meldungT > 0) meldungT -= dt;
-        if (phase == ENDE) { schluss(); return; }
+        if (netz && !Truppe.gegen("darts")) netz = false;
+        if (phase == ENDE) {
+            if (netz && mg.mainPressed) { Netz.inst.truppe.ichBeginne = !Netz.inst.truppe.ichBeginne; Netz.inst.truppe.zug("N"); }
+            if (netz) { String[] q = Netz.inst.truppe.zug(); if (q != null && q[0].equals("N")) { Netz.inst.truppe.ichBeginne = !Netz.inst.truppe.ichBeginne; begin(); return; } }
+            schluss(); return;
+        }
         if (mg.exitPressed) { onBack(); return; }
         kamera(0, TAFEL_Y + .02f, .35f, 0, TAFEL_Y, TAFEL_Z, phase == GEGNER ? 24 : 20);
         switch (phase) {
@@ -99,9 +109,13 @@ final class Darts extends Buehne {
                 if (mg.rightDown) bx += .15f * dt;
                 zx = MathUtils.clamp(zx + bx, -.3f, .3f); zy = MathUtils.clamp(zy + by, -.3f, .3f);
                 ruhe = Math.max(0, ruhe + dt - (Math.abs(bx) + Math.abs(by)) * 6);
-                if (mg.mainPressed) werfen(zx + zitter(true) + (float) w.rnd.nextGaussian() * .004f, zy + zitter(false) + (float) w.rnd.nextGaussian() * .004f);
+                if (mg.mainPressed) {
+                    float a = Math.round((zx + zitter(true) + (float) w.rnd.nextGaussian() * .004f) * 10000) / 10000f, b = Math.round((zy + zitter(false) + (float) w.rnd.nextGaussian() * .004f) * 10000) / 10000f;
+                    if (netz) Netz.inst.truppe.zug("W|" + a + "|" + b);
+                    werfen(a, b);
+                }
             }
-            case GEGNER -> { if ((warte -= dt) <= 0) { zielGegner(); werfen(zielX + (float) w.rnd.nextGaussian() * .034f, zielY + (float) w.rnd.nextGaussian() * .034f); } }
+            case GEGNER -> { if (netz) { String[] q = Netz.inst.truppe.zug(); if (q != null && q[0].equals("W")) werfen(MathUtils.clamp(Float.parseFloat(q[1]), -1, 1), MathUtils.clamp(Float.parseFloat(q[2]), -1, 1)); } else if ((warte -= dt) <= 0) { zielGegner(); werfen(zielX + (float) w.rnd.nextGaussian() * .034f, zielY + (float) w.rnd.nextGaussian() * .034f); } }
             case FLUG -> { flug += dt / .22f; if (flug >= 1) steckt(); }
             case SCHAUEN -> {
                 if ((warte -= dt) > 0) return;

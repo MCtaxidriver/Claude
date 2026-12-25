@@ -1,5 +1,6 @@
 package ch.blockcity.innen;
 
+import ch.blockcity.netz.Netz;
 import ch.blockcity.GameWorld;
 import ch.blockcity.audio.AudioSystem;
 import ch.blockcity.city.CityMap;
@@ -132,14 +133,24 @@ public final class InnenSystem implements GameSystem, GameListener {
         world.city.innen = raum; world.city.innenZu = true;
         stuecke = new ModelInstance[raum.dinge.size];
         for (int i = 0; i < stuecke.length; i++) stueck(i);
+        Netz.raum(schluessel);
+        leer = Netz.raumBelegt(schluessel);
+        if (!leer) bevoelkern();
+        ueberfall.neu();
+        if (ch.blockcity.debug.TestScenario.env() != null) System.out.println("[INNEN] geladen in " + (System.nanoTime() - beginn) / 1000000 + " ms: " + t.vorlage + ", " + raum.kaesten.size + " Quader"); // [DEBUG]
+    }
+
+    /** Ein Mitspieler hat dieses Haus schon geladen, seine Leute sehe ich auch. Geht er, stelle ich eigene hinein. */
+    private boolean leer;
+    private float leerT;
+    private void bevoelkern() {
+        leer = false;
         for (int i = 0; i < raum.plaetze.size; i++) {
             Raum.Platz p = raum.plaetze.get(i);
             if (p.haeftling && stand.offen || stand.tot[i]) continue; // wer tot ist, steht beim nächsten Besuch nicht wieder da
             Insasse q = new Insasse(world, raum, p);
             leute.add(q); world.npcs.add(q);
         }
-        ueberfall.neu();
-        if (ch.blockcity.debug.TestScenario.env() != null) System.out.println("[INNEN] geladen in " + (System.nanoTime() - beginn) / 1000000 + " ms: " + t.vorlage + ", " + raum.kaesten.size + " Quader"); // [DEBUG]
     }
 
     /** Das ganze Haus verlassen, samt Treppenhaus. */
@@ -151,7 +162,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         // Wer noch im Haus steckt, steht danach vor der Haustür
         for (int i = 0; i < world.npcs.size; i++) {
             Character q = world.npcs.get(i);
-            if (!(q instanceof ch.blockcity.netz.Mitspieler) && !q.dead && q.vehicle == null && q.pos.y < h.haus - 0.5f && q.pos.x > h.erd.x0 && q.pos.x < h.erd.x1 && q.pos.z > h.erd.z0 && q.pos.z < h.erd.z1) vorDieTuer(q, h.erd);
+            if (!(q instanceof ch.blockcity.netz.Mitspieler) && !(q instanceof ch.blockcity.netz.Fremd) && !q.dead && q.vehicle == null && q.pos.y < h.haus - 0.5f && q.pos.x > h.erd.x0 && q.pos.x < h.erd.x1 && q.pos.z > h.erd.z0 && q.pos.z < h.erd.z1) vorDieTuer(q, h.erd);
         }
         for (Character q : nachzuegler) { vorDieTuer(q, h.erd); world.npcs.add(q); }
         nachzuegler.clear(); nachZeit.clear(); nachStock.clear();
@@ -222,7 +233,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         if (neu == jetzt) return;
         for (int i = w.npcs.size - 1; i >= 0; i--) {
             Character q = w.npcs.get(i);
-            if (q instanceof Insasse || q instanceof ch.blockcity.netz.Mitspieler || q.dead || q.removed || !raum.drin(q.pos) || treppe.drin(q.pos)) continue;
+            if (q instanceof Insasse || q instanceof ch.blockcity.netz.Mitspieler || q instanceof ch.blockcity.netz.Fremd || q.dead || q.removed || !raum.drin(q.pos) || treppe.drin(q.pos)) continue;
             float weg = (float) Math.hypot(q.pos.x - treppe.a.x, q.pos.z - treppe.a.z);
             w.npcs.removeIndex(i);
             nachzuegler.add(q); nachZeit.add(0.8f + weg / 3.2f); nachStock.add(jetzt);
@@ -251,6 +262,7 @@ public final class InnenSystem implements GameSystem, GameListener {
     /** Nimmt den Raum weg, das Treppenhaus bleibt stehen. */
     private void raeumen() {
         if (raum == null) return;
+        Netz.raum(0);
         // Wer schon draussen ist, bleibt bis er weit genug weg ist
         for (Insasse q : leute) if (!q.removed && (raum.drin(q.pos) || q.dead || q.zustand != Insasse.Zustand.FOLGT)) q.removed = true;
         for (int i = leute.size - 1; i >= 0; i--) if (leute.get(i).removed) leute.removeIndex(i);
@@ -303,6 +315,7 @@ public final class InnenSystem implements GameSystem, GameListener {
             if (raum == null && q.pos.dst2(w.player.pos) > 60f * 60f) q.removed = true;
         }
         if (raum == null) { dach(w); ueberfall.update(w, dt); return; }
+        if (leer && (leerT -= dt) <= 0) { leerT = 1; if (!Netz.raumBelegt(raum.t.nr + (raum.t.stock << 20))) bevoelkern(); }
         if (treppe != null) { treppentuer(w, dt); treppensteigen(w, dt); }
         tuer(w, dt);
         nachschub(w, dt);

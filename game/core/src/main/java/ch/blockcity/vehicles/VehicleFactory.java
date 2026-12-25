@@ -36,11 +36,21 @@ public final class VehicleFactory {
         VehicleType t = VehicleType.get(typeId);
         if (t == null) t = VehicleType.get("sedan");
         Car c = new Car();
+        if (paint == null) paint = t.randomPaint(w.rnd);
+        fuellen(c, w, t, paint);
+        if (findSafeSpot(w, x, z, c.radius, spot)) { x = spot.x; z = spot.z; }
+        c.pos.set(x, w.groundHeight(x, z, 0f), z);
+        c.yaw = c.turmYaw = yaw;
+        w.vehicles.add(c);
+        return c;
+    }
+
+    /** Modell und Werte des Typs in ein leeres Auto füllen. */
+    public static void fuellen(Car c, GameWorld w, VehicleType t, Color paint) {
         c.world = w;
         c.type = t;
         c.modelName = t.modelName();
         ensureModel(w, t);
-        if (paint == null) paint = t.randomPaint(w.rnd);
         c.initModel(w, paint);
         c.displayName = t.displayName;
         c.price = t.price;
@@ -58,11 +68,6 @@ public final class VehicleFactory {
         if (t.style == VehicleType.STYLE_BIKE) { c.riderY = 0.09f; c.riderZ = -0.25f; c.riderLegDeg = -60f; c.riderArmDeg = -55f; }
         if (t.id.equals("schlitten")) { c.riderY = -0.32f; c.riderZ = -0.3f; c.riderLegDeg = -82f; c.riderArmDeg = -40f; c.rollwiderstand = 0.05f; c.hangkraft = 10.5f; }
         c.radius = MathUtils.clamp(Math.max(t.width * 0.5f + 0.15f, t.length * 0.26f), 0.8f, 2.2f);
-        if (findSafeSpot(w, x, z, c.radius, spot)) { x = spot.x; z = spot.z; }
-        c.pos.set(x, w.groundHeight(x, z, 0f), z);
-        c.yaw = c.turmYaw = yaw;
-        w.vehicles.add(c);
-        return c;
     }
 
     /** Registriert das Modell des Typs in world.models (einmalig). */

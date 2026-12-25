@@ -51,10 +51,16 @@ public class WeatherSystem implements GameSystem {
     public String name() { return NAMES[state]; }
     public int state() { return state; }
     /** Handy: Wetter setzen (Werte werden im update sanft angeglichen). */
-    public void force(int s) { state = MathUtils.clamp(s, 0, 4); timer = 240f; }
+    public void force(int s) { if (fremd) return; state = MathUtils.clamp(s, 0, 4); timer = 240f; }
+
+    /** In einer gemeinsamen Stadt gibt ein Gerät das Wetter vor, die anderen folgen. */
+    private boolean fremd;
+    public void vorgabe(int s, float nass) { fremd = true; state = MathUtils.clamp(s, 0, 4); if (Math.abs(nass - naesse) > .25f) naesse = nass; }
+    public void frei() { if (fremd) { fremd = false; timer = 60f + MathUtils.random(100f); } }
+    public void blitz(float hell, float donner) { flashAge = 0f; flashPeak = hell; thunderIn = donner; }
 
     /** Nach dem Schlafen: neues Wetter wählen. */
-    public void reroll() { pickNext(); timer = 120f + MathUtils.random(120f); }
+    public void reroll() { if (fremd || ch.blockcity.netz.Netz.zusammen()) return; pickNext(); timer = 120f + MathUtils.random(120f); }
 
     private void pickNext() {
         float r = MathUtils.random();
@@ -71,11 +77,11 @@ public class WeatherSystem implements GameSystem {
 
     @Override
     public void update(GameWorld w, float dt) {
-        if (!enabled) {
+        if (!enabled && !fremd) {
             state = SUNNY;
         } else {
             // 1 Spielstunde = 50 s; Wechsel alle 2-4 Spielstunden
-            timer -= FAST ? dt * 25f : dt;
+            if (!fremd) timer -= FAST ? dt * 25f : dt;
             if (timer <= 0) { pickNext(); timer = 100f + MathUtils.random(100f); }
         }
         float k = Math.min(1f, dt * 0.35f);
@@ -84,13 +90,14 @@ public class WeatherSystem implements GameSystem {
         rain += (RAINI[state] - rain) * k;
         naesse += MathUtils.clamp((ch.blockcity.world.Winter.an() ? 0 : rain) - naesse, -dt / 45f, dt / 12f);
         gripFactor = 1f - 0.22f * rain;
-        if (state == STORM && rain > 0.6f && !ch.blockcity.world.Winter.an()) {
+        if (state == STORM && rain > 0.6f && !fremd && !ch.blockcity.world.Winter.an()) {
             flashTimer -= dt;
             if (flashTimer <= 0) {
                 flashTimer = 5f + MathUtils.random(12f);
                 flashAge = 0f;
                 flashPeak = 0.8f + MathUtils.random(0.2f);
                 thunderIn = 0.4f + MathUtils.random(2.5f);
+                ch.blockcity.netz.Netz.blitz(flashPeak, thunderIn);
             }
         }
         flashAge += dt;

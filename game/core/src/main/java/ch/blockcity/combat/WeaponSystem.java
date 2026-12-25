@@ -309,7 +309,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     }
 
     /** Wird von CombatUtil gemeldet, wenn eine Kugel den Spieler trifft (für Effekte). */
-    void onPlayerShot() {
+    public void onPlayerShot() {
         damageFlash = Math.min(1f, damageFlash + 0.15f);
     }
 
@@ -933,7 +933,7 @@ public class WeaponSystem implements GameSystem, GameListener {
 
     @Override
     public void onActorKilled(GameWorld w, Actor victim, Actor killer) {
-        boolean armedNpc = victim instanceof ch.blockcity.police.Officer
+        boolean armedNpc = victim instanceof ch.blockcity.police.Officer || victim instanceof ch.blockcity.netz.FremdMensch f && f.waffe > 0
                 || victim instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) victim).armed
                 || victim instanceof ch.blockcity.innen.Insasse q && q.istWache();
         if (!armedNpc || killer != w.player) return;
@@ -964,6 +964,16 @@ public class WeaponSystem implements GameSystem, GameListener {
 
     /** Darstellungsgroesse der Waffe in der Hand (Klötzchen-Proportionen, gut sichtbar von hinten). */
     private static final float GUN_SCALE = 1.9f;
+
+    /** Waffe, die eine Figur sichtbar in der Hand hält, 0 = keine. */
+    public static int waffeVon(Character c) {
+        if (c instanceof ch.blockcity.police.Officer o) return o.soldat ? Weapon.RIFLE : o.variant % 4 == 0 ? Weapon.SMG : Weapon.PISTOL;
+        if (c instanceof ch.blockcity.activities.Gangster g) return !g.armed ? 0 : (System.identityHashCode(c) >> 4) % 3 == 0 ? Weapon.SMG : Weapon.PISTOL;
+        if (c instanceof ch.blockcity.innen.Insasse q) return q.kaempft() ? Weapon.PISTOL : 0;
+        if (c instanceof ch.blockcity.story.Figur f) return f.bewaffnet() ? Weapon.PISTOL : 0;
+        if (c instanceof ch.blockcity.netz.Mitspieler m) return m.waffe;
+        return c instanceof ch.blockcity.netz.FremdMensch f ? f.waffe : 0;
+    }
 
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
@@ -1012,18 +1022,12 @@ public class WeaponSystem implements GameSystem, GameListener {
         // Waffen in den Händen von Polizisten und bewaffneten Gangstern
         for (int i = 0, n = w.npcs.size; i < n; i++) {
             Character c = w.npcs.get(i);
-            int wid;
-            if (c instanceof ch.blockcity.police.Officer so && so.soldat) wid = Weapon.RIFLE;
-            else if (c instanceof ch.blockcity.police.Officer) wid = ((ch.blockcity.police.Officer) c).variant % 4 == 0 ? Weapon.SMG : Weapon.PISTOL;
-            else if (c instanceof ch.blockcity.activities.Gangster && ((ch.blockcity.activities.Gangster) c).armed) wid = (System.identityHashCode(c) >> 4) % 3 == 0 ? Weapon.SMG : Weapon.PISTOL;
-            else if (c instanceof ch.blockcity.innen.Insasse && ((ch.blockcity.innen.Insasse) c).kaempft()) wid = Weapon.PISTOL;
-            else if (c instanceof ch.blockcity.story.Figur f && f.bewaffnet()) wid = Weapon.PISTOL;
-            else if (c instanceof ch.blockcity.netz.Mitspieler m && m.waffe > 0 && m.waffe < weaponInstances.length) wid = m.waffe;
-            else continue;
+            int wid = waffeVon(c);
+            if (wid <= 0 || wid >= weaponInstances.length) continue;
             if (c.dead || c.removed || c.vehicle != null || c.instance == null || c.knockdownTimer > 0 || ch.blockcity.render.WorldRenderer.vorDerLinse(w, c, ctx.cam.position)) continue;
             float dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z;
             if (dx * dx + dz * dz > 3600f) continue;
-            if (!(c instanceof ch.blockcity.netz.Mitspieler)) c.twoHanded = wid == Weapon.SMG || wid == Weapon.RIFLE;
+            if (!(c instanceof ch.blockcity.netz.Mitspieler) && !(c instanceof ch.blockcity.netz.Fremd)) c.twoHanded = wid == Weapon.SMG || wid == Weapon.RIFLE;
             ModelInstance wi = weaponInstances[wid];
             Node arm = c.instance.getNode("armR");
             if (wi == null || arm == null) continue;

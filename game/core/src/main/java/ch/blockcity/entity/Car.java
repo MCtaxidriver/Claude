@@ -81,6 +81,7 @@ public class Car extends Vehicle {
 
     public Car() { radius = 1.6f; displayName = "Auto"; }
 
+    public Color lack() { return basePaint; }
     /** Neu lackieren (Spritzwerk). */
     public void repaint(Color c) {
         basePaint.set(c);
@@ -380,6 +381,25 @@ public class Car extends Vehicle {
     }
 
     // ---------------- Darstellung ----------------
+
+    /** Für Autos von Mitspielern: Räder drehen und Karosserie neigen, ohne selber zu fahren. */
+    protected final void animieren(float dt) { animate(world, dt); }
+    protected final void verbrannt() { applyBurnt(); }
+    /** Wucht der Explosion auf mich und auf alles, was dieses Gerät rechnet. */
+    protected final void wucht() {
+        if (!world.player.dead && world.player.vehicle != this) blast(world.player, 7);
+        for (int i = 0; i < world.npcs.size; i++) { Character c = world.npcs.get(i); if (!(c instanceof ch.blockcity.netz.Fremd) && !(c instanceof ch.blockcity.netz.Mitspieler) && c.vehicle == null && !c.dead && !c.kind) blast(c, 7); }
+        for (int i = 0; i < world.vehicles.size; i++) {
+            Vehicle v = world.vehicles.get(i);
+            float d = v.pos.dst(pos);
+            if (v != this && !v.dead && d < 6 && !(v instanceof ch.blockcity.netz.Fremd) && !(v instanceof ch.blockcity.netz.Geist)) v.damage(30 * (1 - d / 6), this);
+        }
+    }
+    private Material blauL, blauR; private boolean blauGesucht;
+    protected final void blaulicht(boolean an, float zeit) {
+        if (!blauGesucht && instance != null) { blauGesucht = true; blauL = instance.getMaterial("sirenL"); blauR = instance.getMaterial("sirenR"); }
+        if (blauL != null && blauR != null) ch.blockcity.police.PoliceSystem.blinken(blauL, blauR, an, zeit);
+    }
 
     private void animate(GameWorld world, float dt) {
         if (dt <= 0) return;

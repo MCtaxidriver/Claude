@@ -4,7 +4,6 @@ import ch.blockcity.GameWorld;
 import ch.blockcity.combat.CombatUtil;
 import ch.blockcity.entity.Actor;
 import ch.blockcity.entity.Character;
-import ch.blockcity.entity.Player;
 import ch.blockcity.npc.NpcNav;
 import com.badlogic.gdx.math.MathUtils;
 
@@ -51,7 +50,7 @@ public class Gangster extends Character {
             return;
         }
         aimTimer -= dt;
-        Player p = w.player;
+        Character p = group.hostile ? ch.blockcity.netz.Netz.naechster(w, pos, false) : w.player;
         float dx = p.pos.x - pos.x, dz = p.pos.z - pos.z;
         float d = (float) Math.sqrt(dx * dx + dz * dz);
         if (!group.hostile || p.dead) {

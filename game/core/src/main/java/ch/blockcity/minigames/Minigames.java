@@ -43,12 +43,18 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         void draw(Hud hud);
         void render3d(RenderContext ctx);
         void onBack();
+        /** Kennung für den Vergleich mit Mitspielern, null = dieses Spiel zählt keine Punkte. */
+        default String kennung() { return null; }
+        /** Je grösser, desto besser. */
+        default int wert() { return 0; }
+        default String stand() { return ""; }
+        default boolean zuEnde() { return false; }
     }
 
     public static Minigames get(GameWorld w) { return w.system(Minigames.class); }
 
     /** true, wenn ein Minispiel/Aktivität läuft (für Zufallsereignisse). */
-    public boolean isBusy() { return active != null || zombies.active || race.active || pizza.active || range.active; }
+    public boolean isBusy() { return active != null || zombies.active || zombies.hilft != 0 || race.active || pizza.active || range.active; }
 
     /** Debug/Szenarien: Position des Rennstart-Rings i (x,z) oder false. */
     public boolean raceStart(int i, com.badlogic.gdx.math.Vector3 out) {
@@ -295,12 +301,58 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         for (int i = 0; i < MAXP; i++) { pd[i] = pdPrev[i] = Gdx.input.isTouched(i); ptxPrev[i] = ptx[i] = Gdx.input.getX(i); ptyPrev[i] = pty[i] = Gdx.graphics.getHeight() - Gdx.input.getY(i); }
         mainWasDown = false;
         g.begin();
+        if (g.kennung() != null) ch.blockcity.netz.Truppe.spielBeginnt();
     }
 
     boolean laeuft(Game g) { return active == g; }
+
+    // ---------------- Zusammen spielen ----------------
+    public static String spielName(String k) {
+        return switch (k) { case "basketball" -> "Basketball"; case "bowling" -> "Bowling"; case "minigolf" -> "Minigolf"; case "ski" -> "Skirennen"; case "angeln" -> "Wettangeln"; case "pizza" -> "Pizza-Kurier"; case "stand" -> "Schiessstand";
+            case "billard" -> "Billard"; case "darts" -> "Darts"; case "vierer" -> "Viererreihe"; case "zombies" -> "Zombies"; default -> k; };
+    }
+    /** Laufendes Spiel um Punkte oder null. */
+    public String spiel() { return active != null ? active.kennung() : pizza.active ? "pizza" : range.active ? "stand" : null; }
+    public int spielWert() { return active != null ? active.wert() : pizza.active ? pizza.earned : range.score; }
+    public String spielText() { return active != null ? active.stand() : pizza.active ? pizza.delivered + " PIZZEN, " + pizza.earned + " CHF" : range.score + " PUNKTE"; }
+    public boolean spielEnde() { return active != null ? active.zuEnde() : pizza.active ? pizza.done : range.done; }
+    /** Ein Mitspieler hat ein Spiel begonnen, ich spiele am gleichen Ort dasselbe. */
+    public boolean mitspielen(String k, float x, float z) {
+        if (isBusy() || w.player.dead) return false;
+        if (w.player.vehicle != null && !k.equals("pizza")) w.player.exitVehicle(w);
+        switch (k) {
+            case "basketball" -> { int i = nah(courtXs, courtZs, nCourt, x, z); if (i < 0) return false; courtPos[0] = courtXs[i]; courtPos[1] = courtZs[i]; startGame(basketball); }
+            case "bowling" -> { int i = nah(laneXs, laneZs, nLane, x, z); if (i < 0) return false; lanePos[0] = laneXs[i]; lanePos[1] = laneZs[i]; startGame(bowling); }
+            case "minigolf", "ski", "angeln" -> { if (!freizeit.starte(k, x, z)) return false; }
+            case "pizza" -> { if (w.player.vehicle instanceof ch.blockcity.netz.Geist) w.player.exitVehicle(w); pizza.start(); }
+            case "stand" -> { w.player.pos.set(x, w.groundHeight(x, z, 2), z); range.naechster(); range.start(); }
+            default -> { return false; }
+        }
+        return isBusy();
+    }
+    private static int nah(float[] xs, float[] zs, int n, float x, float z) {
+        int best = -1; float bd = 200 * 200;
+        for (int i = 0; i < n; i++) { float d = (xs[i] - x) * (xs[i] - x) + (zs[i] - z) * (zs[i] - z); if (d < bd) { bd = d; best = i; } }
+        return best;
+    }
+    public boolean partieStarten(String k) {
+        if (isBusy() || w.player.dead) return false;
+        if (w.player.vehicle != null) w.player.exitVehicle(w);
+        startGame(k.equals("darts") ? freizeit.darts : freizeit.billard);
+        return active != null;
+    }
+    public boolean zombiesLaufen() { return zombies.active; }
+    public void zombiesHelfen(int chef) { zombies.helfen(chef); }
+    public boolean rennenWartet() { return race.wartet(); }
+    public String rennenDaten() { return race.daten(); }
+    public boolean rennenMit(String daten, float x, float z, int nr) { return race.mitfahren(daten, x, z, nr); }
+    /** Nachricht eines Mitspielers zu Zombies oder Rennen. */
+    public void post(ch.blockcity.netz.Mitspieler m, String[] p) { if (p[1].startsWith("Z")) zombies.post(m, p); else race.post(m, p); }
+    public void chefWeg() { if (zombies.hilft != 0) zombies.hilfeEnde("Der Gastgeber ist gegangen"); }
     void endGame() {
         if (active == null) return;
         active = null;
+        if (ch.blockcity.netz.Netz.inst != null && !"vierer".equals(ch.blockcity.netz.Netz.inst.truppe.partie)) ch.blockcity.netz.Netz.inst.truppe.partieEnde(true);
         w.paused = false;
         w.player.aiming = false;
         if (screen != null) {
@@ -333,12 +385,12 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             TouchControls.TouchButton zb = screen.touch.get("zombieEnd");
             if (zb != null) {
                 boolean resultOpen = race.active && race.phase == Race.DONE || pizza.active && pizza.done || range.active && range.done; // Ergebnis hat FERTIG
-                zb.visible = (zombies.active || race.active || pizza.active || range.active) && active == null && !resultOpen;
+                zb.visible = (zombies.active || zombies.hilft != 0 || race.active || pizza.active || range.active) && active == null && !resultOpen;
                 // Im Auto liegt oben rechts der Tacho: dort wäre das X verdeckt, darum links neben die Lenkung
                 if (w.player.vehicle != null) screen.touch.moveButton("zombieEnd", 0.3f, 0.5f);
                 else screen.touch.moveButton("zombieEnd", -0.07f, 0.76f);
                 boolean h = zb.held && zb.visible;
-                if (h && !wasZEnd) { if (race.active) race.end(true); else if (pizza.active) pizza.end(); else if (range.active) range.end(); else zombies.end(false); }
+                if (h && !wasZEnd) { if (race.active) race.end(true); else if (pizza.active) pizza.end(); else if (range.active) range.end(); else if (zombies.hilft != 0) zombies.hilfeEnde(null); else zombies.end(false); }
                 wasZEnd = h;
             }
         }
@@ -348,7 +400,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         range.update(dt);
         chop.update(dt);
         if (active == null) pickNearest();
-        if (w.player.dead || w.player.vehicle != null || zombies.active || active != null) { checkTaxi(); return; }
+        if (w.player.dead || w.player.vehicle != null || zombies.active || zombies.hilft != 0 || active != null) { checkTaxi(); return; }
         if (freizeit.update(dt)) return;
         float px = w.player.pos.x, pz = w.player.pos.z;
         if (courtOk) {

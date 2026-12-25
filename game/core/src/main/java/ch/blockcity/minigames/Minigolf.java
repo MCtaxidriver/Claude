@@ -200,6 +200,10 @@ final class Minigolf extends Buehne {
         if (Freizeit.golfRekord == 0 || s < Freizeit.golfRekord) Freizeit.golfRekord = s;
         mg.save();
     }
+    @Override public String kennung() { return "minigolf"; }
+    @Override public int wert() { return -summe(); }
+    @Override public String stand() { return phase == ENDE ? summe() + " SCHLÄGEN" : "BAHN " + (bahn + 1) + ", " + summe() + " SCHLÄGE"; }
+    @Override public boolean zuEnde() { return phase == ENDE; }
     int summe() { int s = 0; for (int k : karte) s += k; return s; }
 
     @Override void bild(RenderContext ctx) {

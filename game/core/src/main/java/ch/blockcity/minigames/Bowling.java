@@ -256,6 +256,11 @@ final class Bowling implements Minigames.Game {
     }
     private int at(int i) { return i < nRolls ? rolls[i] : 0; }
 
+    @Override public String kennung() { return "bowling"; }
+    @Override public int wert() { return score; }
+    @Override public String stand() { return score + " PUNKTE"; }
+    @Override public boolean zuEnde() { return phase == RESULT; }
+
     private void endGame() {
         phase = RESULT; ballActive = false; w.player.aiming = false;
         updateScore();

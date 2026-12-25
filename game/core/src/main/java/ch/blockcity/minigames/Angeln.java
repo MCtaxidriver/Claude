@@ -25,6 +25,14 @@ final class Angeln extends Buehne {
 
     Angeln(Minigames mg) { super(mg); }
 
+    /** Beim Wettangeln zählt der Fang nach drei Minuten. */
+    private float seit;
+    static final float DAUER = 180;
+    @Override public String kennung() { return "angeln"; }
+    @Override public int wert() { return verdient; }
+    @Override public String stand() { return faenge + (faenge == 1 ? " FISCH, " : " FISCHE, ") + verdient + " CHF"; }
+    @Override public boolean zuEnde() { return seit > DAUER; }
+
     @Override public void begin() {
         if (rute == null) {
             schwimmer = new ModelInstance(new Bau().kugel((a, b, c) -> b > 0 ? 0xe03020 : 0xf8f8f4, 0, 0, 0, .13f, 1.1f, 10, 8, -1).q(0xf8f8f4, 0, .2f, 0, .03f, .16f, .03f).modell(Bau.matt()));
@@ -36,7 +44,7 @@ final class Angeln extends Buehne {
         oy = w.groundHeight(ox, oz, 0);
         var p = w.player;
         p.pos.set(ox, oy, oz); p.vel.setZero(); p.yaw = MathUtils.atan2(dx, dz);
-        phase = BEREIT; faenge = verdient = 0; fertig = false; weit = 9;
+        seit = 0; phase = BEREIT; faenge = verdient = 0; fertig = false; weit = 9;
         sag("PETRI HEIL!", 1.6f);
     }
 
@@ -46,7 +54,7 @@ final class Angeln extends Buehne {
     }
 
     @Override public void update(float dt) {
-        t += dt; if (meldungT > 0) meldungT -= dt;
+        t += dt; seit += dt; if (meldungT > 0) meldungT -= dt;
         if (mg.exitPressed) { onBack(); return; }
         switch (phase) {
             case BEREIT, FANG -> { ab += dt; if (mg.mainPressed && (phase == BEREIT || ab > .5f)) { phase = KRAFT; kraft = 0; richtung = 1; } }

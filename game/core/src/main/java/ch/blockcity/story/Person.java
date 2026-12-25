@@ -14,8 +14,8 @@ public enum Person {
     ZBINDEN("Inspektor Zbinden", 0x5a6a80, 0x2a3038, 0xf0c8a0, 0x8a8a88, HumanLook.SHORT, false, true, false, 0x8ac0ff);
 
     public final String name;
-    final int haarart;
-    final boolean bart, brille, frau;
+    public final int haarart;
+    public final boolean bart, brille, frau;
     public final Color hemd, hose, haut, haar, farbe;
 
     Person(String name, int hemd, int hose, int haut, int haar, int haarart, boolean bart, boolean brille, boolean frau, int farbe) {

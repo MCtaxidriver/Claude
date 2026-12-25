@@ -14,6 +14,7 @@ import ch.blockcity.render.RenderContext;
 import ch.blockcity.ui.Hud;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.VertexAttributes.Usage;
@@ -71,7 +72,78 @@ final class ZombieMode {
         } catch (Throwable t) { pkHealth = pkAmmo = null; }
     }
 
+    // ---------------- Zusammen ----------------
+    /** Nummer des Mitspielers, dessen Wellen ich mitkämpfe. Die Zombies rechnet sein Gerät. */
+    int hilft;
+    private int hRest; private boolean hPause; private float hPauseT, sendeT;
+
+    void helfen(int chef) {
+        if (active || w.player.dead) return;
+        hilft = chef; kills = earned = 0; wave = 0; pkN = 0; hPause = false; bannerT = 0; clearT = 0;
+        clearPeds(); ausruesten();
+        w.toast("Ihr kämpft zusammen gegen die Zombies!", 3.5f, new Color(0.5f, 1f, 0.4f, 1f));
+    }
+    void hilfeEnde(String grund) {
+        if (hilft == 0) return;
+        hilft = 0; pkN = 0; Minigames.zombieActive = false;
+        if (kills > Minigames.bestKills) Minigames.bestKills = kills;
+        if (wave > Minigames.bestWave) Minigames.bestWave = wave;
+        mg.save();
+        ch.blockcity.netz.Netz.inst.truppe.verlassen();
+        w.toast((grund == null ? "" : grund + ". ") + kills + " Zombies erledigt, " + earned + " CHF verdient", 5f, new Color(1f, 0.85f, 0.3f, 1f));
+    }
+    void post(ch.blockcity.netz.Mitspieler m, String[] p) {
+        if (hilft != m.nr) return;
+        switch (p[1]) {
+            case "ZW" -> {
+                int neu = Integer.parseInt(p[2]);
+                if (neu != wave) { boolean erste = wave == 0; wave = neu; bannerT = 3; pkN = 0; staerken(!erste); if (!erste) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.WAVE); }
+                hRest = Integer.parseInt(p[3]);
+                boolean pause = p[4].equals("1");
+                if (pause && !hPause) { int bonus = 20 * wave; earned += bonus; w.addMoney(bonus, "Welle " + wave + " geschafft"); clearT = 3; sClear = "WELLE GESCHAFFT! +" + bonus + " CHF"; }
+                hPause = pause; hPauseT = Float.parseFloat(p[5]);
+            }
+            case "ZP" -> { pkN = 0; if (p.length > 2 && !p[2].isEmpty()) for (String s : p[2].split(";")) { String[] q = s.split(","); if (pkN < MAXPK) { pkx[pkN] = Float.parseFloat(q[0]); pkz[pkN] = Float.parseFloat(q[1]); pkk[pkN++] = Integer.parseInt(q[2]); } } }
+            case "ZE" -> hilfeEnde("Die Zombies sind weg");
+            default -> { }
+        }
+    }
+    private void sende(String s) { if (ch.blockcity.netz.Truppe.helferZahl() > 0) ch.blockcity.netz.Netz.inst.truppe.melde(s); }
+    private void hilfeUpdate(float dt) {
+        Minigames.zombieActive = true;
+        if (w.wantedLevel > 0) w.wantedLevel = 0;
+        if (pendingPay > 0) { int pp = pendingPay; pendingPay = 0; w.addMoney(pp, null); }
+        if (bannerT > 0) bannerT -= dt;
+        if (clearT > 0) clearT -= dt;
+        hPauseT = Math.max(0, hPauseT - dt);
+        spin += dt * 120f;
+        if (w.player.dead) { hilfeEnde("Die Zombies haben dich erwischt"); return; }
+        collectPickups();
+    }
+    private void ausruesten() {
+        WeaponSystem ws = WeaponSystem.get(w);
+        if (ws != null) {
+            if (!ws.hasWeapon(Weapon.PISTOL) && !ws.hasWeapon(Weapon.SMG) && !ws.hasWeapon(Weapon.RIFLE) && !ws.hasWeapon(Weapon.SHOTGUN)) ws.giveWeapon(Weapon.PISTOL, 120);
+            if (ws.weapon().id == Weapon.FISTS || ws.weapon().id == Weapon.BAT) { for (int id : new int[]{Weapon.RIFLE, Weapon.SMG, Weapon.SHOTGUN, Weapon.PISTOL}) if (ws.hasWeapon(id)) { ws.select(id); break; } }
+        }
+        w.player.health = Math.max(w.player.health, 60f);
+    }
+    private void staerken(boolean heilen) {
+        WeaponSystem ws = WeaponSystem.get(w);
+        if (ws != null) for (int id : new int[]{Weapon.PISTOL, Weapon.SMG, Weapon.RIFLE, Weapon.SHOTGUN}) if (ws.hasWeapon(id)) ws.addAmmo(id, Weapon.ALL[id].clip * 2);
+        if (heilen) w.player.health = Math.min(w.player.maxHealth, w.player.health + 25f);
+    }
+    /** Irgendjemand von uns, damit die Zombies nicht nur zu mir kommen. */
+    private ch.blockcity.entity.Character einer() {
+        if (!ch.blockcity.netz.Netz.zusammen()) return w.player;
+        var leute = ch.blockcity.netz.Netz.inst.leute;
+        int i = w.rnd.nextInt(leute.size + 1);
+        if (i == leute.size || !ch.blockcity.netz.Netz.inst.truppe.beiMir(leute.get(i)) || leute.get(i).dead || !leute.get(i).hier(w)) return w.player;
+        return leute.get(i);
+    }
+
     void start() {
+        if (hilft != 0) hilfeEnde(null);
         if (active || mg.active != null) return;
         if (w.player.dead) return;
         active = true; over = false;
@@ -80,12 +152,7 @@ final class ZombieMode {
         savedDayTime = w.dayTime;
         // (Tageszeit bleibt unveraendert)
         clearPeds();
-        WeaponSystem ws = WeaponSystem.get(w);
-        if (ws != null) {
-            if (!ws.hasWeapon(Weapon.PISTOL) && !ws.hasWeapon(Weapon.SMG) && !ws.hasWeapon(Weapon.RIFLE) && !ws.hasWeapon(Weapon.SHOTGUN)) ws.giveWeapon(Weapon.PISTOL, 120);
-            if (ws.weapon().id == Weapon.FISTS || ws.weapon().id == Weapon.BAT) { for (int id : new int[]{Weapon.RIFLE, Weapon.SMG, Weapon.SHOTGUN, Weapon.PISTOL}) if (ws.hasWeapon(id)) { ws.select(id); break; } }
-        }
-        w.player.health = Math.max(w.player.health, 60f);
+        ausruesten();
         nextWave();
         w.toast("ZOMBIE-MODUS! Überlebe die Wellen.", 3.5f, new Color(0.5f, 1f, 0.4f, 1f));
     }
@@ -108,6 +175,9 @@ final class ZombieMode {
                 break;
             }
         }
+        StringBuilder b = new StringBuilder("ZP|");
+        for (int i = 0; i < pkN; i++) b.append(i > 0 ? ";" : "").append(Math.round(pkx[i])).append(',').append(Math.round(pkz[i])).append(',').append(pkk[i]);
+        sende(b.toString());
         if (pkN > 0) w.toast("Leben und Munition liegen bereit!", 2.5f, new Color(0.5f, 1f, 0.5f, 1f));
     }
 
@@ -135,30 +205,33 @@ final class ZombieMode {
         dirN = Math.min(4, 1 + (wave + 1) / 2);
         dirA0 = w.rnd.nextFloat() * MathUtils.PI2;
         for (int i = 0; i < dirN; i++) dirs[i] = dirA0 + i * MathUtils.PI2 / dirN;
-        toSpawn = Math.min(48, 6 + 4 * (wave - 1));
-        aliveLimit = Math.min(26, 10 + 2 * wave);
+        int helfer = ch.blockcity.netz.Truppe.helferZahl(); // zu zweit kommen auch mehr
+        toSpawn = Math.min(48 + 12 * helfer, Math.round((6 + 4 * (wave - 1)) * (1 + .7f * helfer)));
+        aliveLimit = Math.min(26 + 4 * helfer, 10 + 2 * wave + 4 * helfer);
         waveRunning = true; bannerT = 3f; spawnT = 1f;
-        WeaponSystem ws = WeaponSystem.get(w);
-        if (ws != null) for (int id : new int[]{Weapon.PISTOL, Weapon.SMG, Weapon.RIFLE, Weapon.SHOTGUN}) if (ws.hasWeapon(id)) ws.addAmmo(id, Weapon.ALL[id].clip * 2);
-        if (wave > 1) { w.player.health = Math.min(w.player.maxHealth, w.player.health + 25f); }
+        staerken(wave > 1);
     }
 
     void onKilled(Actor victim, Actor killer) {
+        if (hilft != 0 && victim instanceof ch.blockcity.netz.FremdMensch m && m.art == 'Z' && killer == w.player) { kills++; int lohn = 2 + wave; earned += lohn; pendingPay += lohn; return; }
         if (!(victim instanceof Zombie)) return;
         Zombie z = (Zombie) victim;
         if (z.counted) return;
         z.counted = true;
         if (!active) return;
         kills++;
+        if (killer instanceof ch.blockcity.netz.Mitspieler) return; // das Geld bekommt, wer getroffen hat
         int pay = 2 + wave;
         earned += pay; pendingPay += pay; // nicht hier addMoney: Listener-Iteration ist nicht verschachtelbar
     }
 
     void update(float dt) {
+        if (hilft != 0) { hilfeUpdate(dt); return; }
         if (!active) return;
         Minigames.zombieActive = true;
         if (w.wantedLevel > 0) w.wantedLevel = 0;
         if (pendingPay > 0) { int pp = pendingPay; pendingPay = 0; w.addMoney(pp, null); }
+        if ((sendeT -= dt) <= 0) { sendeT = .5f; int n = toSpawn; for (Zombie z : zs) if (!z.dead) n++; sende("ZW|" + wave + "|" + n + "|" + (waveRunning ? 0 : 1) + "|" + Math.max(0, Math.round(breakT * 10) / 10f)); }
         if (w.player.dead) { deadT += dt; if (deadT > 2f) end(true); return; }
         if (bannerT > 0) bannerT -= dt;
         if (clearT > 0) clearT -= dt;
@@ -172,7 +245,8 @@ final class ZombieMode {
             z.tick(w, dt);
             if (!z.dead) {
                 alive++;
-                float dx = z.pos.x - w.player.pos.x, dz = z.pos.z - w.player.pos.z;
+                Vector3 nah = ch.blockcity.netz.Netz.naechster(w, z.pos, true).pos;
+                float dx = z.pos.x - nah.x, dz = z.pos.z - nah.z;
                 float d2 = dx * dx + dz * dz;
                 if (d2 > 75f * 75f || z.pos.y < -3f || (z.stuckT > 5f)) respawn(z);
                 else runOver(z);
@@ -211,9 +285,10 @@ final class ZombieMode {
     }
 
     private boolean place(Zombie z) {
+        Vector3 um = einer().pos;
         for (int k = 0; k < 14; k++) {
             float a = dirN > 0 && k < 10 ? dirs[w.rnd.nextInt(dirN)] + (w.rnd.nextFloat() - 0.5f) * 0.9f : w.rnd.nextFloat() * MathUtils.PI2, d = 24f + w.rnd.nextFloat() * 20f;
-            float x = w.player.pos.x + MathUtils.sin(a) * d, zz = w.player.pos.z + MathUtils.cos(a) * d;
+            float x = um.x + MathUtils.sin(a) * d, zz = um.z + MathUtils.cos(a) * d;
             int cx = CityMap.cellOf(x), cz = CityMap.cellOf(zz);
             byte t = w.city.tile(cx, cz);
             if (t == CityMap.WATER || t == CityMap.BUILDING || t == CityMap.TREE || !CityMap.inside(cx, cz)) continue;
@@ -237,6 +312,7 @@ final class ZombieMode {
 
     void end(boolean died) {
         if (!active) return;
+        sende("ZE");
         active = false;
         Minigames.zombieActive = false;
         for (int i = 0; i < zs.size; i++) zs.get(i).removed = true;
@@ -257,7 +333,7 @@ final class ZombieMode {
     }
 
     void render3d(RenderContext ctx) {
-        if (!active || pkN == 0 || pkHealth == null) return;
+        if (!active && hilft == 0 || pkN == 0 || pkHealth == null) return;
         ch.blockcity.ui.Hud hud = mg.screen != null ? mg.screen.hud : null;
         for (int i = 0; i < pkN; i++) {
             ModelInstance m = pkk[i] == 0 ? pkHealth : pkAmmo;
@@ -279,11 +355,13 @@ final class ZombieMode {
     }
 
     void drawHud(Hud hud) {
-        if (!active) return;
+        if (!active && hilft == 0) return;
         float W = hud.W(), H = hud.H();
         int alive = 0;
         for (int i = 0; i < zs.size; i++) if (!zs.get(i).dead) alive++;
-        int left = alive + toSpawn;
+        int left = hilft != 0 ? hRest : alive + toSpawn;
+        boolean waveRunning = hilft != 0 ? !hPause : this.waveRunning;
+        float breakT = hilft != 0 ? hPauseT : this.breakT;
         float bx = Math.max(W * 0.02f, hud.safeX()), by = H * 0.46f, bh = H * 0.2f;
         hud.box(bx, by, H * 0.42f, bh, 0, 0, 0, 0.5f);
         float ty = by + bh - H * 0.015f, st = H * 0.045f;

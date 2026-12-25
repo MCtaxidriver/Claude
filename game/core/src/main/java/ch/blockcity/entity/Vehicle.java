@@ -19,6 +19,8 @@ public abstract class Vehicle extends Actor {
     /** Dienstwagen gehören der Stadt, die Autoverwertung nimmt sie nicht. */
     public boolean dienst;
     public boolean display;
+    /** Bin ich schon einmal damit gefahren? Unbenutzte Boote und Flugzeuge stehen in jeder Stadt am gleichen Platz. */
+    public boolean benutzt;
     /** Fahrer sichtbar auf dem Fahrzeug sitzen lassen (Motorrad, Boote). Sitzposition relativ zum Modell. */
     public boolean showsRider() { return false; }
     public float riderY, riderZ, riderLegDeg = -80f, riderArmDeg = -50f;

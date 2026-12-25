@@ -9,6 +9,7 @@ import ch.blockcity.systems.GameListener;
 import ch.blockcity.systems.GameSystem;
 import ch.blockcity.innen.Tuer;
 import ch.blockcity.weather.WeatherSystem;
+import ch.blockcity.netz.Netz;
 import ch.blockcity.render.RenderContext;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
@@ -36,6 +37,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
         sachen.zeichnen(w, ctx, peds, regen);
+        if (Netz.inst != null && Netz.inst.umfeld.passanten.size > 0) sachen.zeichnen(w, ctx, Netz.inst.umfeld.passanten, regen);
         begegnung.zeichnen(w, ctx);
     }
 
@@ -55,7 +57,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
         Vehicle pv = w.player.vehicle;
 
         densityTimer -= dt;
-        if (densityTimer <= 0) { densityTimer = .5f; regen = WeatherSystem.rain > 0.3f; targetCount = soll(w, px, pz); }
+        if (densityTimer <= 0) { densityTimer = .5f; regen = WeatherSystem.rain > 0.3f; targetCount = (int) Math.ceil(soll(w, px, pz) * Netz.anteil(110)); }
 
         // Update + Despawn
         hornCooldown -= dt;
@@ -68,7 +70,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
             float d2 = dx * dx + dz * dz;
             if (!p.persistent && p.state != Pedestrian.State.SCRIPTED &&
                     (d2 > DESPAWN * DESPAWN || peds.size > targetCount && p.isCalm()
-                    && d2 > 625f && !sichtbar(w,p.pos.x,p.pos.z))) { p.removed = true; peds.removeIndex(i); continue; }
+                    && d2 > 625f && !sichtbar(w,p.pos.x,p.pos.z))) { Netz.abgeben(p, 115); p.removed = true; peds.removeIndex(i); continue; }
             if (d2 < 55f * 55f) {
                 p.tick(dt);
                 if (!p.dead && !p.removed) reactToVehicles(w, p, pv, horn, d2);
@@ -143,10 +145,10 @@ public class PedestrianSystem implements GameSystem, GameListener {
             if (q.state != Pedestrian.State.HAENDE) continue;
             ptmp.set(q.pos).sub(w.player.pos).y = 0;
             float l = ptmp.len();
-            if (l < 16f && ptmp.x * blick.x + ptmp.z * blick.z > 0.93f * l * Math.sqrt(blick.x * blick.x + blick.z * blick.z)) q.bedroht();
+            if (l < 16f && ptmp.x * blick.x + ptmp.z * blick.z > 0.93f * l * Math.sqrt(blick.x * blick.x + blick.z * blick.z)) q.bedroht(w.player);
         }
         if (!(ws.target instanceof Pedestrian p)) return;
-        if (p.pos.dst2(w.player.pos) < 22f * 22f) p.bedroht();
+        if (p.pos.dst2(w.player.pos) < 22f * 22f) p.bedroht(w.player);
     }
 
     // ---------------------------------------------------------------- Schaulustige und Anrufe
@@ -220,6 +222,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
         if (meldungIn < 0 || (meldungIn -= dt) > 0) return;
         meldungIn = -1f;
         zeuge = findeZeuge(w, tatort);
+        if (zeuge == null && Netz.zusammen()) { ch.blockcity.police.WantedSystem.addHeat(w, meldungHitze, 2f); return; } // jemand aus der Stadt des anderen hat es gesehen
         if (zeuge == null) { if (++versuche < 4) meldungIn = 2f; return; } // vielleicht steht das Opfer bald wieder auf
         zeuge.anrufen(tatort.x, tatort.z, 5.5f);
         if (zeuge.pos.dst2(w.player.pos) < 45f * 45f) w.toast("Jemand ruft die Polizei", 2.2f, WARNUNG);
@@ -291,8 +294,12 @@ public class PedestrianSystem implements GameSystem, GameListener {
             float lat = -adx * fz + adz * fx;
             float hl = v.length * 0.5f + 0.3f, hw = v.width * 0.5f + 0.3f;
             if (sp > 2.5f && Math.abs(f) < hl && Math.abs(lat) < hw && p.pos.y < v.pos.y + 1.8f) {
+                boolean lebte = !p.dead;
+                int geld = p.cash;
+                if (v instanceof ch.blockcity.netz.Geist) p.cash = 0;
                 p.hitByVehicle(v, sp);
                 if (p.kind) return;
+                if (v instanceof ch.blockcity.netz.Geist g) { if (!p.dead) p.cash = geld; if (lebte) Netz.tat(g.wer, p.dead ? "murder" : "hit_pedestrian", p.pos, p.dead ? 3 : 1); }
                 vorfall(p.pos.x, p.pos.z);
                 if (v == pv && !p.dead) w.reportCrime("hit_pedestrian", p.pos, 1);
                 return;
@@ -388,7 +395,7 @@ public class PedestrianSystem implements GameSystem, GameListener {
     }
 
     boolean sichtbar(GameWorld w, float x, float z) {
-        return w.camera.cam.frustum.sphereInFrustum(x,w.groundHeight(x,z,1f)+1,z,2.5f);
+        return Netz.freundSieht(x, z, 32, 110) || w.camera.cam.frustum.sphereInFrustum(x,w.groundHeight(x,z,1f)+1,z,2.5f);
     }
 
     private final float[] benchTmp = new float[3];

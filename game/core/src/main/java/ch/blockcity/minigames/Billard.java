@@ -1,5 +1,7 @@
 package ch.blockcity.minigames;
 
+import ch.blockcity.netz.Netz;
+import ch.blockcity.netz.Truppe;
 import ch.blockcity.render.RenderContext;
 import ch.blockcity.ui.Hud;
 import ch.blockcity.weltraum.Bau;
@@ -12,7 +14,7 @@ import com.badlogic.gdx.math.Vector3;
  * Wischen zielt, STOSSEN halten bestimmt die Kraft.
  */
 final class Billard extends Buehne {
-    static final int ZIEL = 0, KRAFT = 1, ROLLEN = 2, DENKEN = 3, ENDE = 4;
+    static final int ZIEL = 0, KRAFT = 1, ROLLEN = 2, DENKEN = 3, ENDE = 4, WARTEN = 5;
     static final int N = 12, SCHWARZ = 11;
     static final float R = .034f, BX = .64f, BZ = 1.27f, LOCH = .075f, HOCH = .86f;
     private static final float[][] LOECHER = {{-BX - .012f, -BZ - .012f}, {BX + .012f, -BZ - .012f}, {-BX - .03f, 0}, {BX + .03f, 0}, {-BX - .012f, BZ + .012f}, {BX + .012f, BZ + .012f}};
@@ -101,6 +103,38 @@ final class Billard extends Buehne {
         }
         for (int i = 0; i < N; i++) { weg[i] = false; vx[i] = vz[i] = 0; }
         winkel = 0; sag("DU SPIELST ROT", 2.5f);
+        netz = Truppe.gegen("billard");
+        if (!netz) return;
+        ich = Netz.inst.truppe.ichBeginne;
+        if (ich) tischSenden(); else phase = WARTEN;
+    }
+
+    // ---------------- Gegen einen Mitspieler ----------------
+    /** Wer stösst, dessen Tisch gilt. Der andere sieht den gleichen Stoss und bekommt danach die genauen Plätze. */
+    private boolean netz;
+    /** Jeder sieht seine eigenen Kugeln rot. */
+    private static int tausch(int i) { return i == 0 || i == SCHWARZ ? i : i < 6 ? i + 5 : i - 5; }
+    private void tischSenden() {
+        StringBuilder b = new StringBuilder("T|").append(ich ? 1 : 0).append('|').append(sieger != 0 && phase == ENDE ? sieger : 0).append('|');
+        for (int i = 0; i < N; i++) b.append(i > 0 ? ";" : "").append(Math.round(x[i] * 10000)).append(',').append(Math.round(z[i] * 10000)).append(',').append(weg[i] ? 1 : 0);
+        Netz.inst.truppe.zug(b.toString());
+    }
+    private void warten() {
+        String[] q = Netz.inst.truppe.zug();
+        if (q == null) return;
+        switch (q[0]) {
+            case "S" -> { winkel = Float.parseFloat(q[1]); stossen(winkel, MathUtils.clamp(Float.parseFloat(q[2]), 0, 6)); }
+            case "T" -> {
+                String[] k = q[3].split(";");
+                for (int i = 0; i < N && i < k.length; i++) { String[] e = k[i].split(","); int j = tausch(i); x[j] = Integer.parseInt(e[0]) / 10000f; z[j] = Integer.parseInt(e[1]) / 10000f; weg[j] = e[2].equals("1"); vx[j] = vz[j] = 0; }
+                int s = Integer.parseInt(q[2]);
+                if (s != 0) { sieger = 3 - s; phase = ENDE; fertig = true; if (sieger == 1) { w.addMoney(150, "Billard"); Freizeit.billardSiege++; ton("cash", .7f); } mg.save(); return; }
+                ich = !q[1].equals("1");
+                if (ich) { phase = ZIEL; aufNaechste(); sag("DU BIST DRAN", 1.5f); }
+            }
+            case "N" -> begin();
+            default -> { }
+        }
     }
 
     @Override public void layout(float W, float H) {
@@ -113,7 +147,12 @@ final class Billard extends Buehne {
 
     @Override public void update(float dt) {
         if (meldungT > 0) meldungT -= dt;
-        if (phase == ENDE) { schluss(); return; }
+        if (netz && !Truppe.gegen("billard")) { netz = false; if (phase == WARTEN) { phase = DENKEN; warte = 1; planen(); } } // er ist gegangen, ein Gast übernimmt
+        if (phase == ENDE) {
+            if (netz && mg.mainPressed) { Netz.inst.truppe.ichBeginne = !Netz.inst.truppe.ichBeginne; Netz.inst.truppe.zug("N"); }
+            if (netz) { String[] q = Netz.inst.truppe.zug(); if (q != null && q[0].equals("N")) { Netz.inst.truppe.ichBeginne = !Netz.inst.truppe.ichBeginne; begin(); return; } }
+            schluss(); return;
+        }
         if (mg.exitPressed) { onBack(); return; }
         if (stoss > 0) stoss -= dt;
         switch (phase) {
@@ -126,7 +165,7 @@ final class Billard extends Buehne {
             case KRAFT -> {
                 kraft += richtung * dt * .85f;
                 if (kraft > 1) { kraft = 1; richtung = -1; } else if (kraft < 0) { kraft = 0; richtung = 1; }
-                if (!mg.mainDown) stossen(winkel, .35f + kraft * 4.4f);
+                if (!mg.mainDown) { float k = .35f + kraft * 4.4f; if (netz) Netz.inst.truppe.zug("S|" + winkel + "|" + k); stossen(winkel, k); }
             }
             case ROLLEN -> {
                 float rest = Math.min(dt, .05f);
@@ -134,6 +173,7 @@ final class Billard extends Buehne {
                 for (int s = 0; s < 14; s++) ruhe = schritt(rest / 14);
                 if (ruhe && (ab += dt) > .35f) auswerten();
             }
+            case WARTEN -> warten();
             case DENKEN -> {
                 warte -= dt;
                 float d = zielWinkel - winkel; d -= MathUtils.PI2 * Math.round(d / MathUtils.PI2);
@@ -147,8 +187,8 @@ final class Billard extends Buehne {
 
     private void kamera(float dt) {
         float s = MathUtils.sin(winkel), c = MathUtils.cos(winkel);
-        if (phase == ROLLEN || phase == DENKEN) v.set(-2.05f, 2.35f, -.35f); else v.set(x[0] - s * 1.15f, HOCH + .62f, z[0] - c * 1.15f);
-        if (phase == ROLLEN || phase == DENKEN) v2.set(.1f, HOCH - .1f, 0); else v2.set(x[0] + s * .75f, HOCH, z[0] + c * .75f);
+        if (phase == ROLLEN || phase == DENKEN || phase == WARTEN) v.set(-2.05f, 2.35f, -.35f); else v.set(x[0] - s * 1.15f, HOCH + .62f, z[0] - c * 1.15f);
+        if (phase == ROLLEN || phase == DENKEN || phase == WARTEN) v2.set(.1f, HOCH - .1f, 0); else v2.set(x[0] + s * .75f, HOCH, z[0] + c * .75f);
         float k = camNeu ? 1 : Math.min(1, dt * (phase == ZIEL ? 9 : 4));
         cam.lerp(v, k); blick.lerp(v2, k); camNeu = false;
         kamera(cam.x, cam.y, cam.z, blick.x, blick.y, blick.z, 50);
@@ -212,12 +252,14 @@ final class Billard extends Buehne {
     int rest(boolean meine) { int n = 0; for (int i = meine ? 1 : 6, e = i + 5; i < e; i++) if (!weg[i]) n++; return n; }
 
     private void auswerten() {
+        if (netz && !ich) { phase = WARTEN; return; }
         if (schwarzWeg) {
             boolean alle = rest(ich) == 0 && !weissWeg && (ich ? versenktIch : versenktEr) == 0;
             sieger = alle == ich ? 1 : 2;
             phase = ENDE; fertig = true;
             if (sieger == 1) { w.addMoney(150, "Billard"); Freizeit.billardSiege++; ton("cash", .7f); }
             mg.save();
+            if (netz) tischSenden();
             return;
         }
         boolean weiter = (ich ? versenktIch : versenktEr) > 0 && !weissWeg;
@@ -229,7 +271,8 @@ final class Billard extends Buehne {
         else if (weiter) sag(ich ? "GUT! DU BIST NOCHMALS DRAN" : "DER GEGNER DARF NOCHMALS", 1.6f);
         else sag(ich ? "DER GEGNER IST DRAN" : "DU BIST DRAN", 1.5f);
         if (!weiter) ich = !ich;
-        if (ich) { phase = ZIEL; aufNaechste(); } else { phase = DENKEN; warte = 1.5f; planen(); }
+        if (netz) tischSenden();
+        if (ich) { phase = ZIEL; aufNaechste(); } else if (netz) phase = WARTEN; else { phase = DENKEN; warte = 1.5f; planen(); }
     }
     private boolean platz() { for (int i = 1; i < N; i++) if (!weg[i] && Vector3.dst2(x[0], 0, z[0], x[i], 0, z[i]) < 4.4f * R * R) return false; return true; }
 
@@ -326,7 +369,7 @@ final class Billard extends Buehne {
             tafel(hud, g ? "GEWONNEN!" : "VERLOREN", g ? Ui.GOLD : Ui.RED, g ? "DIE SCHWARZE IST DRIN" : !ich ? "DER GEGNER WAR SCHNELLER" : "DIE SCHWARZE FIEL ZU FRÜH", g ? "GEWINN: 150 CHF" : "DAS SPIEL WAR GRATIS", "SIEGE BISHER: " + Freizeit.billardSiege, "NOCHMAL");
             return;
         }
-        kopf(hud, "ROT (DU): " + rest(true) + "     BLAU: " + rest(false), rest(true) == 0 && ich ? "JETZT DIE SCHWARZE" : ich ? "VERSENKE DIE ROTEN KUGELN" : "DER GEGNER SPIELT");
+        kopf(hud, "ROT (DU): " + rest(true) + "     BLAU: " + rest(false), rest(true) == 0 && ich ? "JETZT DIE SCHWARZE" : ich ? "VERSENKE DIE ROTEN KUGELN" : netz ? Netz.inst.truppe.gegnerName() + " SPIELT" : "DER GEGNER SPIELT");
         Ui.button(hud, mg.rExit, "ENDE", false, false, .8f);
         if (phase == ZIEL) {
             Ui.button(hud, mg.rLeft, "<", mg.leftDown, false, 1.4f); Ui.button(hud, mg.rRight, ">", mg.rightDown, false, 1.4f);

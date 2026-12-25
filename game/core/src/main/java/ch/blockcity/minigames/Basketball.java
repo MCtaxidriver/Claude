@@ -213,6 +213,10 @@ final class Basketball implements Minigames.Game {
     }
 
     private void finish() { mg.endGame(); }
+    @Override public String kennung() { return "basketball"; }
+    @Override public int wert() { return score; }
+    @Override public String stand() { return score + " PUNKTE"; }
+    @Override public boolean zuEnde() { return phase == RESULT; }
 
     @Override public void onBack() {
         if (phase != RESULT) { // vorzeitiger Abbruch: bis hier verdientes Geld auszahlen

@@ -5,7 +5,6 @@ import ch.blockcity.city.CityMap;
 import ch.blockcity.combat.CombatUtil;
 import ch.blockcity.entity.Actor;
 import ch.blockcity.entity.Character;
-import ch.blockcity.entity.Player;
 import ch.blockcity.npc.NpcNav;
 import com.badlogic.gdx.math.MathUtils;
 
@@ -22,7 +21,9 @@ public class Officer extends Character {
     /** Soldat der Armee, kommt erst bei fünf Sternen. */
     public boolean soldat;
     private int salve;
-    private float seite, wechsel;
+    private float seite, wechsel, zielT;
+    /** Hinter wem er her ist. */
+    public Character ziel;
 
     public Officer() {
         maxHealth = health = 70f;
@@ -62,10 +63,15 @@ public class Officer extends Character {
             return false;
         }
         aimTimer -= dt;
-        Player p = w.player;
+        // Gesucht sind vielleicht auch Mitspieler. Ich nehme den, der am nächsten ist
+        zielT -= dt;
+        if (ziel == null || zielT <= 0 || ziel.dead || ziel.removed) { zielT = .5f; ziel = ch.blockcity.netz.Netz.gejagt(w, this, ziel); }
+        Character p = ziel;
+        boolean fremd = p != w.player;
+        if (fremd) stars = ch.blockcity.netz.Netz.sterneVon(w, p);
         if (p.dead) { moveWithVelocity(w, 0, 0, dt); return false; }
         WantedSystem ws = WantedSystem.get(w);
-        boolean contact = ws == null || ws.contact;
+        boolean contact = fremd || ws == null || ws.contact;
         abstand(w);
         float tx = p.pos.x, tz = p.pos.z;
         // Im Treppenhaus gehe ich den Schritten nach und bleibe nicht direkt unter dem Spieler stehen

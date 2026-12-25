@@ -607,11 +607,11 @@ public class HomeSystem implements GameSystem {
             world.toast("Mit der Polizei vor der Tür kannst du nicht schlafen!", 3f, new Color(1f, 0.6f, 0.5f, 1));
             return;
         }
-        world.dayTime = (world.dayTime + 6f) % 24f;
+        world.zeitVor(6);
         world.player.health = world.player.maxHealth;
         WeatherSystem ws = WeatherSystem.get(world);
         if (ws != null) ws.reroll();
-        world.toast("Du hast 6 Stunden geschlafen und fühlst dich topfit.", 3.5f, new Color(0.7f, 0.85f, 1f, 1));
+        if (!ch.blockcity.netz.Netz.zusammen()) world.toast("Du hast 6 Stunden geschlafen und fühlst dich topfit.", 3.5f, new Color(0.7f, 0.85f, 1f, 1));
         MenuUi.close();
     }
 

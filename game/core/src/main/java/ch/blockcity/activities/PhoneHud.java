@@ -123,6 +123,8 @@ public class PhoneHud implements Hud.Overlay {
         else ((WaffenApp)last.apps[2]).ersteRoute();
     }
 
+    /** Öffnet Viererreihe gegen einen Mitspieler. */
+    public static void spieleVierer() { if (last != null) { last.setOpen(true); last.oeffne(last.spiele); last.spiele.vierer(); } }
     /** Öffnet die App AUFTRÄGE (Taste M). */
     public static void openAuftraege() { if (last != null) { last.setOpen(true); last.oeffne(last.auftraege); } }
     public static void debugOeffne(String titel) { PhoneApp a = debugNach(titel); if (a != null) { last.setOpen(true); last.oeffne(a); } }
@@ -550,7 +552,7 @@ public class PhoneHud implements Hud.Overlay {
         }
         float rx = x + lw + m, rw = w - lw - 2 * m, ry = y + h - m * 0.8f;
         hud.drawText("KURZWAHL", rx, ry, 1f, GOLD, 0);
-        if (!ch.blockcity.Worlds.cheatsOn()) { PhoneApp.fit(hud, "IN DIESER WELT SIND CHEATS AUS", rx, ry - hud.textHeight(1f) * 2f, rw, 0.75f, GRAY, 0); return; }
+        if (!ch.blockcity.Worlds.cheatsOn()) { PhoneApp.fit(hud, Cheats.gesperrt ? "ZUSAMMEN GILT: KEINE CHEATS" : "IN DIESER WELT SIND CHEATS AUS", rx, ry - hud.textHeight(1f) * 2f, rw, 0.75f, GRAY, 0); return; }
         ry -= hud.textHeight(1f) + m;
         float g = m * 0.5f, zh = (ry - y - m * 0.8f - g * (KURZWAHL.length - 1)) / KURZWAHL.length;
         for (int i = 0; i < KURZWAHL.length; i++) {

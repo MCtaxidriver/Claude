@@ -171,6 +171,8 @@ public class Character extends Actor {
     }
     /** Für Unterklassen: Winkel in {@link #pose} nachstellen, t ist die eigene Uhr der Figur. */
     protected void stellen(float t, float tempo) {}
+    /** Für den Mehrspieler: Hält er gerade eine Waffe im Anschlag? */
+    public final boolean netzZielt() { return aimingPose(); }
 
     @Override
     public void syncInstance() {

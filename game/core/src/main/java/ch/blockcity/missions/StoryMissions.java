@@ -61,7 +61,7 @@ public final class StoryMissions {
                 }
             } else if (playerAtTarget()) {
                 done++;
-                if (perDrop > 0) w.addMoney(perDrop + Math.max(0, (int) (timer * 1f)), "Lieferung");
+                if (perDrop > 0) lohn(perDrop + Math.max(0, (int) (timer * 1f)), "Lieferung");
                 if (done >= stops) { clearTarget(); timer = -1; succeed(); }
                 else nextPickup();
             }

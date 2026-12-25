@@ -28,8 +28,10 @@ public class Winter implements GameSystem {
     private ModelInstance baum, lichter, geschenke;
     private float uhr;
 
+    /** Zusammen liegt überall gleich viel Schnee: -1 = ich entscheide selber, 0 = keiner, 1 = Schnee. */
+    public static int vorgabe = -1;
     /** Liegt gerade Schnee? Automatisch nach Kalender, in der Wetter-App kann ich es umstellen. */
-    public static boolean an() { return Settings.winter == 1 || Settings.winter == 0 && (monat() == 12 || monat() <= 2); }
+    public static boolean an() { return vorgabe >= 0 ? vorgabe == 1 : Settings.winter == 1 || Settings.winter == 0 && (monat() == 12 || monat() <= 2); }
 
     private static long tag() { return Math.floorDiv(System.currentTimeMillis() + 3600000L, 86400000L); }
     /** Monat und Tag aus den Tagen seit 1970, weil die Kalenderklassen im Browser viel Platz brauchen. */

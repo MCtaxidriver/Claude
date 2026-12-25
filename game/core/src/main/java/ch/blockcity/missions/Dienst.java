@@ -95,10 +95,10 @@ public final class Dienst extends Mission {
         } else if (halt < 1.4f) return;
         int lohn = art == FEUER ? 180 : art == BUS ? 60 + leute * 15 : 55;
         info = null; verdient += lohn; nr++;
-        w.addMoney(lohn, art == FEUER ? "Brand gelöscht" : art == BUS ? "Billette" : "Abfuhr");
+        lohn(lohn, art == FEUER ? "Brand gelöscht" : art == BUS ? "Billette" : "Abfuhr");
         if (nr >= HALTE[art]) {
             int bonus = art == FEUER ? 300 : 200;
-            w.addMoney(bonus, "Feierabend"); verdient += bonus;
+            lohn(bonus, "Feierabend"); verdient += bonus;
             successText = "Schicht fertig, " + verdient + " CHF verdient.";
             succeed();
         } else naechstes();

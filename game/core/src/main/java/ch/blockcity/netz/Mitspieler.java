@@ -31,6 +31,22 @@ public final class Mitspieler extends Character {
     private final Vector3 ziel = new Vector3(), zielVel = new Vector3();
     private float zielYaw;
     boolean begruesst;
+    /** Fahndungssterne, dazu der Stand vom letzten Bild. */
+    public int sterne; int sterneVorher;
+    /** Haus, das er gerade geladen hat. */
+    int raum;
+    /** Bei wessen Auftrag er mithilft, und sein Stand im Spiel um Punkte. */
+    public int chef, duell, duellWert;
+    public String duellText = "";
+    public boolean duellFertig;
+    /** Rennen: nächster Checkpoint und wie weit er dorthin noch hat. */
+    public int rennPunkt; public float rennWeg, rennAlter;
+    /** Seine Route auf der Karte. */
+    public boolean hatZiel, teilt;
+    public float zielX, zielZ;
+    public String zielName = "";
+    /** Hat ein Menü offen. */
+    public boolean pausiert;
     private boolean zielt, neu = true;
     private String aussehen = "";
     private final Netz netz;
@@ -64,6 +80,7 @@ public final class Mitspieler extends Character {
         zielt = (m & 1) != 0; swimPose = (m & 2) != 0; onGround = (m & 4) == 0; dead = (m & 8) != 0;
         twoHanded = (m & 16) != 0; nahkampf = m >> 5 & 3;
         if ((m & 128) != 0) knockdownTimer = .25f;
+        sterne = m >> 8 & 7; pausiert = (m & 2048) != 0;
         waffe = MathUtils.clamp(Integer.parseInt(p[10]), 0, 63);
         health = zahl(p[11]);
         welt = p[12]; beifahrerVon = Integer.parseInt(p[13]);
@@ -77,6 +94,7 @@ public final class Mitspieler extends Character {
     }
     private static float zahl(String s) { float f = Float.parseFloat(s); if (!(Math.abs(f) < 100000)) throw new NumberFormatException(s); return f; }
 
+    public float tempo() { return (float) Math.sqrt(zielVel.x * zielVel.x + zielVel.z * zielVel.z); }
     /** Ist er im gleichen Gebiet wie ich, also nicht zum Beispiel auf dem Mond? */
     public boolean hier(GameWorld w) { return w.npcs.contains(this, true); }
 
@@ -119,10 +137,10 @@ public final class Mitspieler extends Character {
 
     @Override protected boolean aimingPose() { return zielt; }
 
-    /** Verletzen kann ihn nur, was ich selber mache. Passanten und Polizisten gibt es auf jedem Gerät eigene. */
+    /** Verletzen können ihn ich und alle Leute, die mein Gerät rechnet. Fahrende Autos rechnet jeder selber. */
     @Override public void damage(float menge, Actor quelle) {
-        if (dead || menge <= 0) return;
-        boolean ich = quelle == netz.welt.player || quelle instanceof Vehicle v && v.driver == netz.welt.player;
-        if (ich) netz.treffer(this, menge);
+        if (dead || menge <= 0 || quelle == null || quelle instanceof Fremd || quelle instanceof Mitspieler) return;
+        if (quelle == netz.welt.player || quelle instanceof Vehicle v && v.driver == netz.welt.player) netz.treffer(this, menge);
+        else if (!(quelle instanceof Vehicle)) netz.treffer(this, menge, quelle);
     }
 }

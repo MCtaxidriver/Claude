@@ -1,5 +1,8 @@
 package ch.blockcity.activities.spiele;
 
+import ch.blockcity.netz.Netz;
+import ch.blockcity.netz.Truppe;
+
 /** VIERERREIHE: Ich gegen den Computer. Wer zuerst vier Münzen in einer Linie hat, gewinnt die Runde. */
 final class Viererreihe extends Spiel {
     static final int B = 7, H = 6, ICH = 1, ER = 2;
@@ -18,7 +21,10 @@ final class Viererreihe extends Spiel {
     @Override String[] anleitung() { return new String[]{"TIPPE AUF EINE SPALTE, DANN FÄLLT DEINE MÜNZE HINEIN.", "VIER IN EINER LINIE GEWINNEN DIE RUNDE.", "NACH JEDEM SIEG DENKT DER COMPUTER EINEN ZUG WEITER."}; }
 
     @Override void masse(float b) { super.masse(b); c = Math.min(14, (b - 4) / B); ox = (b - B * c) / 2; oy = (100 - (H + 1) * c) / 2; }
-    @Override void neu() { punkte = 0; aus = false; level = 1; ichBeginne = true; runde(); }
+    @Override void neu() { punkte = 0; aus = false; level = 1; netz = Truppe.gegen("vierer"); ichBeginne = !netz || Netz.inst.truppe.ichBeginne; runde(); }
+    /** Statt dem Computer spielt ein Mitspieler. */
+    boolean netz;
+    String gegner() { return netz ? Netz.inst.truppe.gegnerName() : "DEN COMPUTER"; }
 
     private void runde() {
         java.util.Arrays.fill(feld, (byte) 0);
@@ -38,10 +44,11 @@ final class Viererreihe extends Spiel {
 
     @Override int stufe() { return level; }
     @Override void schritt(float dt) {
+        if (netz && !Truppe.gegen("vierer")) netz = false; // er ist gegangen, der Computer übernimmt
         if (ende > 0) {
             ende -= dt;
             if (ende > 0) return;
-            if (sieger == ER) { vorbei("DER COMPUTER HAT GEWONNEN"); return; }
+            if (sieger == ER && !netz) { vorbei("DER COMPUTER HAT GEWONNEN"); return; }
             if (sieger == ICH) level++;
             ichBeginne = !ichBeginne; runde();
             return;
@@ -51,7 +58,9 @@ final class Viererreihe extends Spiel {
             if (hoehe <= 0) landen();
             return;
         }
-        if (denkt > 0 && (denkt -= dt) <= 0) wirf(waehle(), ER);
+        if (denkt <= 0) return;
+        if (netz) { String[] q = Netz.inst.truppe.zug(); if (q != null && q[0].equals("V")) { denkt = 0; if (!wirf(Integer.parseInt(q[1]), ER)) denkt = .1f; } return; }
+        if ((denkt -= dt) <= 0) wirf(waehle(), ER);
     }
 
     private void landen() {
@@ -144,7 +153,7 @@ final class Viererreihe extends Spiel {
     @Override void los(float x, float y, int f) {
         if (f != finger) return;
         finger = -1;
-        if (ichDran() && zeiger >= 0 && !wirf(zeiger, ICH)) ton("empty", 0.5f, 1f);
+        if (ichDran() && zeiger >= 0) { if (!wirf(zeiger, ICH)) ton("empty", 0.5f, 1f); else if (netz) Netz.inst.truppe.zug("V|" + zeiger); }
         zeiger = -1;
     }
 }

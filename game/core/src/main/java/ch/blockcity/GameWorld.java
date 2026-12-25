@@ -173,14 +173,34 @@ public class GameWorld {
                 ch.blockcity.debug.Profiler.addSystem(systems.get(i), p0);
             }
             // Entfernen, was markiert ist
-            for (int i = vehicles.size - 1; i >= 0; i--) if (vehicles.get(i).removed) vehicles.removeIndex(i);
-            for (int i = npcs.size - 1; i >= 0; i--) if (npcs.get(i).removed) npcs.removeIndex(i);
-        }
+            aufraeumen();
+        } else if (!imAll && ch.blockcity.netz.Netz.zusammen()) nurStadt(dt);
         camera.update(this, dt);
         for (int i = toasts.size - 1; i >= 0; i--) {
             toasts.get(i).time -= dt;
             if (toasts.get(i).time <= 0) toasts.removeIndex(i);
         }
+    }
+
+    private void aufraeumen() {
+        for (int i = vehicles.size - 1; i >= 0; i--) if (vehicles.get(i).removed) vehicles.removeIndex(i);
+        for (int i = npcs.size - 1; i >= 0; i--) if (npcs.get(i).removed) npcs.removeIndex(i);
+    }
+
+    /** Habe ich ein Menü offen, während andere da sind, leben meine Passanten und Autos weiter. Sonst stünden sie bei allen still. */
+    private void nurStadt(float dt) {
+        time += dt;
+        for (int i = 0; i < vehicles.size; i++) { Vehicle v = vehicles.get(i); if (v.driver == null) v.updateIdle(this, dt); }
+        for (int i = 0; i < systems.size; i++) {
+            GameSystem s = systems.get(i);
+            if (s instanceof ch.blockcity.vehicles.TrafficSystem || s instanceof ch.blockcity.npc.PedestrianSystem || s instanceof ch.blockcity.police.PoliceSystem && wantedLevel == 0 || s instanceof ch.blockcity.weather.WeatherSystem) s.update(this, dt);
+        }
+        aufraeumen();
+    }
+
+    /** Schlafen und Kino drehen die Uhr vor. In einer gemeinsamen Stadt läuft sie für alle normal weiter. */
+    public void zeitVor(float stunden) {
+        if (ch.blockcity.netz.Netz.zusammen()) toast("Zusammen läuft die Uhr normal weiter", 3f); else dayTime = (dayTime + stunden) % 24f;
     }
 
     // ---------- Hilfsfunktionen für alle Module ----------
@@ -237,6 +257,7 @@ public class GameWorld {
     }
 
     public void onPlayerEnteredVehicle(Vehicle v) {
+        v.benutzt = true;
         for (int li = 0; li < listeners.size; li++) listeners.get(li).onPlayerEnteredVehicle(this, v);
     }
 

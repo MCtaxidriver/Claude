@@ -59,7 +59,11 @@ public class Navigator implements GameSystem {
     private final Vector3 tmp = new Vector3();
     private final Color wpColor = new Color(1f, 0.25f, 0.2f, 1f);
 
+    /** Habe ich das letzte Ziel selber gelöscht? Dann löschen es auch die, mit denen ich die Route teile. */
+    public boolean vonHand;
+
     public void setWaypoint(float x, float z, String name) {
+        vonHand = false;
         hasWp = true; wpX = x; wpZ = z; wpName = name == null ? "Wegpunkt" : name;
         recomputeT = 0f;
     }
@@ -84,7 +88,7 @@ public class Navigator implements GameSystem {
     /** Aktuelles Ziel loeschen (Wegpunkt, oder Auftragsziel bis es verschwindet). */
     public void clearTarget(GameWorld w) {
         svHas = false;
-        if (hasWp) clearWaypoint(); else if (jobSeen) { jobMuted = true; active = false; rn = 0; }
+        if (hasWp) { clearWaypoint(); vonHand = true; } else if (jobSeen) { jobMuted = true; active = false; rn = 0; }
         refresh(w);
     }
 

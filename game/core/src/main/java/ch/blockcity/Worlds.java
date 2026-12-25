@@ -51,7 +51,7 @@ public final class Worlds {
     public static boolean cheats(int slot) { Preferences p = g(); return p == null || p.getBoolean("cheats" + slot, false); }
 
     /** Cheats in der geladenen Welt erlaubt? Ohne gespeicherte Welt (Desktop-Tests) ja. */
-    public static boolean cheatsOn() { return !exists(current) || cheats(current); }
+    public static boolean cheatsOn() { return !ch.blockcity.activities.Cheats.gesperrt && (!exists(current) || cheats(current)); }
 
     /** Geld der Welt für die Liste (Bargeld + Bank). */
     public static int money(int slot) {

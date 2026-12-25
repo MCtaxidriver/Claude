@@ -143,6 +143,11 @@ public abstract class Mission {
 
     protected boolean playerAtTarget() { return hasTarget && playerDist(target) <= targetRadius; }
 
+    /** Wie {@link #playerDist}, es zählt aber auch, wer mithilft. */
+    protected float teamDist(float x, float z) { return Math.min(playerDist(x, z), ch.blockcity.netz.Truppe.helferDistanz(w, x, z, 99)); }
+    /** Lohn zwischendurch. Wer mithilft, bekommt gleich viel. */
+    protected void lohn(int betrag, String grund) { w.addMoney(betrag, grund); ch.blockcity.netz.Truppe.lohn(betrag, grund); }
+
     protected boolean inCar() {
         Vehicle v = w.player.vehicle;
         return v != null && !v.isAircraft();
@@ -197,6 +202,9 @@ public abstract class Mission {
             }
         }
     }
+
+    /** Gehört dieses Fahrzeug zum Auftrag? */
+    public boolean gehoert(Vehicle v) { return ownVehicles.contains(v, true); }
 
     /** Text für die Missionsliste. */
     public String listLabel() { return title; }
