@@ -59,6 +59,7 @@ public final class Neuland {
         ganz = true;
         insel(D_AIRPORT, 803, 803, 808, 44, 40, 774, 764, 24, 20, 808, 728, 20, 22, 790, 780, 26, 22);
         ganz = false;
+        if (System.getenv("OHNE33") == null) Klippe.land(m);
     }
 
     /** Wie bei den älteren Inseln, aber nur dort, wo noch Meer ist, und mit dem Kartenrand der grösseren Karte. */
@@ -187,11 +188,13 @@ public final class Neuland {
         int oben = knoten(135, 97), links = knoten(57, 98), flugWest = knoten(379, 63), flugSued = knoten(379, 125), seeburg = knoten(552, 97), westfeld = knoten(51, 571);
         bogen(oben, flugWest, 163, 79, 192, 54, 225, 37, 272, 42, 320, 55, 350, 61);
         bogen(flugSued, seeburg, 420, 123, 462, 121, 506, 113, 532, 102);
-        bogen(links, westfeld, 46, 134, 37, 178, 46, 224, 64, 262, 70, 301, 58, 352, 41, 400, 40, 452, 46, 512);
+        bogen(links, westfeld, 46, 134, 37, 178, 46, 224, 64, 262, 70, 301, 60, 341, 41, 400, 40, 452, 46, 512);
+        bogen(knoten(60, 341), e.punkt(Klippe.LX + 4, 341), 40, 341);
     }
 
     /** Kleine Raststätten auf den Inselchen, die vorher nur Sand waren. Die Häuser kommen wie beim Kap ganz am Schluss dazu. */
     void raststaetten() {
+        Klippe.platz(m);
         Object[][] o = {{"Raststätte Nordbrücke", 225, 37}, {"Raststätte Möweninsel", 320, 55}, {"Raststätte Westbrücke", 46, 224}, {"Raststätte Krabbeninsel", 70, 301}, {"Raststätte Sandbank", 41, 400}};
         for (Object[] r : o) {
             Building b = e.platz("Raststätte", (Integer) r[1] - 1, (Integer) r[2] - 6, 4, 3, 6);

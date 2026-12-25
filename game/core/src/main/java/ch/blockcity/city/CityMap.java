@@ -86,7 +86,7 @@ public class CityMap {
     /** Hügel und Berge, null solange die Karte noch gebaut wird. */
     public Gelaende gelaende;
     /** Bodenhöhe der Landschaft an dieser Stelle, ohne Häuser und Innenräume. */
-    public float boden(float x, float z) { return fremd != null ? fremd.boden(x, z) : gelaende == null ? 0 : gelaende.hoehe(x, z); }
+    public float boden(float x, float z) { if (keller != null && keller.unten(x, z)) return keller.y; return fremd != null ? fremd.boden(x, z) : gelaende == null ? 0 : gelaende.hoehe(x, z); }
 
     public static class Building {
         public int x0, z0, x1, z1; // Zellen, x1/z1 exklusiv
@@ -152,6 +152,30 @@ public class CityMap {
     private Gelaender gelaender;
     public Gelaender gelaender() { return gelaender == null ? gelaender = new Gelaender(this) : gelaender; }
     /** Offenes Wasser, auch neben der Fahrbahn einer Brücke. */
+    /** Die Tiefgarage, in der ich gerade stehe. Solange ich unten bin, liegt der Boden dort tiefer. */
+    public Keller keller;
+    public static final class Keller {
+        public final float x0, z0, x1, z1, y, hoch;
+        public Keller(float x0, float z0, float x1, float z1, float y, float hoch) { this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; this.y = y; this.hoch = hoch; }
+        public boolean unten(float x, float z) { return x > x0 && x < x1 && z > z0 && z < z1; }
+        public boolean drin(Vector3 p) { return p.y < y + hoch && unten(p.x, p.z); }
+        /** Weg bis zur nächsten Wand, zum Boden oder zur Decke. */
+        float strahl(float ox, float oy, float oz, float dx, float dy, float dz, float max) {
+            if (dx > 1e-5f) max = Math.min(max, (x1 - ox) / dx); else if (dx < -1e-5f) max = Math.min(max, (x0 - ox) / dx);
+            if (dz > 1e-5f) max = Math.min(max, (z1 - oz) / dz); else if (dz < -1e-5f) max = Math.min(max, (z0 - oz) / dz);
+            if (dy > 1e-5f) max = Math.min(max, (y + hoch - oy) / dy); else if (dy < -1e-5f) max = Math.min(max, (y - oy) / dy);
+            return Math.max(0, max);
+        }
+        boolean stoss(Vector3 p, float r, Vector3 n) {
+            float x = MathUtils.clamp(p.x, x0 + r, x1 - r), z = MathUtils.clamp(p.z, z0 + r, z1 - r);
+            boolean hit = x != p.x || z != p.z;
+            if (n != null) { n.set(x - p.x, 0, z - p.z); if (hit) n.nor(); }
+            p.x = x; p.z = z;
+            return hit;
+        }
+    }
+    private boolean imKeller(float x, float y, float z) { return keller != null && y < keller.y + keller.hoch && keller.unten(x, z); }
+
     public boolean wasser(float x, float z) {
         byte t = tileAt(x, z);
         return t == WATER || t == BRIDGE && roads != null && !roads.andereFahrbahn(-1, x, z, .3f);
@@ -161,7 +185,7 @@ public class CityMap {
     public int lifthaus = -1;
 
     /** Höchste feste Fläche unter Füssen auf Höhe y (Dach, Kasten, Terrasse) oder -1000. */
-    public float oben(float x, float z, float y) { return fremd != null ? fremd.oben(x, z, y) : koerper().oben(x, z, y); }
+    public float oben(float x, float z, float y) { if (imKeller(x, y, z)) return -1000; return fremd != null ? fremd.oben(x, z, y) : koerper().oben(x, z, y); }
     /** Steht an (x,z) wirklich ein Dach? */
     public boolean aufDach(float x, float z) { return oben(x, z, 1e6f) > 0; }
 
@@ -200,6 +224,7 @@ public class CityMap {
 
     /** Strahl gegen die Zusatzboxen (Hauswände, Wahrzeichen). Distanz bis zum Treffer oder maxDist. */
     public float raycastBoxes(float ox, float oy, float oz, float dx, float dy, float dz, float maxDist) {
+        if (imKeller(ox, oy, oz)) return maxDist;
         float best = maxDist;
         float ex = ox + dx * maxDist, ez = oz + dz * maxDist;
         float rx0 = Math.min(ox, ex), rx1 = Math.max(ox, ex), rz0 = Math.min(oz, ez), rz1 = Math.max(oz, ez);
@@ -307,6 +332,7 @@ public class CityMap {
 
     /** Unterkante, an der ein Kopf auf dem Weg nach oben anschlägt, sonst MAX_VALUE. alt und neu sind die Scheitelhöhen. */
     public float decke(float x, float z, float alt, float neu, float r) {
+        if (imKeller(x, alt, z)) return keller.y + keller.hoch;
         return fremd != null ? fremd.decke(x, z, alt, neu, r) : koerper().decke(x, z, alt, neu, r);
     }
 
@@ -343,6 +369,7 @@ public class CityMap {
 
     private boolean loesen(Vector3 pos, float radius, Vector3 normalOut, boolean leicht, float ax, float az) {
         if (fremd != null) return fremd.stoss(pos, radius, normalOut);
+        if (imKeller(pos.x, pos.y, pos.z)) return keller.stoss(pos, radius, normalOut);
         boolean hit = false;
         float hoch = pos.y - boden(pos.x, pos.z); // Höhe über dem Hang
         float nx = 0, nz = 0;
@@ -387,6 +414,7 @@ public class CityMap {
 
     private float raycastZellen(Vector3 origin, Vector3 dir, float maxDist, boolean kamera) {
         if (fremd != null) return fremd.strahl(origin, dir, maxDist);
+        if (imKeller(origin.x, origin.y, origin.z)) return keller.strahl(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, maxDist);
         float[] ht = haustuer;
         if (ht != null) maxDist = Math.min(maxDist, ch.blockcity.innen.Raum.quader(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, ht[0], ht[1], ht[2], ht[3], ht[4], ht[5], maxDist));
         // DDA ueber Zellen (statt 0.5-m-Schritten): pro Zelle ein Test mit der tiefsten Strahlhoehe in der Zelle.

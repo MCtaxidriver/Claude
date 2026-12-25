@@ -125,6 +125,10 @@ public class GameWorld {
         systems.add(new ch.blockcity.npc.Tiere());
         systems.add(new ch.blockcity.weltraum.Weltraum(this));
         if (System.getenv("BLOCKCITY_OHNE_AUSSTELLUNG") == null) systems.add(new ch.blockcity.world.Ausstellung(this));
+        ch.blockcity.home.HomeSystem.get(this).neueHaeuser();
+        systems.add(new ch.blockcity.economy.Grundbuch(this));
+        systems.add(new ch.blockcity.activities.Faehigkeiten(this));
+        systems.add(new ch.blockcity.world.Falke(this));
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }
         // [UI]
@@ -233,8 +237,11 @@ public class GameWorld {
         toasts.add(new Toast(text, seconds, color));
     }
 
+    /** Mehr passt nicht aufs Konto, sonst läuft die Zahl über. */
+    public static final int MAX_GELD = 2000000000;
+
     public void addMoney(int amount, String reason) {
-        money += amount;
+        money = (int) Math.max(Integer.MIN_VALUE, Math.min(MAX_GELD, (long) money + amount));
         if (reason != null) toast("+" + amount + " CHF  " + reason, 2.5f, new Color(0.4f, 1f, 0.4f, 1));
         for (int li = 0; li < listeners.size; li++) listeners.get(li).onMoneyChanged(this, amount);
     }
@@ -245,6 +252,7 @@ public class GameWorld {
         money -= amount;
         if (reason != null) toast("-" + amount + " CHF  " + reason, 2.5f, new Color(1f, 0.8f, 0.3f, 1));
         for (int li = 0; li < listeners.size; li++) listeners.get(li).onMoneyChanged(this, -amount);
+        ch.blockcity.economy.Grundbuch.bezahlt(this, amount, reason);
         return true;
     }
 
@@ -286,6 +294,7 @@ public class GameWorld {
         wantedLevel = 0;
         toast(fee > 0 ? "Spital: -" + fee + " CHF Behandlungskosten" : "Spital: kostenlos behandelt", 4f, new Color(1f, 0.6f, 0.6f, 1));
         camera.snapTo(this);
+        ch.blockcity.activities.Erbe.gestorben(this);
         for (int li = 0; li < listeners.size; li++) listeners.get(li).onPlayerRespawn(this);
     }
 

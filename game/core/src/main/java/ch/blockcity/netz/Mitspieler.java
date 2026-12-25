@@ -36,6 +36,9 @@ public final class Mitspieler extends Character {
     /** Haus, das er gerade geladen hat. */
     int raum;
     public int raum() { return raum; }
+    /** Seine Läden, sein Vermögen, seine Immobilien und die Summe seiner Fähigkeiten. */
+    public final java.util.HashSet<String> besitz = new java.util.HashSet<>();
+    public long vermoegen; public int immobilien, level;
     /** Bei wessen Auftrag er mithilft, und sein Stand im Spiel um Punkte. */
     public int chef, duell, duellWert;
     public String duellText = "";
@@ -69,6 +72,7 @@ public final class Mitspieler extends Character {
         setColors(new Color(z[0]), new Color(z[1]), null);
         instance.getMaterial("hair").set(ColorAttribute.createDiffuse(new Color(z[2])));
         HumanLook.kopf(instance, z[3], z[4], z[5], z[6]);
+        ch.blockcity.world.Falke.kleiden(instance, p.length > 7 && p[7].equals("1"));
     }
 
     /** Stand vom anderen Gerät: x y z vx vy vz yaw merker waffe gesundheit welt mitfahrtBei, danach das Fahrzeug. */

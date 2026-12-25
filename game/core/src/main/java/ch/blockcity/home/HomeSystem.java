@@ -30,7 +30,7 @@ import com.badlogic.gdx.math.Vector3;
 public class HomeSystem implements GameSystem {
     static final float ZONE = 4.5f, GARAGE_R = 5f, STORE_R = 8f;
     /** Maximale Garagenplätze eines Hauses (Arraygrösse). Jedes Haus hat eigene Plätze (cap). */
-    public static final int MAXCAP = 6, WARD = 10;
+    public static final int MAXCAP = 24, WARD = 10;
 
     public static final class Home {
         public final String id, name, desc; public final int price, cap; final float fx, fz; final int side;
@@ -46,6 +46,9 @@ public class HomeSystem implements GameSystem {
         public final float[] gHp = new float[MAXCAP];
         final String[] gTune = new String[MAXCAP];
         public final Car[] gLive = new Car[MAXCAP];
+        /** Autos, die gerade sichtbar auf ihrem Platz stehen (Hof oder Tiefgarage). */
+        final Car[] steht = new Car[MAXCAP];
+        public boolean tief() { return spec != null && spec.tief(); }
         public int count;
         // Gebäude (null = kein Platz gefunden, dann nur Eingang am Strassenrand)
         HouseBuilder.Spec spec;
@@ -79,6 +82,17 @@ public class HomeSystem implements GameSystem {
             new Home("schneehorn", "Berghaus Schneehorn", "Morgens Schnee vor dem Fenster, abends Fondue.", 110000, 3, 812, 470),
             new Home("kurvental", "Rennfahrervilla Kurvental", "Direkt an der Strecke, mit Pool und sechs Garagenplätzen.", 380000, 6, 640, 806),
             new Home("palmenhain", "Ferienhaus Palmenhain", "Pool, Palmen und sonst nichts zu tun.", 130000, 3, 400, 415),
+            // Ab hier Version 3.3. Diese Häuser baue ich erst nach allen anderen Orten (neueHaeuser), damit nichts verrutscht
+            new Home("nord", "Ferienhüsli Waldinsel", "Klein, rot und ganz oben auf der Karte.", 28000, 1, 96, 118),
+            new Home("hafen", "Loft Kornried", "Früher eine Werkstatt, heute zwei Parkplätze vor der Tür.", 52000, 2, 680, 640),
+            new Home("rebhaus", "Rebhaus Seeburg", "Eigene Reben, eigener Wein, eigene Tiefgarage für fünf Autos.", 290000, 5, 650, 150),
+            new Home("seeblick", "Villa Seeblick", "Das Obergeschoss schwebt über dem Pool. Tiefgarage für sieben Autos.", 720000, 7, 575, 245),
+            new Home("residenz", "Residenz Sonnenhof", "Zwei Flügel, ein Hof mit Brunnen und zehn Garagenplätze.", 1150000, 10, 700, 700),
+            new Home("turm", "Turmvilla Tannhorn", "Ein runder Turm mit Blick auf die Berge. Acht Autos passen darunter.", 1450000, 8, 640, 420),
+            new Home("terrassen", "Terrassenhaus Hochwil", "Drei Etagen mit Dachgärten und Pool ganz oben. Zwölf Autos.", 1900000, 12, 830, 240),
+            new Home("rund", "Rundbau Palmenhain", "Kein einziges Eck von aussen. Zwölf Autos in der Tiefgarage.", 2400000, 12, 430, 640),
+            new Home("schloss", "Schlössli Falkenberg", "Vier Türme, ein Tor mit Zinnen und Platz für sechzehn Autos.", 3600000, 16, 240, 560),
+            new Home("klippe", "Falkenhorst", "Die teuerste Villa der Karte, auf dem Felsen über dem Meer. Zwanzig Garagenplätze, Landeplatz und ein Geheimnis in der Halle.", 8000000, 20, 0, 0),
     };
 
     private final GameWorld world;
@@ -105,44 +119,187 @@ public class HomeSystem implements GameSystem {
         this.world = w;
         CityMap city = w.city;
 
-        float[] o = new float[2];
-        for (Home h : homes) {
-            if (h.id.equals("start")) {
-                Places.nearestWalkable(city, city.playerSpawn.x - 14f, city.playerSpawn.z, tmp);
-            } else if (h.cx > 0) {
-                Places.nearestWalkable(city, CityMap.cellCenter(h.cx), CityMap.cellCenter(h.cz), tmp);
-            } else {
-                Places.blockSide(city, h.fx, h.fz, h.side, tmp);
-            }
-            HouseBuilder.Spec sp = HouseBuilder.spec(h.id);
-            if (ch.blockcity.minigames.Sites.find(city, tmp.x, tmp.z, sp.cells, sp.cells, 1, 140, -1, o)) {
-                ch.blockcity.minigames.Sites.belegen(city,o,sp.cells,sp.cells,false);
-                h.spec = sp; h.ox = o[0]; h.oz = o[1];
-                h.oy = ch.blockcity.minigames.Sites.ground(w, h.ox, h.oz);
-                h.model = HouseBuilder.build(sp);
-                h.inst = new com.badlogic.gdx.graphics.g3d.ModelInstance(h.model);
-                h.inst.transform.setToTranslation(h.ox, h.oy, h.oz);
-                h.roofInst = new com.badlogic.gdx.graphics.g3d.ModelInstance(HouseBuilder.buildRoof(sp));
-                h.roofInst.transform.setToTranslation(h.ox, h.oy, h.oz);
-                HouseBuilder.colliders(city, sp, h.ox, h.oy, h.oz);
-                h.center.set(h.ox, h.oy, h.oz);
-                if (ch.blockcity.debug.TestScenario.env() != null) System.out.println("[HOME] " + h.id + " cell " + CityMap.cellOf(h.ox) + "," + CityMap.cellOf(h.oz)); // [DEBUG]
-                tmp.set(h.ox + sp.doorX(), 0, h.oz + sp.zf() - 1.4f);
-                h.garage.set(h.ox + sp.garX(), 0, h.oz + sp.zf() + 3.2f);
-                h.garageYaw = MathUtils.PI; // Garagentor zeigt nach -Z
-            }
-            h.poi = new CityMap.PointOfInterest("home", h.name, tmp.x, tmp.z);
-            city.pois.add(h.poi);
-            if (h.spec == null) {
-                Places.nearestRoad(city, tmp.x, tmp.z, h.garage);
-                h.garageYaw = Places.roadYaw(city, h.garage.x, h.garage.z);
-            }
-        }
+        for (int i = 0; i < ALT; i++) bauen(homes[i]);
         homes[0].owned = true;
         try { load(); } catch (Throwable t) { /* kaputte Daten ignorieren */ }
         for (Home h : homes) refreshPoi(h);
-        Home sh = lastHome >= 0 && lastHome < homes.length && homes[lastHome].owned ? homes[lastHome] : homes[0];
+        Home sh = lastHome >= 0 && lastHome < ALT && homes[lastHome].owned ? homes[lastHome] : homes[0];
         spawnAt(sh);
+    }
+
+    /** So viele Häuser gab es bis Version 3.2. */
+    private static final int ALT = 14;
+
+    /** Die Häuser aus Version 3.3, sobald alle anderen Orte stehen. */
+    public void neueHaeuser() {
+        if (System.getenv("OHNE33") != null) return;
+        for (int i = ALT; i < homes.length; i++) { bauen(homes[i]); refreshPoi(homes[i]); }
+        if (lastHome >= ALT && lastHome < homes.length && homes[lastHome].owned) spawnAt(homes[lastHome]);
+    }
+
+    private void bauen(Home h) {
+        CityMap city = world.city;
+        float[] o = new float[2];
+        if (h.id.equals("start")) Places.nearestWalkable(city, city.playerSpawn.x - 14f, city.playerSpawn.z, tmp);
+        else if (h.cx > 0) Places.nearestWalkable(city, CityMap.cellCenter(h.cx), CityMap.cellCenter(h.cz), tmp);
+        else if (h.fx > 0) Places.blockSide(city, h.fx, h.fz, h.side, tmp);
+        HouseBuilder.Spec sp = HouseBuilder.spec(h.id);
+        sp.plaetze = h.cap;
+        boolean klippe = h.id.equals("klippe"), da = klippe;
+        if (klippe) { o[0] = (ch.blockcity.city.Klippe.LX + sp.cells * .5f) * CityMap.CELL; o[1] = (ch.blockcity.city.Klippe.LZ + sp.cells * .5f) * CityMap.CELL; }
+        else if (ch.blockcity.minigames.Sites.find(city, tmp.x, tmp.z, sp.cells, sp.cells, 1, 140, -1, o)) { ch.blockcity.minigames.Sites.belegen(city, o, sp.cells, sp.cells, false); da = true; }
+        if (da) {
+            h.spec = sp; h.ox = o[0]; h.oz = o[1];
+            h.oy = klippe ? ch.blockcity.city.Klippe.H : ch.blockcity.minigames.Sites.ground(world, h.ox, h.oz);
+            h.model = HouseBuilder.build(sp);
+            h.inst = new com.badlogic.gdx.graphics.g3d.ModelInstance(h.model);
+            h.inst.transform.setToTranslation(h.ox, h.oy, h.oz);
+            h.roofInst = new com.badlogic.gdx.graphics.g3d.ModelInstance(HouseBuilder.buildRoof(sp));
+            h.roofInst.transform.setToTranslation(h.ox, h.oy, h.oz);
+            HouseBuilder.colliders(city, sp, h.ox, h.oy, h.oz);
+            h.center.set(h.ox, h.oy, h.oz);
+            if (ch.blockcity.debug.TestScenario.env() != null) System.out.println("[HOME] " + h.id + " cell " + CityMap.cellOf(h.ox) + "," + CityMap.cellOf(h.oz)); // [DEBUG]
+            tmp.set(h.ox + sp.doorX(), h.oy, h.oz + sp.zf() - 1.4f);
+            h.garage.set(h.ox + (sp.tief() ? sp.garX() : (sp.platzX(0) + sp.platzX(Math.min(1, sp.plaetze - 1))) / 2), h.oy, h.oz + sp.zf() - 3.4f);
+            h.garageYaw = MathUtils.PI; // die Einfahrt zeigt nach -Z
+        } else if (ch.blockcity.debug.TestScenario.env() != null) System.out.println("[HOME] " + h.id + " KEIN PLATZ"); // [DEBUG]
+        h.poi = new CityMap.PointOfInterest("home", h.name, tmp.x, tmp.z);
+        city.pois.add(h.poi);
+        if (h.spec == null) {
+            Places.nearestRoad(city, tmp.x, tmp.z, h.garage);
+            h.garageYaw = Places.roadYaw(city, h.garage.x, h.garage.z);
+        }
+    }
+
+    private Home falkenhorst() { return homes[homes.length - 1]; }
+    public boolean hatFalkenhorst() { return falkenhorst().owned; }
+    /** Platz des Fluganzugs in der Halle. */
+    public boolean anzugplatz(Vector3 o) {
+        Home h = falkenhorst();
+        if (h.spec == null) return false;
+        o.set(h.ox + h.spec.x0() + h.spec.w * .3f, h.oy + .1f, h.oz + h.spec.zf() + h.spec.d * .55f);
+        return true;
+    }
+
+    // ---------- Kaufen und Verkaufen (Haustür und Handy) ----------
+    /** Kauft das Haus, egal wo ich gerade bin. */
+    public boolean kaufen(Home h) {
+        if (h.owned || !world.spendMoney(h.price, h.name + " gekauft")) return false;
+        h.owned = true;
+        persist();
+        SaveSystem s = SaveSystem.get(world);
+        if (s != null) s.save();
+        ch.blockcity.economy.Grundbuch.get(world).gekauft(h.name, h.price);
+        return true;
+    }
+    /** Verkauft ein Haus zu 70 Prozent. Die Autos ziehen in andere Garagen um, sonst geht es nicht. */
+    public boolean verkaufen(Home h) {
+        if (!h.owned || h.price == 0) return false;
+        if (freeSlots() - (h.cap - h.count) < h.count) { world.toast("Zuerst Platz schaffen: Deine Autos haben sonst keine Garage.", 3.5f, new Color(1f, 0.6f, 0.4f, 1)); return false; }
+        raeumen(h);
+        for (Home z : homes) while (z != h && z.owned && z.count < z.cap && h.count > 0) move(h, h.count - 1, z);
+        h.owned = false;
+        if (lastHome >= 0 && homes[lastHome] == h) lastHome = 0;
+        world.addMoney(h.price / 10 * 7, h.name + " verkauft");
+        persist();
+        SaveSystem s = SaveSystem.get(world);
+        if (s != null) s.save();
+        return true;
+    }
+
+    // ---------- Autos sichtbar auf ihren Plätzen ----------
+    /** Tiefgarage, in der ich gerade stehe, sonst null. */
+    private Home unten;
+    private com.badlogic.gdx.graphics.g3d.Model halle;
+    private com.badlogic.gdx.graphics.g3d.ModelInstance hallenBild;
+    public boolean inTiefgarage() { return unten != null; }
+
+    private void raeumen(Home h) { for (int k = 0; k < MAXCAP; k++) { if (h.steht[k] != null) { stand(h, k); h.steht[k].removed = true; h.steht[k] = null; } } }
+    private void stand(Home h, int k) { Car c = h.steht[k]; if (c != null && k < h.count) h.gHp[k] = c.dead || c.exploded ? Math.max(1, maxHp(h, k) * .3f) : Math.max(1, c.health); }
+
+    private void parken(GameWorld w) {
+        Vehicle ich = w.player.vehicle;
+        for (Home h : homes) {
+            if (h.spec == null || !h.owned) { if (h.steht[0] != null) raeumen(h); continue; }
+            boolean zeigen = h.tief() ? unten == h : h.center.dst2(w.player.pos) < 130 * 130 && unten == null;
+            if (!zeigen) { for (int k = 0; k < h.count; k++) if (h.steht[k] != null) { raeumen(h); break; } continue; }
+            for (int k = 0; k < h.count; k++) {
+                Car c = h.steht[k];
+                if (c != null && c == ich) { losfahren(w, h, k); return; }
+                if (c != null && (c.removed || c.dead || c.exploded)) { stand(h, k); h.steht[k] = null; continue; }
+                if (c != null && !h.tief() && c.pos.dst2(h.center) > 40 * 40) { h.gLive[k] = c; h.steht[k] = null; continue; } // jemand hat es weggefahren
+                if (c != null || h.gLive[k] != null) continue;
+                float x, z, yaw = MathUtils.PI, y = h.oy;
+                if (h.tief()) { float[] p = Villen.hallenplatz(h.spec, k); x = p[0]; z = p[1]; yaw = p[2]; y = h.oy - Villen.TIEFE; }
+                else { x = h.spec.platzX(k); z = h.spec.platzZ(k); }
+                Color col = new Color(); Color.rgba8888ToColor(col, h.gPaint[k]);
+                c = VehicleFactory.create(w, h.gType[k], h.ox + x, h.oz + z, yaw, col);
+                c.pos.set(h.ox + x, y, h.oz + z);
+                c.trafficOwned = false; c.health = Math.min(c.maxHealth, h.gHp[k]);
+                ch.blockcity.economy.TuningShop ts = ch.blockcity.economy.TuningShop.get(w);
+                if (ts != null && h.gTune[k] != null) ts.applyCsv(c, h.gTune[k]);
+                h.steht[k] = c;
+            }
+        }
+    }
+
+    /** Ich bin in ein parkiertes Auto gestiegen: ab jetzt ist es unterwegs. Aus der Tiefgarage geht es direkt vor die Rampe. */
+    private void losfahren(GameWorld w, Home h, int k) {
+        Car c = h.steht[k];
+        h.steht[k] = null; h.gLive[k] = c;
+        EconomySystem es = EconomySystem.get(w);
+        Color col = new Color(); Color.rgba8888ToColor(col, h.gPaint[k]);
+        if (es != null && !es.isMine(c)) es.registerCar(c, col);
+        if (unten == h) {
+            hinauf(w, false);
+            c.pos.set(h.garage.x, h.oy + .1f, h.garage.z - 1); c.yaw = h.garageYaw; c.speed = 0;
+            w.player.pos.set(c.pos); w.camera.snapTo(w);
+            AudioSystem.play(w, "tuer_auf", .9f);
+        }
+        persist();
+    }
+
+    /** Mit dem Lift in die Tiefgarage. */
+    public void hinunter(Home h) {
+        if (!h.tief() || world.player.vehicle != null) return;
+        if (unten != null) hinauf(world, false);
+        float[] a = Villen.halle(h.spec), l = Villen.lift(h.spec);
+        unten = h;
+        world.city.keller = new CityMap.Keller(h.ox + a[0], h.oz + a[1], h.ox + a[2], h.oz + a[3], h.oy - Villen.TIEFE, Villen.HOCH);
+        halle = Villen.hallenmodell(h.spec);
+        hallenBild = new com.badlogic.gdx.graphics.g3d.ModelInstance(halle);
+        hallenBild.transform.setToTranslation(h.ox, h.oy - Villen.TIEFE, h.oz);
+        world.player.pos.set(h.ox + l[0] + .9f, h.oy - Villen.TIEFE + .02f, h.oz + l[1]); world.player.vel.setZero();
+        world.player.yaw = MathUtils.HALF_PI;
+        world.camera.snapTo(world);
+        AudioSystem.play(world, "tuer_auf", 1);
+        MenuUi.close();
+    }
+    private void hinauf(GameWorld w, boolean ichAuch) {
+        Home h = unten;
+        if (h == null) return;
+        raeumen(h);
+        unten = null; w.city.keller = null; hallenBild = null;
+        if (halle != null) { halle.dispose(); halle = null; }
+        if (ichAuch) { w.player.pos.set(h.garage.x, h.oy + .05f, h.garage.z); w.player.vel.setZero(); w.player.yaw = MathUtils.PI; w.camera.snapTo(w); }
+    }
+    /** Solange ich unten bin: Säulen, Lift und Ausstieg. */
+    private boolean kellerlauf(GameWorld w) {
+        Home h = unten;
+        if (h == null) return false;
+        Vector3 p = w.player.pos;
+        if (w.player.dead || w.player.vehicle == null && !w.city.keller.drin(p)) { hinauf(w, false); return false; }
+        if (w.player.vehicle != null) return true;
+        float[] a = Villen.halle(h.spec), l = Villen.lift(h.spec);
+        int n = (h.spec.plaetze + 1) / 2; float br = (a[2] - a[0] - 4) / n;
+        for (int i = 0; i <= n; i += 3) for (int k = -1; k <= 1; k += 2) hinaus(w, new float[]{h.ox + a[0] + 3.8f + i * br, h.oz + l[1] + k * 3.4f, .26f, .26f}, p.x, p.z);
+        float dx = p.x - h.ox - l[0], dz = p.z - h.oz - l[1];
+        if (dx * dx + dz * dz < 2.2f * 2.2f) {
+            w.player.claimAction("HINAUF");
+            hint = "Tippe: Mit dem Lift hinauf";
+            if (w.controls.actionPressed) { w.controls.actionPressed = false; hinauf(w, true); AudioSystem.play(w, "tuer_zu", 1); }
+        } else hint = h.count == 0 ? "Tiefgarage: noch leer" : "Steig in eines deiner Autos ein, es fährt direkt hinaus";
+        return true;
     }
 
     /** Zuletzt bewohntes Haus (Spawn beim Laden). */
@@ -262,10 +419,12 @@ public class HomeSystem implements GameSystem {
             if (ch) persist();
         }
         checkLive();
+        parken(w);
         Vehicle cur = w.player.vehicle;
         if (prev != null && cur == null && !w.player.dead) tryStore(prev);
         prev = cur;
         hint = null;
+        if (kellerlauf(w)) return;
         tuerBewegen(w, dt);
         if (w.player.dead || cur != null || MenuUi.isOpen()) return;
         Vector3 pp = w.player.pos;
@@ -275,7 +434,7 @@ public class HomeSystem implements GameSystem {
             if (h.spec == null) continue;
             float lx = pp.x - h.ox, lz = pp.z - h.oz;
             HouseBuilder.Spec sp = h.spec;
-            if (lx < sp.x0() || lx > sp.x0() + sp.w || lz < sp.zf() || lz > sp.zf() + sp.d) continue;
+            if (lx < sp.x0() || lx > sp.x0() + sp.w || lz < sp.zf() || lz > sp.zf() + sp.d || Math.abs(pp.y - h.oy) > 2.5f) continue;
             if (h.owned && lastHome != i) { lastHome = i; persist(); }
             float bdx = lx - (sp.bedX() + 0.6f), bdz = lz - sp.bedZ(), wdx = lx - sp.wardX(), wdz = lz - (sp.wardZ() - 0.9f);
             if (bdx * bdx + bdz * bdz < 1.95f * 1.95f) {
@@ -308,15 +467,15 @@ public class HomeSystem implements GameSystem {
             if (h.spec == null && d < ZONE * ZONE && d < bd) { bd = d; best = h; garage = false; }
             if (h.owned) {
                 dx = h.garage.x - pp.x; dz = h.garage.z - pp.z; d = dx * dx + dz * dz;
-                if (d < GARAGE_R * GARAGE_R && d < bd) { bd = d; best = h; garage = true; }
+                if (d < (h.tief() ? GARAGE_R * GARAGE_R : 9) && d < bd) { bd = d; best = h; garage = true; }
             }
         }
         if (best == null) return;
-        w.player.claimAction(garage ? "GARAGE" : "HAUS");
-        hint = garage ? "Tippe: Garage (" + best.count + "/" + best.cap + ")" : "Tippe: " + best.name;
+        w.player.claimAction(garage ? best.tief() ? "HINUNTER" : "GARAGE" : "HAUS");
+        hint = garage ? (best.tief() ? "Tippe: Tiefgarage (" : "Tippe: Garage (") + best.count + "/" + best.cap + ")" : "Tippe: " + best.name;
         if (w.controls.actionPressed) {
             w.controls.actionPressed = false;
-            if (garage) openGarage(best); else openHome(best);
+            if (garage && best.tief()) hinunter(best); else if (garage) openGarage(best); else openHome(best);
         }
     }
 
@@ -386,7 +545,8 @@ public class HomeSystem implements GameSystem {
         b.gType[k] = a.gType[i]; b.gPaint[k] = a.gPaint[i]; b.gHp[k] = a.gHp[i]; b.gTune[k] = a.gTune[i]; b.gLive[k] = a.gLive[i];
     }
 
-    private static void removeSlot(Home h, int k) {
+    private void removeSlot(Home h, int k) {
+        raeumen(h);
         for (int i = k; i < h.count - 1; i++) copySlot(h, i + 1, h, i);
         h.count--;
         h.gLive[h.count] = null; h.gType[h.count] = null; h.gTune[h.count] = null;
@@ -435,7 +595,7 @@ public class HomeSystem implements GameSystem {
     public int sellValue(Home h, int k) {
         VehicleType t = VehicleType.get(h.gType[k]);
         if (t == null) return 0;
-        syncHp(h, k);
+        syncHp(h, k); stand(h, k);
         float mx = t.health * VehicleFactory.HP_MULT;
         float f = mx > 0 ? Math.max(0.4f, Math.min(1f, h.gHp[k] / mx)) : 1f;
         return Math.round(t.price * 0.5f * f / 10f) * 10;
@@ -459,6 +619,7 @@ public class HomeSystem implements GameSystem {
 
     /** Auto in ein anderes eigenes Haus verschieben (Platz wechselt sofort, ein Auto in der Garage steht danach dort). */
     public boolean move(Home from, int k, Home to) {
+        raeumen(from); raeumen(to);
         if (from == to || !to.owned || to.count >= to.cap || k >= from.count) return false;
         int n = to.count++;
         copySlot(from, k, to, n);
@@ -495,6 +656,7 @@ public class HomeSystem implements GameSystem {
     }
 
     private Car spawn(Home h, int k, float x, float z, float yaw) {
+        raeumen(h);
         Color col = new Color(); Color.rgba8888ToColor(col, h.gPaint[k]);
         Car car = VehicleFactory.create(world, h.gType[k], x, z, yaw, col);
         car.trafficOwned = false;
@@ -505,6 +667,25 @@ public class HomeSystem implements GameSystem {
         ch.blockcity.economy.TuningShop ts = ch.blockcity.economy.TuningShop.get(world);
         if (ts != null && h.gTune[k] != null) ts.applyCsv(car, h.gTune[k]);
         return car;
+    }
+
+    /** Test: Haus zeigen. art: aussen, hinten, drin, oben, keller, frei. */
+    public void debugHaus(GameWorld w, String id, String art, int autos) {
+        w.camera.override = false;
+        for (Home h : homes) if (h.id.equals(id)) {
+            if (h.spec == null) { System.out.println("[HOME] kein Platz für " + id); return; }
+            float L = h.spec.lot();
+            String[] t = {"sports", "suv", "supercar", "sedan", "van", "bike"};
+            for (int k = h.count; k < Math.min(autos, h.cap); k++) { h.owned = true; h.count = k + 1; h.gType[k] = VehicleType.get(t[k % t.length]) == null ? "sports" : t[k % t.length]; h.gPaint[k] = Color.rgba8888(new Color().fromHsv(k * 47, .8f, .9f)) | 255; h.gHp[k] = 200; h.gTune[k] = null; }
+            w.player.pos.set(h.ox + h.spec.doorX(), h.oy + .1f, h.oz + h.spec.zf() - 3); w.player.yaw = 0; w.camera.yaw = 0;
+            switch (art) {
+                case "aussen", "hinten" -> { float s = art.equals("aussen") ? -1 : 1; w.camera.override = true; w.camera.overridePos.set(h.ox + s * L * .55f, h.oy + L * .42f, h.oz + s * L * 1.02f); w.camera.overrideLook.set(h.ox, h.oy + 3, h.oz); w.camera.overrideFov = 60; }
+                case "drin" -> { h.owned = true; w.player.pos.z = h.oz + h.spec.zf() + 2; w.camera.snapTo(w); }
+                case "oben" -> { h.owned = true; w.player.pos.z = h.oz + h.spec.zf() + 2; w.camera.override = true; w.camera.overridePos.set(h.ox + h.spec.x0() + h.spec.w / 2, h.oy + h.spec.w * .85f, h.oz + h.spec.zf() - 2); w.camera.overrideLook.set(h.ox + h.spec.x0() + h.spec.w / 2, h.oy, h.oz + h.spec.zf() + h.spec.d / 2); w.camera.overrideFov = 70; }
+                case "keller" -> { h.owned = true; hinunter(h); }
+                default -> w.camera.snapTo(w);
+            }
+        }
     }
 
     // ---------- Debug (Testszenario "home") ----------
@@ -564,14 +745,9 @@ public class HomeSystem implements GameSystem {
     private void openHome(Home h) {
         MenuPanel m = new MenuPanel(h.name);
         if (!h.owned) {
-            m.text = h.desc + "\nPreis: " + MenuUi.chf(h.price) + ". Mit Bett, Garderobe und Garage für " + h.cap + (h.cap == 1 ? " Auto." : " Autos.");
+            m.text = h.desc + "\nPreis: " + MenuUi.chf(h.price) + ". Mit Bett, Garderobe und " + (h.tief() ? "Tiefgarage" : "Garage") + " für " + h.cap + (h.cap == 1 ? " Auto." : " Autos.");
             MenuPanel.Item it = m.add("Kaufen", MenuUi.chf(h.price), pp -> {
-                if (!world.spendMoney(h.price, h.name + " gekauft")) return;
-                h.owned = true;
-                world.toast(h.name + " gehört jetzt dir!", 3f, new Color(1f, 0.85f, 0.2f, 1));
-                persist();
-                SaveSystem s = SaveSystem.get(world);
-                if (s != null) s.save();
+                if (!kaufen(h)) return;
                 openHome(h);
             });
             it.enabled = world.money >= h.price;
@@ -583,6 +759,7 @@ public class HomeSystem implements GameSystem {
         m.add("Einrichtung", Einrichtung.NAMEN[h.stil], pp -> openStil(h));
         m.add("Garderobe", null, pp -> openWardrobe(h));
         if (world.player.jetpack) m.add(world.player.jetpackAn ? "Jetpack ablegen" : "Jetpack umschnallen", null, pp -> { world.player.jetpackAn = !world.player.jetpackAn; openHome(h); });
+        if (h.tief()) m.add("In die Tiefgarage", "Lift", pp -> hinunter(h));
         m.add("Garage", h.count + "/" + h.cap, pp -> openGarage(h));
         MenuUi.open(m);
     }
@@ -718,7 +895,7 @@ public class HomeSystem implements GameSystem {
     private static boolean inside(Home h, Vector3 p) {
         HouseBuilder.Spec sp = h.spec;
         float lx = p.x - h.ox, lz = p.z - h.oz;
-        return lx > sp.x0() - 0.5f && lx < sp.x0() + sp.w + 0.5f && lz > sp.zf() - 0.3f && lz < sp.zf() + sp.d + 0.5f && p.y < h.oy + 3f;
+        return p.y > h.oy - 1 && lx > sp.x0() - 0.5f && lx < sp.x0() + sp.w + 0.5f && lz > sp.zf() - 0.3f && lz < sp.zf() + sp.d + 0.5f && p.y < h.oy + 3f;
     }
 
     // ---------- Haustür ----------
@@ -784,16 +961,18 @@ public class HomeSystem implements GameSystem {
     public void render3d(GameWorld w, RenderContext ctx) {
         MarkerRenderer mr = MarkerRenderer.get();
         Vector3 pp = w.player.pos;
+        if (unten != null) { if (hallenBild != null) ctx.batch.render(hallenBild, stubenlicht); return; }
         for (Home h : homes) {
-            if (h.inst != null) ctx.draw(h.inst, h.center, 16f);
+            float gr = h.spec == null ? 16 : h.spec.lot() * .75f;
+            if (h.inst != null) ctx.draw(h.inst, h.center, gr);
             if (h.inst != null) moebel(ctx, h);
-            if (h.roofInst != null && !inside(h, pp)) ctx.draw(h.roofInst, h.center, 16f);
+            if (h.roofInst != null && !inside(h, pp)) ctx.draw(h.roofInst, h.center, gr + 6);
             float dx = h.poi.pos.x - pp.x, dz = h.poi.pos.z - pp.z;
             if (dx * dx + dz * dz > 220f * 220f) continue;
             if (h.owned) tint.set(0.3f, 0.8f, 1f, 1); else tint.set(1f, 0.9f, 0.3f, 1);
             if (h.spec == null) mr.pillar(ctx, h.poi.pos.x, 0f, h.poi.pos.z, 0.8f, 20f, tint);
             else {
-                if (!inside(h, pp) && dx * dx + dz * dz > 100f) mr.pillar(ctx, h.poi.pos.x, 0f, h.poi.pos.z, 0.5f, 20f, tint);
+                if (!inside(h, pp) && dx * dx + dz * dz > 100f) mr.pillar(ctx, h.poi.pos.x, h.oy, h.poi.pos.z, 0.5f, 20f, tint);
                 else mr.groundRing(ctx, h.ox + h.spec.doorX(), h.oy + 0.12f, h.oz + h.spec.zf() + INNEN_Z, 1f, tint);
                 if (h == nah || dx * dx + dz * dz < 80f * 80f) {
                     float g = h == nah ? offen * offen * (3 - 2 * offen) * -95f : 0;
@@ -803,7 +982,7 @@ public class HomeSystem implements GameSystem {
             }
             if (h.owned) {
                 tint.set(0.55f, 0.6f, 1f, 1);
-                mr.groundRing(ctx, h.garage.x, 0f, h.garage.z, 3.4f, tint);
+                if (h.tief()) mr.groundRing(ctx, h.garage.x, h.oy, h.garage.z, 3.4f, tint);
             }
         }
     }

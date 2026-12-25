@@ -85,6 +85,7 @@ public final class Gelaende {
             if (weg[k] > 0) s += steil[k];
             h[k] = s < .02f ? 0 : s;
         }
+        for (int j = 0; j < N; j++) for (int i = 0; i < 64; i++) { float k = Klippe.hoehe(m, i, j); if (k >= 0) h[j * N + i] = k; }
         for (int[] b : BERGE) gipfelweg(m, weg, b);
         // Über der Baumgrenze stehen nur noch einzelne Tannen
         for (int z = 0; z < SIZE; z++) for (int x = 0; x < SIZE; x++) if (m.tiles[idx(x, z)] == TREE) {

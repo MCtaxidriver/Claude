@@ -78,6 +78,7 @@ public class Activities implements GameSystem, GameListener {
 
     @Override
     public void update(GameWorld w, float dt) {
+        Erbe.tick(dt);
         if (clearHeat) { clearHeat = false; WantedSystem.clear(w); }
         prevWanted = w.wantedLevel;
         tagZeit += dt;

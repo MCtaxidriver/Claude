@@ -126,7 +126,7 @@ public final class Netz {
 
     private void vorstellen() {
         Player p = welt.player;
-        sende("L|" + meinName() + "|" + farbe(p.instance, "shirt") + "," + farbe(p.instance, "pants") + "," + farbe(p.instance, "hair") + "," + p.frisur + "," + p.bart + "," + p.hut + "," + p.brille + "|" + GameWorld.VERSION);
+        sende("L|" + meinName() + "|" + farbe(p.instance, "shirt") + "," + farbe(p.instance, "pants") + "," + farbe(p.instance, "hair") + "," + p.frisur + "," + p.bart + "," + p.hut + "," + p.brille + "," + (ch.blockcity.world.Falke.an ? 1 : 0) + "|" + GameWorld.VERSION);
     }
     private static int farbe(ModelInstance m, String teil) {
         var t = m == null ? null : m.getMaterial(teil);
@@ -233,6 +233,7 @@ public final class Netz {
             case "VH" -> { if (Integer.parseInt(p[2]) == ich && welt.wantedLevel > 0) { ch.blockcity.police.PoliceSystem ps = welt.system(ch.blockcity.police.PoliceSystem.class); if (ps != null) ps.verhaften(welt); } }
             case "RA" -> m.raum = Integer.parseInt(p[2]);
             case "N", "A", "U", "Q", "Y", "J", "UE", "UN", "GI", "IM", "BD", "SP" -> umfeld.lies(m, p);
+            case "$B", "$V", "$Z", "$G", "$A", "$N", "$K" -> ch.blockcity.economy.Grundbuch.get(welt).lies(m, p);
             case "F" -> fangenSetzen(Integer.parseInt(p[2]), MathUtils.clamp(f(p[3]), 0, FANG_ZEIT));
             case "G" -> rennenSetzen(f(p[2]), f(p[3]), p[4], 5, m.name);
             case "Z" -> { if (rennen) { rennen = false; welt.toast(m.name + " gewinnt das Rennen!", 5, m.farbe); ch.blockcity.audio.AudioSystem.play("gescheitert", .7f, 1); } }

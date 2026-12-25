@@ -54,6 +54,7 @@ public class EconomySystem implements GameSystem {
     public int propPrice(int i) { return props[i].price; }
     public int propIncome(int i) { return props[i].income; }
     public boolean propOwned(int i) { return owned.contains(props[i].id); }
+    void setProp(int i, boolean ja) { if (ja) owned.add(props[i].id); else owned.remove(props[i].id); }
     public CityMap.PointOfInterest propPoi(int i) { return props[i].poi; }
 
     private final GameWorld world;
@@ -225,6 +226,8 @@ public class EconomySystem implements GameSystem {
     /** Debug: Hut + Brille ausrüsten. */
     public void debugEquip(int h, int g) { hat = h; glasses = g; applyAcc(); }
 
+    /** Eigene Kleider wieder anziehen, nachdem ich etwas anderes trug. */
+    public void kleiderNeu() { world.player.setColors(new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.15f, 0.25f, 0.55f, 1), null); applyColors(); }
     private void applyColors() {
         Color s = null, p = null;
         if (shirt != 0) { s = new Color(); Color.rgba8888ToColor(s, shirt); }
@@ -235,7 +238,8 @@ public class EconomySystem implements GameSystem {
     private int income() {
         int n = 0;
         for (Prop p : props) if (owned.contains(p.id)) n += p.income;
-        return n;
+        Grundbuch g = Grundbuch.get(world);
+        return Math.round((g == null ? n : n + g.zusatzErtrag()) * ch.blockcity.activities.Faehigkeiten.vermieter());
     }
 
     private boolean showroomDone;
@@ -289,10 +293,10 @@ public class EconomySystem implements GameSystem {
         if (incomeTimer >= 60f) {
             incomeTimer = 0;
             int inc = income();
-            if (inc > 0) w.addMoney(inc, "Einnahmen deiner Immobilien");
+            if (inc > 0) { w.addMoney(inc, "Einnahmen deiner Immobilien"); ch.blockcity.activities.Faehigkeiten.lerne(ch.blockcity.activities.Faehigkeiten.VERMIETER, 6 + (float) Math.sqrt(inc) * .4f); }
             if (bank > 0) {
                 int zins = Math.min(250, Math.max(1, bank / 2000)); // 0.05 % pro Minute, höchstens CHF 250
-                bank += zins;
+                bank = (int) Math.min(GameWorld.MAX_GELD, (long) bank + zins);
                 w.toast("Bankzins: +" + zins + " CHF auf dem Konto", 2.5f, new Color(0.5f, 0.8f, 1f, 1));
             }
         }
@@ -694,8 +698,8 @@ public class EconomySystem implements GameSystem {
         m.text = "Guthaben auf dem Konto: " + MenuUi.chf(bank) + ". Zins: 1% pro Minute (der Banker lächelt dünn).";
         MenuUi.priceTag(m.add("1'000 CHF einzahlen", null, pp -> { if (world.money >= 1000) { world.money -= 1000; bank += 1000; openBank(shop); } }), world.money, 1000);
         MenuUi.priceTag(m.add("10'000 CHF einzahlen", null, pp -> { if (world.money >= 10000) { world.money -= 10000; bank += 10000; openBank(shop); } }), world.money, 10000);
-        m.add("Alles einzahlen", null, pp -> { bank += world.money; world.money = 0; openBank(shop); });
-        m.add("Alles abheben", MenuUi.chf(bank), pp -> { world.money += bank; bank = 0; openBank(shop); });
+        m.add("Alles einzahlen", null, pp -> { int g = (int) Math.min(world.money, (long) GameWorld.MAX_GELD - bank); bank += g; world.money -= g; openBank(shop); });
+        m.add("Alles abheben", MenuUi.chf(bank), pp -> { int g = (int) Math.min(bank, (long) GameWorld.MAX_GELD - world.money); world.money += g; bank -= g; openBank(shop); });
         MenuUi.open(m);
     }
 
@@ -706,9 +710,8 @@ public class EconomySystem implements GameSystem {
         m.text = p.desc + "\nEinnahmen: " + MenuUi.chf(p.income) + " pro Minute, automatisch.";
         if (!has) {
             MenuPanel.Item it = m.add("Kaufen", MenuUi.chf(p.price), pp -> {
-                if (!world.spendMoney(p.price, p.name + " gekauft")) return;
-                owned.add(p.id);
-                world.toast(p.name + " gehört jetzt dir!", 3f, new Color(1f, 0.85f, 0.2f, 1));
+                Grundbuch g = Grundbuch.get(world);
+                if (!g.kaufen(g.am(p.poi))) return;
                 SaveSystem s = SaveSystem.get(world);
                 if (s != null) s.save();
                 MenuUi.close();

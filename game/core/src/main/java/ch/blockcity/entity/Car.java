@@ -149,6 +149,8 @@ public class Car extends Vehicle {
         float fx = forwardX(), fz = forwardZ();
         float lx = fz, lz = -fx; // links
         if (throttle > 0.05f) {
+            float maxSpeed = this.maxSpeed, accel = this.accel;
+            if (driver instanceof Player) { float k = ch.blockcity.activities.Faehigkeiten.fahrer(); maxSpeed *= k; accel *= k; } // geübte Fahrer holen mehr heraus
             if (speed < 0) speed += brakeDecel * dt * throttle; else if (speed < maxSpeed) speed += accel * dt * throttle * (1f - 0.55f * speed / maxSpeed);
         } else if (throttle < -0.05f) {
             if (speed > 0.5f) speed -= brakeDecel * dt * -throttle; else speed += accel * 0.6f * dt * throttle;

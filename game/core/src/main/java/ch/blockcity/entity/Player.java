@@ -100,6 +100,8 @@ public class Player extends Character {
     public void damage(float amount, Actor source) {
         if (dead || verreist) return;
         if (ch.blockcity.activities.Cheats.god) return;
+        if (source != null) amount *= ch.blockcity.activities.Faehigkeiten.schutz();
+        amount *= ch.blockcity.world.Falke.schutz(source, this);
         if (nahkampf == 1 && aiming && punchTimer <= 0f && source instanceof Character && source != this && source.pos.dst2(pos) < 6.5f) {
             // Deckung mit den Fäusten: Schläge von vorn kommen nur noch schwach durch
             float dx = source.pos.x - pos.x, dz = source.pos.z - pos.z;
@@ -175,10 +177,12 @@ public class Player extends Character {
         float mx = c.moveX, my = c.moveY;
         float len = (float) Math.sqrt(mx * mx + my * my);
         if (len > 1) { mx /= len; my /= len; len = 1; }
+        if (ch.blockcity.world.Falke.steuern(world, this, c, dt, drin)) return;
         boolean run = c.sprint || len > 0.85f;
         swimming = world.city.tileAt(pos.x, pos.z) == CityMap.WATER && pos.y < 0.5f;
         swimPose = swimming;
-        float speed = (run ? runSpeed : walkSpeed) * len * (swimming ? 0.38f : 1f) * (drin ? 0.62f : 1f);
+        float speed = (run ? runSpeed : walkSpeed) * len * (swimming ? 0.38f * ch.blockcity.activities.Faehigkeiten.schwimmer() : ch.blockcity.activities.Faehigkeiten.tempo()) * (drin ? 0.62f : 1f);
+        if (drin) speed = Math.min(speed, 7f);
         float cy = world.camera.yaw;
         // Kamera schaut in Richtung (sin(cy), cos(cy)); rechts davon ist (-cos(cy), sin(cy))
         float fx = MathUtils.sin(cy), fz = MathUtils.cos(cy);
@@ -199,7 +203,7 @@ public class Player extends Character {
         if (onGround) coyote = 0.12f; else coyote -= dt;
         if (jumpBuffer > 0f) jumpBuffer -= dt;
         if (jumpBuffer > 0f && coyote > 0f && !swimming && vel.y <= 0.5f) { 
-            vel.y = 7.5f; onGround = false; jumpBuffer = 0f; coyote = 0f;
+            vel.y = 7.5f * ch.blockcity.activities.Faehigkeiten.sprung(); onGround = false; jumpBuffer = 0f; coyote = 0f;
             if (len > 0.05f) { vel.x = wx * 1.12f; vel.z = wz * 1.12f; } // Schwung aus dem Lauf mitnehmen
         }
         // Jetpack: antippen heisst springen, halten heisst fliegen
@@ -210,15 +214,15 @@ public class Player extends Character {
                 duese = true;
                 vel.y = Math.min(vel.y + 48 * dt, pos.y > world.city.boden(pos.x, pos.z) + 170 ? 0 : 9);
             }
-            if (!onGround && luftzeit > .22f) { wx *= 2.1f; wz *= 2.1f; if (vel.y < -9) vel.y = Math.min(-9, vel.y + 60 * dt); }
+            if (!onGround && luftzeit > .22f) { float fl = 2.1f * ch.blockcity.activities.Faehigkeiten.flieger(); wx *= fl; wz *= fl; if (vel.y < -9) vel.y = Math.min(-9, vel.y + 60 * dt); }
         }
         moveWithVelocity(world, wx, wz, dt);
         if (aiming || world.camera.firstPerson(world)) yaw = cy; // beim Zielen und in der Ego-Perspektive in Blickrichtung drehen
         // Im Wasser: schwimmen (langsam), erst nach ~30 s Erschöpfung gibt es Schaden
         if (swimming) {
             swimTime += dt;
-            if (swimTime > 22f && !swimWarned) { swimWarned = true; world.toast("Deine Kräfte lassen nach! Schwimm ans Ufer!", 3f); }
-            if (swimTime > 30f) damage(8f * dt, null);
+            if (swimTime > 30f * ch.blockcity.activities.Faehigkeiten.schwimmer() - 8 && !swimWarned) { swimWarned = true; world.toast("Deine Kräfte lassen nach! Schwimm ans Ufer!", 3f); }
+            if (swimTime > 30f * ch.blockcity.activities.Faehigkeiten.schwimmer()) damage(8f * dt, null);
         } else { swimTime = Math.max(0f, swimTime - 4f * dt); if (swimTime < 5f) swimWarned = false; }
     }
 
@@ -273,5 +277,16 @@ public class Player extends Character {
             return;
         }
         super.syncInstance();
+        float neig = ch.blockcity.world.Falke.neigung(ch.blockcity.activities.Cheats.world);
+        if (neig > .5f && vehicle == null && instance != null) instance.transform.translate(0, .9f, 0).rotate(Vector3.X, neig).translate(0, -.9f, 0);
+    }
+
+    /** Im Flug mit dem Anzug: Arme nach hinten, Beine gestreckt. */
+    @Override protected void stellen(float t, float tempo) {
+        if (!ch.blockcity.world.Falke.fliegt() || vehicle != null) return;
+        float k = Math.min(1, tempo / 25), w = MathUtils.sin(t * 5) * 3;
+        pose[ARM_L] = pose[ARM_R] = 8 + 14 * k + w; pose[SEIT_L] = pose[SEIT_R] = 34 - 14 * k; pose[ELL_L] = pose[ELL_R] = -14 + 8 * k;
+        pose[BEIN_L] = 6 + w; pose[BEIN_R] = 2 - w; pose[KNIE_L] = 14 - 10 * k; pose[KNIE_R] = 22 - 16 * k; pose[BEUGE] = 0;
+        nickZiel = 0;
     }
 }

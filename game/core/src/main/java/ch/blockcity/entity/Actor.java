@@ -1,5 +1,6 @@
 package ch.blockcity.entity;
 
+import ch.blockcity.GameWorld;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
@@ -29,6 +30,7 @@ public abstract class Actor {
     /** Schaden nehmen. source darf null sein. */
     public void damage(float amount, Actor source) {
         if (dead) return;
+        if (source instanceof Player && source != this && this instanceof Character) { GameWorld w = ch.blockcity.activities.Cheats.world; if (w != null) { ch.blockcity.activities.Faehigkeiten.getroffen(w, amount, this); amount *= ch.blockcity.activities.Faehigkeiten.schaden(w); } }
         health -= amount;
         if (health <= 0) { health = 0; dead = true; onDeath(source); }
     }

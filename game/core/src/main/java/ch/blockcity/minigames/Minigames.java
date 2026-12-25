@@ -33,7 +33,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     /** Wird vom PedestrianSystem (und sollte vom TrafficSystem) gelesen: waehrend des Zombie-Modus keine Passanten. */
     public static boolean zombieActive;
     // Rekorde / Statistik (auch fuer Achievements)
-    public static int bestBasket, bestBowl, bestWave, bestKills, carsSold, strikesTotal, basketsTotal, bestRaceMs, bestRundeMs, bestPizza, bestRange;
+    public static int bestBasket, bestBowl, bestWave, bestKills, carsSold, strikesTotal, basketsTotal, bestRaceMs, bestRundeMs, bestInselMs, bestPizza, bestRange;
 
     /** Ein pausierendes Overlay-Spiel. */
     interface Game {
@@ -73,7 +73,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     final ChopShop chop;
     final Race race;
     /** Test: Stand des Rennens in einer Zeile. */
-    public String rennstand() { return "aktiv " + race.active + ", Checkpoint " + race.cp + "/" + Race.N + ", Platz " + race.place + ", Medaille " + race.medal; }
+    public String rennstand() { return "aktiv " + race.active + ", Checkpoint " + race.cp + "/" + race.N + ", Platz " + race.place + ", Medaille " + race.medal; }
     final Pizza pizza;
     final Range range;
     public final Freizeit freizeit;
@@ -133,7 +133,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
             bestKills = prefs.getInteger("kills", 0); carsSold = prefs.getInteger("sold", 0); strikesTotal = prefs.getInteger("strikes", 0);
             basketsTotal = prefs.getInteger("baskets", 0);
             bestRaceMs = prefs.getInteger("race", 0);
-            bestRundeMs = prefs.getInteger("runde", 0);
+            bestRundeMs = prefs.getInteger("runde", 0); bestInselMs = prefs.getInteger("insel", 0);
             bestPizza = prefs.getInteger("pizza", 0);
             bestRange = prefs.getInteger("range", 0);
             Freizeit.laden(prefs);
@@ -281,7 +281,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         prefs.putInteger("kills", bestKills); prefs.putInteger("sold", carsSold); prefs.putInteger("strikes", strikesTotal);
         prefs.putInteger("baskets", basketsTotal);
         prefs.putInteger("race", bestRaceMs);
-        prefs.putInteger("runde", bestRundeMs);
+        prefs.putInteger("runde", bestRundeMs); prefs.putInteger("insel", bestInselMs);
         prefs.putInteger("pizza", bestPizza);
         prefs.putInteger("range", bestRange);
         Freizeit.sichern(prefs);
@@ -455,6 +455,10 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     @Override
     public void onPlayerRespawn(GameWorld world) { }
 
+    /** Startpunkt der grossen Inselrunde. */
+    public void inselStart(com.badlogic.gdx.math.Vector3 out) { race.inselStart(out); }
+    public boolean debugTor(com.badlogic.gdx.math.Vector3 o) { return race.debugTor(o); }
+    public static String inselZeit() { return bestInselMs == 0 ? "noch nie gefahren" : Race.fmt(bestInselMs / 1000f); }
     public void debugRaceFinish() { race.debugFinish(); }
     public void debugRaceStart() { race.start(); }
     public void debugZombieStart() { zombies.start(); }

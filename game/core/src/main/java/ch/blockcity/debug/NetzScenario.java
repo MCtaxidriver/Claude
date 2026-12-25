@@ -63,7 +63,7 @@ final class NetzScenario {
     private static final String ABLAUF = System.getenv("BLOCKCITY_ABLAUF");
     private static String[] plan; private static int nr;
     private static String halten = "";
-    private static float arbeitT, tippT;
+    private static float arbeitT, tippT, torT; private static final com.badlogic.gdx.math.Vector3 torO = new com.badlogic.gdx.math.Vector3();
     private static void ablauf(GameWorld w, Controls c, Netz n, float dt) {
         if (plan == null) plan = ABLAUF.split(";");
         while (nr < plan.length && t >= Float.parseFloat(plan[nr].substring(0, plan[nr].indexOf(':')))) {
@@ -71,7 +71,8 @@ final class NetzScenario {
             nr++;
             try { befehl(w, n, b); } catch (RuntimeException e) { System.out.println("[NETZ] FEHLER bei " + b[0]); e.printStackTrace(System.out); }
         }
-        if (halten.contains("vor")) c.moveY = 1;
+        if (halten.contains("tor") && (torT -= dt) < 0) { torT = .1f; if (ch.blockcity.minigames.Minigames.get(w).debugTor(torO) && w.player.vehicle != null) { w.player.vehicle.pos.set(torO.x, w.groundHeight(torO.x, torO.z, 50), torO.z); w.player.vehicle.speed = 0; } }
+        if (halten.contains("vor")) c.moveY = 1; if (halten.contains("nitro")) c.sprint = true; if (halten.contains("hoch")) c.jump = true;
         if (halten.contains("tippt") && (tippT -= dt) <= 0) { tippT = 2.6f; ch.blockcity.minigames.Minigames.get(w).debugMain = .25f + (nr * 7 + (int) (t * 3)) % 5 * .12f; }
         if (halten.contains("schiess") && !w.npcs.isEmpty()) { zielen(w, c, n); c.fire = t % 1.5f < 1; }
         if (halten.contains("arbeite") && (arbeitT -= dt) <= 0) {
@@ -167,6 +168,15 @@ final class NetzScenario {
             case "fertigspiel" -> mg.debugRaceFinish();
             case "tiere" -> { StringBuilder l = new StringBuilder(); for (var h : ch.blockcity.npc.Tiere.get(w).herden) if (h.tiere != null) for (var q : h.tiere) l.append(String.format(java.util.Locale.ROOT, " %.1f:%.1f", q.x, q.z)); System.out.println("[TIERE]" + l); }
             case "herde" -> { var h = ch.blockcity.npc.Tiere.get(w).herden.get(Integer.parseInt(b[1])); w.player.pos.set(h.x + Float.parseFloat(b[2]), w.city.boden(h.x + Float.parseFloat(b[2]), h.z), h.z); w.camera.snapTo(w); }
+            case "wahl" -> ch.blockcity.activities.PhoneHud.debugCode(b[1]);
+            case "geld" -> { w.money = Integer.parseInt(b[1]); }
+            case "stirb" -> { ch.blockcity.activities.Cheats.god = false; w.player.health = 1; w.player.damage(5000, null); }
+            case "insel" -> { com.badlogic.gdx.math.Vector3 o = new com.badlogic.gdx.math.Vector3(); ch.blockcity.minigames.Minigames.get(w).inselStart(o); ch.blockcity.vehicles.VehicleFactory.create(w, "sports", o.x, o.z, 0); w.player.pos.set(o); w.player.enterVehicle(w, w.vehicles.peek()); }
+            case "haus" -> ch.blockcity.home.HomeSystem.get(w).debugHaus(w, b[1], b.length > 2 ? b[2] : "frei", b.length > 3 ? Integer.parseInt(b[3]) : 0);
+            case "anzug" -> { ch.blockcity.world.Falke.besitzt = true; ch.blockcity.world.Falke.umziehen(w); }
+            case "kauf" -> { var g = ch.blockcity.economy.Grundbuch.get(w); int k = Integer.parseInt(b[1]); for (var o : g.alle()) if (k > 0 && !g.mein(o) && g.kaufen(o)) k--; System.out.println("[GRUND] alle=" + g.alle().size + " mein=" + g.anzahl() + " strassen=" + g.strassen() + " proMinute=" + g.proMinute() + " vermoegen=" + g.vermoegen()); }
+            case "blick2" -> { w.camera.yaw = Float.parseFloat(b[1]) * MathUtils.degreesToRadians; w.camera.pitch = Float.parseFloat(b[2]); }
+            case "druck" -> { halten = halten + b[1]; }
             case "kartenbild" -> { // Kacheln, Strassen und Höhen als Bild, Ordner als Argument
                 int gr = ch.blockcity.city.CityMap.SIZE; var pm = new com.badlogic.gdx.graphics.Pixmap(gr, gr, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
                 for (int z = 0; z < gr; z++) for (int x = 0; x < gr; x++) { int k = w.city.tile(x, z); float ho = w.city.boden(ch.blockcity.city.CityMap.cellCenter(x), ch.blockcity.city.CityMap.cellCenter(z)); pm.drawPixel(x, z, (k * 9 & 255) << 24 | (MathUtils.clamp((int) (ho * 3) + 60, 0, 255) << 16) | (k == ch.blockcity.city.CityMap.WATER ? 255 : k == ch.blockcity.city.CityMap.ROAD || k == ch.blockcity.city.CityMap.BRIDGE ? 128 : 0) << 8 | 255); }

@@ -197,13 +197,13 @@ final class MgScenario implements Hud.Overlay {
         if (step == 1 && mg.race.active && mg.race.phase == Race.RUN && w.player.vehicle != null && !"mg_raceslow".equals(name)) {
             if ("mg_racefull".equals(name)) {
                 int lead = 0; boolean fin = false;
-                for (int i = 0; i < Race.NR; i++) if (mg.race.rv[i] != null) { lead = Math.max(lead, mg.race.rv[i].cp); if (mg.race.rv[i].finishT >= 0) fin = true; }
+                for (int i = 0; i < mg.race.NR; i++) if (mg.race.rv[i] != null) { lead = Math.max(lead, mg.race.rv[i].cp); if (mg.race.rv[i].finishT >= 0) fin = true; }
                 int cpn = mg.race.cp;
-                if (cpn < Race.N && (cpn < Race.N - 1 ? (lead > cpn || t > 20f + cpn * 15f) : (fin || t > 110f))) w.player.vehicle.pos.set(mg.race.cx[cpn], w.player.vehicle.pos.y, mg.race.cz[cpn]);
+                if (cpn < mg.race.N && (cpn < mg.race.N - 1 ? (lead > cpn || t > 20f + cpn * 15f) : (fin || t > 110f))) w.player.vehicle.pos.set(mg.race.cx[cpn], w.player.vehicle.pos.y, mg.race.cz[cpn]);
                 return;
             }
             // Test: zum naechsten Checkpoint teleportieren
-            if (t > 6f + mg.race.cp * 0.8f && mg.race.cp < Race.N) { w.player.vehicle.pos.set(mg.race.cx[mg.race.cp], w.player.vehicle.pos.y, mg.race.cz[mg.race.cp]); }
+            if (t > 6f + mg.race.cp * 0.8f && mg.race.cp < mg.race.N) { w.player.vehicle.pos.set(mg.race.cx[mg.race.cp], w.player.vehicle.pos.y, mg.race.cz[mg.race.cp]); }
         }
     }
 }

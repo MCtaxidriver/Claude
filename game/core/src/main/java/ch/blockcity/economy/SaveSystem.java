@@ -14,11 +14,14 @@ public class SaveSystem implements GameSystem {
     private final GameWorld world;
     private float timer;
     private final StringBuilder sb = new StringBuilder();
+    /** Grundbuch aus dem Spielstand. Es entsteht nach mir und holt sich den Text selber. */
+    String grund = "";
 
     public static SaveSystem get(GameWorld w) { return w.system(SaveSystem.class); }
 
     public SaveSystem(GameWorld w) {
         this.world = w;
+        ch.blockcity.activities.Erbe.neu(); ch.blockcity.activities.Faehigkeiten.leeren(); ch.blockcity.world.Falke.neu();
         try { load(); } catch (Throwable t) { /* kaputter Spielstand: ignorieren */ }
     }
 
@@ -90,6 +93,10 @@ public class SaveSystem implements GameSystem {
             }
             p.putString("weapons", sb.toString());
         }
+        ch.blockcity.activities.Erbe.schreiben(p);
+        Grundbuch g = Grundbuch.get(w);
+        if (g != null) p.putString("grund", g.speichern());
+        ch.blockcity.activities.Faehigkeiten.schreiben(p); p.putInteger("falke", (ch.blockcity.world.Falke.besitzt ? 1 : 0) + (ch.blockcity.world.Falke.an ? 2 : 0));
         p.flush();
     }
 
@@ -106,6 +113,9 @@ public class SaveSystem implements GameSystem {
         if (p == null || !p.contains("version")) return;
         GameWorld w = world;
         w.money = p.getInteger("money", w.money);
+        ch.blockcity.activities.Erbe.lesen(p);
+        grund = p.getString("grund", "");
+        ch.blockcity.activities.Faehigkeiten.lesen(p); int fa = p.getInteger("falke", 0); ch.blockcity.world.Falke.besitzt = (fa & 1) != 0; ch.blockcity.world.Falke.an = fa == 3;
         MissionSystem ms = MissionSystem.get(w);
         if (ms != null) ms.loadCompleted(p.getString("missions", ""));
         EconomySystem es = EconomySystem.get(w);

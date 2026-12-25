@@ -196,7 +196,7 @@ public class WorldRenderer implements Disposable {
         ctx.cam.far = ctx.viewDistance + 40f;
         float vorher=ctx.cam.near;
         // Ich erhöhe im Flug die Tiefengenauigkeit für Wasser und Pistenmarkierungen.
-        ctx.cam.near=ch.blockcity.innen.InnenSystem.kameraDrin ? vorher : luftbild ? ctx.cam.position.y*.62f : Math.max(vorher, Math.min(4f, (ctx.cam.position.y-45f)*.025f));
+        ctx.cam.near=ch.blockcity.innen.InnenSystem.kameraDrin || w.city.keller != null || w.camera.schnitt ? vorher : luftbild ? ctx.cam.position.y*.62f : Math.max(vorher, Math.min(4f, (ctx.cam.position.y-45f)*.025f));
         ctx.cam.update();
         ch.blockcity.innen.InnenSystem innen = ch.blockcity.innen.InnenSystem.get(w);
         innen.kamera(ctx);
@@ -205,17 +205,18 @@ public class WorldRenderer implements Disposable {
         if (himmel == null) himmel = new Himmel();
         float wetter = ch.blockcity.weather.WeatherSystem.dark;
         if (!luftbild) himmel.zeichnen(ctx.cam, sky, gestirn, sun.color, nacht, Math.min(1, wetter * 1.3f), smooth(.3f, .9f, ch.blockcity.weather.WeatherSystem.fogMul));
-        if (!ch.blockcity.innen.InnenSystem.kameraDrin) {
+        if (!ch.blockcity.innen.InnenSystem.kameraDrin && w.city.keller == null) {
             if (fern == null) fern = new Fernsicht(w.city);
             fernLicht.set(ambient.color).add(sun.color.r * .6f, sun.color.g * .6f, sun.color.b * .6f, 0);
             fern.zeichnen(ctx.cam, sky, fernLicht, klar, ctx.cam.far);
         }
-        boolean schatt = !luftbild && !ch.blockcity.innen.InnenSystem.kameraDrin && ctx.cam.position.y < 160 && sonnenkraft() > .06f;
+        boolean schatt = !luftbild && w.city.keller == null && !ch.blockcity.innen.InnenSystem.kameraDrin && ctx.cam.position.y < 160 && sonnenkraft() > .06f;
         if (schatten == null) schatten = new Schatten();
         env.shadowMap = schatt && schatten.vorbereiten(w, city, ctx.cam.position, ctx.cam.direction, sun.direction, ch.blockcity.ui.Settings.schatten ? ch.blockcity.ui.Settings.quality : 0) ? schatten : null;
         batch.begin(ctx.cam);
         long tc = ch.blockcity.debug.Profiler.t();
-        if (!H_CITY) city.render(ctx);
+        boolean keller = w.city.keller != null; // unten in der Tiefgarage ist von der Stadt nichts zu sehen
+        if (!H_CITY && !keller) city.render(ctx);
         ch.blockcity.debug.Profiler.addSystem(city, tc);
         float vehMax = Math.min(ctx.viewDistance, ch.blockcity.ui.Settings.vehicleDistance());
         city.lodDistance = ch.blockcity.ui.Settings.detailDistance();
