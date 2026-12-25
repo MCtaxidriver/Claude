@@ -16,8 +16,8 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 
 /**
- * Mit Freunden in derselben Stadt. Jedes Gerät rechnet seine eigene Stadt mit eigenem Verkehr und eigenen Passanten,
- * über das Netz gehen nur die Spieler: wo sie sind, was sie fahren, worauf sie schiessen und was sie sagen.
+ * Mit Freunden in derselben Stadt: Spieler, Sprüche, Schüsse, Uhrzeit und Wetter. Passanten, Verkehr und Polizei teilt
+ * {@link Umfeld}, gemeinsame Aufträge, Spiele und Routen {@link Truppe}. Cheats sind in dieser Zeit gesperrt.
  */
 public final class Netz {
     /** Vom Startprogramm gesetzt, null heisst kein Multiplayer auf diesem Gerät. */
@@ -27,6 +27,8 @@ public final class Netz {
     private static final float TAKT = 1 / 15f, FANG_ZEIT = 180;
 
     final GameWorld welt;
+    public final Umfeld umfeld;
+    public final Truppe truppe;
     public final Array<Mitspieler> leute = new Array<>();
     /** Meine Nummer, 0 solange ich allein bin. */
     public int ich;
@@ -51,12 +53,13 @@ public final class Netz {
 
     public Netz(GameWorld w) {
         welt = w; inst = this;
+        umfeld = new Umfeld(w, this); truppe = new Truppe(w, this);
         name = saeubern(prefs() == null ? "" : prefs().getString("name", ""));
         // Nach dem Wechsel in eine andere Welt steht die Leitung noch, dann behalte ich meine Nummer
         if (leitung != null && leitung.lage() == Leitung.OFFEN) ich = nummer;
     }
 
-    private static com.badlogic.gdx.Preferences prefs() { return Gdx.app == null ? null : Gdx.app.getPreferences("blockcity-netz"); }
+    static com.badlogic.gdx.Preferences prefs() { return Gdx.app == null ? null : Gdx.app.getPreferences("blockcity-netz"); }
 
     public static String saeubern(String s) {
         StringBuilder o = new StringBuilder();
@@ -83,33 +86,47 @@ public final class Netz {
         int lage = leitung.lage();
         for (String z; (z = leitung.holen()) != null; ) try { lies(z); } catch (RuntimeException e) { if (System.getenv("BLOCKCITY_NETZ") != null) e.printStackTrace(System.out); }
         if (lage != alteLage) { if (alteLage == Leitung.OFFEN) { alleWeg(); welt.toast("Du spielst wieder allein", 3); } alteLage = lage; }
-        if (!dabei()) return;
+        ch.blockcity.activities.Cheats.sperren(dabei(), welt);
+        if (!dabei()) { gast(false); return; }
         String hier = wo();
+        gast(!fuehre() && hier.isEmpty());
         for (int i = leute.size - 1; i >= 0; i--) {
             Mitspieler m = leute.get(i);
             m.schritt(welt, dt, m.welt.equals(hier) && m.seit < 6);
             if (m.seit > 25) weg(m);
         }
         mitfahren();
+        gemeinsamGesucht();
+        umfeld.update(dt);
+        truppe.update(dt);
         spiele(dt);
         seitVorher += dt; meinSpruch -= dt; uhr -= dt; gruss -= dt; takt -= dt; schadenTakt -= dt;
+        schreck -= dt; drohTakt -= dt; raumTakt -= dt;
+        if (raumTakt <= 0) { raumTakt = 2; sende("RA|" + meinRaum); }
         if (gruss <= 0) { gruss = 3; vorstellen(); }
         if (takt <= 0) { takt = TAKT; ichBin(hier); }
         if (schadenTakt <= 0) {
             schadenTakt = .1f;
-            for (int i = 0; i < schaden.length; i++) if (schaden[i] > 0) { sende("D|" + i + "|" + Math.round(schaden[i] * 10) / 10f); schaden[i] = 0; }
+            for (int i = 0; i < schaden.length; i++) {
+                if (schaden[i] > 0) { sende("D|" + i + "|" + Math.round(schaden[i] * 10) / 10f + "|-1"); schaden[i] = 0; }
+                if (npcSchaden[i] > 0) { sende("D|" + i + "|" + Math.round(npcSchaden[i] * 10) / 10f + "|" + npcNr[i]); npcSchaden[i] = 0; }
+            }
         }
-        if (uhr <= 0 && leitung.gastgeber()) { uhr = 4; sende("T|" + Math.round(welt.dayTime * 1000) / 1000f); }
+        if (uhr <= 0 && fuehre() && hier.isEmpty()) {
+            uhr = 2;
+            WeatherSystem ws = WeatherSystem.get(welt);
+            sende("T|" + Math.round(welt.dayTime * 1000) / 1000f + "|" + (ws == null ? 0 : ws.state()) + "|" + zahl(WeatherSystem.naesse) + "|" + (ch.blockcity.world.Winter.an() ? 1 : 0));
+        }
     }
 
     public void schneeball(Vector3 o, Vector3 r) { if (dabei()) sende("W|" + zahl(o.x) + "|" + zahl(o.y) + "|" + zahl(o.z) + "|" + zahl(r.x) + "|" + zahl(r.y) + "|" + zahl(r.z)); }
     private static float zahl(float a) { return Math.round(a * 100) / 100f; }
-    private void sende(String s) { leitung.senden(s); }
-    private String wo() { return welt.city.fremd == null ? "" : welt.city.fremd.getClass().getSimpleName(); }
+    public void sende(String s) { leitung.senden(s); }
+    String wo() { return welt.city.fremd == null ? "" : welt.city.fremd.getClass().getSimpleName(); }
 
     private void vorstellen() {
         Player p = welt.player;
-        sende("L|" + meinName() + "|" + farbe(p.instance, "shirt") + "," + farbe(p.instance, "pants") + "," + farbe(p.instance, "hair") + "," + p.frisur + "," + p.bart + "," + p.hut + "," + p.brille);
+        sende("L|" + meinName() + "|" + farbe(p.instance, "shirt") + "," + farbe(p.instance, "pants") + "," + farbe(p.instance, "hair") + "," + p.frisur + "," + p.bart + "," + p.hut + "," + p.brille + "|" + GameWorld.VERSION);
     }
     private static int farbe(ModelInstance m, String teil) {
         var t = m == null ? null : m.getMaterial(teil);
@@ -120,6 +137,7 @@ public final class Netz {
     private void z(float f) { b.append('|').append(Math.round(f * 100) / 100f); }
     private void fein(float f) { b.append('|').append(Math.round(f * 10000) / 10000f); }
 
+    private static boolean still(GameWorld w) { return w.paused; }
     private final Vector3 vorher = new Vector3();
     private float seitVorher;
 
@@ -128,7 +146,7 @@ public final class Netz {
         Vehicle f = p.vehicle;
         WeaponSystem ws = WeaponSystem.get(welt);
         int waffe = ws == null ? 0 : ws.current;
-        int m = (p.aiming ? 1 : 0) | (p.swimPose ? 2 : 0) | (p.onGround ? 0 : 4) | (p.dead ? 8 : 0) | (p.twoHanded ? 16 : 0) | (p.nahkampf & 3) << 5 | (p.knockdownTimer > 0 ? 128 : 0);
+        int m = (p.aiming ? 1 : 0) | (p.swimPose ? 2 : 0) | (p.onGround ? 0 : 4) | (p.dead ? 8 : 0) | (p.twoHanded ? 16 : 0) | (p.nahkampf & 3) << 5 | (p.knockdownTimer > 0 ? 128 : 0) | (welt.wantedLevel & 7) << 8 | (still(welt) ? 2048 : 0);
         b.setLength(0);
         b.append('S'); z(p.pos.x); z(p.pos.y); z(p.pos.z);
         boolean gast = f instanceof Geist, still = welt.paused;
@@ -160,7 +178,7 @@ public final class Netz {
         int von = Integer.parseInt(p[0]);
         if (von == 0) {
             switch (p[1]) {
-                case "I" -> { ich = nummer = Integer.parseInt(p[2]); gruss = 0; welt.toast(leitung.gastgeber() ? "Deine Stadt ist offen" : "Du bist in der Stadt deiner Freunde", 4, GRUEN); }
+                case "I" -> { ich = nummer = Integer.parseInt(p[2]); gruss = 0; umfeld.allein(); welt.toast(leitung.gastgeber() ? "Deine Stadt ist offen. Cheats sind jetzt aus" : "Du bist in der Stadt deiner Freunde. Cheats sind aus", 4, GRUEN); }
                 case "X" -> { Mitspieler m = finde(Integer.parseInt(p[2])); if (m != null) { welt.toast(m.name + " ist gegangen", 3); weg(m); } }
                 case "V" -> welt.toast("Die Stadt ist voll", 4);
                 default -> { }
@@ -177,36 +195,170 @@ public final class Netz {
                 String alt = m.name, n = saeubern(p[2]);
                 if (!n.isEmpty()) m.name = n;
                 m.anziehen(p[3]);
-                if (!m.begruesst) { m.begruesst = true; welt.toast(m.name + " ist da!", 4, m.farbe); ch.blockcity.audio.AudioSystem.play("pickup", .7f, 1); }
+                if (!m.begruesst) { m.begruesst = true; welt.toast(m.name + " ist da!", 4, m.farbe); if (p.length < 5 || !p[4].equals(GameWorld.VERSION)) welt.toast(m.name + " hat eine andere Version vom Spiel. Holt euch beide die neuste, sonst passt nicht alles zusammen", 8); ch.blockcity.audio.AudioSystem.play("pickup", .7f, 1); }
                 else if (!alt.equals(m.name)) welt.toast(alt + " heisst jetzt " + m.name, 3);
             }
             case "E" -> { int i = Integer.parseInt(p[2]); if (i >= 0 && i < SPRUECHE.length) { m.spruch = SPRUECHE[i]; m.spruchZeit = 5; if (m.pos.dst2(welt.player.pos) > 40 * 40 || m.geist != null) welt.toast(m.name + ": " + m.spruch, 4, m.farbe); ch.blockcity.audio.AudioSystem.play("click", .8f, 1.3f); } }
-            case "B" -> { if (!m.welt.equals(wo())) return; WeaponSystem ws = WeaponSystem.get(welt); if (ws != null) { m.recoilTimer = .14f; ws.fremderSchuss(v.set(f(p[2]), f(p[3]), f(p[4])), new Vector3(f(p[5]), f(p[6]), f(p[7])), Integer.parseInt(p[8])); } }
-            case "R" -> { WeaponSystem ws = WeaponSystem.get(welt); if (ws != null && m.welt.equals(wo())) ws.fremdeExplosion(v.set(f(p[2]), f(p[3]), f(p[4])), MathUtils.clamp(f(p[5]), 1, 15)); }
+            case "B" -> { if (!m.welt.equals(wo())) return; WeaponSystem ws = WeaponSystem.get(welt); if (ws != null) { m.recoilTimer = .14f; erschrecken(f(p[2]), f(p[4]), 55, 3); ws.fremderSchuss(v.set(f(p[2]), f(p[3]), f(p[4])), new Vector3(f(p[5]), f(p[6]), f(p[7])), Integer.parseInt(p[8])); } }
+            case "b" -> { if (!m.welt.equals(wo())) return; WeaponSystem ws = WeaponSystem.get(welt); if (ws != null) ws.fremderSchuss(v.set(f(p[2]), f(p[3]), f(p[4])), new Vector3(f(p[5]), f(p[6]), f(p[7])), Integer.parseInt(p[8])); }
+            case "R" -> { WeaponSystem ws = WeaponSystem.get(welt); if (ws != null && m.welt.equals(wo())) erschrecken(f(p[2]), f(p[4]), 80, 5); if (ws != null && m.welt.equals(wo())) ws.fremdeExplosion(v.set(f(p[2]), f(p[3]), f(p[4])), MathUtils.clamp(f(p[5]), 1, 15)); }
             case "W" -> { ch.blockcity.world.Winter wi = welt.system(ch.blockcity.world.Winter.class); if (wi != null && m.welt.equals(wo())) { m.punchTimer = .28f; wi.fremderBall(m, m.name, f(p[2]), f(p[3]), f(p[4]), f(p[5]), f(p[6]), f(p[7])); } }
             case "H" -> m.punchTimer = .28f;
             case "D" -> {
                 if (Integer.parseInt(p[2]) != ich || welt.player.dead || !m.welt.equals(wo())) return;
-                welt.player.damage(MathUtils.clamp(f(p[3]), 0, 250), m);
-                if (welt.player.dead) { sende("K|" + von); welt.toast(m.name + " hat dich erwischt", 4, m.farbe); }
+                int leute = p.length > 4 ? Integer.parseInt(p[4]) : -1;
+                if (leute < 0 && truppe.beiMir(m)) return; // wer beim gleichen Auftrag mitmacht, verletzt mich nicht
+                ch.blockcity.entity.Actor wer = leute < 0 ? m : umfeld.figur(von, leute);
+                welt.player.damage(MathUtils.clamp(f(p[3]), 0, 250), wer);
+                WeaponSystem ws = WeaponSystem.get(welt);
+                if (ws != null) ws.onPlayerShot();
+                if (welt.player.dead && leute < 0) { sende("K|" + von); welt.toast(m.name + " hat dich erwischt", 4, m.farbe); }
             }
+            case "HT" -> { if (m.welt.equals(wo())) ch.blockcity.npc.Tiere.get(welt).vonNetz(p); }
+            case "HS" -> ch.blockcity.npc.Tiere.get(welt).schreck(p);
+            case "TP" -> welt.system(ch.blockcity.world.Tierpark.class).vonNetz(p);
+            case "TF" -> welt.system(ch.blockcity.world.Tierpark.class).gefuettertVon(p);
             case "K" -> { int w = Integer.parseInt(p[2]); welt.toast((w == ich ? "Du hast " : nameVon(w) + " hat ") + m.name + " erwischt", 4, w == ich ? GRUEN : m.farbe); }
-            case "T" -> { if (von == 1) { float t = MathUtils.clamp(f(p[2]), 0, 24), d = Math.abs(t - welt.dayTime); if (d > .05f && d < 23.95f) welt.dayTime = t; } }
+            case "T" -> {
+                if (fuehre() || von != fuehrer() || !wo().isEmpty()) return;
+                float t = MathUtils.clamp(f(p[2]), 0, 24), d = Math.abs(t - welt.dayTime);
+                if (d > .03f && d < 23.97f) welt.dayTime = d < .3f ? welt.dayTime + (t - welt.dayTime) * .5f : t;
+                WeatherSystem ws = WeatherSystem.get(welt);
+                if (ws != null && p.length > 5) { ws.vorgabe(Integer.parseInt(p[3]), MathUtils.clamp(f(p[4]), 0, 1)); ch.blockcity.world.Winter.vorgabe = Integer.parseInt(p[5]); }
+            }
+            case "TB" -> { WeatherSystem ws = WeatherSystem.get(welt); if (von == fuehrer() && ws != null) ws.blitz(f(p[2]), f(p[3])); }
+            case "TA" -> { // jemand hat ein Verbrechen begangen, das nur mein Gerät gesehen hat
+                if (Integer.parseInt(p[2]) == ich) welt.reportCrime(p[3], v.set(f(p[4]), 0, f(p[5])), MathUtils.clamp(Integer.parseInt(p[6]), 0, 5));
+            }
+            case "VH" -> { if (Integer.parseInt(p[2]) == ich && welt.wantedLevel > 0) { ch.blockcity.police.PoliceSystem ps = welt.system(ch.blockcity.police.PoliceSystem.class); if (ps != null) ps.verhaften(welt); } }
+            case "RA" -> m.raum = Integer.parseInt(p[2]);
+            case "N", "A", "U", "Q", "Y", "J", "UE", "UN", "GI", "IM", "BD", "SP" -> umfeld.lies(m, p);
             case "F" -> fangenSetzen(Integer.parseInt(p[2]), MathUtils.clamp(f(p[3]), 0, FANG_ZEIT));
             case "G" -> rennenSetzen(f(p[2]), f(p[3]), p[4], 5, m.name);
             case "Z" -> { if (rennen) { rennen = false; welt.toast(m.name + " gewinnt das Rennen!", 5, m.farbe); ch.blockcity.audio.AudioSystem.play("gescheitert", .7f, 1); } }
-            default -> { }
+            default -> truppe.lies(m, p);
         }
     }
-    private static float f(String s) { float f = Float.parseFloat(s); if (!(Math.abs(f) < 100000)) throw new NumberFormatException(s); return f; }
-    private static final Color GRUEN = new Color(.4f, 1, .5f, 1);
+    static float f(String s) { float f = Float.parseFloat(s); if (!(Math.abs(f) < 100000)) throw new NumberFormatException(s); return f; }
+    static final Color GRUEN = new Color(.4f, 1, .5f, 1);
 
-    private void weg(Mitspieler m) { m.geistWeg(welt); welt.npcs.removeValue(m, true); leute.removeValue(m, true); if (faenger == m.nr) faenger = 0; }
-    private void alleWeg() { while (leute.size > 0) weg(leute.first()); ich = nummer = 0; faenger = 0; rennen = false; }
+    private void weg(Mitspieler m) { umfeld.erben(m.nr); truppe.weg(m); m.geistWeg(welt); welt.npcs.removeValue(m, true); leute.removeValue(m, true); if (faenger == m.nr) faenger = 0; }
+    private void alleWeg() { while (leute.size > 0) weg(leute.first()); umfeld.allein(); truppe.allein(); ich = nummer = 0; faenger = 0; rennen = false; }
 
     // ---------------------------------------------------------------- Kampf
 
     void treffer(Mitspieler m, float menge) { schaden[m.nr & 31] += menge; }
+    private final float[] npcSchaden = new float[32];
+    private final int[] npcNr = new int[32];
+    /** Jemand aus meiner Stadt hat einen Mitspieler erwischt: Polizist, Bande oder ein wütender Passant. */
+    void treffer(Mitspieler m, float menge, ch.blockcity.entity.Actor wer) { npcSchaden[m.nr & 31] += menge; npcNr[m.nr & 31] = wer.netzNr; }
+
+    // ---------------------------------------------------------------- eine Stadt für alle
+
+    /** Kleinste Nummer in der Gruppe. Dieses Gerät gibt Uhr und Wetter vor. */
+    public int fuehrer() { int n = ich; for (Mitspieler m : leute) if (m.nr < n && m.welt.isEmpty() && m.seit < 6) n = m.nr; return n; }
+    public boolean fuehre() { return fuehrer() == ich; }
+    /** Bin ich gerade mit mindestens einem anderen in einer Stadt? */
+    public static boolean zusammen() { return inst != null && inst.leute.size > 0 && inst.dabei(); }
+    private boolean gast;
+    private void gast(boolean ja) {
+        if (gast == ja) return;
+        gast = ja;
+        if (ja) return;
+        ch.blockcity.world.Winter.vorgabe = -1;
+        WeatherSystem ws = WeatherSystem.get(welt);
+        if (ws != null) ws.frei();
+    }
+    /** Wer nicht vorgibt, kann weder die Uhr stellen noch das Wetter wählen. Sonst steht hier der Name, der es darf. */
+    public static String wetterChef() { return zusammen() && !inst.fuehre() ? inst.nameVon(inst.fuehrer()) : null; }
+
+    /** Stehen Mitspieler bei mir, teilen wir uns Passanten, Verkehr und Polizei auf. Allein ist es 1. */
+    public static float anteil(float r) {
+        if (!zusammen()) return 1;
+        float n = 1;
+        for (Mitspieler m : inst.leute) if (m.welt.isEmpty() && m.seit < 6) n += MathUtils.clamp(1.25f - m.pos.dst(inst.welt.player.pos) / r, 0, 1);
+        return 1 / n;
+    }
+    /** Würde ein Mitspieler sehen, wie hier jemand aus dem Nichts auftaucht? */
+    public static boolean freundSieht(float x, float z, float nah, float weit) {
+        if (!zusammen()) return false;
+        for (Mitspieler m : inst.leute) {
+            if (!m.welt.isEmpty()) continue;
+            float dx = x - m.pos.x, dz = z - m.pos.z, d2 = dx * dx + dz * dz;
+            if (d2 < nah * nah) return true;
+            if (d2 < weit * weit && dx * m.forwardX() + dz * m.forwardZ() > .55f * Math.sqrt(d2)) return true;
+        }
+        return false;
+    }
+    public static void abgeben(ch.blockcity.entity.Actor a, float weit) { if (zusammen()) inst.umfeld.abgeben(a, weit); }
+    static void bedrohe(Spur s) { if (zusammen() && inst.drohTakt <= 0) { inst.drohTakt = .6f; inst.sende("BD|" + s.wer + "|" + s.nr); } }
+    private float drohTakt;
+    /** Ein Mitspieler hat etwas angestellt, das nur ich bemerke. Er bekommt dafür die Sterne. */
+    public static void tat(Mitspieler m, String was, Vector3 wo, int schwere) { if (zusammen()) inst.sende("TA|" + m.nr + "|" + was + "|" + Math.round(wo.x) + "|" + Math.round(wo.z) + "|" + schwere); }
+    public static void gesagt(ch.blockcity.entity.Character c, String text) { if (c.netzNr != 0 && zusammen() && !(c instanceof Fremd)) inst.sende("SP|" + c.netzNr + "|" + text.replace('|', ' ')); }
+    public static void blitz(float hell, float donner) { if (zusammen() && inst.fuehre()) inst.sende("TB|" + zahl(hell) + "|" + zahl(donner)); }
+
+    /** Den nächsten Gesuchten verfolgen, egal ob das ich bin oder ein Mitspieler. */
+    public static ch.blockcity.entity.Character gejagt(GameWorld w, ch.blockcity.entity.Character von, ch.blockcity.entity.Character bisher) {
+        if (!zusammen()) return w.player;
+        ch.blockcity.entity.Character best = w.player;
+        float bd = w.wantedLevel > 0 && !w.player.dead ? w.player.pos.dst2(von.pos) * (bisher == w.player ? .6f : 1) : Float.MAX_VALUE;
+        for (Mitspieler m : inst.leute) {
+            if (m.sterne == 0 || m.dead || !m.hier(w)) continue;
+            float d = m.pos.dst2(von.pos) * (bisher == m ? .6f : 1);
+            if (d < bd && d < 120 * 120) { bd = d; best = m; }
+        }
+        return best;
+    }
+    /** Der Nächste von mir und denen, die mitmachen. Für Zombies und Banden. */
+    public static ch.blockcity.entity.Character naechster(GameWorld w, Vector3 von, boolean nurTruppe) {
+        if (!zusammen()) return w.player;
+        ch.blockcity.entity.Character best = w.player;
+        float bd = w.player.dead ? Float.MAX_VALUE : w.player.pos.dst2(von);
+        for (Mitspieler m : inst.leute) {
+            if (m.dead || !m.hier(w) || nurTruppe && !inst.truppe.beiMir(m)) continue;
+            float d = m.pos.dst2(von);
+            if (d < bd) { bd = d; best = m; }
+        }
+        return best;
+    }
+    /** Wird hier in der Nähe ein Mitspieler gesucht? Dann bleibt die Polizei da, auch wenn ich nichts angestellt habe. */
+    public static boolean gesuchtNah(float x, float z, float r) {
+        if (!zusammen()) return false;
+        for (Mitspieler m : inst.leute) if (m.sterne > 0 && !m.dead && m.welt.isEmpty() && (m.pos.x - x) * (m.pos.x - x) + (m.pos.z - z) * (m.pos.z - z) < r * r) return true;
+        return false;
+    }
+    public static int sterneVon(GameWorld w, ch.blockcity.entity.Character c) { return c instanceof Mitspieler m ? m.sterne : w.wantedLevel; }
+    public static void verhaften(ch.blockcity.entity.Character c) { if (c instanceof Mitspieler m && zusammen()) { inst.sende("VH|" + m.nr); m.sterne = 0; } }
+
+    private float schreck;
+    private void erschrecken(float x, float z, float weit, int stufe) {
+        if (schreck > 0) return;
+        schreck = .4f;
+        ch.blockcity.npc.PedestrianSystem ps = welt.system(ch.blockcity.npc.PedestrianSystem.class);
+        if (ps != null) { ps.alarm(welt, x, z, weit, stufe, null); ps.vorfall(x, z); }
+    }
+
+    /** Wer im gleichen Auto sitzt, wird zusammen gesucht und zusammen vergessen. */
+    private void gemeinsamGesucht() {
+        Player p = welt.player;
+        Mitspieler fahrer = p.vehicle instanceof Geist g ? g.wer : null;
+        for (Mitspieler m : leute) {
+            boolean zusammen = m == fahrer || m.beifahrerVon == ich && p.vehicle != null;
+            if (zusammen && m.sterne > m.sterneVorher && m.sterne > welt.wantedLevel && !p.dead) { welt.wantedLevel = m.sterne; welt.toast("Ihr werdet zusammen gesucht", 3, ROT); }
+            if (m == fahrer && m.sterne == 0 && m.sterneVorher > 0 && welt.wantedLevel > 0) ch.blockcity.police.WantedSystem.clear(welt);
+            m.sterneVorher = m.sterne;
+        }
+    }
+
+    /** Raum, den ich gerade geladen habe, damit nicht zwei Geräte die gleichen Leute hineinstellen. */
+    private int meinRaum; private float raumTakt;
+    public static void raum(int schluessel) { if (inst != null) { inst.meinRaum = schluessel; inst.raumTakt = 0; } }
+    public static boolean raumBelegt(int schluessel) {
+        if (!zusammen()) return false;
+        for (Mitspieler m : inst.leute) if (m.raum == schluessel && m.welt.isEmpty()) return true;
+        return false;
+    }
 
     /** Meine Kugel, damit die anderen sie sehen und hören. */
     public static void schuss(Vector3 von, Vector3 bis) {
@@ -216,6 +368,14 @@ public final class Netz {
         n.b.setLength(0); n.b.append('B');
         n.z(von.x); n.z(von.y); n.z(von.z); n.z(bis.x); n.z(bis.y); n.z(bis.z);
         n.sende(n.b.append('|').append(ws == null ? 0 : ws.current).toString());
+    }
+    /** Kugel aus der Waffe von jemandem, den ich rechne. */
+    public static void npcSchuss(ch.blockcity.entity.Actor wer, Vector3 von, Vector3 bis) {
+        if (!zusammen() || wer == null || wer.netzNr == 0 || wer instanceof Fremd) return;
+        Netz n = inst;
+        n.b.setLength(0); n.b.append('b');
+        n.z(von.x); n.z(von.y); n.z(von.z); n.z(bis.x); n.z(bis.y); n.z(bis.z);
+        n.sende(n.b.append('|').append(wer instanceof ch.blockcity.entity.Character c ? Math.max(1, WeaponSystem.waffeVon(c)) : 1).toString());
     }
     public static void explosion(Vector3 wo, float radius) {
         Netz n = inst;
@@ -231,6 +391,11 @@ public final class Netz {
         Player p = welt.player;
         var ms = ch.blockcity.missions.MissionSystem.get(welt);
         if (m == null || !m.hier(welt) || m.dead || p.dead || p.vehicle != null || p.verreist || welt.city.fremd != null || faenger != 0 || rennen || ms != null && ms.active != null) return false;
+        return neben(m);
+    }
+    /** Stellt mich an einen freien Platz neben jemanden. */
+    boolean neben(Mitspieler m) {
+        Player p = welt.player;
         for (int i = 0; i < 24; i++) {
             float w = i * 2.4f, r = 2.5f + i * .5f, x = m.pos.x + MathUtils.sin(w) * r, z = m.pos.z + MathUtils.cos(w) * r, y = welt.groundHeight(x, z, m.pos.y + 1);
             if (Math.abs(y - m.pos.y) > 3 && m.geist == null || welt.city.isSolid(ch.blockcity.city.CityMap.cellOf(x), ch.blockcity.city.CityMap.cellOf(z), y + 1)) continue;
@@ -338,5 +503,12 @@ public final class Netz {
             }
             if (rennStart < -600) rennen = false;
         }
+    }
+
+    /** Führe ich, was sich hier frei bewegt? Das tut, wer von denen in der Nähe die kleinste Nummer hat. */
+    public boolean chefBei(float x, float z, float weit) {
+        if (!wo().isEmpty()) return false;
+        for (Mitspieler m : leute) if (m.nr < ich && m.welt.isEmpty() && Math.hypot(m.pos.x - x, m.pos.z - z) < weit) return false;
+        return true;
     }
 }

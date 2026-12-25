@@ -17,6 +17,9 @@ public abstract class Actor {
     /** true = wird am Ende des Frames aus der Welt entfernt. */
     public boolean removed;
     public ModelInstance instance;
+    /** Nummer im Mehrspieler, 0 = noch nie jemandem gezeigt. Dazu wann ich den Stand zuletzt verschickt habe. */
+    public int netzNr, netzRunde;
+    public float netzZeit;
     /** Notizen des Tonsystems zu diesem Objekt. */
     public Object ton;
 

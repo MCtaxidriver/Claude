@@ -21,6 +21,7 @@ final class NetzScenario {
         t += dt;
         Netz n = Netz.inst;
         if (t < 1 || n == null) return;
+        if (ABLAUF != null) { ablauf(w, c, n, dt); return; }
         if (schritt == 0) {
             schritt = 1;
             float ab = A.equals("steht") || A.equals("app") ? 0 : A.equals("schiesst") ? 9 : A.equals("mit") ? 4 : 5;
@@ -55,5 +56,125 @@ final class NetzScenario {
             case "app" -> { if (schritt == 1 && t > 6) { schritt = 2; ch.blockcity.activities.PhoneHud.debugOeffne("FREUNDE"); } }
             default -> { }
         }
+    }
+
+    // ---------------- Ablauf nach Drehbuch ----------------
+    /** BLOCKCITY_ABLAUF="3:ort,2076,2130;8:auftrag;12:karte" führt Befehle zu festen Zeiten aus. */
+    private static final String ABLAUF = System.getenv("BLOCKCITY_ABLAUF");
+    private static String[] plan; private static int nr;
+    private static String halten = "";
+    private static float arbeitT, tippT;
+    private static void ablauf(GameWorld w, Controls c, Netz n, float dt) {
+        if (plan == null) plan = ABLAUF.split(";");
+        while (nr < plan.length && t >= Float.parseFloat(plan[nr].substring(0, plan[nr].indexOf(':')))) {
+            String[] b = plan[nr].substring(plan[nr].indexOf(':') + 1).split(",");
+            nr++;
+            try { befehl(w, n, b); } catch (RuntimeException e) { System.out.println("[NETZ] FEHLER bei " + b[0]); e.printStackTrace(System.out); }
+        }
+        if (halten.contains("vor")) c.moveY = 1;
+        if (halten.contains("tippt") && (tippT -= dt) <= 0) { tippT = 2.6f; ch.blockcity.minigames.Minigames.get(w).debugMain = .25f + (nr * 7 + (int) (t * 3)) % 5 * .12f; }
+        if (halten.contains("schiess") && !w.npcs.isEmpty()) { zielen(w, c, n); c.fire = t % 1.5f < 1; }
+        if (halten.contains("arbeite") && (arbeitT -= dt) <= 0) {
+            var m0 = ch.blockcity.missions.MissionSystem.get(w).active;
+            if (m0 != null && m0.hasTarget && Math.hypot(m0.target.x - w.player.pos.x, m0.target.z - w.player.pos.z) > m0.targetRadius * .6f) {
+                float y = w.groundHeight(m0.target.x, m0.target.z, w.city.boden(m0.target.x, m0.target.z) + 1);
+                Vehicle v = w.player.vehicle;
+                if (v != null) { v.speed = 0; v.pos.set(m0.target.x + 1, y, m0.target.z + 1); }
+                w.player.pos.set(m0.target.x + 1, y, m0.target.z + 1);
+            }
+            if (m0 != null && w.player.vehicle == null && m0.objective.startsWith("Steig in")) for (Vehicle v : w.vehicles) if (v instanceof ch.blockcity.entity.Car a && m0.gehoert(a) && a.pos.dst(w.player.pos) < 9) { w.player.enterVehicle(w, a); break; }
+            arbeitT = 1.1f;
+        }
+        if ((log -= dt) > 0) return;
+        log = 2;
+        var ms = ch.blockcity.missions.MissionSystem.get(w); var mg = ch.blockcity.minigames.Minigames.get(w);
+        System.out.printf("[NETZ] t=%.0f ich=%d pos=%.0f,%.0f hp=%.0f sterne=%d geld=%d veh=%s | %s | auftrag=%s spiel=%s chef=%d duell=%d angebote=%d zeit=%.2f wetter=%d/%.2f%n", t, n.ich, w.player.pos.x, w.player.pos.z, w.player.health, w.wantedLevel, w.money,
+                w.player.vehicle == null ? "-" : w.player.vehicle.getClass().getSimpleName(), bestand(w), ms.active == null ? "-" : ms.active.getClass().getSimpleName() + ":" + ms.active.objective, mg.spiel() + "/" + mg.isBusy(), n.truppe.chef, n.truppe.duell, n.truppe.angebote.size, w.dayTime, ch.blockcity.weather.WeatherSystem.get(w).state(), ch.blockcity.weather.WeatherSystem.naesse);
+        for (Mitspieler m : n.leute) System.out.printf("[NETZ]    %d %s pos=%.0f,%.0f hp=%.0f sterne=%d chef=%d duell=%d/%s ziel=%b raum=%d%n", m.nr, m.name, m.pos.x, m.pos.z, m.health, m.sterne, m.chef, m.duell, m.duellText, m.hatZiel, m.raum());
+    }
+    /** Eigene und fremde Figuren, dazu eine Prüfliste der nächsten Fremden mit Nummer und Ort. Beide Geräte müssen dasselbe zeigen. */
+    private static String bestand(GameWorld w) {
+        int pe = 0, pf = 0, ce = 0, cf = 0, oe = 0, of = 0, xf = 0;
+        for (var a : w.npcs) {
+            boolean f = a instanceof ch.blockcity.netz.Fremd;
+            if (a instanceof ch.blockcity.police.Officer) { if (f) of++; else oe++; } else if (a instanceof ch.blockcity.npc.Pedestrian) { if (f) pf++; else pe++; } else if (f) xf++;
+        }
+        for (var a : w.vehicles) if (a instanceof ch.blockcity.entity.Car car && !car.display) { if (a instanceof ch.blockcity.netz.Fremd) cf++; else ce++; }
+        return "leute " + pe + "+" + pf + " autos " + ce + "+" + cf + " polizei " + oe + "+" + of + " andere +" + xf;
+    }
+    private static void zielen(GameWorld w, Controls c, Netz n) {
+        ch.blockcity.entity.Character best = null; float bd = 3600;
+        for (var a : w.npcs) {
+            boolean ok = halten.contains("freund") ? a instanceof Mitspieler : a instanceof ch.blockcity.netz.Fremd || a instanceof ch.blockcity.police.Officer || a instanceof ch.blockcity.minigames.Zombie;
+            if (!ok || a.dead || a.removed) continue;
+            float d = a.pos.dst2(w.player.pos); if (d < bd) { bd = d; best = a; }
+        }
+        if (best == null) return;
+        if (!w.player.aiming) c.aimPressed = true;
+        var k = w.camera.cam; float zx = best.pos.x - k.position.x, zz = best.pos.z - k.position.z, l = (float) Math.sqrt(zx * zx + zz * zz);
+        w.camera.yaw += MathUtils.sin(MathUtils.atan2(zx, zz) - MathUtils.atan2(k.direction.x, k.direction.z)); w.camera.pitch += ((k.position.y - best.pos.y - 1.1f) / l + k.direction.y) * .5f;
+    }
+    private static void befehl(GameWorld w, Netz n, String[] b) {
+        System.out.printf("[NETZ] t=%.1f > %s%n", t, String.join(",", b));
+        var ms = ch.blockcity.missions.MissionSystem.get(w); var mg = ch.blockcity.minigames.Minigames.get(w);
+        switch (b[0]) {
+            case "ort" -> { if (w.player.vehicle != null) w.player.exitVehicle(w); w.player.pos.set(Float.parseFloat(b[1]), 0, Float.parseFloat(b[2])); w.player.pos.y = w.groundHeight(w.player.pos.x, w.player.pos.z, 9); if (b.length > 3) w.player.yaw = w.camera.yaw = Float.parseFloat(b[3]); w.camera.snapTo(w); }
+            case "auto" -> { auto = ch.blockcity.vehicles.VehicleFactory.create(w, b[1], w.player.pos.x + 3, w.player.pos.z, 0); w.player.enterVehicle(w, auto); }
+            case "aus" -> { if (w.player.vehicle != null) w.player.exitVehicle(w); }
+            case "nimm" -> { Vehicle best = null; float bd = 1e9f; for (Vehicle v : w.vehicles) if (v instanceof ch.blockcity.netz.FremdAuto && !v.display) { float d = v.pos.dst2(w.player.pos); if (d < bd) { bd = d; best = v; } } System.out.println("[NETZ] nehme " + best); if (best != null) w.player.enterVehicle(w, best); }
+            case "mitfahren" -> { for (Vehicle v : w.vehicles) if (v instanceof ch.blockcity.netz.Geist) { w.player.enterVehicle(w, v); break; } }
+            case "sterne" -> { w.wantedLevel = Integer.parseInt(b[1]); w.reportCrime("murder", w.player.pos, 3); w.wantedLevel = Integer.parseInt(b[1]); }
+            case "waffe" -> WeaponSystem.get(w).giveWeapon(b[1], 500);
+            case "halten" -> halten = b.length > 1 ? b[1] : "";
+            case "auftrag" -> {
+                switch (b[1]) {
+                    case "story" -> { var s = ch.blockcity.story.StorySystem.get(w); s.starte(s.naechste(), true); }
+                    case "taxi" -> ms.begin(ch.blockcity.missions.Jobs.taxi());
+                    case "dienst" -> ch.blockcity.missions.Berufe.starte(w, Integer.parseInt(b[2]));
+                    default -> ms.begin(new ch.blockcity.missions.AppJob(ch.blockcity.missions.MissionGen.make(w, 77, 3, Integer.parseInt(b[1]))));
+                }
+            }
+            case "ziel" -> { if (ms.active != null && ms.active.hasTarget) { w.player.pos.set(ms.active.target); w.player.pos.y = w.groundHeight(w.player.pos.x, w.player.pos.z, 9); if (w.player.vehicle != null) { w.player.vehicle.pos.set(w.player.pos); } } }
+            case "fertig" -> { if (ms.active != null) ms.active.state = ch.blockcity.missions.Mission.State.SUCCESS; }
+            case "abbruch" -> ms.cancelActive();
+            case "mitmachen" -> { var a = n.truppe.angebote.size > 0 ? n.truppe.angebote.first() : null; System.out.println("[NETZ] Angebot " + (a == null ? "keins" : a.art + " " + a.name) + " -> " + (a != null && n.truppe.mitmachen(a))); }
+            case "zombies" -> mg.debugZombieStart();
+            case "rennen" -> mg.debugRaceStart();
+            case "spiel" -> mg.mitspielen(b[1], w.player.pos.x, w.player.pos.z);
+            case "einladen" -> n.truppe.einladen(b[1]);
+            case "route" -> { var g = ch.blockcity.nav.Navigator.get(w); g.setWaypoint(Float.parseFloat(b[1]), Float.parseFloat(b[2]), "Probe"); g.refresh(w); }
+            case "routeweg" -> ch.blockcity.nav.Navigator.get(w).clearTarget(w);
+            case "teilen" -> n.truppe.teilen(true);
+            case "zeigen" -> n.truppe.zeigen(Float.parseFloat(b[1]), Float.parseFloat(b[2]));
+            case "folgen" -> n.truppe.folgen(n.leute.first());
+            case "karte" -> ms.hud.showBigMap = !ms.hud.showBigMap;
+            case "app" -> ch.blockcity.activities.PhoneHud.debugOeffne(b[1]);
+            case "zu" -> ch.blockcity.activities.PhoneHud.debugClose();
+            case "wetter" -> ch.blockcity.weather.WeatherSystem.get(w).force(Integer.parseInt(b[1]));
+            case "cheat" -> ch.blockcity.activities.PhoneHud.debugCode(b[1]);
+            case "schlag" -> { for (var a : w.npcs) if (a instanceof ch.blockcity.netz.Fremd && !a.dead && a.pos.dst(w.player.pos) < 60) { System.out.println("[NETZ] schlage " + a.getClass().getSimpleName()); a.damage(500, w.player); break; } }
+            case "liste" -> {
+                // Alle Figuren und Autos in der Nähe mit Besitzer und Nummer, zum Vergleichen der beiden Geräte
+                StringBuilder l = new StringBuilder();
+                for (var a : w.npcs) if (a.netzNr != 0 || a instanceof ch.blockcity.netz.Fremd) l.append(kennung(a, n));
+                for (var a : w.vehicles) if (a.netzNr != 0 || a instanceof ch.blockcity.netz.Fremd) l.append(kennung(a, n));
+                System.out.println("[LISTE]" + l);
+            }
+            case "tueren" -> { long h = 7; for (var d : w.city.tueren.alle) h = h * 31 + d.nr * 17L + Math.round(d.x * 10) * 7L + Math.round(d.z * 10) + d.vorlage.ordinal(); System.out.println("[TUEREN] " + w.city.tueren.alle.size + " " + h); }
+            case "museum", "garten" -> { var a = ch.blockcity.world.Ausstellung.get(w); var o = b[0].equals("museum") ? a.museum() : a.garten(); w.player.pos.set(o.x + Float.parseFloat(b[1]), o.y + (b.length > 4 ? Float.parseFloat(b[4]) : 0), o.z + Float.parseFloat(b[2])); w.player.yaw = w.camera.yaw = Float.parseFloat(b[3]); w.camera.snapTo(w); }
+            case "blick" -> { w.camera.overridePos.set(w.player.pos.x + Float.parseFloat(b[1]), w.player.pos.y + Float.parseFloat(b[2]), w.player.pos.z + Float.parseFloat(b[3])); w.camera.overrideLook.set(w.player.pos.x, w.player.pos.y + 1, w.player.pos.z); w.camera.override = true; }
+            case "druecken" -> { mg.debugMain = Float.parseFloat(b[1]); }
+            case "fertigspiel" -> mg.debugRaceFinish();
+            case "tiere" -> { StringBuilder l = new StringBuilder(); for (var h : ch.blockcity.npc.Tiere.get(w).herden) if (h.tiere != null) for (var q : h.tiere) l.append(String.format(java.util.Locale.ROOT, " %.1f:%.1f", q.x, q.z)); System.out.println("[TIERE]" + l); }
+            case "herde" -> { var h = ch.blockcity.npc.Tiere.get(w).herden.get(Integer.parseInt(b[1])); w.player.pos.set(h.x + Float.parseFloat(b[2]), w.city.boden(h.x + Float.parseFloat(b[2]), h.z), h.z); w.camera.snapTo(w); }
+            case "leben" -> w.player.health = Float.parseFloat(b[1]);
+            case "ende" -> com.badlogic.gdx.Gdx.app.exit();
+            default -> System.out.println("[NETZ] unbekannt: " + b[0]);
+        }
+    }
+    private static String kennung(ch.blockcity.entity.Actor a, Netz n) {
+        boolean f = a instanceof ch.blockcity.netz.Fremd;
+        int wer = f ? ((ch.blockcity.netz.Fremd) a).spur().wer : n.ich, nummer = f ? ((ch.blockcity.netz.Fremd) a).spur().nr : a.netzNr;
+        return String.format(java.util.Locale.ROOT, " %d/%d:%.1f:%.1f", wer, nummer, a.pos.x, a.pos.z);
     }
 }

@@ -65,7 +65,12 @@ public final class SpieleApp extends PhoneApp {
         onClose(); aktiv = -1; rekordTexte();
         return true;
     }
+    /** Viererreihe gegen einen Mitspieler, der gerade zugesagt hat. */
+    public void vierer() {
+        for (int i = 0; i < spiele.length; i++) if (spiele[i] instanceof Viererreihe) { spiele[i].zustand = Spiel.START; oeffne(i); spiele[i].zustand = Spiel.LAUF; }
+    }
     @Override public void onClose() {
+        if (aktiv >= 0 && spiele[aktiv] instanceof Viererreihe && ch.blockcity.netz.Truppe.gegen("vierer")) ch.blockcity.netz.Netz.inst.truppe.partieEnde(true);
         if (aktiv >= 0 && spiele[aktiv].zustand == Spiel.LAUF) spiele[aktiv].zustand = Spiel.PAUSE;
     }
 

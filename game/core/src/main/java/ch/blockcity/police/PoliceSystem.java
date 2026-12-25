@@ -41,6 +41,8 @@ public class PoliceSystem implements GameSystem {
     private float spawnTimer = 2f, roadblockTimer = 8f, idleTimer, arrestTimer;
     /** Ausgeschaltete Polizisten seit der letzten Verschnaufpause. */
     private int gefallen;
+    /** Mein Teil der Einheiten, wenn mehrere von uns am gleichen Ort sind. */
+    private float anteil = 1;
     private final Vector3 tmp = new Vector3(), refPos = new Vector3();
 
     public PoliceSystem(GameWorld w) {
@@ -77,6 +79,7 @@ public class PoliceSystem implements GameSystem {
             if (ws.contact && (panzerZeit -= dt) <= 0) { panzerZeit = 8f; if (!panzerDa()) { spawnCar(w, "panzer"); if (panzerDa()) { panzerZeit = 45f; w.toast("Panzer im Anmarsch!", 3f, new Color(1f, 0.45f, 0.35f, 1)); } } }
         }
         if (stars == 0) gefallen = 0;
+        anteil = ch.blockcity.netz.Netz.anteil(130);
         if (stars > 0 && !p.dead) {
             spawnTimer -= dt;
             roadblockTimer -= dt;
@@ -103,7 +106,7 @@ public class PoliceSystem implements GameSystem {
             Officer o = officers.get(i);
             if (o.removed) { officers.removeIndex(i); continue; }
             if (o.vehicle != null) continue;
-            if (o.update(w, dt, stars)) arrested = true;
+            if (o.update(w, dt, stars)) { if (o.ziel == p) arrested = true; else ch.blockcity.netz.Netz.verhaften(o.ziel); }
             if (shouldDespawn(w, o.pos.x, o.pos.z, stars, o.dead ? 10f - o.deadTimer : 99f, o.block)) {
                 o.removed = true;
                 officers.removeIndex(i);
@@ -129,6 +132,7 @@ public class PoliceSystem implements GameSystem {
         if (d2 > 260f * 260f) return true;
         // ohne Sichtkontakt: weit entfernte, unsichtbare Einheiten wegräumen
         if (stars > 0 && ws != null && !ws.contact && !block && d2 > 150f * 150f && !visible(w, x, 1f, z, 2f)) return true;
+        if (stars == 0 && ch.blockcity.netz.Netz.gesuchtNah(x, z, 110)) return false;
         if (stars == 0 && (d2 > 130f * 130f || !visible(w, x, 1f, z, 2f)) && d2 > 25f * 25f) return true;
         return false;
     }
@@ -147,6 +151,7 @@ public class PoliceSystem implements GameSystem {
         }
         boolean full = ws.contact;
         int wantCars = full ? CARS[stars] : (CARS[stars] + 1) / 2, wantFoot = full ? FOOT[stars] : (FOOT[stars] + 1) / 2;
+        if (anteil < .99f) { wantCars = Math.max(1, Math.round(wantCars * (anteil + .15f))); wantFoot = Math.round(wantFoot * (anteil + .15f)); }
         if (cars.size < 9 && activeCars < wantCars) { spawnCar(w, stars >= 5 && w.rnd.nextFloat() < 0.6f ? "armee" : "police"); return; }
         if (foot < wantFoot) spawnOfficer(w);
     }
@@ -500,6 +505,9 @@ public class PoliceSystem implements GameSystem {
 
     // ---------- Verhaftung ----------
 
+    /** Ein Polizist aus der Stadt eines Mitspielers hat mich erwischt. */
+    public void verhaften(GameWorld w) { if (ws == null) ws = WantedSystem.get(w); if (!w.player.dead && ws != null) arrest(w); }
+
     private void arrest(GameWorld w) {
         Player p = w.player;
         if (p.vehicle != null) p.exitVehicle(w);
@@ -526,6 +534,11 @@ public class PoliceSystem implements GameSystem {
     }
 
     // ---------- Darstellung ----------
+    /** Blaulicht eines Streifenwagens, den ein Mitspieler rechnet. */
+    public static void blinken(Material l, Material r, boolean an, float zeit) {
+        boolean on = zeit * 3.2f % 1f < 0.5f;
+        PoliceModels.setSiren(l, true, an && on); PoliceModels.setSiren(r, false, an && !on);
+    }
 
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {

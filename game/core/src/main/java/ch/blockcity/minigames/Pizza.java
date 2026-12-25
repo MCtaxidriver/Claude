@@ -45,6 +45,7 @@ final class Pizza {
         ox = w.player.vehicle.pos.x; oz = w.player.vehicle.pos.z;
         { Navigator n0 = Navigator.get(w); if (n0 != null) n0.pushWaypoint("Pizza"); }
         if (!next()) { active = false; w.toast("Hier ist keine Lieferung möglich", 3f); return; }
+        ch.blockcity.netz.Truppe.spielBeginnt();
         w.toast("Pizza-Kurier: Liefere 5 Pizzen rechtzeitig aus!", 3f);
     }
 
@@ -83,6 +84,7 @@ final class Pizza {
         if (dx * dx + dz * dz < RADIUS * RADIUS && (v == null || Math.abs(v.speed) < MAX_SPEED)) {
             int tip = Math.round(MAX_TIP * Math.max(0f, left) / limit);
             int pay = PAY + tip;
+            pay = ch.blockcity.missions.Berufe.lohn(ch.blockcity.missions.Berufe.PIZZA, pay); ch.blockcity.missions.Berufe.punkt(w, ch.blockcity.missions.Berufe.PIZZA);
             earned += pay; delivered++; idx++; ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.PIZZA);
             w.addMoney(pay, null);
             sPop = "+CHF " + PAY + ", Trinkgeld " + tip;

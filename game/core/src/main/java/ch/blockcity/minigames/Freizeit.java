@@ -119,6 +119,21 @@ public final class Freizeit {
         return b;
     }
 
+    /** Startet ein Spiel dort, wo ein Mitspieler gerade spielt. */
+    boolean starte(String k, float x, float z) {
+        switch (k) {
+            case "minigolf" -> { int g = nah(golf, nGolf, x, z); if (g < 0) return false; golfX = golf[g][0]; golfZ = golf[g][1]; mg.startGame(minigolf); }
+            case "ski" -> { if (!skiDa) return false; mg.startGame(ski); }
+            default -> { int u = nah(ufer, nUfer, x, z); if (u < 0) return false; angelX = ufer[u][0]; angelZ = ufer[u][1]; angelDx = ufer[u][2]; angelDz = ufer[u][3]; mg.startGame(angeln); }
+        }
+        return true;
+    }
+    private static int nah(float[][] orte, int n, float x, float z) {
+        int best = -1; float bd = Float.MAX_VALUE;
+        for (int i = 0; i < n; i++) { float d = Vector3.dst2(orte[i][0], 0, orte[i][1], x, 0, z); if (d < bd) { bd = d; best = i; } }
+        return best;
+    }
+
     /** Knopf anbieten, wenn ich auf der Anlage oder am Angelplatz stehe. Gibt true zurück, wenn ein Spiel beginnt. */
     boolean update(float dt) {
         golfUhr += dt;

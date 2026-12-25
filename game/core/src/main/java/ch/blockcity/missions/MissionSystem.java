@@ -108,12 +108,13 @@ public class MissionSystem implements GameSystem, GameListener {
     }
 
     public void cancelActive() {
-        if (active != null) { active.cleanup(); active = null; world.toast("Auftrag abgebrochen.", 2f); }
+        if (active != null) { active.failReason = "Der Auftrag wurde abgebrochen."; ch.blockcity.netz.Truppe.auftragFertig(active, false); active.cleanup(); active = null; world.toast("Auftrag abgebrochen.", 2f); }
     }
 
     private void finish(boolean ok) {
         Mission m = active;
         active = null;
+        ch.blockcity.netz.Truppe.auftragFertig(m, ok);
         bannerOk = ok;
         ch.blockcity.audio.AudioSystem.play(world, ok ? "mission" : "gescheitert", 0.9f);
         bannerTimer = 5f;
@@ -149,10 +150,10 @@ public class MissionSystem implements GameSystem, GameListener {
         if (m != null) {
             m.elapsed += dt;
             m.keepAlive();
-            if (w.player.dead) m.fail("Du wurdest ausgeschaltet.");
+            if (w.player.dead && !(m instanceof TeamMission)) m.fail("Du wurdest ausgeschaltet.");
             else {
                 m.update(dt);
-                if (m.timer >= 0 && m.state == Mission.State.RUNNING) {
+                if (m.timer >= 0 && m.state == Mission.State.RUNNING && !(m instanceof TeamMission)) {
                     m.timer -= dt;
                     if (m.timer <= 0) { m.timer = 0; m.fail("Die Zeit ist abgelaufen!"); }
                 }

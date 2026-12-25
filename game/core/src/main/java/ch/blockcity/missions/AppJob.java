@@ -132,10 +132,10 @@ public final class AppJob extends Mission {
         float pd = playerDist(o.a);
         switch (o.template) {
             case MissionGen.LIEFERUNG:
-                if (stage == 0 && playerDist(o.a) <= 5f) {
+                if (stage == 0 && teamDist(o.a.x, o.a.z) <= 5f) {
                     stage = 1; setTarget(o.b, 6f); objective = objB; w.toast(o.item + " aufgeladen", 2f); targetColor.set(0.3f, 1f, 0.4f, 1);
                     prevSpeed = 0;
-                } else if (stage == 1) { crashCheck(dt); if (playerDist(o.b) <= 6f) succeed(); }
+                } else if (stage == 1) { crashCheck(dt); if (teamDist(o.b.x, o.b.z) <= 6f) succeed(); }
                 break;
             case MissionGen.FAHRGAST:
                 if (stage == 0) {
@@ -154,7 +154,8 @@ public final class AppJob extends Mission {
             case MissionGen.AUTO:
                 if (!spawned && pd < 150f) spawnAt(o.a.x, o.a.z);
                 if (stage == 0) {
-                    if (car != null && w.player.vehicle == car) { stage = 1; setTarget(o.b, 10f); objective = objB; targetColor.set(0.3f, 1f, 0.4f, 1); }
+                    if (car != null && (car.dead || car.removed)) fail("Das Auto ist zerstört.");
+                    else if (car != null && w.player.vehicle == car) { stage = 1; setTarget(o.b, 10f); objective = objB; targetColor.set(0.3f, 1f, 0.4f, 1); }
                     else if (spawned) {
                         int alive = 0; for (int i = 0; i < guards.size; i++) if (!guards.get(i).dead && !guards.get(i).removed) alive++;
                         objective = alive > 0 ? objC + " (" + alive + ")" : "Steig ins Auto";
@@ -167,7 +168,7 @@ public final class AppJob extends Mission {
                 }
                 break;
             case MissionGen.SAMMELN:
-                for (int i = 0; i < 3; i++) if (!got[i] && playerDist(items[i]) <= 2.6f) { got[i] = true; gotN++; w.toast(o.item + " " + gotN + "/3", 1.5f); nextItem(); break; }
+                for (int i = 0; i < 3; i++) if (!got[i] && teamDist(items[i].x, items[i].z) <= 2.6f) { got[i] = true; gotN++; w.toast(o.item + " " + gotN + "/3", 1.5f); nextItem(); break; }
                 break;
             case MissionGen.SCHULDNER:
                 if (!spawned && pd < 140f) spawnAt(o.a.x, o.a.z);
@@ -180,8 +181,8 @@ public final class AppJob extends Mission {
                         }
                     }
                 } else if (stage == 1) {
-                    if (playerDist(bagPos) <= 2.5f) { stage = 2; bag = false; setTarget(o.b, 7f); objective = objB; targetColor.set(0.3f, 1f, 0.4f, 1); w.toast("Geldsack eingesteckt", 2f); }
-                } else if (playerDist(o.b) <= 7f) succeed();
+                    if (teamDist(bagPos.x, bagPos.z) <= 2.5f) { stage = 2; bag = false; setTarget(o.b, 7f); objective = objB; targetColor.set(0.3f, 1f, 0.4f, 1); w.toast("Geldsack eingesteckt", 2f); }
+                } else if (teamDist(o.b.x, o.b.z) <= 7f) succeed();
                 break;
             default:
                 if (stage == 0 && pd <= 14f) { stage = 1; objective = objB; w.toast("Am Ziel. Jetzt Foto machen", 2.5f); }

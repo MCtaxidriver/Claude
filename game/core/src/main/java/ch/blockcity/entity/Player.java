@@ -238,6 +238,7 @@ public class Player extends Character {
     }
 
     public void enterVehicle(GameWorld world, Vehicle v) {
+        if (v instanceof ch.blockcity.netz.FremdAuto f && ch.blockcity.netz.Netz.inst != null) v = ch.blockcity.netz.Netz.inst.umfeld.nehmen(f);
         if (v.driver != null && v.driver != this) {
             // Fahrer rauswerfen (Carjacking)
             Character d = v.driver;

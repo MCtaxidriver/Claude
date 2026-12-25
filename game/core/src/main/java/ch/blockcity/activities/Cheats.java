@@ -41,7 +41,25 @@ public final class Cheats {
         noPolice = p.getBoolean("cheatNoPolice", false);
     }
 
+    /** Mit anderen in einer Stadt gilt für alle dasselbe: keine Cheats. Danach stehen die Schalter wieder wie vorher. */
+    public static boolean gesperrt;
+    private static boolean altGod, altCar, altAmmo, altPolizei, altMond;
+    public static void sperren(boolean ja, GameWorld w) {
+        if (ja == gesperrt) return;
+        Activities a = Activities.get(w);
+        if (ja) {
+            altGod = god; altCar = carGod; altAmmo = ammo; altPolizei = noPolice; altMond = a != null && a.moon;
+            god = carGod = ammo = noPolice = false;
+            if (a != null) a.moon = false;
+        } else {
+            god = altGod; carGod = altCar; ammo = altAmmo; noPolice = altPolizei;
+            if (a != null) a.moon = altMond;
+        }
+        gesperrt = ja;
+    }
+
     public static void save() {
+        if (gesperrt) return;
         Preferences p = prefs();
         if (p == null) return;
         try {

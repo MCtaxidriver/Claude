@@ -86,6 +86,8 @@ public final class Dienst extends Mission {
         boolean steht = playerAtTarget() && playerSpeed() < 2.5f;
         spritzt = art == FEUER && steht;
         if (!steht) return;
+        // Hilft jemand mit, geht es doppelt so schnell
+        if (ch.blockcity.netz.Truppe.helferDistanz(w, target.x, target.z, 99) < 25) dt *= 2;
         halt += dt;
         info = art == FEUER ? "WASSER MARSCH!" : null;
         if (art == FEUER) { glut -= dt / 5; if (glut > 0) return; }
@@ -93,12 +95,13 @@ public final class Dienst extends Mission {
             for (int i = 0; i < ownPeople.size; i++) { Character c = ownPeople.get(i); if (walkTo(c, wagen.pos.x, wagen.pos.z, 3.5f, dt) || Places.dist2d(c.pos, wagen.pos.x, wagen.pos.z) < 2.6f) ownPeople.removeIndex(i--); }
             if (halt < 1.5f || ownPeople.size > 0 && halt < 7) return;
         } else if (halt < 1.4f) return;
-        int lohn = art == FEUER ? 180 : art == BUS ? 60 + leute * 15 : 55;
+        int lohn = Berufe.lohn(art, art == FEUER ? 180 : art == BUS ? 60 + leute * 15 : 55); // die Nummern sind dieselben wie bei Berufe
         info = null; verdient += lohn; nr++;
-        w.addMoney(lohn, art == FEUER ? "Brand gelöscht" : art == BUS ? "Billette" : "Abfuhr");
+        lohn(lohn, art == FEUER ? "Brand gelöscht" : art == BUS ? "Billette" : "Abfuhr");
+        Berufe.punkt(w, art);
         if (nr >= HALTE[art]) {
-            int bonus = art == FEUER ? 300 : 200;
-            w.addMoney(bonus, "Feierabend"); verdient += bonus;
+            int bonus = Berufe.lohn(art, art == FEUER ? 300 : 200);
+            lohn(bonus, "Feierabend"); verdient += bonus;
             successText = "Schicht fertig, " + verdient + " CHF verdient.";
             succeed();
         } else naechstes();

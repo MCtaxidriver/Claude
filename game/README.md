@@ -12,10 +12,15 @@ Ich erkunde in Block City 3 eine Inselwelt von 7,168 × 7,168 km. Die [Versionsn
 2. Auf einem Android-Handy tippe ich im Spiel auf das Handy, App FREUNDE, STADT ÖFFNEN.
 3. Andere Android-Handys tippen dort auf BEITRETEN. Ein iPhone scannt mit der Kamera den QR-Code und spielt im Browser.
 
-Wir sehen einander, fahren im gleichen Auto mit, spielen Fangis oder machen ein Wettrennen. Verkehr und Passanten rechnet jedes Gerät selber, die sind also nicht überall gleich. Der Spielstand im Browser gehört zur Adresse des Handys. Ändert sich diese, beginnt das iPhone mit einer leeren Welt.
+Alle spielen in derselben Stadt: Passanten, Verkehr, Polizei, Uhrzeit und Wetter sind überall gleich, Cheats sind aus. Startet jemand einen Auftrag, einen Beruf oder ein Spiel, tippen die anderen auf MITMACHEN und bekommen den gleichen Lohn. Auf der Karte sehe ich die anderen, teile meine Route und zeige mit einem langen Druck eine Stelle.
+
+Wer will, lässt die Stadt auf einem Raspberry Pi oder PC immer offen: `python3 server/stadt_server.py dist/BlockCity3.apk`. Im Browser öffne ich dann seine Adresse, auf dem Handy tippe ich in der App FREUNDE auf SERVER ADRESSE.  
+
+Der Spielstand im Browser gehört zur Adresse des Handys. Ändert sich diese, beginnt das iPhone mit einer leeren Welt.
 
 ## Spielinhalt
-- Vergnügungspark, Tierpark, Stadtpärke, Museum mit meiner Sammlung, Coiffeur und drei Berufe: Feuerwehr, Bus und Müllabfuhr
+- Vergnügungspark, Tierpark, Stadtpärke, Museum mit meiner Sammlung, Verkehrsmuseum, Irrgarten und Coiffeur
+- Zwölf Berufe mit sechs Stufen: Feuerwehr, Bus, Müllabfuhr, Polizeistreife, Ambulanz, Abschleppdienst, Strassendienst, Stadtrundfahrt, Stadtgärtnerei, Paketdienst, Taxi und Pizza-Kurier
 - Im Winter liegt Schnee: Christbaum mit täglichem Geschenk und Schneeballschlacht
 - Offene Stadt mit Autos, Motorrädern, Booten, Flugzeugen und Helis
 - Weltraum: Rakete am Kap, Flug zum Mond mit Rovern, Kristallen und einem UFO zum Erobern, dazu eine Raumstation ohne Schwerkraft
@@ -63,4 +68,5 @@ cd game
 scripts/build-apk.sh        # Browser-Version und signierte APK nach dist/BlockCity3.apk
 scripts/build-web.sh        # nur die Browser-Version nach web/build/dist/js/webapp
 scripts/screenshot.sh 5 /tmp/shot.png   # Desktop-Screenshot (Xvfb)
+scripts/zwei.sh 25,45 /tmp/zwei "3:ort,2076,2130" "3:ort,2080,2130;12:karte"   # zwei Spiele treffen sich, Befehle in NetzScenario
 ```

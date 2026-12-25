@@ -21,7 +21,7 @@ public final class Worlds {
             ch.blockcity.economy.SaveSystem.PREFS, ch.blockcity.activities.Activities.PREFS,
             ch.blockcity.activities.Challenges.PREFS, ch.blockcity.missions.Achievements.PREFS,
             ch.blockcity.minigames.Minigames.PREFS, "blockcity_landmarks", ch.blockcity.activities.spiele.SpieleApp.PREFS,
-            ch.blockcity.story.StorySystem.PREFS, ch.blockcity.world.Gipfel.PREFS, ch.blockcity.world.Winter.PREFS, ch.blockcity.world.Tierpark.PREFS};
+            ch.blockcity.story.StorySystem.PREFS, ch.blockcity.world.Gipfel.PREFS, ch.blockcity.world.Winter.PREFS, ch.blockcity.world.Tierpark.PREFS, ch.blockcity.missions.Berufe.PREFS, ch.blockcity.world.Ausstellung.PREFS};
 
     private static Preferences g() {
         try { return Gdx.app != null ? Gdx.app.getPreferences("blockcity-worlds") : null; } catch (Throwable t) { return null; }
@@ -51,7 +51,7 @@ public final class Worlds {
     public static boolean cheats(int slot) { Preferences p = g(); return p == null || p.getBoolean("cheats" + slot, false); }
 
     /** Cheats in der geladenen Welt erlaubt? Ohne gespeicherte Welt (Desktop-Tests) ja. */
-    public static boolean cheatsOn() { return !exists(current) || cheats(current); }
+    public static boolean cheatsOn() { return !ch.blockcity.activities.Cheats.gesperrt && (!exists(current) || cheats(current)); }
 
     /** Geld der Welt für die Liste (Bargeld + Bank). */
     public static int money(int slot) {

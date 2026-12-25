@@ -71,6 +71,7 @@ public final class Insasse extends Character {
     public boolean kaempft() { return zustand == Zustand.KAEMPFT && !dead; }
     @Override protected boolean aimingPose() { return kaempft(); }
 
+    public boolean haendeOben() { return zustand == Zustand.HAENDE_HOCH && !dead; }
     public boolean istWache() { return platz.wache; }
     public boolean istBande() { return platz.wache && raum.t.vorlage == Vorlage.VERSTECK; }
     /** Für die Prüfläufe. */

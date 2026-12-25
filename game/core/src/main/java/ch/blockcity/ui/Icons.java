@@ -11,7 +11,7 @@ public final class Icons {
             PHONE = 15, BULLET = 16, AIM = 17, JUMP = 18, CARDOOR = 19, BRAKEDISC = 20, MISSION = 21, EGG = 22, PIZZA = 23, STORY = 24, SPIELE = 25, AUFTRAG = 26, DISKETTE = 27;
     /** Kartentyp t (MapScreen-Index) -> Icon-Id MAP + t */
     public static final int MAP = 32;
-    public static final int FREUNDE = 200;
+    public static final int FREUNDE = 200, BERUFE = 201;
 
     /** Handyspiele in der Reihenfolge der App SPIELE. */
     public static final int SPIEL = 80;
@@ -45,6 +45,7 @@ public final class Icons {
             case "SCHATZSUCHE": return SCHATZ;
             case "SPIELE": return SPIELE;
             case "FREUNDE": return FREUNDE;
+            case "BERUFE": return BERUFE;
             case "STORY": return STORY;
             case "CASINO": return CASINO;
             case "BANK": return BANK;
@@ -148,6 +149,10 @@ public final class Icons {
                 r(0.44f, 0.2f, 0.12f, 0.2f, 0.45f, 0.3f, 0.15f);
                 r(0.3f, 0.36f, 0.1f, 0.08f, 0.5f, 0.75f, 1f);
                 r(0.6f, 0.36f, 0.1f, 0.08f, 0.5f, 0.75f, 1f);
+                break;
+            case BERUFE: // Helm mit Lampe und gekreuztem Werkzeug
+                sr.setColor(.85f, .87f, .9f, 1); sr.rectLine(ox + .2f * sz, oy + .12f * sz, ox + .72f * sz, oy + .5f * sz, .09f * sz); sr.rectLine(ox + .8f * sz, oy + .12f * sz, ox + .28f * sz, oy + .5f * sz, .09f * sz);
+                circ(.5f, .55f, .3f, 1f, .82f, .15f); r(.14f, .47f, .72f, .1f, .95f, .7f, .1f); r(.44f, .6f, .12f, .26f, 1f, .92f, .5f);
                 break;
             case FREUNDE:
                 r(0.24f, 0.56f, 0.18f, 0.18f, 1f, 0.8f, 0.6f);

@@ -10,6 +10,8 @@ import ch.blockcity.entity.Character;
 import ch.blockcity.entity.Player;
 import ch.blockcity.entity.Vehicle;
 import ch.blockcity.npc.PedestrianSystem;
+import ch.blockcity.netz.FremdAuto;
+import ch.blockcity.netz.Netz;
 import ch.blockcity.npc.Aussehen;
 import ch.blockcity.npc.Rolle;
 import ch.blockcity.audio.AudioSystem;
@@ -46,6 +48,8 @@ public class TrafficSystem implements GameSystem {
     private boolean first = true;
     private int moving, parked;
     private boolean alt;
+    /** Mein Teil am Verkehr, wenn Mitspieler in der Nähe fahren. */
+    private float anteil = 1, anteilT;
 
     // Ausgestiegene Fahrer
     private final Character[] ej = new Character[24];
@@ -64,11 +68,12 @@ public class TrafficSystem implements GameSystem {
             for (int i = 0; i < 40 && parked < maxParked() - 4; i++) spawnParked(w, 15f, 200f);
         }
         spawnT -= dt;
+        if ((anteilT -= dt) <= 0) { anteilT = .5f; anteil = Netz.anteil(230); }
         if (spawnT <= 0 && !ch.blockcity.minigames.Minigames.zombieActive) { // [MINIGAMES] kein neuer Verkehr im Zombie-Modus
             spawnT = 0.3f;
             alt = !alt;
-            if (alt && moving < maxMoving()) spawnMoving(w, SPAWN_MIN, SPAWN_MAX);
-            else if (parked < maxParked()) spawnParked(w, SPAWN_MIN, SPAWN_MAX);
+            if (alt && moving < Math.ceil(maxMoving() * anteil)) spawnMoving(w, SPAWN_MIN, SPAWN_MAX);
+            else if (parked < Math.ceil(maxParked() * anteil)) spawnParked(w, SPAWN_MIN, SPAWN_MAX);
         }
         cullT -= dt;
         if (cullT <= 0) { cullT = 0.5f; cull(w); }
@@ -117,7 +122,7 @@ public class TrafficSystem implements GameSystem {
         float tx = dir == 0 ? hit.tx : -hit.tx, tz = dir == 0 ? hit.tz : -hit.tz;
         float px = hit.x - tz * LANE, pz = hit.z + tx * LANE;
         if (!CityMap.roadTile(city.tileAt(px, pz))) return false;
-        if (!free(w, px, pz, 9f)) return false;
+        if (!free(w, px, pz, 9f) || Netz.freundSieht(px, pz, 80, 190)) return false;
         VehicleType t = VehicleType.randomTraffic(w.rnd, city.districtAt(px, pz));
         Car car = VehicleFactory.create(w, t.id, px, pz, MathUtils.atan2(tx, tz));
         car.trafficOwned = true;
@@ -187,7 +192,7 @@ public class TrafficSystem implements GameSystem {
         int cx=CityMap.cellOf(px), cz=CityMap.cellOf(pz);
         for (int i=-1;i<=1;i++) for(int j=-1;j<=1;j++)
             if (city.tile(cx+i,cz+j)==CityMap.EINFAHRT) return false;
-        if (!free(w, px, pz, 6f)) return false;
+        if (!free(w, px, pz, 6f) || Netz.freundSieht(px, pz, 80, 190)) return false;
         VehicleType t = VehicleType.randomTraffic(w.rnd, city.districtAt(px, pz));
         if (t.style == VehicleType.STYLE_BUS || t.style == VehicleType.STYLE_TRUCK) t = VehicleType.get("sedan");
         Car car = VehicleFactory.create(w, t.id, px, pz, MathUtils.atan2(tx, tz));
@@ -211,7 +216,10 @@ public class TrafficSystem implements GameSystem {
             if (!car.trafficOwned || car.removed) continue;
             if (car.driver == w.player) continue;
             boolean far = d2 > DESPAWN * DESPAWN;
-            if (far && w.time - car.lastUsedTime > 60f) { remove(car); continue; }
+            if (far && w.time - car.lastUsedTime > 60f) { Netz.abgeben(car, 230); remove(car); continue; }
+            // Zu zweit am gleichen Ort wäre es doppelt so voll: ausser Sicht räume ich meinen Überschuss weg
+            if (anteil < .99f && d2 > 60 * 60 && (car.ai != null ? moving >= Math.ceil(maxMoving() * anteil) + 2 : parked >= Math.ceil(maxParked() * anteil) + 2) && w.time - car.lastUsedTime > 60f
+                    && !w.camera.cam.frustum.sphereInFrustum(car.pos.x, car.pos.y + 1, car.pos.z, 4) && !Netz.freundSieht(car.pos.x, car.pos.z, 60, 200)) { remove(car); continue; }
             if (car.ai != null) moving++; else parked++;
         }
     }
@@ -239,7 +247,7 @@ public class TrafficSystem implements GameSystem {
         if (car.driver instanceof Player) car.trafficOwned = false;
         PedestrianSystem ps = w.system(PedestrianSystem.class);
         if (!d.dead && ps != null) {
-            boolean geklaut = car.driver == w.player;
+            boolean geklaut = car.driver == w.player || car.driver instanceof ch.blockcity.netz.Mitspieler;
             ch.blockcity.npc.Pedestrian p = ps.aussteigen(w, d, car);
             if (geklaut) p.beklaut(); else p.startFlee(car.pos.x, car.pos.z, 8f);
             return;
@@ -365,7 +373,7 @@ public class TrafficSystem implements GameSystem {
         float half = car.width * 0.5f, hl = car.length * 0.5f;
         for (int i = 0; i < w.vehicles.size; i++) {
             Vehicle o = w.vehicles.get(i);
-            if (o == car || o.removed || o instanceof Car == false) continue;
+            if (o == car || o.removed || !(o instanceof Car) && !(o instanceof ch.blockcity.netz.Geist)) continue;
             float rx = o.pos.x - px, rz = o.pos.z - pz;
             if (Math.abs(rx) > look + 12f || Math.abs(rz) > look + 12f) continue;
             float f = rx * fx + rz * fz;
@@ -415,11 +423,12 @@ public class TrafficSystem implements GameSystem {
             Car ca = (Car) a;
             for (int j = i + 1; j < list.size; j++) {
                 Vehicle b = list.get(j);
-                if (!(b instanceof Car) || b.removed) continue;
+                if (!(b instanceof Car) || b.removed || a instanceof FremdAuto && b instanceof FremdAuto || a.zug == b || b.zug == a) continue;
                 float dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
                 float rr = (a.length + b.length) * 0.5f + 0.5f;
                 if (dx * dx + dz * dz > rr * rr || Math.abs(a.pos.y - b.pos.y) > 2.5f) continue;
                 float wucht = Car.collide(ca, (Car) b);
+                if (wucht > 1 && Netz.inst != null) { if (a instanceof FremdAuto f && b.driver == pl) Netz.inst.umfeld.gestossen(f); else if (b instanceof FremdAuto f && a.driver == pl) Netz.inst.umfeld.gestossen(f); }
                 // Was unter die Ketten kommt, geht kaputt
                 if (wucht > 1.5f && ca.panzer() != ((Car) b).panzer()) { Car opfer = ca.panzer() ? (Car) b : ca, pz = ca.panzer() ? ca : (Car) b; if (Math.abs(pz.speed) > 1.5f) opfer.damage(30f + wucht * 25f, pz.driver != null ? pz.driver : pz); }
                 if (wucht > 3f && (ca.driver == pl || ((Car) b).driver == pl)) gerammt(w, ca.driver == pl ? (Car) b : ca);
@@ -446,10 +455,11 @@ public class TrafficSystem implements GameSystem {
         float fx = car.forwardX() * sign, fz = car.forwardZ() * sign;
         float hl = car.length * 0.5f, hw = car.width * 0.5f;
         if (pl.vehicle == null && !pl.dead) hitOne(w, car, pl, fx, fz, hl, hw);
+        if (car instanceof FremdAuto) return; // alle anderen fährt er auf seinem eigenen Gerät um
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
             // Fussgänger (Unterklassen) behandeln ihre Autokollision selbst.
-            if (c.getClass() != Character.class && !(c instanceof ch.blockcity.netz.Mitspieler) || c.vehicle != null || c.dead || c.removed) continue;
+            if (c.getClass() != Character.class && !(c instanceof ch.blockcity.netz.Mitspieler && car.driver == pl) || c.vehicle != null || c.dead || c.removed) continue;
             hitOne(w, car, c, fx, fz, hl, hw);
         }
     }

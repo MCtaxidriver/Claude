@@ -26,6 +26,7 @@ public final class Sprechblasen implements Hud.Overlay {
     /** Lässt jemanden etwas sagen. Belangloses entfällt, wenn gerade erst jemand geredet hat. Gibt true zurück, wenn die Blase erscheint. */
     public static boolean sag(GameWorld w, Character wer, String text, boolean wichtig) {
         if (welt != w) { welt = w; ruhe = 0; for (Blase b : blasen) b.wer = null; }
+        if (wichtig) ch.blockcity.netz.Netz.gesagt(wer, text);
         if (!wichtig && ruhe > 0 || wer.dead || w.player.dead) return false;
         float weit = wichtig ? 30f : 13f;
         if (wer.pos.dst2(w.player.pos) > weit * weit) return false;

@@ -4,6 +4,7 @@ import ch.blockcity.GameWorld;
 import ch.blockcity.Worlds;
 import ch.blockcity.city.CityMap;
 import ch.blockcity.minigames.Sites;
+import ch.blockcity.netz.Netz;
 import ch.blockcity.render.Glanz;
 import ch.blockcity.render.RenderContext;
 import ch.blockcity.systems.GameSystem;
@@ -93,7 +94,14 @@ public class Tierpark implements GameSystem {
         if (!da || Vector3.dst2(w.player.pos.x, 0, w.player.pos.z, ort.x, 0, ort.z) > 110 * 110) return;
         float px = w.player.pos.x - ort.x, pz = w.player.pos.z - ort.z;
         for (int a = 0; a < 4; a++) if (futter[a] > 0) futter[a] -= dt;
+        fremd -= dt;
         for (int i = 0; i < tiere.length; i++) laufen(tiere[i], i, dt);
+        if (fremd <= 0 && (sendeT -= dt) <= 0 && Netz.zusammen() && Netz.inst.chefBei(ort.x, ort.z, 105)) {
+            sendeT = .6f;
+            StringBuilder b = new StringBuilder("TP|");
+            for (Tier t : tiere) b.append(Math.round(t.x * 20)).append(',').append(Math.round(t.z * 20)).append(',').append(Math.round(t.zx * 20)).append(',').append(Math.round(t.zz * 20)).append(',').append(t.pause > 0 ? 1 : 0).append(';');
+            Netz.inst.sende(b.toString());
+        }
         if (w.player.vehicle != null || w.player.dead || w.wantedLevel > 0 || Math.abs(w.player.pos.y - ort.y) > 1) return;
         for (int a = 0; a < 4; a++) {
             float[] g = GEHEGE[a];
@@ -103,6 +111,7 @@ public class Tierpark implements GameSystem {
             if (!w.controls.actionPressed) return;
             w.controls.actionPressed = false;
             futter[a] = 14; fx[a] = nx; fz[a] = nz;
+            if (Netz.zusammen()) Netz.inst.sende("TF|" + a + "|" + nx + "|" + nz);
             for (Tier t : tiere) if (t.art == a) t.pause = 0;
             w.player.health = Math.min(w.player.maxHealth, w.player.health + 5);
             w.toast(DANK[a], 3);
@@ -112,6 +121,26 @@ public class Tierpark implements GameSystem {
             if (p != null && alt != gefuettert) { p.putInteger("gefuettert", gefuettert); p.flush(); }
             return;
         }
+    }
+
+    private float fremd, sendeT;
+    /** Stand der Tiere vom Gerät, das sie gerade führt. */
+    public void vonNetz(String[] p) {
+        if (!da) return;
+        String[] s = p[2].split(";");
+        fremd = 2.2f;
+        for (int i = 0; i < Math.min(s.length, tiere.length); i++) {
+            String[] q = s[i].split(","); Tier t = tiere[i];
+            float x = Integer.parseInt(q[0]) / 20f, z = Integer.parseInt(q[1]) / 20f, g = Math.hypot(x - t.x, z - t.z) > 5 ? 1 : .35f;
+            t.x += (x - t.x) * g; t.z += (z - t.z) * g; t.zx = Integer.parseInt(q[2]) / 20f; t.zz = Integer.parseInt(q[3]) / 20f; t.pause = q[4].equals("1") ? 1 : 0;
+        }
+    }
+    /** Ein Mitspieler füttert. */
+    public void gefuettertVon(String[] p) {
+        int a = Integer.parseInt(p[2]);
+        if (!da || a < 0 || a > 3) return;
+        futter[a] = 14; fx[a] = Float.parseFloat(p[3]); fz[a] = Float.parseFloat(p[4]);
+        for (Tier t : tiere) if (t.art == a) t.pause = 0;
     }
 
     private void laufen(Tier t, int nr, float dt) {
@@ -124,7 +153,7 @@ public class Tierpark implements GameSystem {
             zx = MathUtils.clamp(fx[t.art] + (seite ? 0 : quer), g[0] + d, g[2] - d); zz = MathUtils.clamp(fz[t.art] + (seite ? quer : 0), g[1] + d, g[3] - d);
         } else if (t.pause > 0) { t.pause -= dt; return; }
         float dx = zx - t.x, dz = zz - t.z, l = (float) Math.sqrt(dx * dx + dz * dz);
-        if (l < .3f) { if (hungrig) drehen(t, fx[t.art] - t.x, fz[t.art] - t.z, dt); else ziel(t); return; }
+        if (l < .3f) { if (hungrig) drehen(t, fx[t.art] - t.x, fz[t.art] - t.z, dt); else if (fremd <= 0) ziel(t); return; }
         float s = TEMPO[t.art] * (hungrig ? 2.2f : 1) * (t.art == PINGUIN && imTeich(t.x, t.z, 0) ? 2.5f : 1);
         drehen(t, dx, dz, dt);
         t.x += MathUtils.sin(t.yaw) * Math.min(l, s * dt); t.z += MathUtils.cos(t.yaw) * Math.min(l, s * dt);

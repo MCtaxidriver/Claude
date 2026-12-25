@@ -161,7 +161,7 @@ public final class CombatUtil {
                 if (a instanceof Player) ws.onPlayerShot();
             } else if (a instanceof Vehicle) fx.sparks(h.point, dir);
             else if (h.solid) fx.impact(h.point, dir);
-            if (shooter == w.player) ch.blockcity.netz.Netz.schuss(muzzle, h.point);
+            if (shooter == w.player) ch.blockcity.netz.Netz.schuss(muzzle, h.point); else ch.blockcity.netz.Netz.npcSchuss(shooter, muzzle, h.point);
             if (shooter == w.player && a != null) ws.onPlayerHit(a, killed);
             ch.blockcity.audio.AudioSystem.einschlag(w, shooter, h);
         }

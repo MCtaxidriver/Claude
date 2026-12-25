@@ -52,6 +52,9 @@ public final class Aussehen {
     public final MeshPart nah, fern;
     public final float groesse;
     public final boolean kind, frau, stock;
+    /** Kurze Beschreibung, aus der ein anderes Gerät dasselbe Aussehen baut. */
+    private String plan = "";
+    public String plan() { return plan; }
     /** Hauptfarben, für die Tests. */
     public final int hemd, haut;
 
@@ -68,7 +71,25 @@ public final class Aussehen {
         if (v == null) v = vorrat[rolle.ordinal()] = new Aussehen[rolle.varianten];
         nr = Math.floorMod(nr, v.length);
         if (v[nr] == null) v[nr] = bauen(w, rolle, "leute_" + rolle + nr, kleid(rolle, nr));
+        if (v[nr].plan.isEmpty()) v[nr].plan = "r:" + rolle.ordinal() + ":" + nr;
         return v[nr];
+    }
+
+    private static Aussehen mitPlan(Aussehen a, String plan) { if (a.plan.isEmpty()) a.plan = plan; return a; }
+    private static Color farbe(String s) { int c = Integer.parseInt(s); return new Color((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, 1); }
+    /** Baut ein Aussehen aus {@link #plan()}. Unbekanntes wird ein gewöhnlicher Passant. */
+    public static Aussehen nachPlan(GameWorld w, String plan) {
+        String[] p = plan.split(":");
+        try {
+            switch (p[0]) {
+                case "r": return fuer(w, Rolle.values()[Integer.parseInt(p[1])], Integer.parseInt(p[2]));
+                case "b": return bande(w, p[1], farbe(p[2]), farbe(p[3]), farbe(p[4]), Integer.parseInt(p[5]));
+                case "p": return personal(w, farbe(p[1]), Integer.parseInt(p[2]));
+                case "f": { ch.blockcity.story.Person q = ch.blockcity.story.Person.valueOf(p[1]); return figur(w, q.name(), q.hemd, q.hose, q.haut, q.haar, q.haarart, q.bart, q.brille, q.frau); }
+                default: break;
+            }
+        } catch (RuntimeException e) { /* andere Version des Spiels */ }
+        return fuer(w, Rolle.PASSANT, 0);
     }
 
     /** Aussehen nach eigenem Bauplan, zum Beispiel für die Leute der Story oder eine Bande. */
@@ -82,34 +103,34 @@ public final class Aussehen {
     /** Bandenmitglied in den Farben seiner Bande. */
     public static Aussehen bande(GameWorld w, String bande, Color hemd, Color hose, Color tuch, int nr) {
         int v = Math.floorMod(nr, 5);
-        return eigen(w, bande + v, Rolle.RAEUBER, k -> {
+        return mitPlan(eigen(w, bande + v, Rolle.RAEUBER, k -> {
             Random r = new Random(v * 31L + bande.hashCode());
             k.haut = HAUT[r.nextInt(HAUT.length)]; k.haar = HAAR[r.nextInt(4)];
             k.hemd = rgb(hemd); k.hose = rgb(hose); k.hutfarbe = rgb(tuch);
             k.hut = v == 0 ? CAP : v == 1 ? MUETZE : BANDANA; k.frisur = v == 3 ? LANG : KURZ; k.bart = v == 4 ? 2 : v == 1 ? 3 : 0;
             if (v == 2 || v == 0) { k.jacke = dunkler(k.hemd, 0.6f); k.kapuze = v == 0; } else k.armfrei = v == 4;
             k.brille = v == 2 ? 2 : 0; k.breite = 1f + 0.05f * v; k.schal = v == 3 ? k.hutfarbe : -1; k.schuh = 0xe8e8e8; k.groesse = 0.96f + 0.02f * v;
-        });
+        }), "b:" + bande + ":" + rgb(hemd) + ":" + rgb(hose) + ":" + rgb(tuch) + ":" + v);
     }
 
     /** Personal hinter der Theke in der Farbe des Ladens. */
     public static Aussehen personal(GameWorld w, Color farbe, int nr) {
         int v = Math.floorMod(nr, 6), f = rgb(farbe);
-        return eigen(w, "personal" + f + "_" + v, Rolle.VERKAUF, k -> {
+        return mitPlan(eigen(w, "personal" + f + "_" + v, Rolle.VERKAUF, k -> {
             mensch(k, new Random(v * 77L + 5), v % 2 == 0, 0);
             k.hemd = f; k.hose = 0x24262e; k.rock = -1; k.jacke = -1; k.schuerze = v % 3 == 0 ? dunkler(f, 0.55f) : -1; k.emblem = 0xf4f0e0; k.tasche = k.rucksack = -1;
-        });
+        }), "p:" + f + ":" + v);
     }
 
     /** Leute der Story: feste Farben, dafür mit Gesicht und Ellbogen. Frisuren nach {@link ch.blockcity.entity.HumanLook}. */
     public static Aussehen figur(GameWorld w, String name, Color hemd, Color hose, Color haut, Color haar, int haarart, boolean bart, boolean brille, boolean frau) {
-        return eigen(w, "figur_" + name, Rolle.PASSANT, k -> {
+        return mitPlan(eigen(w, "figur_" + name, Rolle.PASSANT, k -> {
             k.hemd = rgb(hemd); k.hose = rgb(hose); k.haut = rgb(haut); k.haar = rgb(haar);
             k.frau = k.lippen = frau; k.breite = frau ? 0.92f : 1.02f; k.bart = bart ? 2 : 0; k.brille = brille ? 1 : 0;
             k.frisur = switch (haarart) { case 0 -> GLATZE; case 2 -> LANG; case 3 -> ZOPF; case 4 -> STOPPEL; case 5 -> AFRO; default -> KURZ; };
             if (haarart == 6) { k.hut = CAP; k.hutfarbe = dunkler(k.hemd, 0.8f); }
             k.guertel = 0x201a16;
-        });
+        }), "f:" + name);
     }
 
     private static void pruefe(GameWorld w) {

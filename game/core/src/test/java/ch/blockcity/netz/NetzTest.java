@@ -40,6 +40,34 @@ class NetzTest {
         } finally { stadt.schliessen(); a.schliessen(); b.schliessen(); }
     }
 
+    /** Der Server für den Raspberry Pi muss sich gleich verhalten wie ein Handy, das die Stadt öffnet. */
+    @Test void eigenerServerVermittelt() throws Exception {
+        java.io.File py = new java.io.File("../server/stadt_server.py");
+        if (!py.exists()) py = new java.io.File("server/stadt_server.py");
+        Process server;
+        try { server = new ProcessBuilder("python3", py.getPath(), "--port", "18377", "--plaetze", "2").redirectErrorStream(true).start(); }
+        catch (java.io.IOException e) { org.junit.jupiter.api.Assumptions.abort("ohne Python"); return; }
+        WlanLeitung a = new WlanLeitung(p -> null), b = new WlanLeitung(p -> null), c = new WlanLeitung(p -> null);
+        try {
+            new java.io.BufferedReader(new java.io.InputStreamReader(server.getInputStream())).readLine(); // "Die Stadt ist offen"
+            a.beitreten("127.0.0.1:18377");
+            assertEquals("0|I|1", warte(a, "0|I"));
+            Thread.sleep(16500);
+            assertEquals(Leitung.OFFEN, a.lage(), "Allein auf jemanden warten darf nicht zum Abbruch führen");
+            b.beitreten("127.0.0.1:18377");
+            assertEquals("0|I|2", warte(b, "0|I"));
+            String lang = "N|" + "ü".repeat(1500);
+            a.senden(lang);
+            assertEquals("1|" + lang, warte(b, "1|"));
+            c.beitreten("127.0.0.1:18377");
+            assertEquals("0|V", warte(c, "0|V"), "Die Stadt ist voll");
+            a.schliessen();
+            assertEquals("0|X|1", warte(b, "0|X"));
+            a.beitreten("127.0.0.1:18377");
+            assertEquals("0|I|3", warte(a, "0|I"), "Wer neu kommt, bekommt die höhere Nummer, damit die Uhr der anderen bleibt");
+        } finally { a.schliessen(); b.schliessen(); c.schliessen(); server.destroy(); }
+    }
+
     @Test void nameOhneSonderzeichen() {
         assertEquals("FIONN", Netz.saeubern(" fionn|\n"));
         assertEquals("ÄÖÜ 12-ABCDE", Netz.saeubern("äöü 12-abcdefgh"));

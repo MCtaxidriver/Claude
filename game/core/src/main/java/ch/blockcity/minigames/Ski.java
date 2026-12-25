@@ -197,6 +197,11 @@ final class Ski extends Buehne {
         ton("erfolg", .9f);
     }
 
+    @Override public String kennung() { return "ski"; }
+    @Override public int wert() { return -Math.round(zeit * 1000); }
+    @Override public String stand() { int z = Math.round(zeit * 10); return z / 10 + "." + z % 10 + " S"; }
+    @Override public boolean zuEnde() { return phase == ENDE; }
+
     @Override public void onBack() { mg.endGame(); }
 
     @Override public void draw(Hud hud) {

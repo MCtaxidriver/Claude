@@ -205,7 +205,7 @@ public class WantedSystem implements GameSystem, GameListener {
 
     @Override
     public void onPlayerEnteredVehicle(GameWorld w, Vehicle v) {
-        if (v.police && w.wantedLevel == 0 && w.time - lastCrimeTime > 1f) onCrime(w, "police_car", v.pos, 3);
+        if (v.police && !v.dienst && w.wantedLevel == 0 && w.time - lastCrimeTime > 1f) onCrime(w, "police_car", v.pos, 3);
     }
 
     @Override

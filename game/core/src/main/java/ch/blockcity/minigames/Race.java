@@ -206,6 +206,54 @@ final class Race {
         }
     }
 
+    // ---------------- Gegen Mitspieler ----------------
+    /** Warte ich vor dem Start noch auf andere? */
+    private boolean zusammen;
+    private float sendeT, meineZeit;
+    private String gewinner = "";
+    static final float WARTEZEIT = 13.9f;
+    boolean wartet() { return active && zusammen && phase == COUNT && countT > 4; }
+    String daten() {
+        StringBuilder b = new StringBuilder().append(rundkurs ? 1 : 0).append(';').append(Math.round(countT * 10) / 10f).append(';').append(gold).append(';').append(silver).append(';').append(bronze);
+        for (int i = 0; i < N; i++) b.append(';').append(Math.round(cx[i] * 10) / 10f).append(',').append(Math.round(cz[i] * 10) / 10f);
+        return b.toString();
+    }
+    boolean mitfahren(String daten, float x, float z, int nr) {
+        String[] q = daten.split(";");
+        if (active || q.length < 5 + N) return false;
+        ch.blockcity.entity.Player p = w.player;
+        if (p.vehicle != null && !(p.vehicle instanceof Car)) p.exitVehicle(w);
+        // Startplatz neben dem anderen, wer zu Fuss kommt bekommt einen Sportwagen
+        float gx = Float.parseFloat(q[5].split(",")[0]), gz = Float.parseFloat(q[5].split(",")[1]), yaw = MathUtils.atan2(gx - x, gz - z);
+        if (w.city.roads != null && w.city.roads.nearestEdgePoint(x, z, 30, hit)) { float s = hit.tx * (gx - x) + hit.tz * (gz - z) >= 0 ? 1 : -1; yaw = MathUtils.atan2(hit.tx * s, hit.tz * s); }
+        float fx = MathUtils.sin(yaw), fz = MathUtils.cos(yaw), quer = nr % 2 == 0 ? 3.4f : -3.4f, vor = -(nr / 2) * 6.5f;
+        com.badlogic.gdx.math.Vector3 o = new com.badlogic.gdx.math.Vector3(x + fz * quer + fx * vor, 0, z - fx * quer + fz * vor);
+        ch.blockcity.vehicles.VehicleFactory.findSafeSpot(w, o.x, o.z, 1.6f, o);
+        if (p.vehicle instanceof Car c) { c.pos.set(o.x, w.groundHeight(o.x, o.z, 1), o.z); c.speed = c.slip = 0; c.yaw = yaw; p.pos.set(c.pos); }
+        else { Car c = ch.blockcity.vehicles.VehicleFactory.create(w, "sports", o.x, o.z, yaw); p.pos.set(c.pos); p.enterVehicle(w, c); }
+        w.camera.snapTo(w);
+        rundkurs = q[0].equals("1");
+        gold = Float.parseFloat(q[2]); silver = Float.parseFloat(q[3]); bronze = Float.parseFloat(q[4]);
+        for (int i = 0; i < N; i++) { String[] e = q[5 + i].split(","); cx[i] = Float.parseFloat(e[0]); cz[i] = Float.parseFloat(e[1]); }
+        beginnen(Float.parseFloat(q[1]), true);
+        return true;
+    }
+    void post(ch.blockcity.netz.Mitspieler m, String[] p) {
+        if (p[1].equals("RF")) { m.rennPunkt = Integer.parseInt(p[2]); m.rennWeg = Float.parseFloat(p[3]); m.rennAlter = 0; }
+        else if (p[1].equals("RE") && active && zusammen && gewinner.isEmpty() && phase != DONE) { gewinner = m.name; w.toast(m.name + " ist im Ziel: " + fmt(Float.parseFloat(p[2])), 4, m.farbe); m.rennPunkt = N; }
+    }
+    private void rennPlatz() {
+        int vor = 0, zahl = 1;
+        float ich = progress(w.player.vehicle.pos.x, w.player.vehicle.pos.z, cp);
+        for (ch.blockcity.netz.Mitspieler m : ch.blockcity.netz.Netz.inst.leute) {
+            if (!ch.blockcity.netz.Netz.inst.truppe.beiMir(m)) continue;
+            zahl++;
+            if (m.rennPunkt * 1000f - m.rennWeg > ich || m.rennPunkt >= N) vor++;
+        }
+        place = 1 + vor; fahrer = zahl;
+    }
+    private int fahrer = 1;
+
     void start() { startAt(w.player.pos.x, w.player.pos.z); }
 
     void startAt(float px0, float pz0) {
@@ -236,13 +284,19 @@ final class Race {
         float base = total * 1.35f;
         gold = base / 21f; silver = base / 15f; bronze = base / 10.5f;
         if (rundkurs) { gold = total / 32f; silver = total / 27f; bronze = total / 21f; }
-        active = true; phase = COUNT; countT = 3.99f; cp = 0; t = 0; medal = 0; reward = 0; goT = 0;
+        beginnen(ch.blockcity.netz.Netz.zusammen() ? WARTEZEIT : 3.99f, ch.blockcity.netz.Netz.zusammen());
+    }
+
+    private void beginnen(float warten, boolean mitAnderen) {
+        active = true; phase = COUNT; countT = warten; cp = 0; t = 0; medal = 0; reward = 0; goT = 0;
+        zusammen = mitAnderen; gewinner = ""; fahrer = 1;
+        if (mitAnderen) for (ch.blockcity.netz.Mitspieler m : ch.blockcity.netz.Netz.inst.leute) { m.rennPunkt = 0; m.rennWeg = 0; }
         MenuClose();
         place = 1; hP = -1;
         removeRivals(); spawnRivals((Vehicle) w.player.vehicle);
         Navigator nv = Navigator.get(w);
         if (nv != null) { nv.pushWaypoint("Checkpoint"); nv.setWaypoint(cx[0], cz[0], "Checkpoint 1"); nv.refresh(w); }
-        w.toast(rundkurs ? "Eine Runde auf Zeit!" : "Strassenrennen: Fahre durch alle Checkpoints!", 3f);
+        w.toast(mitAnderen ? "Rennen! Gleich geht es los, die anderen können noch mitmachen" : rundkurs ? "Eine Runde auf Zeit!" : "Strassenrennen: Fahre durch alle Checkpoints!", 3f);
     }
 
     private void MenuClose() { ch.blockcity.economy.MenuUi.close(); }
@@ -273,11 +327,16 @@ final class Race {
         if (phase == COUNT) {
             int before = (int) countT;
             countT -= dt;
-            if ((int) countT != before && countT > 0) beep(0.6f);
+            if ((int) countT != before && countT > 0 && countT < 4) beep(0.6f);
+            if (zusammen && countT < 4 && Math.abs(v.speed) > 1) { v.speed = 0; } // kein Frühstart
             if (countT <= 0) { phase = RUN; goT = 1.2f; beep(1f); }
             return;
         }
         t += dt;
+        if (zusammen && ch.blockcity.netz.Netz.zusammen()) {
+            rennPlatz();
+            if ((sendeT -= dt) <= 0) { sendeT = .4f; ch.blockcity.netz.Netz.inst.truppe.melde("RF|" + cp + "|" + Math.round(Math.hypot(v.pos.x - cx[cp], v.pos.z - cz[cp]))); }
+        }
         float dx = v.pos.x - cx[cp], dz = v.pos.z - cz[cp];
         if (dx * dx + dz * dz < RADIUS * RADIUS) {
             cp++;
@@ -300,6 +359,11 @@ final class Race {
         for (int i = 0; i < NR; i++) if (rv[i] != null && rv[i].finishT >= 0) ahead++;
         place = 1 + ahead;
         if (RIVALS_ON && place == 1) { reward += WIN_BONUS; }
+        if (zusammen && ch.blockcity.netz.Netz.zusammen()) {
+            rennPlatz();
+            ch.blockcity.netz.Netz.inst.truppe.melde("RE|" + t);
+            if (fahrer > 1 && place == 1) reward += 500;
+        }
         if (medal == 3) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.RACEWIN);
         w.addMoney(reward, "Strassenrennen");
         removeRivals();
@@ -311,6 +375,7 @@ final class Race {
         String[] mn = {"KEINE MEDAILLE", "BRONZE", "SILBER", "GOLD"};
         sRes1 = "ZIEL!  ZEIT " + fmt(t);
         sRes2 = mn[medal] + "   +" + reward + " CHF";
+        if (fahrer > 1) sRes1 += "   PLATZ " + place + "/" + fahrer;
         sRes1 = sRes1 + (RIVALS_ON ? "   PLATZ " + place + "/" + (NR + 1) : "");
         sRes3 = record ? "NEUE BESTZEIT!" : "BESTZEIT " + fmt(alt / 1000f);
         beep(1f);
@@ -320,6 +385,8 @@ final class Race {
     void end(boolean abort) {
         if (!active) return;
         active = false;
+        if (zusammen && ch.blockcity.netz.Netz.inst != null) ch.blockcity.netz.Netz.inst.truppe.verlassen();
+        zusammen = false;
         removeRivals();
         Navigator nv = Navigator.get(w);
         if (nv != null) nv.popWaypoint(w, "Checkpoint");
@@ -365,9 +432,12 @@ final class Race {
             hud.drawText(sCp, W / 2, H * 0.905f, 0.8f, Ui.GOLD, 1);
             // Nächste erreichbare Medaille: Zielzeit sichtbar
             int tgt = t <= gold ? 3 : t <= silver ? 2 : t <= bronze ? 1 : 0;
-            if (hP != tgt) { hP = tgt; sPlace = tgt == 3 ? "GOLD BIS " + fmt(gold) : tgt == 2 ? "SILBER BIS " + fmt(silver) : tgt == 1 ? "BRONZE BIS " + fmt(bronze) : "KEINE MEDAILLE MEHR"; }
+            if (fahrer > 1) { hP = -1; sPlace = "PLATZ " + place + "/" + fahrer; } else if (hP != tgt) { hP = tgt; sPlace = tgt == 3 ? "GOLD BIS " + fmt(gold) : tgt == 2 ? "SILBER BIS " + fmt(silver) : tgt == 1 ? "BRONZE BIS " + fmt(bronze) : "KEINE MEDAILLE MEHR"; }
             hud.drawText(sPlace, W / 2, H * 0.84f, 0.8f, tgt == 3 ? Ui.GOLD : tgt == 0 ? Ui.GREY : Ui.WHITE, 1);
-            if (phase == COUNT) {
+            if (phase == COUNT && countT >= 4) {
+                hud.drawText("START IN " + (int) (countT - 3), W / 2, H * 0.62f, 1.6f, Ui.GOLD, 1);
+                hud.drawText(ch.blockcity.netz.Truppe.helferZahl() > 0 ? ch.blockcity.netz.Truppe.helferZahl() + " FAHREN MIT" : "WARTE AUF MITSPIELER", W / 2, H * 0.5f, 0.8f, Ui.WHITE, 1);
+            } else if (phase == COUNT) {
                 int c = (int) countT;
                 float fr = countT - c;
                 hud.drawText(c == 0 ? "LOS!" : String.valueOf(c), W / 2, H * 0.62f, 2.5f + 1.5f * fr, c == 1 ? Ui.GREEN : Ui.GOLD, 1);
