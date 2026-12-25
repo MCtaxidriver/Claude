@@ -160,13 +160,23 @@ final class NetzScenario {
                 for (var a : w.vehicles) if (a.netzNr != 0 || a instanceof ch.blockcity.netz.Fremd) l.append(kennung(a, n));
                 System.out.println("[LISTE]" + l);
             }
-            case "tueren" -> { long h = 7; for (var d : w.city.tueren.alle) h = h * 31 + d.nr * 17L + Math.round(d.x * 10) * 7L + Math.round(d.z * 10) + d.vorlage.ordinal(); System.out.println("[TUEREN] " + w.city.tueren.alle.size + " " + h); }
+            case "tueren" -> { if (b.length > 1) { StringBuilder l = new StringBuilder(); for (var d : w.city.tueren.alle) l.append(d.nr).append(' ').append(Math.round(d.x * 10)).append(' ').append(Math.round(d.z * 10)).append(' ').append(d.vorlage).append('\n'); com.badlogic.gdx.Gdx.files.absolute(b[1]).writeString(l.toString(), false); } long h = 7; for (var d : w.city.tueren.alle) h = h * 31 + d.nr * 17L + Math.round(d.x * 10) * 7L + Math.round(d.z * 10) + d.vorlage.ordinal(); System.out.println("[TUEREN] " + w.city.tueren.alle.size + " " + h); }
             case "museum", "garten" -> { var a = ch.blockcity.world.Ausstellung.get(w); var o = b[0].equals("museum") ? a.museum() : a.garten(); w.player.pos.set(o.x + Float.parseFloat(b[1]), o.y + (b.length > 4 ? Float.parseFloat(b[4]) : 0), o.z + Float.parseFloat(b[2])); w.player.yaw = w.camera.yaw = Float.parseFloat(b[3]); w.camera.snapTo(w); }
             case "blick" -> { w.camera.overridePos.set(w.player.pos.x + Float.parseFloat(b[1]), w.player.pos.y + Float.parseFloat(b[2]), w.player.pos.z + Float.parseFloat(b[3])); w.camera.overrideLook.set(w.player.pos.x, w.player.pos.y + 1, w.player.pos.z); w.camera.override = true; }
             case "druecken" -> { mg.debugMain = Float.parseFloat(b[1]); }
             case "fertigspiel" -> mg.debugRaceFinish();
             case "tiere" -> { StringBuilder l = new StringBuilder(); for (var h : ch.blockcity.npc.Tiere.get(w).herden) if (h.tiere != null) for (var q : h.tiere) l.append(String.format(java.util.Locale.ROOT, " %.1f:%.1f", q.x, q.z)); System.out.println("[TIERE]" + l); }
             case "herde" -> { var h = ch.blockcity.npc.Tiere.get(w).herden.get(Integer.parseInt(b[1])); w.player.pos.set(h.x + Float.parseFloat(b[2]), w.city.boden(h.x + Float.parseFloat(b[2]), h.z), h.z); w.camera.snapTo(w); }
+            case "kartenbild" -> { // Kacheln, Strassen und Höhen als Bild, Ordner als Argument
+                int gr = ch.blockcity.city.CityMap.SIZE; var pm = new com.badlogic.gdx.graphics.Pixmap(gr, gr, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
+                for (int z = 0; z < gr; z++) for (int x = 0; x < gr; x++) { int k = w.city.tile(x, z); float ho = w.city.boden(ch.blockcity.city.CityMap.cellCenter(x), ch.blockcity.city.CityMap.cellCenter(z)); pm.drawPixel(x, z, (k * 9 & 255) << 24 | (MathUtils.clamp((int) (ho * 3) + 60, 0, 255) << 16) | (k == ch.blockcity.city.CityMap.WATER ? 255 : k == ch.blockcity.city.CityMap.ROAD || k == ch.blockcity.city.CityMap.BRIDGE ? 128 : 0) << 8 | 255); }
+                com.badlogic.gdx.graphics.PixmapIO.writePNG(com.badlogic.gdx.Gdx.files.absolute(b[1] + "/karte.png"), pm);
+                StringBuilder l = new StringBuilder(); var r = w.city.roads;
+                for (int i = 0; i < r.nodeCount; i++) l.append(i).append(' ').append(ch.blockcity.city.CityMap.cellOf(r.nx[i])).append(' ').append(ch.blockcity.city.CityMap.cellOf(r.nz[i])).append('\n');
+                com.badlogic.gdx.Gdx.files.absolute(b[1] + "/knoten.txt").writeString(l.toString(), false);
+                l.setLength(0); for (var p : w.city.pois) l.append(p.type).append('|').append(p.name).append('|').append(ch.blockcity.city.CityMap.cellOf(p.pos.x)).append('|').append(ch.blockcity.city.CityMap.cellOf(p.pos.z)).append('\n');
+                com.badlogic.gdx.Gdx.files.absolute(b[1] + "/orte.txt").writeString(l.toString(), false);
+            }
             case "leben" -> w.player.health = Float.parseFloat(b[1]);
             case "ende" -> com.badlogic.gdx.Gdx.app.exit();
             default -> System.out.println("[NETZ] unbekannt: " + b[0]);

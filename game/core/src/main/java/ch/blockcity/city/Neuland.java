@@ -176,6 +176,30 @@ public final class Neuland {
         // Rundstrasse über das Kap, sie kommt zuletzt, damit die anderen Strassen ihre Nummern behalten
         int abWest = knoten(766, 768), abOst = knoten(808, 718);
         bogen(abWest, abOst, 772, 792, 780, 822, 802, 834, 826, 822, 832, 794, 822, 764);
+        if (System.getenv("OHNE33") == null) inselrunde();
+    }
+
+    /**
+     * Seit Version 3.3 geht es auch im Norden und Westen von Insel zu Insel. Zusammen mit den alten Strassen
+     * ergibt das eine ganze Runde um die Karte. Auch diese Strassen hänge ich hinten an, damit die alten ihre Nummern behalten.
+     */
+    private void inselrunde() {
+        int oben = knoten(135, 97), links = knoten(57, 98), flugWest = knoten(379, 63), flugSued = knoten(379, 125), seeburg = knoten(552, 97), westfeld = knoten(51, 571);
+        bogen(oben, flugWest, 163, 79, 192, 54, 225, 37, 272, 42, 320, 55, 350, 61);
+        bogen(flugSued, seeburg, 420, 123, 462, 121, 506, 113, 532, 102);
+        bogen(links, westfeld, 46, 134, 37, 178, 46, 224, 64, 262, 70, 301, 58, 352, 41, 400, 40, 452, 46, 512);
+    }
+
+    /** Kleine Raststätten auf den Inselchen, die vorher nur Sand waren. Die Häuser kommen wie beim Kap ganz am Schluss dazu. */
+    void raststaetten() {
+        Object[][] o = {{"Raststätte Nordbrücke", 225, 37}, {"Raststätte Möweninsel", 320, 55}, {"Raststätte Westbrücke", 46, 224}, {"Raststätte Krabbeninsel", 70, 301}, {"Raststätte Sandbank", 41, 400}};
+        for (Object[] r : o) {
+            Building b = e.platz("Raststätte", (Integer) r[1] - 1, (Integer) r[2] - 6, 4, 3, 6);
+            if (b == null) b = e.platz("Raststätte", (Integer) r[1] + 4, (Integer) r[2] + 3, 3, 3, 6);
+            if (b == null) continue;
+            b.name = (String) r[0]; b.sign = gen.signFor("food"); b.color = 0xf0e0c0ff;
+            m.pois.add(new PointOfInterest("food", b.name, cellCenter(b.x0 + 1), cellCenter(b.z0 - 1)));
+        }
     }
 
     // ------------------------------------------------------------------ Hochwil

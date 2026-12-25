@@ -89,6 +89,7 @@ public class CityGenerator {
         neuland.bauen();
         new Laeden(this, m).bauen();
         neuland.kap();
+        if (System.getenv("OHNE33") == null) neuland.raststaetten();
         return m;
     }
 
