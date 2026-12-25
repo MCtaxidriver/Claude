@@ -32,6 +32,8 @@ public class Tutorial implements Hud.Overlay {
     private final GameScreen gs;
     private final Preferences prefs;
     private boolean active;
+    /** Steht gerade eine Erklärung in der Mitte vom Bild? Dann warten Einladungen von Mitspielern. */
+    public static boolean sichtbar;
     private int step;
     private float stepTime, acc;
     private boolean hintShop, hintWanted, hintPlane;
@@ -74,7 +76,9 @@ public class Tutorial implements Hud.Overlay {
 
     @Override
     public void draw(GameWorld w, Hud hud) {
+        sichtbar = false;
         if (gs.menu.isOpen() || hud.hideHud || w.player.dead) return;
+        sichtbar = active;
         float dt = Math.min(0.05f, Gdx.graphics.getDeltaTime());
         if (!active) { hints(w); return; }
         stepTime += dt;

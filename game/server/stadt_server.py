@@ -50,8 +50,10 @@ class Spieler:
 
     async def schreiben(self):
         while True:
-            text = await self.aus.get()
-            self.writer.write(rahmen(1, text.encode()))
+            # Wer allein in der Stadt ist, bekommt sonst nichts und legt nach 15 Sekunden auf
+            try: r = rahmen(1, (await asyncio.wait_for(self.aus.get(), 5)).encode())
+            except asyncio.TimeoutError: r = rahmen(9, b"")
+            self.writer.write(r)
             await self.writer.drain()
 
 
@@ -60,19 +62,18 @@ def rahmen(art, d):
 
 
 async def nachricht(reader, writer):
-    """Nächste Textnachricht oder None, wenn die andere Seite auflegt."""
-    while True:
-        a, l = await reader.readexactly(2)
-        maske, l = l & 128, l & 127
-        if l == 126: l = int.from_bytes(await reader.readexactly(2), "big")
-        if l > MAX_NACHRICHT or not a & 128 or not maske: return None
-        m = await reader.readexactly(4)
-        d = await reader.readexactly(l)
-        d = bytes(b ^ m[i & 3] for i, b in enumerate(d))
-        art = a & 15
-        if art == 1: return d.decode("utf-8", "replace")
-        if art == 8: return None
-        if art == 9: writer.write(rahmen(10, d[:125]))
+    """Nächste Textnachricht, "" für ein Lebenszeichen oder None, wenn die andere Seite auflegt."""
+    a, l = await reader.readexactly(2)
+    maske, l = l & 128, l & 127
+    if l == 126: l = int.from_bytes(await reader.readexactly(2), "big")
+    if l > MAX_NACHRICHT or not a & 128 or not maske: return None
+    m = await reader.readexactly(4)
+    d = await reader.readexactly(l)
+    d = bytes(b ^ m[i & 3] for i, b in enumerate(d))
+    art = a & 15
+    if art == 1: return d.decode("utf-8", "replace")
+    if art == 9: writer.write(rahmen(10, d[:125]))
+    return None if art == 8 else ""
 
 
 class Stadt:
@@ -128,6 +129,7 @@ class Stadt:
             while True:
                 z = await asyncio.wait_for(nachricht(reader, writer), frist)
                 if z is None: break
+                if not z: continue
                 frist = 25
                 jetzt = int(asyncio.get_running_loop().time())
                 if jetzt != sekunde: sekunde, zahl = jetzt, 0

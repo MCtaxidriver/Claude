@@ -33,7 +33,7 @@ public final class FreundeHud implements Hud.Overlay {
     }
     /** Angebot eines Mitspielers mit Knopf zum Einsteigen. */
     private void angebot(GameWorld w, Hud hud) {
-        Truppe.Angebot a = n.truppe.offen();
+        Truppe.Angebot a = ch.blockcity.ui.Tutorial.sichtbar ? null : n.truppe.offen();
         Mitspieler m = a == null ? null : n.finde(a.wer);
         ja.visible = nein.visible = m != null;
         boolean j = ja.held && !warJa, k = nein.held && !warNein;

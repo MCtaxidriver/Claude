@@ -52,6 +52,8 @@ class NetzTest {
             new java.io.BufferedReader(new java.io.InputStreamReader(server.getInputStream())).readLine(); // "Die Stadt ist offen"
             a.beitreten("127.0.0.1:18377");
             assertEquals("0|I|1", warte(a, "0|I"));
+            Thread.sleep(16500);
+            assertEquals(Leitung.OFFEN, a.lage(), "Allein auf jemanden warten darf nicht zum Abbruch führen");
             b.beitreten("127.0.0.1:18377");
             assertEquals("0|I|2", warte(b, "0|I"));
             String lang = "N|" + "ü".repeat(1500);

@@ -7,7 +7,7 @@ import com.badlogic.gdx.Input;
 
 /** Handy-App FREUNDE: Stadt öffnen oder beitreten, Sprüche schicken, Fangis und Wettrennen starten. */
 public final class FreundeApp extends PhoneApp {
-    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, FANGIS = 5, RENNEN = 6, ADRESSE = 7, ROUTE = 8, SPRUCH0 = 10, ZU0 = 30, MIT0 = 60, FOLGE0 = 90;
+    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, ADRESSE = 7, ROUTE = 8, SPRUCH0 = 10, SPIEL0 = 20, ZU0 = 30, MIT0 = 60, FOLGE0 = 90;
     private QrCode qr;
     private String qrFuer;
 
@@ -81,8 +81,9 @@ public final class FreundeApp extends PhoneApp {
         }
         float bh = Math.min(th * 2.6f, h * .16f), l2 = m * .6f, by = y + m;
         boolean geht = n.leute.size > 0;
-        btn(hud, rx, by, rw / 2 - l2 / 2, bh, n.faenger != 0 ? "FANGIS STOPPEN" : "FANGIS", .95f, geht ? .75f : .3f, geht ? .3f : .3f, geht ? .2f : .32f, FANGIS);
-        btn(hud, rx + rw / 2 + l2 / 2, by, rw / 2 - l2 / 2, bh, "WETTRENNEN", .95f, geht ? .75f : .3f, geht ? .5f : .3f, geht ? .1f : .32f, RENNEN);
+        // Fangis und Wettrennen gelten für alle, die Spiele am Tisch sind für zwei
+        String[] was = {n.faenger != 0 ? "STOPPEN" : "FANGIS", "RENNEN", "BILLARD", "DARTS", "VIERER"};
+        for (int i = 0; i < was.length; i++) btn(hud, rx + i * (rw + l2) / 5, by, (rw - 4 * l2) / 5, bh, was[i], .75f, geht ? i < 2 ? .75f : .5f : .3f, geht ? i == 0 ? .3f : i == 1 ? .5f : .25f : .3f, geht ? i < 2 ? .15f : .6f : .32f, SPIEL0 + i);
         by += bh + l2;
         boolean teilt = n.truppe.teilen;
         btn(hud, rx, by, rw, bh * .85f, teilt ? "ROUTE TEILEN: EIN" : "ROUTE TEILEN: AUS", .85f, teilt ? .15f : .25f, teilt ? .5f : .3f, teilt ? .3f : .4f, ROUTE);
@@ -111,10 +112,16 @@ public final class FreundeApp extends PhoneApp {
                 @Override public void input(String text) { Gdx.app.postRunnable(() -> n.nenne(text)); }
                 @Override public void canceled() { }
             }, "Wie heisst du?", n.name, "Höchstens 12 Zeichen");
-            case FANGIS, RENNEN -> {
+            case SPIEL0, SPIEL0 + 1, SPIEL0 + 2, SPIEL0 + 3, SPIEL0 + 4 -> {
                 if (n.leute.size == 0) { say("DAFÜR MUSS NOCH JEMAND DA SEIN", 2.5f); return; }
-                if (id == RENNEN) n.rennenStarten(); else if (n.faenger != 0) n.fangenStoppen(); else n.fangenStarten();
                 closePhone.run();
+                switch (id - SPIEL0) {
+                    case 0 -> { if (n.faenger != 0) n.fangenStoppen(); else n.fangenStarten(); }
+                    case 1 -> n.rennenStarten();
+                    case 2 -> n.truppe.einladen("billard");
+                    case 3 -> n.truppe.einladen("darts");
+                    default -> n.truppe.einladen("vierer");
+                }
             }
             default -> {
                 if (id >= FOLGE0) { Mitspieler p = n.finde(id - FOLGE0); if (p != null && p.hier(world) && world.city.fremd == null) { n.truppe.folgen(p); closePhone.run(); } else say("DAS GEHT GERADE NICHT", 2.5f); }

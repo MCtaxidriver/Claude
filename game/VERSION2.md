@@ -2,6 +2,8 @@
 
 [APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v32)
 
+![Dieselbe Polizei auf beiden Geräten](docs/version2/v32/polizei_beide.jpg)
+
 Der Versionscode steigt von 11 auf 12. Kennung und Signaturschlüssel bleiben gleich, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 3.2. Hat jemand eine andere Version, sagt es das Spiel beim Beitreten.
 
 ## Was neu ist
@@ -12,7 +14,7 @@ Der Versionscode steigt von 11 auf 12. Kennung und Signaturschlüssel bleiben gl
 | Uhr und Wetter | Tageszeit, Regen, Blitze, Nässe und Schnee sind überall gleich. |
 | Keine Cheats | Sobald jemand anderes in der Stadt ist, sind alle Cheats aus. Auch Schlafen dreht die Uhr dann nicht vor. |
 | Alles zusammen | Startet jemand einen Auftrag, eine Story-Mission, einen Beruf oder ein Spiel, erscheint bei den anderen MITMACHEN. Alle sehen das gleiche Ziel und bekommen den gleichen Lohn. Steht dieselbe Story-Mission bei mir als nächste an, zählt sie auch für mich. |
-| Spiele zu zweit | Billard, Darts und Viererreihe spiele ich richtig gegeneinander. Bei Basketball, Bowling, Minigolf, Ski, Angeln, Pizza und Schiessstand läuft der Stand der anderen mit, der Beste bekommt CHF 300. Zombies kämpfen wir gemeinsam in grösseren Wellen, beim Strassenrennen starten alle gleichzeitig. |
+| Spiele zu zweit | Billard, Darts und Viererreihe spiele ich richtig gegeneinander, die Einladung schicke ich in der App FREUNDE. Bei Basketball, Bowling, Minigolf, Ski, Angeln, Pizza und Schiessstand läuft der Stand der anderen mit, der Beste bekommt CHF 300. Zombies kämpfen wir gemeinsam in grösseren Wellen, beim Strassenrennen starten alle gleichzeitig. |
 | Karte | Ich sehe die anderen mit Pfeil, Name und Ziel. ROUTE TEILEN führt alle zum gleichen Ziel, im gleichen Auto geht das von selber. Lange drücken zeigt den anderen eine Stelle, HINFAHREN folgt einem Freund. |
 | Berufe | Zwölf ehrliche Berufe in der neuen App BERUFE. Neu sind Polizeistreife, Abschleppdienst, Strassendienst, Stadtrundfahrt und Stadtgärtnerei. Ambulanz, Paketdienst und Taxi bekommen den Wagen gestellt. Vom Lehrling bis zur Legende gibt es sechs Stufen, jede bringt 10 % mehr Lohn. |
 | Orte | Verkehrsmuseum mit Dampflok, Doppeldecker, Tram, Mondkapsel und vier weiteren Stücken. Irrgarten aus Hecken mit Bestzeit. |
@@ -26,7 +28,7 @@ Der Versionscode steigt von 11 auf 12. Kennung und Signaturschlüssel bleiben gl
 - Uhr und Wetter gibt vor, wer die kleinste Nummer hat.
 - Der Gastgeber und der Server geben nur Nachrichten weiter.
 
-Nicht gleich sind Gäste in Läden, in denen ich allein bin, Vögel und die Kulisse in der Ferne. Auf dem Mond sehen wir einander, die Figuren dort rechnet jedes Gerät selber.
+Auf dem Mond und in der Raumstation sehen wir einander, die Figuren dort rechnet aber jedes Gerät selber.
 
 ## Eigener Server
 
@@ -36,7 +38,19 @@ python3 server/stadt_server.py dist/BlockCity3.apk
 
 Er braucht nur Python 3.8 und liefert die Browser-Version direkt aus der APK. Auf dem Handy: App FREUNDE, SERVER ADRESSE. Er kennt keine Passwörter und keine Verschlüsselung. Im Heimnetz ist das in Ordnung, offen ins Internet gehört er nur über ein VPN.
 
-TESTBERICHT
+## Was ich an Version 3.2 getestet habe
+
+Alles lief auf dem PC, die Browser-Version in Chrome ohne Bildschirm.
+
+- Alle Unit-Tests laufen durch, auch gegen den neuen Server. Alle 21 Story-Missionen gehen allein weiterhin auf. Häuser und Türen haben noch dieselben Nummern.
+- Zwei Spiele standen am gleichen Ort und verglichen jede Figur: 94 von 94 waren auf beiden vorhanden, im Mittel 10 cm auseinander.
+- Zu dritt über den Server: 48 Passanten auf jedem Gerät, jedes rechnet 16 davon. Als einer ging, blieb die Zahl gleich.
+- Zusammen gespielt: Sammelauftrag, Strassendienst, die Story-Mission Zinsen, Zombies, Strassenrennen, Basketball, Billard und Darts. Beide bekamen denselben Lohn, beim Billard lagen die Kugeln auf beiden Tischen gleich.
+- Browser und PC in der gleichen Stadt, ausgeliefert aus der fertigen APK: beitreten, MITMACHEN, Polizei und Regen stimmen überein.
+- Der Code für volles Leben tut nichts, sobald jemand anderes da ist.
+- Die Berufe Polizeistreife, Abschleppdienst, Strassendienst, Stadtrundfahrt, Stadtgärtnerei und Ambulanz liefen von selbst durch.
+
+Noch nicht geprüft: echte Android-Handys, Safari auf dem iPhone, ein richtiges WLAN und mehr als drei Spieler. Viererreihe, Bowling, Minigolf, Ski, Angeln, Pizza und Schiessstand zu zweit sind gebaut, aber nicht zu zweit durchgespielt.
 # Block City 3 · Version 3.1: Zusammen spielen
 
 [APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v31)

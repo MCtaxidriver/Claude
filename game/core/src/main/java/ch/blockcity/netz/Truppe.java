@@ -183,7 +183,7 @@ public final class Truppe implements GameSystem {
     public boolean ichBeginne;
     private String einladung; private float einladungT;
     private final Array<String[]> zuege = new Array<>();
-    public void einladen(String kennung) { einladung = kennung; einladungT = 40; angebotT = 0; w.toast("Einladung verschickt: " + Minigames.spielName(kennung), 3); }
+    public void einladen(String kennung) { if (beschaeftigt()) { w.toast("Beende zuerst, was du gerade machst", 2.5f); return; } einladung = kennung; einladungT = 40; angebotT = 0; w.toast("Einladung verschickt: " + Minigames.spielName(kennung), 3); }
     private void partie(String kennung, int wer, boolean beginne) {
         einladung = null; zuege.clear(); partie = kennung; gegner = wer; ichBeginne = beginne;
         w.toast(Minigames.spielName(kennung) + " gegen " + gegnerName(), 3);
@@ -257,7 +257,7 @@ public final class Truppe implements GameSystem {
     // ---------------------------------------------------------------- Ablauf
 
     void update(float dt) {
-        for (int i = angebote.size - 1; i >= 0; i--) { Angebot a = angebote.get(i); a.alter += dt; if (!w.paused) a.zeigt -= dt; if (a.alter > 7) angebote.removeIndex(i); }
+        for (int i = angebote.size - 1; i >= 0; i--) { Angebot a = angebote.get(i); a.alter += dt; if (!w.paused && !ch.blockcity.ui.Tutorial.sichtbar) a.zeigt -= dt; if (a.alter > 7) angebote.removeIndex(i); }
         for (int i = zeichen.size - 1; i >= 0; i--) if ((zeichen.get(i).zeit -= dt) <= 0) zeichen.removeIndex(i);
         if (einladung != null && (einladungT -= dt) <= 0) einladung = null;
         if (n.leute.size == 0) { duell = 0; return; }
