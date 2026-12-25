@@ -1,3 +1,41 @@
+# Block City 3 · Version 3.3: Einmal rundherum
+
+[APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v33)
+
+![Der Falkenhorst auf seiner Klippe](docs/version2/v33/falkenhorst.jpg)
+
+Der Versionscode steigt von 12 auf 13. Kennung und Signaturschlüssel bleiben gleich, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 3.3.
+
+## Was neu ist
+
+| Bereich | Inhalt |
+|---|---|
+| Ringstrasse | 22 km breite Strasse einmal um die ganze Karte, aussen an allen Dörfern vorbei. Die engste Kurve hat 349 m Radius, das geht auch im schnellsten Wagen mit Vollgas. Zufahrten verbinden sie mit den Inseln. |
+| Grosse Inselrunde | Rennen auf der Ringstrasse mit 53 Toren. Der Verkehr macht dafür Platz, Umsteigen ist erlaubt, fliegen nicht. Zu mehreren starten alle gemeinsam. |
+| Monopoly | 213 Läden, Betriebe und Mietobjekte sind käuflich, je drei Nachbarn bilden eine Strasse. Gehört mir die ganze Strasse, verdiene ich dort doppelt. Jedes Objekt hat zehn Ausbaustufen. Kauft ein Mitspieler in meinem Laden ein oder spielt er in meinem Casino, bekomme ich 30 % davon. Ich kann Freunden Läden anbieten und Geld schenken. |
+| Handy, IMMOBILIEN | Alles lässt sich am Handy kaufen, auch Häuser und ganze Strassen. Ab 1, 3, 5, 10 und mehr Objekten geht ein Fenster mit einer Prämie auf. |
+| Villen | Zehn neue Häuser von CHF 28'000 bis 8 Millionen: Schwebebau, Residenz mit Innenhof, Turmvilla, Terrassenhaus, Rundbau, Schlössli und der Falkenhorst. Landhäuser haben jetzt ein richtiges Dach. |
+| Garagen | Bis drei Autos stehen sichtbar auf markierten Plätzen vor dem Haus. Ab vier gibt es eine Tiefgarage zum Hinuntergehen. Einsteigen genügt, dann fährt das Auto hinaus. |
+| Falkenhorst | Villa auf einem 20 m hohen Felsen vor der Westküste. In der Halle steht der Fluganzug FALKE X1 für eine Million: fliegt mit Nitro über 650 km/h ohne Pause, dazu Druckwelle, Suchraketen und fast vollständiger Schutz. |
+| Fähigkeiten | 16 Talente ohne Obergrenze. Ich werde besser in dem, was ich tue, oder bezahle ein Training. |
+| Mehrspieler | Eigene Seite im Hauptmenü und im Handy: alle offenen Städte im WLAN und gemerkte Server mit Leuten, Ping und Version. Ein zweiter Reiter zeigt, was gerade läuft. |
+| Gebäude | Die Figur bleibt drinnen immer sichtbar. Wände zwischen ihr und der Kamera schneide ich weg. |
+| Dazu | Börse mit sechs Firmen, Lotto, Tagesgeschenk, sechs Radarkästen mit Rekorden, zehn neue Erfolge und vier Raststätten an der Ringstrasse. |
+
+Wer genau hinhört, findet am Telefon noch etwas, das hier nicht steht.
+
+## Eigener Server mit Namen
+
+```
+python3 server/stadt_server.py dist/BlockCity3.apk --name "Unsere Stadt"
+```
+
+Der Server beantwortet `/info` für die Liste. Im Heimnetz findet das Spiel ihn von selber, sonst über MEHRSPIELER, HINZUFÜGEN.
+
+## Was ich an Version 3.3 getestet habe
+
+@@TEST@@
+
 # Block City 3 · Version 3.2: Eine Stadt für alle
 
 [APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v32)
@@ -30,7 +68,7 @@ Der Versionscode steigt von 11 auf 12. Kennung und Signaturschlüssel bleiben gl
 
 Auf dem Mond und in der Raumstation sehen wir einander, die Figuren dort rechnet aber jedes Gerät selber.
 
-## Eigener Server
+## Eigener Server (3.2)
 
 ```
 python3 server/stadt_server.py dist/BlockCity3.apk

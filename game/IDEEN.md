@@ -6,6 +6,10 @@
 - [ ] Auf einem echten Handy prüfen: Bildrate am Meeresgrund und auf dem Mond, Klang, Grösse der Knöpfe
 - [ ] Ein altes Haus steht halb auf der Strasse (Zelle 606, 530)
 
+### Erledigt in 3.3
+- Ringstrasse und Inselrunde, Monopoly mit 213 Objekten, zehn Villen, Tiefgaragen, Falkenhorst mit Fluganzug
+- Fähigkeiten ohne Obergrenze, Serverliste, Börse, Lotto, Radarkästen, freie Sicht in Gebäuden
+
 ### Erledigt in 3.2
 - Gleiche Stadt für alle, zusammen Missionen, Berufe und Spiele, geteilte Karte, Server für den Raspberry Pi
 - Zwölf Berufe mit Laufbahn, Verkehrsmuseum und Irrgarten
