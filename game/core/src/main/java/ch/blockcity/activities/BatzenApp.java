@@ -28,7 +28,7 @@ public final class BatzenApp extends PhoneApp {
         fit(hud, "DEIN KONTO: " + MenuUi.chf(world.money), x + w - m, y + h - m * .5f, w * .4f, .8f, GREEN, 2);
         float oben = y + h - m * .5f - hud.textHeight(.9f) - m * .6f, unten = y + m * 1.8f, hoch = oben - unten, lw = w * .27f, mw = w * .36f, mx = x + m + lw + m * .6f, rx = mx + mw + m * .6f, rw = x + w - m - rx;
         fit(hud, "AN WEN?", x + m, oben, lw, .75f, GRAY, 0);
-        float ly = oben - m * 1.3f, rh = Math.min(m * 2.6f, (ly - unten) / 7 - m * .2f);
+        float ly = oben - m * 1.3f, rh = Math.min(h * .12f, (ly - unten) / 7 - m * .2f);
         if (ziel == null) { String[] t = {"NOCH NIEMAND DA.", "ÖFFNE EINE STADT ODER", "TRITT BEI, APP", "MEHRSPIELER."}; for (int i = 0; i < t.length; i++) fit(hud, t[i], x + m, ly - m * .5f - i * m * 1.5f, lw, .7f, WHITE, 0); }
         else for (int i = 0; i < Netz.inst.leute.size && i < 7; i++) {
             Mitspieler p = Netz.inst.leute.get(i); boolean an = p == ziel; float ry = ly - (i + 1) * rh - i * m * .2f;
@@ -38,12 +38,12 @@ public final class BatzenApp extends PhoneApp {
         // Betrag und Ziffernblock
         box(hud, mx, oben - m * 2.7f, mw, m * 2.7f, .08f, .11f, .15f, 1);
         fit(hud, MenuUi.chf((int) betrag), mx + mw / 2, oben - m * .7f, mw * .92f, 1.3f, betrag > world.money ? RED : WHITE, 1);
-        float zy = oben - m * 3.1f, bh = (zy - unten - m * 5.4f) / 4 - m * .2f, bw = (mw - m * .5f) / 3;
+        float zy = oben - m * 3.1f, zh = h * .115f, bh = (zy - unten - 2 * zh - m * .7f) / 4 - m * .2f, bw = (mw - m * .5f) / 3;
         String[] k = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0"};
         for (int i = 0; i < 12; i++) { float bx = mx + i % 3 * (bw + m * .25f), by = zy - (i / 3 + 1) * bh - i / 3 * m * .2f; if (i < 11) btn(hud, bx, by, bw, bh, k[i], 1, .2f, .25f, .34f, ZIFFER + i); else btn(hud, bx, by, bw, bh, "C", 1, .45f, .25f, .25f, WEG); }
-        btn(hud, mx, unten + m * 2.9f, mw * .68f, m * 2.2f, "FÜR: " + Batzen.ZWECK[zweck], .75f, .28f, .26f, .45f, ZWECK); btn(hud, mx + mw * .7f, unten + m * 2.9f, mw * .3f, m * 2.2f, "ALLES", .75f, .4f, .33f, .14f, ALLES);
+        btn(hud, mx, unten + zh + m * .3f, mw * .68f, zh, "FÜR: " + Batzen.ZWECK[zweck], .75f, .28f, .26f, .45f, ZWECK); btn(hud, mx + mw * .7f, unten + zh + m * .3f, mw * .3f, zh, "ALLES", .75f, .4f, .33f, .14f, ALLES);
         boolean geht = ziel != null && betrag > 0;
-        btn(hud, mx, unten, mw * .56f, m * 2.6f, "SENDEN", 1, geht ? .15f : .25f, geht ? .6f : .3f, geht ? .35f : .3f, SENDEN); btn(hud, mx + mw * .58f, unten, mw * .42f, m * 2.6f, "ANFORDERN", .8f, geht ? .18f : .25f, geht ? .4f : .3f, geht ? .65f : .3f, BITTEN);
+        btn(hud, mx, unten, mw * .56f, zh, "SENDEN", 1, geht ? .15f : .25f, geht ? .6f : .3f, geht ? .35f : .3f, SENDEN); btn(hud, mx + mw * .58f, unten, mw * .42f, zh, "ANFORDERN", .8f, geht ? .18f : .25f, geht ? .4f : .3f, geht ? .65f : .3f, BITTEN);
         // Verlauf
         fit(hud, "VERLAUF", rx, oben, rw, .75f, GRAY, 0);
         if (b.verlauf.size == 0) fit(hud, "NOCH KEINE ZAHLUNGEN", rx, oben - m * 1.8f, rw, .65f, GRAY, 0);

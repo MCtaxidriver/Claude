@@ -900,6 +900,7 @@ public class HomeSystem implements GameSystem {
                 case "drin" -> { h.owned = true; w.player.pos.z = h.oz + h.spec.zf() + 2; w.camera.snapTo(w); }
                 case "oben" -> { h.owned = true; w.player.pos.z = h.oz + h.spec.zf() + 2; w.camera.override = true; w.camera.overridePos.set(h.ox + h.spec.x0() + h.spec.w / 2, h.oy + h.spec.w * .85f, h.oz + h.spec.zf() - 2); w.camera.overrideLook.set(h.ox + h.spec.x0() + h.spec.w / 2, h.oy, h.oz + h.spec.zf() + h.spec.d / 2); w.camera.overrideFov = 70; }
                 case "keller" -> { h.owned = true; hinunter(h); }
+                case "lift" -> { h.owned = true; w.player.pos.set(h.ox + Etagen.liftX(h.spec), h.oy + .1f, h.oz + Etagen.liftZ(h.spec) + .3f); w.camera.snapTo(w); }
                 default -> w.camera.snapTo(w);
             }
         }

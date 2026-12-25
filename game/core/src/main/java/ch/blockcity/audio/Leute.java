@@ -138,6 +138,23 @@ final class Leute {
         return s.fertig(o, 0.36f);
     }
     static float[] muh(Synth s) { float[] o = s.neu(1.7f); stimme(s, o, 0, 1.7f, "uuoaou", new float[]{92, 118, 138, 134, 112, 84}, 0.62f, 0.06f, 0.03f, 1); s.hall(o, 0.9f, 0.8f, 0.12f, 0.6f); return s.fertig(o, 0.5f); }
+    /** Alphorn: kann nur Naturtöne. Eine eigene kleine Weise, das Echo kommt vom Berg. */
+    static float[] alphorn(Synth s) {
+        float[] o = s.neu(8.2f); float t = .05f, g = 46.25f;
+        float[][] w = {{4, .5f}, {6, .5f}, {8, .9f}, {10, .45f}, {9, .45f}, {8, .7f}, {6, .5f}, {8, .35f}, {9, .35f}, {6, 1.5f}};
+        for (float[] n : w) {
+            double p = 0; int ab = (int) (t * s.sr), l = (int) ((n[1] + .12f) * s.sr);
+            for (int i = 0; i < l && ab + i < o.length; i++) {
+                float z = i / (float) s.sr, h = Math.min(1, z / .07f) * Math.min(1, (n[1] + .12f - z) / .12f), x = 0; p += g * n[0] * (1 + .004f * Synth.sin(z * 4.6)) / s.sr;
+                for (int k = 1; k <= 6; k++) x += Synth.sin(p * k) * new float[]{0, 1, .62f, .4f, .2f, .1f, .05f}[k];
+                o[ab + i] += x * h * .3f;
+            }
+            t += n[1];
+        }
+        int e = (int) (.62f * s.sr); for (int i = o.length - 1; i >= e; i--) o[i] += o[i - e] * .3f;
+        s.tiefpass(o, 1500);
+        return s.fertig(o, .6f);
+    }
     /** Kuhglocke: getriebenes Blech, zwei starke Töne und viel Geklapper. */
     static float[] kuhglocke(Synth s) {
         float[] o = s.neu(2f); float g = s.z(480, 760);

@@ -126,6 +126,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.weltraum.Weltraum(this));
         if (System.getenv("BLOCKCITY_OHNE_AUSSTELLUNG") == null) systems.add(new ch.blockcity.world.Ausstellung(this));
         ch.blockcity.home.HomeSystem.get(this).neueHaeuser();
+        systems.add(new ch.blockcity.world.Heimat(this)); // zuletzt, damit kein anderer Ort verrutscht
         systems.add(new ch.blockcity.economy.Grundbuch(this));
         systems.add(new ch.blockcity.activities.Faehigkeiten(this));
         systems.add(new ch.blockcity.world.Falke(this));

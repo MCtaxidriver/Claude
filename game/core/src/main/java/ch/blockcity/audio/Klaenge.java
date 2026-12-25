@@ -66,6 +66,7 @@ final class Klaenge {
         eins("springen", 1, Leute::springen).wie(1, 1, 150, 20, 0.6f); mehr("landen", 2, (s, v) -> Leute.landen(s)).wie(1, 1, 150, 25, 0.8f);
         for (String r : new String[]{"tief", "hoch"}) for (String a : new String[]{"schreck", "schmerz", "tod", "gruss", "ruf", "plaudern"}) mehr("stimme_" + r + "_" + a, a.equals("tod") || a.equals("ruf") ? 1 : 2, (s, v) -> Leute.stimme(s, r, a, v)).wie(a.equals("plaudern") ? 0 : a.equals("gruss") ? 1 : 2, a.equals("schreck") ? 3 : 2, 180, a.equals("plaudern") || a.equals("gruss") ? 14 : 45, 0.75f).streu = 0;
         mehr("hund", 3, Leute::hund).wie(1, 2, 200, 45, 0.7f); mehr("vogel", 5, (s, v) -> Leute.vogel(s, v % 4)).wie(0, 2, 300, 50, 0.45f); mehr("moewe", 2, (s, v) -> Leute.moewe(s)).wie(0, 1, 600, 60, 0.5f);
+        eins("alphorn", 1, Leute::alphorn).wie(3, 1, 4000, 160, 1);
         eins("muh", 2, Leute::muh).wie(0, 1, 2000, 60, 0.6f); mehr("kuhglocke", 3, (s, v) -> Leute.kuhglocke(s)).wie(0, 2, 500, 60, 0.5f);
         // Umgebung
         for (String n : new String[]{"stadt", "meer", "wind", "regen_drin", "raum"}) kreis("gegend_" + n, Synth.HALB, s -> Welt.gegend(s, n));
