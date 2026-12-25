@@ -21,7 +21,7 @@ public final class FreundeHud implements Hud.Overlay {
 
     public FreundeHud(Netz n, TouchControls t) {
         this.n = n; touch = t;
-        ja = t.addButton("mit", "MITMACHEN", .9f, .66f, .06f, TouchControls.ALWAYS); ja.hw = .15f; ja.hh = .05f; ja.icon = TouchControls.ICON_PANEL; ja.visible = false;
+        ja = t.addButton("mit", "", .9f, .66f, .06f, TouchControls.ALWAYS); ja.hw = .15f; ja.hh = .05f; ja.icon = TouchControls.ICON_PANEL; ja.visible = false;
         nein = t.addButton("mitNein", "X", 1.1f, .66f, .045f, TouchControls.ALWAYS); nein.visible = false;
     }
 
@@ -42,6 +42,10 @@ public final class FreundeHud implements Hud.Overlay {
         float mitte = hud.W() / hud.H() / 2;
         touch.moveButton("mit", mitte - .06f, .645f); touch.moveButton("mitNein", mitte + .16f, .645f);
         schild(hud, m.name + "   " + was(a).toUpperCase(java.util.Locale.ROOT), hud.W() / 2, hud.H() * .76f, 1, m.farbe);
+        float bw = ja.rw * 2, bh = ja.rh * 2;
+        ch.blockcity.activities.PhoneApp.box(hud, ja.x - ja.rw - 2, ja.y - ja.rh - 2, bw + 4, bh + 4, 0, 0, 0, .8f);
+        ch.blockcity.activities.PhoneApp.box(hud, ja.x - ja.rw, ja.y - ja.rh, bw, bh, .16f, ja.held ? .4f : .58f, .3f, 1);
+        hud.drawText("MITMACHEN", ja.x, ja.y + hud.textHeight(1) / 2, 1, Color.WHITE, 1);
         if (j || Gdx.input.isKeyJustPressed(Input.Keys.J)) { warJa = true; n.truppe.mitmachen(a); }
         else if (k) n.truppe.ablehnen(a);
     }

@@ -38,8 +38,14 @@ public final class Jobs {
 
         @Override protected void onStart() {
             fares = 0; earned = 0;
-            nextPassenger();
+            if (rightVehicle()) { nextPassenger(); return; }
+            // Den Wagen bekomme ich gestellt
+            stage = -1; wagen = Einsatz.dienstwagen(this, ambulance ? "ambulance" : "taxi", null);
+            setTarget(wagen.pos, 5f); objective = "Steig in den Dienstwagen ein";
         }
+        private Car wagen;
+        private int beruf() { return ambulance ? Berufe.AMBULANZ : Berufe.TAXI; }
+        @Override protected boolean keepVehicleAfter(ch.blockcity.entity.Vehicle v) { return playerDist(v.pos) < 120; }
 
         private void nextPassenger() {
             stage = 0; info = null;
@@ -55,6 +61,10 @@ public final class Jobs {
         }
 
         @Override public void update(float dt) {
+            if (stage < 0) {
+                if (wagen.dead || wagen.removed) fail("Der Dienstwagen ist kaputt."); else if (rightVehicle()) nextPassenger(); else if (playerDist(wagen.pos) > 160) fail("Du bist weggelaufen.");
+                return;
+            }
             if (!rightVehicle()) {
                 w.toast("Schicht beendet: " + fares + " Fahrten, " + earned + " CHF", 4f);
                 successText = fares + " Fahrten, " + earned + " CHF verdient.";
@@ -85,7 +95,7 @@ public final class Jobs {
                 int pay = fareNow();
                 if (!ambulance) w.toast("Fahrgast: " + BYE[w.rnd.nextInt(BYE.length)] + " +" + pay + " CHF", 3f);
                 lohn(pay, ambulance ? "Patient geliefert" : "Fahrt");
-                earned += pay; fares++; if (!ambulance) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.TAXI);
+                earned += pay; fares++; Berufe.punkt(w, beruf()); if (!ambulance) ch.blockcity.activities.Challenges.bump(ch.blockcity.activities.Challenges.TAXI);
                 nextPassenger();
                 }
             }
@@ -93,7 +103,7 @@ public final class Jobs {
 
         private int fareNow() {
             float d = Places.dist2d(spot, dest.x, dest.z);
-            int base = (ambulance ? 150 : 80) + (int) (d * 0.3f);
+            int base = Berufe.lohn(beruf(), (ambulance ? 150 : 80) + (int) (d * 0.3f));
             int bonus = (int) (Math.max(0, timer) * 0.5f);
             int pen = 0;
             if (w.player.vehicle instanceof Car) { Car c = (Car) w.player.vehicle; pen = (int) Math.max(0f, (startHp - c.health) / Math.max(1f, c.maxHealth) * base * 1.5f); }
@@ -118,7 +128,22 @@ public final class Jobs {
     public static Mission ambulance() { return new Shuttle(true); }
 
     public static Mission parcel() {
-        StoryMissions.Delivery d = new StoryMissions.Delivery("j_paket", "Paketdienst", 5, "das Paket", 120, new Color(0.75f, 0.55f, 0.3f, 1));
+        StoryMissions.Delivery d = new StoryMissions.Delivery("j_paket", "Paketdienst", 5, "das Paket", 120, new Color(0.75f, 0.55f, 0.3f, 1)) {
+            private Car wagen;
+            @Override protected void onStart() {
+                wagen = null;
+                if (VehicleSpawner.isVan(w.player.vehicle)) { super.onStart(); return; }
+                wagen = Einsatz.dienstwagen(this, "van", new Color(.95f, .8f, .15f, 1));
+                setTarget(wagen.pos, 5f); objective = "Steig in den Lieferwagen ein";
+            }
+            @Override public void update(float dt) {
+                if (wagen == null) { super.update(dt); return; }
+                if (wagen.dead || wagen.removed) fail("Der Lieferwagen ist kaputt.");
+                else if (w.player.vehicle == wagen) { wagen = null; super.onStart(); }
+                else if (playerDist(wagen.pos) > 160) fail("Du bist weggelaufen.");
+            }
+            @Override protected boolean keepVehicleAfter(ch.blockcity.entity.Vehicle v) { return playerDist(v.pos) < 120; }
+        };
         d.isJob = true; d.reward = 400;
         d.giver = "Paketdienst Schnäggli";
         d.intro = "Fünf Pakete mit dem Lieferwagen. Schneller liefern gibt mehr Trinkgeld.";

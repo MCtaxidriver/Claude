@@ -18,6 +18,7 @@ import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
+import ch.blockcity.netz.Netz;
 import com.badlogic.gdx.utils.Array;
 import java.util.Random;
 
@@ -30,7 +31,7 @@ public final class Tiere implements GameSystem {
         public int art; public float x, z, yaw, zielX, zielZ, warten, tempo, schritt, kopf, flucht;
         ModelInstance bild; Node kopfNode; final Node[] beine = new Node[2];
     }
-    public static final class Herde { public int art; public float x, z; public Array<Tier> tiere; int anzahl; }
+    public static final class Herde { public int art; public float x, z; public Array<Tier> tiere; int anzahl; /** So lange führt sie noch das Gerät eines Mitspielers. */ float fremd; float sendeT; }
     public final Array<Herde> herden = new Array<>();
     private final Model[] modelle = new Model[4];
     private float suche;
@@ -84,7 +85,40 @@ public final class Tiere implements GameSystem {
                 else if (h.tiere != null && d > WEG * WEG) h.tiere = null;
             }
         }
-        for (Herde h : herden) if (h.tiere != null) for (Tier t : h.tiere) bewegen(w, h, t, dt);
+        for (int i = 0; i < herden.size; i++) {
+            Herde h = herden.get(i);
+            if (h.tiere == null) continue;
+            h.fremd -= dt;
+            for (Tier t : h.tiere) bewegen(w, h, t, dt);
+            if (h.fremd > 0 || (h.sendeT -= dt) > 0 || !Netz.zusammen() || !Netz.inst.chefBei(h.x, h.z, WEIT - 5)) continue;
+            h.sendeT = .7f;
+            StringBuilder b = new StringBuilder("HT|").append(i).append('|');
+            for (Tier t : h.tiere) b.append(Math.round(t.x * 10)).append(',').append(Math.round(t.z * 10)).append(',').append(Math.round(t.zielX * 10)).append(',').append(Math.round(t.zielZ * 10)).append(',').append(t.flucht > 0 ? 1 : 0).append(';');
+            Netz.inst.sende(b.toString());
+        }
+    }
+
+    /** Stand einer Herde vom Gerät, das sie führt. */
+    public void vonNetz(String[] p) {
+        int i = Integer.parseInt(p[2]);
+        if (i < 0 || i >= herden.size) return;
+        Herde h = herden.get(i);
+        if (h.tiere == null) return;
+        String[] s = p[3].split(";");
+        h.fremd = 2.5f;
+        for (int k = 0; k < Math.min(s.length, h.tiere.size); k++) {
+            String[] q = s[k].split(","); Tier t = h.tiere.get(k);
+            float x = Integer.parseInt(q[0]) / 10f, z = Integer.parseInt(q[1]) / 10f, d = (float) Math.hypot(x - t.x, z - t.z), g = d > 6 ? 1 : .35f;
+            t.x += (x - t.x) * g; t.z += (z - t.z) * g; t.zielX = Integer.parseInt(q[2]) / 10f; t.zielZ = Integer.parseInt(q[3]) / 10f;
+            if (q[4].equals("1") && t.flucht <= 0) t.flucht = 1;
+        }
+    }
+    /** Ein Mitspieler hat ein Tier erschreckt, das ich führe. */
+    public void schreck(String[] p) {
+        int i = Integer.parseInt(p[2]), k = Integer.parseInt(p[3]);
+        if (i < 0 || i >= herden.size || herden.get(i).fremd > 0 || herden.get(i).tiere == null || k < 0 || k >= herden.get(i).tiere.size) return;
+        Tier t = herden.get(i).tiere.get(k);
+        t.zielX = Integer.parseInt(p[4]) / 10f; t.zielZ = Integer.parseInt(p[5]) / 10f; t.flucht = 3; herden.get(i).sendeT = 0;
     }
 
     private void fuellen(Herde h) {
@@ -112,6 +146,7 @@ public final class Tiere implements GameSystem {
             float l = (float) Math.sqrt(d2) + .01f, a = MathUtils.atan2(px / l, pz / l) + (zufall.nextFloat() - .5f) * .9f;
             t.zielX = t.x + MathUtils.sin(a) * 18; t.zielZ = t.z + MathUtils.cos(a) * 18;
             t.flucht = 3;
+            if (h.fremd > 0) Netz.inst.sende("HS|" + herden.indexOf(h, true) + "|" + h.tiere.indexOf(t, true) + "|" + Math.round(t.zielX * 10) + "|" + Math.round(t.zielZ * 10));
         }
         t.flucht -= dt;
         float dx = t.zielX - t.x, dz = t.zielZ - t.z, d = (float) Math.sqrt(dx * dx + dz * dz);
@@ -128,7 +163,7 @@ public final class Tiere implements GameSystem {
                 m.resolveCircle(v, .7f, null);
                 t.x = v.x; t.z = v.z;
             }
-        } else if ((t.warten -= dt) <= 0) {
+        } else if ((t.warten -= dt) <= 0 && h.fremd <= 0) {
             t.warten = 5 + zufall.nextFloat() * 12;
             float a = zufall.nextFloat() * MathUtils.PI2, r = zufall.nextFloat() * 14;
             t.zielX = h.x + MathUtils.cos(a) * r; t.zielZ = h.z + MathUtils.sin(a) * r;

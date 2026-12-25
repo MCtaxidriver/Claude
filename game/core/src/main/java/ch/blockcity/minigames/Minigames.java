@@ -455,6 +455,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     public void debugRaceFinish() { race.debugFinish(); }
     public void debugRaceStart() { race.start(); }
+    public void debugZombieStart() { zombies.start(); }
 
     private void startJob(ch.blockcity.missions.Mission m, String msg) {
         MissionSystem ms = MissionSystem.get(w);

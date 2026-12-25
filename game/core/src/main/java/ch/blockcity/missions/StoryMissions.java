@@ -50,8 +50,9 @@ public final class StoryMissions {
 
         @Override public void update(float dt) {
             if (!hasTarget) return;
+            boolean da = teamDist(target.x, target.z) <= targetRadius; // auch wer mithilft, darf ein- und ausladen
             if (!carrying) {
-                if (playerAtTarget()) {
+                if (da) {
                     carrying = true;
                     if (!Places.randomCurbAround(w.city, w.rnd, pick.x, pick.z, 200, 460, drop)) drop.set(pick.x + 150, 0, pick.z);
                     setTarget(drop, 4.5f);
@@ -59,9 +60,9 @@ public final class StoryMissions {
                     objective = "Liefere " + item + " aus" + (stops > 1 ? " (" + (done + 1) + "/" + stops + ")" : "");
                     w.toast("Aufgeladen! Jetzt aber zackig.", 2f);
                 }
-            } else if (playerAtTarget()) {
+            } else if (da) {
                 done++;
-                if (perDrop > 0) lohn(perDrop + Math.max(0, (int) (timer * 1f)), "Lieferung");
+                if (perDrop > 0) { int b = Berufe.von(id), l = perDrop + Math.max(0, (int) timer); lohn(b < 0 ? l : Berufe.lohn(b, l), "Lieferung"); Berufe.punkt(w, b); }
                 if (done >= stops) { clearTarget(); timer = -1; succeed(); }
                 else nextPickup();
             }

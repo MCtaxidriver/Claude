@@ -121,7 +121,7 @@ public final class Netz {
 
     public void schneeball(Vector3 o, Vector3 r) { if (dabei()) sende("W|" + zahl(o.x) + "|" + zahl(o.y) + "|" + zahl(o.z) + "|" + zahl(r.x) + "|" + zahl(r.y) + "|" + zahl(r.z)); }
     private static float zahl(float a) { return Math.round(a * 100) / 100f; }
-    void sende(String s) { leitung.senden(s); }
+    public void sende(String s) { leitung.senden(s); }
     String wo() { return welt.city.fremd == null ? "" : welt.city.fremd.getClass().getSimpleName(); }
 
     private void vorstellen() {
@@ -207,12 +207,17 @@ public final class Netz {
             case "D" -> {
                 if (Integer.parseInt(p[2]) != ich || welt.player.dead || !m.welt.equals(wo())) return;
                 int leute = p.length > 4 ? Integer.parseInt(p[4]) : -1;
+                if (leute < 0 && truppe.beiMir(m)) return; // wer beim gleichen Auftrag mitmacht, verletzt mich nicht
                 ch.blockcity.entity.Actor wer = leute < 0 ? m : umfeld.figur(von, leute);
                 welt.player.damage(MathUtils.clamp(f(p[3]), 0, 250), wer);
                 WeaponSystem ws = WeaponSystem.get(welt);
                 if (ws != null) ws.onPlayerShot();
                 if (welt.player.dead && leute < 0) { sende("K|" + von); welt.toast(m.name + " hat dich erwischt", 4, m.farbe); }
             }
+            case "HT" -> { if (m.welt.equals(wo())) ch.blockcity.npc.Tiere.get(welt).vonNetz(p); }
+            case "HS" -> ch.blockcity.npc.Tiere.get(welt).schreck(p);
+            case "TP" -> welt.system(ch.blockcity.world.Tierpark.class).vonNetz(p);
+            case "TF" -> welt.system(ch.blockcity.world.Tierpark.class).gefuettertVon(p);
             case "K" -> { int w = Integer.parseInt(p[2]); welt.toast((w == ich ? "Du hast " : nameVon(w) + " hat ") + m.name + " erwischt", 4, w == ich ? GRUEN : m.farbe); }
             case "T" -> {
                 if (fuehre() || von != fuehrer() || !wo().isEmpty()) return;
@@ -498,5 +503,12 @@ public final class Netz {
             }
             if (rennStart < -600) rennen = false;
         }
+    }
+
+    /** Führe ich, was sich hier frei bewegt? Das tut, wer von denen in der Nähe die kleinste Nummer hat. */
+    public boolean chefBei(float x, float z, float weit) {
+        if (!wo().isEmpty()) return false;
+        for (Mitspieler m : leute) if (m.nr < ich && m.welt.isEmpty() && Math.hypot(m.pos.x - x, m.pos.z - z) < weit) return false;
+        return true;
     }
 }

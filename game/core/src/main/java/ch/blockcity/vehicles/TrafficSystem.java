@@ -423,7 +423,7 @@ public class TrafficSystem implements GameSystem {
             Car ca = (Car) a;
             for (int j = i + 1; j < list.size; j++) {
                 Vehicle b = list.get(j);
-                if (!(b instanceof Car) || b.removed || a instanceof FremdAuto && b instanceof FremdAuto) continue;
+                if (!(b instanceof Car) || b.removed || a instanceof FremdAuto && b instanceof FremdAuto || a.zug == b || b.zug == a) continue;
                 float dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
                 float rr = (a.length + b.length) * 0.5f + 0.5f;
                 if (dx * dx + dz * dz > rr * rr || Math.abs(a.pos.y - b.pos.y) > 2.5f) continue;

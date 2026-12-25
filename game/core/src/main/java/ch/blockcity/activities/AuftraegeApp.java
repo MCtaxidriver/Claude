@@ -5,11 +5,10 @@ import ch.blockcity.innen.InnenSystem;
 import ch.blockcity.innen.Tuer;
 import ch.blockcity.innen.Vorlage;
 import ch.blockcity.minigames.Minigames;
-import ch.blockcity.missions.Jobs;
+import ch.blockcity.missions.Berufe;
 import ch.blockcity.missions.Mission;
 import ch.blockcity.missions.MissionGen;
 import ch.blockcity.missions.MissionSystem;
-import ch.blockcity.missions.VehicleSpawner;
 import ch.blockcity.nav.Navigator;
 import ch.blockcity.ui.Hud;
 import ch.blockcity.ui.Icons;
@@ -127,12 +126,10 @@ public class AuftraegeApp extends PhoneApp {
         if (sp != null) { Eintrag e = neu(AKTIV, Icons.MAP + 32, 0x3a78b0, "Skirennen", "Abfahrt am Schneehorn durch 24 Tore und über drei Schanzen.", "BIS CHF 800"); e.meta = ch.blockcity.minigames.Freizeit.skiMs > 0 ? String.format(java.util.Locale.ROOT, "BESTZEIT %.2f S", ch.blockcity.minigames.Freizeit.skiMs / 1000f) : "NEU"; ort(e, sp.pos.x, sp.pos.z); }
         CityMap.PointOfInterest rp = world.city.nearestPoi("rocket", world.player.pos);
         if (rp != null) ort(neu(AKTIV, Icons.MAP + 28, 0x30345a, "Flug zum Mond", "Am Raketenplatz Kap ganz im Südosten einsteigen. Oben warten Rover, Kristalle und eine Raumstation.", "ABENTEUER"), rp.pos.x, rp.pos.z);
-        var v = world.player.vehicle;
-        dienst("Feuerwehr", "Vier Brände löschen. Nah ans Feuer fahren und stehen bleiben, der Wagen spritzt von selbst.", Icons.MISSION, 0xc02a1c, 3, "BIS CHF 1020");
-        dienst("Buslinie", "Sieben Haltestellen anfahren und warten, bis alle eingestiegen sind.", Icons.TAXI, 0x2a5ab0, 4, "BIS CHF 1000");
-        dienst("Müllabfuhr", "Acht Haufen Abfallsäcke in der Nähe einsammeln.", Icons.SCHATZ, 0xc4681c, 5, "CHF 640");
-        schicht("Ambulanz-Dienst", "Patienten ins Spital bringen. Dafür brauchst du eine Ambulanz.", Icons.MAP + 2, 0xb8362f, 1, VehicleSpawner.isAmbulance(v), "AMBULANZ NÖTIG");
-        schicht("Paketdienst", "Pakete ausliefern. Dafür brauchst du einen Lieferwagen oder Pickup.", Icons.SCHATZ, 0x7a5a34, 2, VehicleSpawner.isVan(v), "LIEFERWAGEN NÖTIG");
+        for (int b = 0; b < Berufe.N; b++) if (b != Berufe.TAXI && b != Berufe.PIZZA) {
+            Eintrag e = neu(AKTIV, Berufe.ICON[b], Berufe.FARBE[b], Berufe.NAME[b], Berufe.TEXT[b], Berufe.LOHN[b]);
+            e.start = S_SCHICHT; e.nr = b; e.startText = "STARTEN"; e.meta = Berufe.STUFE[Berufe.stufe(b)] + (b == Berufe.GAERTNER ? "   ZU FUSS" : "   WAGEN STEHT BEREIT");
+        }
         CityMap.PointOfInterest c = world.city.nearestPoi("casino", world.player.pos);
         if (c != null) ort(neu(AKTIV, Icons.CASINO, 0x1f6b3a, "Casino Goldklee", "Blackjack, Roulette, Spielautomat und Münzwurf ohne Gebühr.", "GLÜCKSSACHE"), c.pos.x, c.pos.z);
         Activities act = Activities.get(world);
@@ -171,17 +168,6 @@ public class AuftraegeApp extends PhoneApp {
         for (CityMap.PointOfInterest p : world.city.pois) if (p.name.equals("Stadtpark")) { float d = p.pos.dst2(world.player.pos); if (d < bd) { bd = d; best = p; } }
         return best;
     }
-    /** Beruf mit gestelltem Wagen, geht überall los. */
-    private void dienst(String titel, String info, int icon, int farbe, int nr, String lohn) {
-        Eintrag e = neu(AKTIV, icon, farbe, titel, info, lohn);
-        e.start = S_SCHICHT; e.nr = nr; e.startText = "STARTEN"; e.meta = "WAGEN STEHT BEREIT";
-    }
-
-    private void schicht(String titel, String info, int icon, int farbe, int nr, boolean da, String fehlt) {
-        Eintrag e = neu(AKTIV, icon, farbe, titel, info, "LOHN PRO FAHRT");
-        if (da) { e.start = S_SCHICHT; e.nr = nr; e.startText = "STARTEN"; e.meta = "DU SITZT IM RICHTIGEN WAGEN"; } else e.meta = fehlt;
-    }
-
     /** Zu welchem Minispiel ein Tagesziel gehört, sonst -1. Reihenfolge wie die Ziele in {@link Challenges}. */
     private static final int[] ZIEL_SPIEL = {Minigames.A_PIZZA, Minigames.A_RENNEN, Minigames.A_BASKET, Minigames.A_BOWL, Minigames.A_ZOMBIE, Minigames.A_CHOP, Minigames.A_TAXI, Minigames.A_STAND, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
 
@@ -400,7 +386,7 @@ public class AuftraegeApp extends PhoneApp {
         closePhone.run();
         switch (e.start) {
             case S_JOB -> boerse.accept(ms, boerse.offer(e.nr));
-            case S_SCHICHT -> ms.begin(e.nr > 2 ? new ch.blockcity.missions.Dienst(e.nr - 3) : e.nr == 1 ? Jobs.ambulance() : Jobs.parcel());
+            case S_SCHICHT -> Berufe.starte(world, e.nr);
             default -> mg.starte(e.nr);
         }
     }

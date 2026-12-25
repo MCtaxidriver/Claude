@@ -34,5 +34,9 @@ public final class TeamMission extends Mission {
         if (timer > 0) timer = Math.max(0, timer - dt);
         if ((still += dt) > 9) { fertig = true; fail("Die Verbindung zu " + giver + " ist weg."); }
     }
+    /** Was noch offen ist, sehe ich als Kreise am Boden. */
+    @Override public void render3d(ch.blockcity.render.RenderContext ctx, MarkerRenderer mr) {
+        for (var e : extra) { float y = w.groundHeight(e.x, e.z, w.city.boden(e.x, e.z) + 1); if (e.dst2(ctx.cam.position) < 160 * 160) mr.box(ctx, e.x, y, e.z, elapsed, .8f, .8f, .8f, targetColor); }
+    }
     @Override public void cleanup() { super.cleanup(); if (!fertig && Netz.inst != null) Netz.inst.truppe.verlassen(); if (Netz.inst != null) Netz.inst.truppe.auftragWeg(); }
 }

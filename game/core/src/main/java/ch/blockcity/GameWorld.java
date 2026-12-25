@@ -124,6 +124,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.world.Tierpark(this));
         systems.add(new ch.blockcity.npc.Tiere());
         systems.add(new ch.blockcity.weltraum.Weltraum(this));
+        if (System.getenv("BLOCKCITY_OHNE_AUSSTELLUNG") == null) systems.add(new ch.blockcity.world.Ausstellung(this));
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }
         // [UI]
@@ -262,6 +263,7 @@ public class GameWorld {
     }
 
     public void onCarjack(Vehicle v, Character previousDriver) {
+        if (v.dienst) return; // mein eigener Dienstwagen
         reportCrime("carjack", v.pos, v.police ? 3 : 1);
         for (int li = 0; li < listeners.size; li++) listeners.get(li).onCarjack(this, v, previousDriver);
     }

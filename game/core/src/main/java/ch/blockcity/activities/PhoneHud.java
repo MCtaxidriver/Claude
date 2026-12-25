@@ -27,7 +27,7 @@ public class PhoneHud implements Hud.Overlay {
             {"1337", "GELD +10'000"}, {"4711", "ALLE WAFFEN"}, {"0800", "FAHNDUNG LÖSCHEN"}, {"8888", "SUPERCAR"},
             {"7007", "HELIKOPTER"}, {"5150", "VOLLE GESUNDHEIT"}, {"1969", "MONDGRAVITATION"}, {"2400", "UHRZEIT +6 H"}};
     /** Reihenfolge der Startseite. Apps, die hier fehlen, hänge ich hinten an. */
-    private static final String[] ORDNUNG = {"AUFTRÄGE", "STORY", "FREUNDE", "SPIELE", "ERFOLGE", "STATISTIK", "SPEICHERN",
+    private static final String[] ORDNUNG = {"AUFTRÄGE", "BERUFE", "STORY", "FREUNDE", "SPIELE", "ERFOLGE", "STATISTIK", "SPEICHERN",
             "AUTOS", "WAFFEN", "IMMOBILIEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI RUFEN", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
     private static final String[] SEITEN = {"ERFOLGE", "TAXI RUFEN", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
     private static final int[] SEITEN_ID = {B_ERFOLGE, B_TAXI, B_LAWYER, B_KEYPAD, B_STATS, B_CHEATS};
@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final GarageApp garageApp = new GarageApp();
     private final AuftraegeApp auftraege = new AuftraegeApp();
     private final ch.blockcity.activities.spiele.SpieleApp spiele = new ch.blockcity.activities.spiele.SpieleApp();
-    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new BerufeApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -484,6 +484,7 @@ public class PhoneHud implements Hud.Overlay {
         float cr, cg, cb;
         switch (nm) {
             case "STORY": cr = 0.55f; cg = 0.15f; cb = 0.35f; break;
+            case "BERUFE": cr = 0.75f; cg = 0.35f; cb = 0.12f; break;
             case "FREUNDE": cr = 0.2f; cg = 0.4f; cb = 0.85f; break;
             case "SPIELE": cr = 0.05f; cg = 0.5f; cb = 0.6f; break;
             case "AUTOS": cr = 0.85f; cg = 0.45f; cb = 0.15f; break;

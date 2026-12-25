@@ -35,6 +35,7 @@ public final class Mitspieler extends Character {
     public int sterne; int sterneVorher;
     /** Haus, das er gerade geladen hat. */
     int raum;
+    public int raum() { return raum; }
     /** Bei wessen Auftrag er mithilft, und sein Stand im Spiel um Punkte. */
     public int chef, duell, duellWert;
     public String duellText = "";
