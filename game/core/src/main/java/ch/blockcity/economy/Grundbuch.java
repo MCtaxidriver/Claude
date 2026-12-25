@@ -146,7 +146,7 @@ public final class Grundbuch implements GameSystem {
         else o.mein = ja;
         if (!ja) o.stufe = 1;
         sendeT = 0;
-        if (ja && monopol(o.strasse)) fenster.add(new String[]{strasse(o.strasse) + " gehört dir!", "Alle Geschäfte der Strasse sind in deiner Hand. Ab jetzt bringt hier jedes das Doppelte."});
+        if (ja && monopol(o.strasse)) if (fenster.size > 1) w.toast(strasse(o.strasse) + " gehört dir, doppelte Einnahmen!", 3, GOLD); else fenster.add(new String[]{strasse(o.strasse) + " gehört dir!", "Alle Geschäfte der Strasse sind in deiner Hand. Ab jetzt bringt hier jedes das Doppelte."});
         SaveSystem s = SaveSystem.get(w);
         if (s != null) s.save();
     }

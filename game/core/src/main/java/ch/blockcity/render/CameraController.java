@@ -172,7 +172,8 @@ public class CameraController {
         // Ziel leicht glätten (gegen Ruckeln bei Stufen/Kollisionen), aber nicht seitlich schwammig
         if (!hasSmooth || dt >= 1f || smoothTarget.dst2(target) > 100f) { smoothTarget.set(target); hasSmooth = true; }
         else {
-            float ky = Math.min(1f, 12f * dt), kxz = Math.min(1f, 30f * dt);
+            boolean flug = v == null && ch.blockcity.world.Falke.fliegt(); // bei 180 m/s hängt die Kamera sonst weit zurück
+            float ky = flug ? 1 : Math.min(1f, 12f * dt), kxz = flug ? 1 : Math.min(1f, 30f * dt);
             smoothTarget.x += (target.x - smoothTarget.x) * kxz;
             smoothTarget.z += (target.z - smoothTarget.z) * kxz;
             smoothTarget.y += (target.y - smoothTarget.y) * ky;
@@ -200,7 +201,7 @@ public class CameraController {
         eng += (engZiel - eng) * (dt >= 1f ? 1f : Math.min(1f, 5f * dt));
         float unten = w.city.boden(desired.x, desired.z) + 0.4f;
         if (desired.y < unten) desired.y = unten;
-        float k = dt >= 1f ? 1f : Math.min(1f, 18f * dt);
+        float k = dt >= 1f || ch.blockcity.world.Falke.fliegt() ? 1f : Math.min(1f, 18f * dt);
         cam.position.lerp(desired, k);
         if (!drin) cam.position.y = Math.max(cam.position.y, w.city.boden(cam.position.x, cam.position.z) + 0.3f);
         schnitt = false;

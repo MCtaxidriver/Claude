@@ -185,7 +185,7 @@ public class WorldRenderer implements Disposable {
         applyDayNight(w.dayTime);
         applyWeather(ch.blockcity.weather.WeatherSystem.dark, ch.blockcity.weather.WeatherSystem.flash);
         ctx.viewDistance = ch.blockcity.ui.Settings.viewDistance() * ch.blockcity.weather.WeatherSystem.fogMul;
-        Gdx.gl.glClearColor(sky.r, sky.g, sky.b, 1);
+        if (w.city.keller != null) Gdx.gl.glClearColor(.05f, .055f, .065f, 1); else Gdx.gl.glClearColor(sky.r, sky.g, sky.b, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT | GL20.GL_STENCIL_BUFFER_BIT);
         ctx.cam = w.camera.cam;
         boolean luftbild=w.camera.override && ctx.cam.position.y>500;
@@ -204,7 +204,7 @@ public class WorldRenderer implements Disposable {
         fog.color.a = klar;
         if (himmel == null) himmel = new Himmel();
         float wetter = ch.blockcity.weather.WeatherSystem.dark;
-        if (!luftbild) himmel.zeichnen(ctx.cam, sky, gestirn, sun.color, nacht, Math.min(1, wetter * 1.3f), smooth(.3f, .9f, ch.blockcity.weather.WeatherSystem.fogMul));
+        if (!luftbild && w.city.keller == null) himmel.zeichnen(ctx.cam, sky, gestirn, sun.color, nacht, Math.min(1, wetter * 1.3f), smooth(.3f, .9f, ch.blockcity.weather.WeatherSystem.fogMul));
         if (!ch.blockcity.innen.InnenSystem.kameraDrin && w.city.keller == null) {
             if (fern == null) fern = new Fernsicht(w.city);
             fernLicht.set(ambient.color).add(sun.color.r * .6f, sun.color.g * .6f, sun.color.b * .6f, 0);

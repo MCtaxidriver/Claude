@@ -230,15 +230,18 @@ final class Race {
         return n == N - 1;
     }
 
+    /** Nach einem Rennen stehe ich oft noch im Startring. Neu geht es erst los, wenn ich einmal hinausgefahren bin. */
+    private boolean warDrin;
     void tickStarts(float dt) {
         if (active) return;
         if (!startsInit) initStarts();
         Vehicle v = w.player.vehicle;
         hintT = 0;
-        if (v == null) return;
+        if (v == null) { warDrin = false; return; }
+        if (warDrin) { boolean nah = false; for (int i = 0; i < nStart; i++) nah |= Math.hypot(v.pos.x - sx[i], v.pos.z - sz[i]) < 16; warDrin = nah; }
         for (int i = 0; i < nStart; i++) {
             float dx = v.pos.x - sx[i], dz = v.pos.z - sz[i], d2 = dx * dx + dz * dz;
-            if (d2 < 7f * 7f) { startAt(sx[i], sz[i]); return; }
+            if (d2 < 7f * 7f && !warDrin) { startAt(sx[i], sz[i]); return; }
             if (d2 < 45f * 45f) hintT = 1;
         }
     }
@@ -439,7 +442,7 @@ final class Race {
 
     void end(boolean abort) {
         if (!active) return;
-        active = false;
+        active = false; warDrin = true;
         if (zusammen && ch.blockcity.netz.Netz.inst != null) ch.blockcity.netz.Netz.inst.truppe.verlassen();
         zusammen = false;
         removeRivals();

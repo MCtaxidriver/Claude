@@ -8,7 +8,7 @@ import static ch.blockcity.city.CityMap.*;
  */
 public final class Klippe {
     /** Mitte der Hochfläche und halbe Ausdehnung. */
-    public static final int X = 25, Z = 352, RX = 15, RZ = 19;
+    public static final int X = 23, Z = 346, RX = 14, RZ = 9;
     public static final float H = 22;
     /** Rampe: von hier (unten) bis hier (oben), Strasse auf dieser Zeile. */
     private static final int UNTEN = 57, OBEN = 37, STRASSE = 341;

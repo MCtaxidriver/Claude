@@ -52,7 +52,7 @@ public class Hud implements Disposable {
     public final Color tmpColor = new Color();
     private static final Color SHADOW = new Color(0f, 0f, 0f, 0.75f);
     private final StringBuilder sb = new StringBuilder(32);
-    private float shownMoney = Float.NaN;
+    private double shownMoney = Float.NaN;
     private int moneyShownInt = Integer.MIN_VALUE;
     private String moneyStr = "";
     private int lastSpeed = -1; private String speedStr = "0";
@@ -228,13 +228,13 @@ public class Hud implements Disposable {
         boolean imAll = w.city.fremd != null, kino = all != null && all.kino();
         if (!hideHud && !kino) {
             // Geld zählt hoch/runter
-            if (Float.isNaN(shownMoney)) shownMoney = w.money;
-            float diff = w.money - shownMoney;
+            if (Double.isNaN(shownMoney)) shownMoney = w.money;
+            float diff = (float) (w.money - shownMoney);
             if (diff != 0) {
                 float step = Math.max(Math.abs(diff) * 5f, 40f) * dt;
                 if (Math.abs(diff) <= step) shownMoney = w.money; else shownMoney += Math.signum(diff) * step;
             }
-            int mi = Math.round(shownMoney);
+            int mi = (int) Math.round(shownMoney);
             if (mi != moneyShownInt) { moneyShownInt = mi; fmtMoney(sb, mi); moneyStr = sb.toString(); }
 
             // Balken und Touch-Knöpfe
@@ -289,7 +289,7 @@ public class Hud implements Disposable {
             float th = pf.height(tpx);
             for (int i = 0; i < w.toasts.size; i++) {
                 GameWorld.Toast t = w.toasts.get(i);
-                float tw = pf.width(t.text, tpx), pad = 6 * s;
+                float tw = Math.min(pf.width(t.text, tpx), W * .62f), pad = 6 * s;
                 shapes.setColor(0f, 0f, 0f, 0.6f * Math.min(1f, t.time * 2f));
                 shapes.rect((W - tw) / 2 - pad, ty - th - pad * 0.8f, tw + 2 * pad, th + pad * 1.6f);
                 ty -= th + pad * 2.6f;
@@ -323,7 +323,8 @@ public class Hud implements Disposable {
             for (int i = 0; i < w.toasts.size; i++) {
                 GameWorld.Toast t = w.toasts.get(i);
                 tmpC.set(t.color.r, t.color.g, t.color.b, Math.min(1f, t.time * 2f));
-                drawText(t.text, W / 2, ty, 0.9f, tmpC, 1);
+                float gr = 0.9f; while (gr > .4f && textWidth(t.text, gr) > W * .62f) gr -= .05f; // lange Meldungen werden kleiner statt breiter
+                drawText(t.text, W / 2, ty, gr, tmpC, 1);
                 ty -= th + 6 * s * 2.6f;
             }
             if (pv != null && touch.driveMode) {

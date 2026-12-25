@@ -43,7 +43,7 @@ final class Einrichtung {
 
     static Model bauen(HouseBuilder.Spec s, int stil) {
         Einrichtung e = new Einrichtung(s, stil);
-        e.huelle(); e.schlafen(); e.wohnen(); e.kueche(); e.spiel(); e.trophaeen(); e.dekoration();
+        e.huelle(); e.schlafen(); e.wohnen(); e.kueche(); e.spiel(); e.trophaeen(); e.dekoration(); if (s.form > 0) e.luxus();
         ModelBuilder mb = new ModelBuilder();
         mb.begin();
         e.b.teil(mb, "moebel", Bau.matt());
@@ -71,7 +71,29 @@ final class Einrichtung {
         m.fest(kx, oy, kz, kx + .62f, oy + 1.02f, kz + (gross(s) ? 4.2f : 2.6f));
         float rz = oz + Math.min(s.zf() + s.d * .7f + .75f, s.wardZ() - 1.35f), rx = ox + s.x0() + s.w - .3f;
         m.fest(rx - .38f, oy, rz - .78f, rx, oy + 2, rz + .78f); // Regal mit den Andenken
+        if (s.form > 0) for (float[] t : luxusteile(s)) m.fest(ox + t[0] - t[2], oy, oz + t[1] - t[3], ox + t[0] + t[2], oy + t[4], oz + t[1] + t[3]);
         if (gross(s)) { float tx = ox + tischX(s), tz = oz + tischZ(s); m.fest(tx - .8f, oy, tz - 1.4f, tx + .8f, oy + .9f, tz + 1.4f); m.fest(kx + 1.75f, oy, kz + 1.2f, kx + 2.45f, oy + .95f, kz + 3.2f); }
+    }
+
+    /** Zusätzliche Stücke der grossen Villen: Esstisch, Flügel, Kino, Aquarium und Säulen. Mitte x, z, halbe Masse, Höhe. */
+    private static float[][] luxusteile(HouseBuilder.Spec s) {
+        float a = s.x0(), z = s.zf(), w = s.w, d = s.d;
+        return new float[][]{{a + w * .3f, z + d * .24f, 1.9f, .6f, .8f}, {a + w * .74f, z + d * .84f, .95f, .9f, 1}, {a + w * .62f, z + .75f, 1.3f, .32f, 1.9f}, {a + w * .22f, z + d - .75f, 1.1f, .3f, 1.5f}, {a + w * .5f - 2.6f, z + d * .5f, .28f, .28f, 3.5f}, {a + w * .5f + 2.6f, z + d * .36f, .28f, .28f, 3.5f}};
+    }
+    private void luxus() {
+        float[][] t = luxusteile(s);
+        float x = t[0][0], z = t[0][1]; // Esstisch mit acht Stühlen und Leuchter
+        q(teppich, x, -.01f, z, 5, .03f, 3); q(holz, x, .68f, z, 3.8f, .1f, 1.2f); for (int i = -1; i <= 1; i += 2) q(ton(holz, .7f), x + i * 1.3f, 0, z, .2f, .68f, .9f);
+        for (int i = 0; i < 4; i++) for (int k = -1; k <= 1; k += 2) { float sx = x - 1.35f + i * .9f, sz = z + k * .95f; q(polster, sx, .4f, sz, .46f, .1f, .46f); q(holz, sx, 0, sz, .38f, .4f, .38f); q(polster, sx, .5f, sz + k * .2f, .46f, .6f, .08f); q(0xf4f4f0, sx, .78f, z + k * .38f, .26f, .02f, .26f); }
+        q(akzent, x, .78f, z, .16f, .3f, .16f); q(0x3f9a48, x, 1.05f, z, .4f, .3f, .4f); q(akzent, x, 2.6f, z, 1.8f, .06f, .5f); for (int i = 0; i < 5; i++) hell(lampe, x - .8f + i * .4f, 2.42f, z, .1f, .18f, .1f);
+        x = t[1][0]; z = t[1][1]; // Flügel
+        int fl = st == 3 ? 0x17171a : ton(holz, .6f); q(fl, x, .72f, z, 1.9f, .28f, 1.3f); q(fl, x + .25f, .72f, z + .75f, 1.3f, .28f, .3f); q(fl, x + .1f, 1.25f, z + .2f, 1.6f, .04f, 1.3f); for (float[] b : new float[][]{{-.8f, -.5f}, {.8f, -.5f}, {.2f, .7f}}) q(fl, x + b[0], 0, z + b[1], .12f, .72f, .12f); q(0xf4f4ee, x, .92f, z - .7f, 1.5f, .05f, .24f); for (int i = 0; i < 10; i++) q(0x101012, x - .68f + i * .15f, .96f, z - .66f, .06f, .03f, .14f); q(polster, x, .4f, z - 1.25f, .8f, .12f, .4f); q(fl, x, 0, z - 1.25f, .6f, .4f, .3f);
+        x = t[2][0]; z = t[2][1]; // Bücherwand mit Lichtleiste
+        q(ton(holz, .8f), x, 0, z, 2.6f, 1.9f, .5f); for (int r = 0; r < 4; r++) for (int i = 0; i < 12; i++) q(new int[]{0xa83028, 0x2f6a3c, 0x3a5a9a, 0xd8b060, 0xe8e0d0}[zf.nextInt(5)], x - 1.15f + i * .2f, .12f + r * .45f, z + .24f, .14f, .26f + zf.nextFloat() * .1f, .06f);
+        x = t[3][0]; z = t[3][1]; // Aquarium
+        q(ton(holz, .7f), x, 0, z, 2.2f, .6f, .6f); hell(0x2a90d0, x, .6f, z, 2.1f, .85f, .5f); q(ton(holz, .7f), x, 1.45f, z, 2.2f, .08f, .6f); for (int i = 0; i < 7; i++) q(new int[]{0xf08020, 0xf0d020, 0xe03050}[i % 3], x - .85f + i * .28f, .75f + zf.nextFloat() * .5f, z - .27f, .16f, .09f, .04f); q(0x2f9a50, x - .6f, .62f, z - .26f, .08f, .5f, .03f); q(0x2f9a50, x + .7f, .62f, z - .26f, .08f, .35f, .03f);
+        for (int i = 4; i < 6; i++) { x = t[i][0]; z = t[i][1]; q(sockel, x, 0, z, .7f, .2f, .7f); q(ton(wand, .97f), x, .2f, z, .5f, H - .5f, .5f); q(sockel, x, H - .32f, z, .7f, .2f, .7f); }
+        q(teppich, s.doorX(), -.01f, s.zf() + s.d * .4f, 1.8f, .025f, s.d * .62f); // Läufer durch die Halle
     }
 
     /** Grosse Stücke, die nur zu einem Stil gehören: Mitte x, z und halbe Masse. HomeSystem schiebt mich dort hinaus. */
