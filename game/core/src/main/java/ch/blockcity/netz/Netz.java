@@ -23,6 +23,13 @@ public final class Netz {
     /** Vom Startprogramm gesetzt, null heisst kein Multiplayer auf diesem Gerät. */
     public static Leitung leitung;
     public static Netz inst;
+    /** Antwort für die Serverliste, der Zeichenfaden schreibt sie, der Netzfaden liest sie. */
+    private static volatile String info = "";
+    static String info() { return info.isEmpty() ? "Block City|STADT|" + GameWorld.VERSION + "|1|8|" : info; }
+    private void infoSchreiben() {
+        String was = rennen ? "WETTRENNEN" : faenger != 0 ? "FANGIS" : truppe.angebote.size > 0 ? truppe.angebote.first().name : "FREIE FAHRT";
+        info = "Block City|" + meinName() + "|" + GameWorld.VERSION + "|" + (leute.size + 1) + "|8|" + Truppe.rein(was).toUpperCase(java.util.Locale.ROOT);
+    }
     public static final String[] SPRUECHE = {"HALLO!", "KOMM ZU MIR!", "STEIG EIN!", "WARTE!", "HAHA!", "HILFE!"};
     private static final float TAKT = 1 / 15f, FANG_ZEIT = 180;
 
@@ -103,7 +110,7 @@ public final class Netz {
         seitVorher += dt; meinSpruch -= dt; uhr -= dt; gruss -= dt; takt -= dt; schadenTakt -= dt;
         schreck -= dt; drohTakt -= dt; raumTakt -= dt;
         if (raumTakt <= 0) { raumTakt = 2; sende("RA|" + meinRaum); }
-        if (gruss <= 0) { gruss = 3; vorstellen(); }
+        if (gruss <= 0) { gruss = 3; vorstellen(); infoSchreiben(); }
         if (takt <= 0) { takt = TAKT; ichBin(hier); }
         if (schadenTakt <= 0) {
             schadenTakt = .1f;

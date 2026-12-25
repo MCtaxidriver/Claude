@@ -63,7 +63,7 @@ final class NetzScenario {
     private static final String ABLAUF = System.getenv("BLOCKCITY_ABLAUF");
     private static String[] plan; private static int nr;
     private static String halten = "";
-    private static float arbeitT, tippT, torT; private static final com.badlogic.gdx.math.Vector3 torO = new com.badlogic.gdx.math.Vector3();
+    private static float arbeitT, tippT, torT, leben0, tempo0, ringLog; private static int pi = -1; private static final com.badlogic.gdx.math.Vector3 torO = new com.badlogic.gdx.math.Vector3();
     private static void ablauf(GameWorld w, Controls c, Netz n, float dt) {
         if (plan == null) plan = ABLAUF.split(";");
         while (nr < plan.length && t >= Float.parseFloat(plan[nr].substring(0, plan[nr].indexOf(':')))) {
@@ -72,6 +72,19 @@ final class NetzScenario {
             try { befehl(w, n, b); } catch (RuntimeException e) { System.out.println("[NETZ] FEHLER bei " + b[0]); e.printStackTrace(System.out); }
         }
         if (halten.contains("tor") && (torT -= dt) < 0) { torT = .1f; if (ch.blockcity.minigames.Minigames.get(w).debugTor(torO) && w.player.vehicle != null) { w.player.vehicle.pos.set(torO.x, w.groundHeight(torO.x, torO.z, 50), torO.z); w.player.vehicle.speed = 0; } }
+        if (halten.contains("ring") && w.player.vehicle != null && ch.blockcity.minigames.Minigames.debugPfad() != null) { // mit Vollgas der Mittellinie nach
+            var p = ch.blockcity.minigames.Minigames.debugPfad(); Vehicle v = w.player.vehicle; int nk = p.size / 2;
+            if (pi < 0) pi = 0;
+            for (int k = 0; k < 40; k++) { int a = pi, z = (pi + 1) % nk; if (Math.hypot(p.get(z * 2) - v.pos.x, p.get(z * 2 + 1) - v.pos.z) < Math.hypot(p.get(a * 2) - v.pos.x, p.get(a * 2 + 1) - v.pos.z)) pi = z; else break; }
+            int vor = (pi + 2 + (int) (Math.abs(v.speed) * .045f)) % nk, nach = (vor + 1) % nk;
+            float tx = p.get(vor * 2), tz = p.get(vor * 2 + 1), rx = p.get(nach * 2) - tx, rz = p.get(nach * 2 + 1) - tz, rl = Math.max(.1f, (float) Math.hypot(rx, rz));
+            tx -= rz / rl * 3; tz += rx / rl * 3; // auf der rechten Spur
+            float d = MathUtils.atan2(tx - v.pos.x, tz - v.pos.z) - v.yaw; while (d > MathUtils.PI) d -= MathUtils.PI2; while (d < -MathUtils.PI) d += MathUtils.PI2;
+            c.moveY = 1; c.moveX = MathUtils.clamp(-d * 3, -1, 1);
+            if (v.health < leben0 - 1 || v.speed < tempo0 - 8) { Vehicle nah = null; for (Vehicle q : w.vehicles) if (q != v && (nah == null || q.pos.dst2(v.pos) < nah.pos.dst2(v.pos))) nah = q; System.out.printf("[WER] %s %.0f m%n", nah == null ? "-" : nah.displayName, nah == null ? 0 : nah.pos.dst(v.pos)); } if (v.health < leben0 - 1 || v.speed < tempo0 - 8) System.out.printf("[STOSS] t=%.0f bei %d,%d tempo %.0f -> %.0f leben %.0f%n", t, (int) (v.pos.x / 8), (int) (v.pos.z / 8), tempo0, v.speed, v.health);
+            leben0 = v.health; tempo0 = v.speed; v.health = v.maxHealth; leben0 = v.health;
+            if ((ringLog -= dt) < 0) { ringLog = 10; System.out.printf("[FAHRT] t=%.0f punkt %d/%d tempo %.0f km/h %s%n", t, pi, nk, v.speed * 3.6f, ch.blockcity.minigames.Minigames.get(w).rennstand()); }
+        }
         if (halten.contains("vor")) c.moveY = 1; if (halten.contains("nitro")) c.sprint = true; if (halten.contains("hoch")) c.jump = true;
         if (halten.contains("tippt") && (tippT -= dt) <= 0) { tippT = 2.6f; ch.blockcity.minigames.Minigames.get(w).debugMain = .25f + (nr * 7 + (int) (t * 3)) % 5 * .12f; }
         if (halten.contains("schiess") && !w.npcs.isEmpty()) { zielen(w, c, n); c.fire = t % 1.5f < 1; }
@@ -171,7 +184,7 @@ final class NetzScenario {
             case "wahl" -> ch.blockcity.activities.PhoneHud.debugCode(b[1]);
             case "geld" -> { w.money = Integer.parseInt(b[1]); }
             case "stirb" -> { ch.blockcity.activities.Cheats.god = false; w.player.health = 1; w.player.damage(5000, null); }
-            case "insel" -> { com.badlogic.gdx.math.Vector3 o = new com.badlogic.gdx.math.Vector3(); ch.blockcity.minigames.Minigames.get(w).inselStart(o); ch.blockcity.vehicles.VehicleFactory.create(w, "sports", o.x, o.z, 0); w.player.pos.set(o); w.player.enterVehicle(w, w.vehicles.peek()); }
+            case "insel" -> { com.badlogic.gdx.math.Vector3 o = new com.badlogic.gdx.math.Vector3(); ch.blockcity.minigames.Minigames.get(w).inselStart(o); ch.blockcity.vehicles.VehicleFactory.create(w, b.length > 1 ? b[1] : "sports", o.x, o.z, MathUtils.HALF_PI); w.player.pos.set(o); w.player.enterVehicle(w, w.vehicles.peek()); }
             case "haus" -> ch.blockcity.home.HomeSystem.get(w).debugHaus(w, b[1], b.length > 2 ? b[2] : "frei", b.length > 3 ? Integer.parseInt(b[3]) : 0);
             case "anzug" -> { ch.blockcity.world.Falke.besitzt = true; ch.blockcity.world.Falke.umziehen(w); }
             case "kauf" -> { var g = ch.blockcity.economy.Grundbuch.get(w); int k = Integer.parseInt(b[1]); for (var o : g.alle()) if (k > 0 && !g.mein(o) && g.kaufen(o)) k--; System.out.println("[GRUND] alle=" + g.alle().size + " mein=" + g.anzahl() + " strassen=" + g.strassen() + " proMinute=" + g.proMinute() + " vermoegen=" + g.vermoegen()); }

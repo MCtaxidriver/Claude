@@ -457,6 +457,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     /** Startpunkt der grossen Inselrunde. */
     public void inselStart(com.badlogic.gdx.math.Vector3 out) { race.inselStart(out); }
+    public static com.badlogic.gdx.utils.FloatArray debugPfad() { return Race.pfad; }
     public boolean debugTor(com.badlogic.gdx.math.Vector3 o) { return race.debugTor(o); }
     public static String inselZeit() { return bestInselMs == 0 ? "noch nie gefahren" : Race.fmt(bestInselMs / 1000f); }
     public void debugRaceFinish() { race.debugFinish(); }

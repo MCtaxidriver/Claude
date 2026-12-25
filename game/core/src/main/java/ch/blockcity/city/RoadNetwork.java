@@ -26,7 +26,10 @@ public class RoadNetwork {
     public int edgeCount;
     /** Kanten der Rennstrecke. Verkehr und Zufallsziele lassen sie aus. */
     public int streckeVon = -1, streckeBis = -1;
-    public boolean strecke(int e) { return e >= streckeVon && e < streckeBis; }
+    public boolean strecke(int e) { return e >= streckeVon && e < streckeBis || ringFrei && ring(e); }
+    /** Ringstrasse um die Karte. Während der Inselrunde ist sie für den Verkehr gesperrt. */
+    public boolean ringFrei;
+    public static boolean ring(int e) { return e >= Neuland.ringVon && e < Neuland.ringBis; }
     // ---- Punkte (alle Kanten hintereinander) ----
     public float[] ptX = new float[8192], ptZ = new float[8192], ptS = new float[8192];
     public int ptCount;

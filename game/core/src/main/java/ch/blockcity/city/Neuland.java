@@ -158,7 +158,7 @@ public final class Neuland {
         bogen(tor, osttor, 654, 790);
         bogen(osttor, sued, 738, 786, 790, 748, 818, 690);
         // Kaserne
-        int wache = e.punkt(470, 800), ost = e.punkt(516, 806), west = e.punkt(382, 806);
+        int wache = e.punkt(470, 800), ost = e.punkt(516, 803), west = e.punkt(382, 806);
         bogen(eisenau, wache, 472, 752);
         bogen(wache, ost); bogen(wache, west);
         bogen(ost, box, 548, 802, 572, 796);
@@ -180,22 +180,56 @@ public final class Neuland {
         if (System.getenv("OHNE33") == null) inselrunde();
     }
 
+    /** Erste Kante der Ringstrasse und die erste danach. Die Kanten folgen sich im Uhrzeigersinn und bilden einen geschlossenen Kreis. */
+    public static int ringVon, ringBis;
     /**
-     * Seit Version 3.3 geht es auch im Norden und Westen von Insel zu Insel. Zusammen mit den alten Strassen
-     * ergibt das eine ganze Runde um die Karte. Auch diese Strassen hänge ich hinten an, damit die alten ihre Nummern behalten.
+     * Mittellinie der Ringstrasse in Zellen: Geraden und Kreisbögen mit mindestens 380 m Radius. So fährt auch der schnellste
+     * Wagen mit Vollgas durch. Sie beginnt auf dem Inselchen der Nordbrücke.
+     */
+    private static final int[] RING = {
+            244, 38, 268, 42, 288, 54, 313, 75, 339, 96, 364, 118, 383, 131, 406, 138, 429, 139, 461, 135, 479, 127, 495, 115, 519, 93, 542, 71, 566, 50,
+            584, 37, 605, 29, 627, 26, 651, 26, 674, 26, 695, 28, 715, 35, 733, 47, 748, 62, 760, 80, 767, 100, 769, 121, 769, 163, 769, 206, 769, 248,
+            769, 291, 769, 333, 769, 376, 769, 418, 769, 461, 769, 503, 769, 546, 769, 588, 769, 631, 769, 673, 767, 694, 760, 714, 748, 732, 733, 747, 715, 759,
+            695, 766, 674, 768, 631, 768, 588, 768, 545, 768, 502, 768, 459, 768, 416, 768, 374, 768, 331, 768, 288, 768, 245, 768, 202, 768, 159, 768, 116, 768,
+            95, 766, 75, 759, 57, 747, 42, 732, 30, 714, 23, 694, 21, 673, 21, 639, 21, 604, 21, 570, 21, 535, 22, 520, 24, 505, 32, 464, 41, 422,
+            49, 381, 58, 340, 60, 318, 60, 296, 58, 269, 55, 241, 56, 221, 63, 201, 76, 184, 107, 152, 138, 121, 170, 89, 201, 57, 221, 44};
+
+    /**
+     * Die Ringstrasse aus Version 3.3 führt einmal um die ganze Karte, aussen an allen Dörfern vorbei. Sie hängt hinten an,
+     * damit die alten Strassen ihre Nummern behalten. Kurze Zufahrten verbinden sie mit den Inseln.
      */
     private void inselrunde() {
-        int oben = knoten(135, 97), links = knoten(57, 98), flugWest = knoten(379, 63), flugSued = knoten(379, 125), seeburg = knoten(552, 97), westfeld = knoten(51, 571);
-        bogen(oben, flugWest, 163, 79, 192, 54, 225, 37, 272, 42, 320, 55, 350, 61);
-        bogen(flugSued, seeburg, 420, 123, 462, 121, 506, 113, 532, 102);
-        bogen(links, westfeld, 46, 134, 37, 178, 46, 224, 64, 262, 70, 301, 60, 341, 41, 400, 40, 452, 46, 512);
-        bogen(knoten(60, 341), e.punkt(Klippe.LX + 4, 341), 40, 341);
+        int n = RING.length / 2, neu = net.nodeCount;
+        float[] x = new float[n], z = new float[n];
+        for (int i = 0; i < n; i++) { x[i] = cellCenter(RING[i * 2]); z[i] = cellCenter(RING[i * 2 + 1]); }
+        int[] alt = new int[8];
+        int[][] ziele = {{136, 140}, {379, 125}, {590, 53}, {764, 206}, {764, 348}, {617, 765}, {471, 764}, {290, 776}};
+        for (int i = 0; i < ziele.length; i++) alt[i] = knoten(ziele[i][0], ziele[i][1]);
+        int westfeld = knoten(51, 571);
+        for (int i = 0; i < n; i++) net.addNode(x[i], z[i]);
+        ringVon = net.edgeCount;
+        for (int i = 0; i < n; i++) {
+            int a = (i + n - 1) % n, c = (i + 1) % n, d = (i + 2) % n;
+            float l = (float) Math.hypot(x[c] - x[i], z[c] - z[i]), ax = x[c] - x[a], az = z[c] - z[a], bx = x[d] - x[i], bz = z[d] - z[i], al = l / (float) Math.hypot(ax, az), bl = l / (float) Math.hypot(bx, bz);
+            net.addCurve(neu + i, neu + c, ax * al, az * al, bx * bl, bz * bl, 13, 30, false);
+        }
+        ringBis = net.edgeCount;
+        for (int k : alt) zufahrt(k, neu, n);
+        zufahrt(westfeld, neu, n);
+        int k = ringnah(cellCenter(58), cellCenter(341), neu, n);
+        bogen(k, e.punkt(Klippe.LX + 4, 341), 50, 341, 40, 341);
     }
+    private int ringnah(float x, float z, int neu, int n) {
+        int b = neu; double bd = 1e18;
+        for (int i = neu; i < neu + n; i++) { double d = Math.hypot(net.nx[i] - x, net.nz[i] - z); if (d < bd) { bd = d; b = i; } }
+        return b;
+    }
+    private void zufahrt(int k, int neu, int n) { net.addStraight(k, ringnah(net.nx[k], net.nz[k], neu, n), 9, 13, false); }
 
     /** Kleine Raststätten auf den Inselchen, die vorher nur Sand waren. Die Häuser kommen wie beim Kap ganz am Schluss dazu. */
     void raststaetten() {
         Klippe.platz(m);
-        Object[][] o = {{"Raststätte Nordbrücke", 225, 37}, {"Raststätte Möweninsel", 320, 55}, {"Raststätte Westbrücke", 46, 224}, {"Raststätte Krabbeninsel", 70, 301}, {"Raststätte Sandbank", 41, 400}};
+        Object[][] o = {{"Raststätte Nordbrücke", 225, 37}, {"Raststätte Westbrücke", 46, 224}, {"Raststätte Krabbeninsel", 70, 301}, {"Raststätte Sandbank", 41, 400}};
         for (Object[] r : o) {
             Building b = e.platz("Raststätte", (Integer) r[1] - 1, (Integer) r[2] - 6, 4, 3, 6);
             if (b == null) b = e.platz("Raststätte", (Integer) r[1] + 4, (Integer) r[2] + 3, 3, 3, 6);

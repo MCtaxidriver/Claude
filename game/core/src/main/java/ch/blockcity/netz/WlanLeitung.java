@@ -147,6 +147,12 @@ public final class WlanLeitung implements Leitung {
     private void ausliefern(String pfad, OutputStream out) throws IOException {
         int f = pfad.indexOf('?');
         if (f >= 0) pfad = pfad.substring(0, f);
+        if (pfad.equals("/info")) { // für die Serverliste
+            byte[] i = Netz.info().getBytes(StandardCharsets.UTF_8);
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " + i.length + "\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            out.write(i); out.flush();
+            return;
+        }
         if (pfad.equals("/")) pfad = "/index.html";
         FileHandle d = pfad.contains("..") || !pfad.matches("/[A-Za-z0-9_./-]+") ? null : dateien.datei(pfad.substring(1));
         if (d == null || !d.exists() || d.isDirectory()) {
@@ -237,6 +243,57 @@ public final class WlanLeitung implements Leitung {
         }
         for (Thread t : faeden) try { t.join(8000); } catch (InterruptedException e) { return null; }
         return da.isEmpty() ? null : da.get(0);
+    }
+
+    // ---------------------------------------------------------------- Serverliste
+
+    private final AtomicInteger suchFaeden = new AtomicInteger();
+    private volatile int suchRunde;
+    @Override public boolean sucheLaeuft() { return suchFaeden.get() > 0; }
+    @Override public void durchsuchen(List<Stadt> liste) {
+        int r = ++suchRunde;
+        List<Stadt> kopie; synchronized (liste) { kopie = new ArrayList<>(liste); }
+        for (Stadt s : kopie) { suchFaeden.incrementAndGet(); faden("netz-frage", () -> { try { if (!frage(s, 2500)) s.ping = -2; } finally { suchFaeden.decrementAndGet(); } }); }
+        AtomicInteger naechste = new AtomicInteger(1);
+        for (int i = 0; i < 32; i++) {
+            suchFaeden.incrementAndGet();
+            faden("netz-klopfen", () -> {
+                try {
+                    String ich = meineAdresse(); // auf dem Handy darf das nicht im Zeichenfaden laufen
+                    if (ich == null) return;
+                    String netz = ich.substring(0, ich.lastIndexOf('.') + 1);
+                    for (int n; (n = naechste.getAndIncrement()) < 255 && r == suchRunde; ) for (int p = TOR; p < TOR + 5; p++) {
+                        String a = netz + n + ":" + p;
+                        try (Socket s = new Socket()) { s.connect(new InetSocketAddress(netz + n, p), 450); } catch (java.net.ConnectException e) { continue; } catch (IOException e) { break; }
+                        Stadt s = new Stadt(a); s.imWlan = true;
+                        if (!frage(s, 1500) || r != suchRunde) continue;
+                        synchronized (liste) { boolean da = false; for (Stadt q : liste) if (q.adresse.equals(a)) { da = true; q.imWlan = true; } if (!da) liste.add(s); }
+                    }
+                } finally { suchFaeden.decrementAndGet(); }
+            });
+        }
+    }
+    /** Holt Name, Version und Leute einer Stadt. Ältere Spiele kennen /info nicht, die erkenne ich an der Startseite. */
+    private static boolean frage(Stadt st, int warten) {
+        int t = st.adresse.indexOf(':');
+        String host = t < 0 ? st.adresse : st.adresse.substring(0, t);
+        int tor = TOR;
+        try { if (t >= 0) tor = Integer.parseInt(st.adresse.substring(t + 1)); } catch (NumberFormatException e) { return false; }
+        try (Socket s = new Socket()) {
+            long ab = System.nanoTime();
+            s.connect(new InetSocketAddress(host, tor), warten); s.setSoTimeout(warten);
+            s.getOutputStream().write(("GET /info HTTP/1.1\r\nHost: " + host + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII)); s.getOutputStream().flush();
+            DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
+            boolean gut = zeile(in).contains(" 200 "); int laenge = 0;
+            for (String z; !(z = zeile(in)).isEmpty(); ) if (z.toLowerCase(java.util.Locale.ROOT).startsWith("content-length:")) laenge = Math.min(2000, Integer.parseInt(z.substring(15).trim()));
+            byte[] b = new byte[laenge]; in.readFully(b);
+            if (gut && st.lies(new String(b, StandardCharsets.UTF_8))) { st.ping = (int) Math.max(1, (System.nanoTime() - ab) / 1000000); return true; }
+        } catch (IOException | RuntimeException e) { return false; }
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(host, tor), warten); s.setSoTimeout(warten);
+            if (!istStadt(s)) return false;
+            st.name = "STADT"; st.version = "ALT"; st.leute = -1; st.ping = 1; return true;
+        } catch (IOException e) { return false; }
     }
 
     private static boolean istStadt(Socket s) throws IOException {

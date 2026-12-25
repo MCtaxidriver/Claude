@@ -14,9 +14,9 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 /** Titelbildschirm, Pausemenü, Einstellungen, Hilfe, Statistik. Touch-freundlich (grosse Knöpfe). */
 public class GameMenu implements Hud.Overlay {
     @Override public boolean zeigtImAll() { return true; }
-    public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6, WORLDS = 7, NEWWORLD = 8;
+    public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6, WORLDS = 7, NEWWORLD = 8, SERVER = 9;
     private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_ZOMBIE = 10, B_SET0 = 20,
-            B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63, B_FOTO = 64;
+            B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63, B_FOTO = 64, B_SERVER = 65;
     private static final String[] QUALITY = {"NIEDRIG", "MITTEL", "HOCH"};
 
     public int screen = TITLE;
@@ -41,10 +41,21 @@ public class GameMenu implements Hud.Overlay {
     private boolean started;
     private static boolean dbgCreated;
     private final TouchControls.MenuTouchHandler handler = this::onTouch;
+    /** Serverliste, dieselbe Seite wie die App MEHRSPIELER im Handy. */
+    private final ch.blockcity.netz.ServerApp server = new ch.blockcity.netz.ServerApp();
+    /** Was nach dem Laden einer Welt passieren soll, zum Beispiel einer Stadt beitreten. */
+    private static Runnable danach;
+    private void mitWelt(Runnable r) {
+        int c = ch.blockcity.Worlds.current;
+        if (ch.blockcity.Worlds.exists(c)) { play(); r.run(); return; }
+        for (int i = 0; i < ch.blockcity.Worlds.N; i++) if (ch.blockcity.Worlds.exists(i)) { danach = r; ch.blockcity.Worlds.load(i); return; }
+        danach = r; ch.blockcity.Worlds.create(0, false); ch.blockcity.Worlds.load(0);
+    }
 
     public GameMenu(GameScreen gs) {
         this.gs = gs; this.touch = gs.touch;
         openTitle();
+        if (danach != null) { Runnable r = danach; danach = null; com.badlogic.gdx.Gdx.app.postRunnable(() -> { play(); r.run(); }); }
     }
 
     public boolean isOpen() { return screen != NONE; }
@@ -123,7 +134,7 @@ public class GameMenu implements Hud.Overlay {
             case PAUSE: click(); close(); break;
             case SETTINGS: Settings.save(); apply(); click(); screen = backTo; break;
             case HELP: case STATS: case ACH: click(); if (backTo == NONE) close(); else screen = backTo; break;
-            case WORLDS: click(); screen = TITLE; break;
+            case WORLDS: case SERVER: click(); screen = TITLE; break;
             case NEWWORLD: click(); screen = WORLDS; break;
             default: break;
         }
@@ -147,6 +158,7 @@ public class GameMenu implements Hud.Overlay {
                 return true;
             }
         }
+        if (screen == SERVER) { server.down(x, y, 0); server.up(x, y, 0); }
         return true;
     }
 
@@ -155,6 +167,7 @@ public class GameMenu implements Hud.Overlay {
         switch (id) {
             case B_RESUME: close(); break;
             case B_PLAY: screen = WORLDS; delArm = -1; break;
+            case B_SERVER: screen = SERVER; server.start = this::mitWelt; server.oeffnen(gs.world); break;
             case B_CREATE: ch.blockcity.Worlds.create(newSlot, false); ch.blockcity.Worlds.load(newSlot); break;
             case B_CREATECHEAT: ch.blockcity.Worlds.create(newSlot, true); ch.blockcity.Worlds.load(newSlot); break;
             case B_MAINMENU: {
@@ -392,12 +405,14 @@ public class GameMenu implements Hud.Overlay {
         float cx = W / 2;
         switch (screen) {
             case TITLE: {
-                float h = H * 0.11f, g = H * 0.025f, w = H * 0.8f, y = H * 0.33f;
+                float h = H * 0.1f, g = H * 0.022f, w = H * 0.8f, y = H * 0.42f;
                 btn(B_PLAY, "SPIELEN", cx - w / 2, y, w, h, false);
-                btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - h - g, w, h, false);
-                btn(B_HELP, "HILFE", cx - w / 2, y - 2 * (h + g), w, h, false);
+                btn(B_SERVER, "MEHRSPIELER", cx - w / 2, y - h - g, w, h, false);
+                btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - 2 * (h + g), w, h, false);
+                btn(B_HELP, "HILFE", cx - w / 2, y - 3 * (h + g), w, h, false);
                 break;
             }
+            case SERVER: btn(B_BACK, "ZURÜCK", W * .04f, H * .9f, H * .3f, H * .08f, false); break;
             case WORLDS: {
                 float h = H * 0.1f, g = H * 0.022f, w = W * 0.5f, dw = W * 0.16f, gap = W * 0.02f, y = H * 0.74f;
                 float x = cx - (w + gap + dw) / 2;
@@ -517,6 +532,10 @@ public class GameMenu implements Hud.Overlay {
                 hud.drawText("OFFENE KLÖTZCHEN-STADT", W / 2, H * 0.63f, 0.8f, tc.set(0.85f, 0.85f, 0.85f, 1), 1);
                 break;
             }
+            case SERVER:
+                hud.drawText("MEHRSPIELER", W / 2, H * 0.975f, 1.6f, tc.set(1, 1, 1, 1), 1);
+                server.render(gs.world, hud, W * .04f, H * .03f, W * .92f, H * .85f, 8 * s);
+                break;
             case WORLDS: hud.drawText("WELTEN", W / 2, H * 0.95f, 2f, tc.set(1, 1, 1, 1), 1); break;
             case NEWWORLD:
                 hud.drawText("NEUE WELT " + (newSlot + 1), W / 2, H * 0.92f, 2f, tc.set(1, 0.85f, 0.3f, 1), 1);

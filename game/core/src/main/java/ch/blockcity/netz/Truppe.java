@@ -84,7 +84,7 @@ public final class Truppe implements GameSystem {
         if (duell == n.ich && g != null && g.spiel() != null) return "D|" + g.spiel() + "|" + Minigames.spielName(g.spiel());
         return "-";
     }
-    private static String rein(String s) { return s == null ? "" : s.replace('|', ' ').replace('\n', ' '); }
+    static String rein(String s) { return s == null ? "" : s.replace('|', ' ').replace('\n', ' '); }
 
     public boolean mitmachen(Angebot a) {
         Mitspieler m = n.finde(a.wer);

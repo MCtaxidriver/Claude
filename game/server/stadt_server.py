@@ -77,8 +77,8 @@ async def nachricht(reader, writer):
 
 
 class Stadt:
-    def __init__(self, dateien, plaetze):
-        self.dateien, self.plaetze, self.leute, self.letzte = dateien, plaetze, {}, 0
+    def __init__(self, dateien, plaetze, name="SERVER"):
+        self.dateien, self.plaetze, self.leute, self.letzte, self.name, self.version = dateien, plaetze, {}, 0, name, ""
 
     def freie_nummer(self):
         # Der Reihe nach bis 16. Die kleinste Nummer gibt Uhr und Wetter vor, darum soll nie jemand Neues die kleinste bekommen
@@ -104,9 +104,13 @@ class Stadt:
 
     async def datei(self, pfad, writer):
         pfad = pfad.lstrip("/") or "index.html"
+        if pfad == "info":  # für die Serverliste im Spiel
+            d = f"Block City|{self.name}|{self.version}|{len(self.leute)}|{self.plaetze}|SERVER".encode()
+            writer.write(f"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {len(d)}\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".encode() + d)
+            await writer.drain(); return
         d = self.dateien.lies(pfad)
         if d is None:
-            text = "Hier läuft eine Block City Stadt. Zum Mitspielen in der App FREUNDE auf SERVER ADRESSE tippen.\n".encode()
+            text = "Hier läuft eine Block City Stadt. Zum Mitspielen in der App MEHRSPIELER auf HINZUFÜGEN tippen.\n".encode()
             code, art, d = ("200 OK", "text/plain; charset=utf-8", text) if pfad == "index.html" else ("404 Not Found", "text/plain", b"")
         else: code, art = "200 OK", (mimetypes.guess_type(pfad)[0] or "application/octet-stream")
         writer.write(f"HTTP/1.1 {code}\r\nContent-Type: {art}\r\nContent-Length: {len(d)}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n".encode() + d)
@@ -135,6 +139,7 @@ class Stadt:
                 if jetzt != sekunde: sekunde, zahl = jetzt, 0
                 zahl += 1
                 if zahl > MAX_NACHRICHTEN: continue
+                if z.startswith("L|"): self.version = re.sub(r"[^0-9.]", "", z.split("|")[-1])[:8]  # Version der Spieler für die Liste
                 for a in list(self.leute.values()):
                     if a is not s: a.senden(f"{nr}|{z}")
         finally:
@@ -157,8 +162,9 @@ async def main():
     p.add_argument("quelle", nargs="?", help="BlockCity3.apk oder Ordner mit der Browser-Version")
     p.add_argument("--port", type=int, default=8080)
     p.add_argument("--plaetze", type=int, default=8, choices=range(2, 17), metavar="2..16")
+    p.add_argument("--name", default="SERVER", help="Name in der Serverliste")
     o = p.parse_args()
-    stadt = Stadt(Dateien(o.quelle), o.plaetze)
+    stadt = Stadt(Dateien(o.quelle), o.plaetze, re.sub(r"[|\r\n]", " ", o.name).upper()[:16])
     server = await asyncio.start_server(stadt.verbindung, "0.0.0.0", o.port, limit=16384)
     print(f"Die Stadt ist offen: http://{meine_adresse()}:{o.port}" + ("" if o.quelle else "  (ohne Browser-Version)"), flush=True)
     async with server: await server.serve_forever()

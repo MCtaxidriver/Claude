@@ -192,41 +192,41 @@ final class Race {
             w.city.pois.add(new ch.blockcity.city.CityMap.PointOfInterest("race", "Strassenrennen", hit.x, hit.z)); // Kartensymbol Zielflagge
         }
         if (rn.streckeVon < 0) return;
-        int start = rn.nearestNode(ch.blockcity.city.CityMap.cellCenter(INSEL[0]), ch.blockcity.city.CityMap.cellCenter(INSEL[1]));
+        int start = rn.eFrom[ch.blockcity.city.Neuland.ringVon];
         sx[nStart] = ch.blockcity.world.Aussenposten.zielX(); sz[nStart] = ch.blockcity.world.Aussenposten.zielZ(); nStart++;
         w.city.pois.add(new ch.blockcity.city.CityMap.PointOfInterest("race", "Rundkurs Kurvental", sx[nStart - 1], sz[nStart - 1]));
         sx[nStart] = rn.nx[start]; sz[nStart] = rn.nz[start]; nStart++;
         w.city.pois.add(new ch.blockcity.city.CityMap.PointOfInterest("race", "Grosse Inselrunde", sx[nStart - 1], sz[nStart - 1]));
     }
 
-    /** Zellen, an denen die Inselrunde vorbeiführt: Nordbrücke, Flughafen, Seeburg, Hochwil, Schneehorn, Kap, Kurvental, Palmenhain, Westfeld, Westbrücke, Waldinsel. */
-    private static final int[] INSEL = {225, 37, 379, 63, 379, 125, 552, 97, 847, 205, 815, 350, 815, 467, 822, 640, 812, 716, 617, 790, 470, 800, 253, 717, 51, 571, 40, 452, 70, 301, 57, 98, 135, 97, 225, 37};
     /** So weit ist die Runde in Metern, 0 = noch nicht berechnet. */
     float inselLaenge;
     /** Wo die Inselrunde beginnt. */
     void inselStart(com.badlogic.gdx.math.Vector3 out) { if (!startsInit) initStarts(); out.set(sx[nStart - 1], 0, sz[nStart - 1]); }
 
-    /** Ich suche den Weg von Etappe zu Etappe und stelle etwa alle 420 m ein Tor auf. */
+    /** Der Ringstrasse nach stelle ich etwa alle 420 m ein Tor auf. */
     private boolean inselTore() {
         RoadNetwork rn = w.city.roads;
-        int[] weg = new int[rn.nodeCount];
-        com.badlogic.gdx.utils.IntArray kanten = new com.badlogic.gdx.utils.IntArray(), richtung = new com.badlogic.gdx.utils.IntArray();
+        com.badlogic.gdx.utils.IntArray kanten = new com.badlogic.gdx.utils.IntArray();
         float total = 0;
-        for (int i = 0; i + 3 < INSEL.length; i += 2) {
-            int a = rn.nearestNode(ch.blockcity.city.CityMap.cellCenter(INSEL[i]), ch.blockcity.city.CityMap.cellCenter(INSEL[i + 1])), b = rn.nearestNode(ch.blockcity.city.CityMap.cellCenter(INSEL[i + 2]), ch.blockcity.city.CityMap.cellCenter(INSEL[i + 3]));
-            int n = rn.route(a, b, weg);
-            if (n < 2) return false;
-            for (int k = 0; k + 1 < n; k++) { int e = rn.edgeBetween(weg[k], weg[k + 1]); if (e < 0) return false; kanten.add(e); richtung.add(rn.eFrom[e] == weg[k] ? 1 : -1); total += rn.eLen[e]; }
-        }
+        for (int e = ch.blockcity.city.Neuland.ringVon; e < ch.blockcity.city.Neuland.ringBis; e++) { kanten.add(e); total += rn.eLen[e]; }
+        if (kanten.size == 0) return false;
         N = MathUtils.clamp(Math.round(total / 420f), 10, cx.length);
         float schritt = total / N, bis = schritt, da = 0; int n = 0;
         for (int k = 0; k < kanten.size && n < N; k++) {
             float l = rn.eLen[kanten.get(k)];
-            while (n < N - 1 && bis <= da + l) { rn.sample(kanten.get(k), richtung.get(k), bis - da, hit); cx[n] = hit.x; cz[n] = hit.z; n++; bis += schritt; }
+            while (n < N - 1 && bis <= da + l) { rn.sample(kanten.get(k), 0, bis - da, hit); cx[n] = hit.x; cz[n] = hit.z; n++; bis += schritt; }
             da += l;
         }
         cx[N - 1] = sx[nStart - 1]; cz[N - 1] = sz[nStart - 1];
         inselLaenge = total;
+        if (System.getenv("BLOCKCITY_SCENARIO") != null) { // [DEBUG] engster Radius auf der ganzen Runde
+            float eng = 1e9f, ex = 0, ez = 0; com.badlogic.gdx.utils.FloatArray p = new com.badlogic.gdx.utils.FloatArray();
+            pfad = p;
+            for (int k = 0; k < kanten.size; k++) for (float s = 0; s < rn.eLen[kanten.get(k)]; s += 12) { rn.sample(kanten.get(k), 0, s, hit); p.add(hit.x, hit.z); }
+            for (int k = 0; k + 11 < p.size; k += 2) { float ax = p.get(k), az = p.get(k + 1), bx = p.get(k + 4), bz = p.get(k + 5), qx = p.get(k + 8), qz = p.get(k + 9), l = (float) Math.hypot(bx - ax, bz - az), m = (float) Math.hypot(qx - bx, qz - bz), c = Math.abs((bx - ax) * (qz - bz) - (bz - az) * (qx - bx)) / Math.max(1e-3f, l * m), r = (l + m) / 2 / Math.max(1e-4f, (float) Math.asin(Math.min(1, c))); if (r < 160) System.out.printf("[RING] eng r=%.0f bei %d,%d%n", r, (int) (bx / 8), (int) (bz / 8)); if (r < eng) { eng = r; ex = bx; ez = bz; } }
+            System.out.printf("[RING] %.0f m, engster Radius %.0f m bei %d,%d%n", total, eng, (int) (ex / 8), (int) (ez / 8));
+        }
         return n == N - 1;
     }
 
@@ -308,7 +308,7 @@ final class Race {
         if (insel) {
             rundkurs = false;
             if (!inselTore()) { N = 7; insel = false; w.toast("Die Inselrunde ist gerade gesperrt", 3f); return; }
-            gold = inselLaenge / 36f; silver = inselLaenge / 28f; bronze = inselLaenge / 20f;
+            gold = inselLaenge / 52f; silver = inselLaenge / 40f; bronze = inselLaenge / 28f;
             beginnen(ch.blockcity.netz.Netz.zusammen() ? WARTEZEIT : 3.99f, ch.blockcity.netz.Netz.zusammen());
             return;
         }
@@ -342,11 +342,20 @@ final class Race {
         zusammen = mitAnderen; gewinner = ""; fahrer = 1;
         if (mitAnderen) for (ch.blockcity.netz.Mitspieler m : ch.blockcity.netz.Netz.inst.leute) { m.rennPunkt = 0; m.rennWeg = 0; }
         MenuClose();
+        if (w.city.roads != null) w.city.roads.ringFrei = insel;
+        if (insel) ringRaeumen(true);
         place = 1; hP = -1;
         removeRivals(); spawnRivals((Vehicle) w.player.vehicle);
         Navigator nv = Navigator.get(w);
         if (nv != null) { nv.pushWaypoint("Checkpoint"); nv.setWaypoint(cx[0], cz[0], "Checkpoint 1"); nv.refresh(w); }
         w.toast(mitAnderen ? "Rennen! Gleich geht es los, die anderen können noch mitmachen" : insel ? "Die grosse Inselrunde: " + Math.round(inselLaenge / 100f) / 10f + " km um die ganze Karte, " + N + " Tore. Umsteigen ist erlaubt." : rundkurs ? "Eine Runde auf Zeit!" : "Strassenrennen: Fahre durch alle Checkpoints!", 3f);
+    }
+
+    private float raeumT;
+    /** Auf der Inselrunde ist die Ringstrasse gesperrt: Wer dort noch fährt, verschwindet, sobald er nicht direkt vor mir ist. */
+    private void ringRaeumen(boolean alle) {
+        RoadNetwork rn = w.city.roads;
+        for (Vehicle v : w.vehicles) if (v instanceof Car q && q.trafficOwned && !v.removed && v != w.player.vehicle && (alle || v.pos.dst2(w.player.pos) > 70 * 70) && rn.nearestEdgePoint(v.pos.x, v.pos.z, 12, hit) && RoadNetwork.ring(hit.edge)) { v.removed = true; if (v.driver != null) v.driver.removed = true; }
     }
 
     private void MenuClose() { ch.blockcity.economy.MenuUi.close(); }
@@ -378,6 +387,7 @@ final class Race {
         }
         if (v == null || w.player.dead) { end(false); w.toast("Rennen abgebrochen", 2f); return; }
         updateRivals(dt, v);
+        if (insel && (raeumT -= dt) < 0) { raeumT = .4f; ringRaeumen(false); }
         if (phase == COUNT) {
             int before = (int) countT;
             countT -= dt;
@@ -404,6 +414,8 @@ final class Race {
     /** Test: Rennen sofort beenden (Ergebnisfenster ansehen). */
     public void debugFinish() { if (active && phase != DONE) { t = 140f; finish(); } }
 
+    /** Test: Mittellinie der Inselrunde, alle 12 m ein Punkt. */
+    static com.badlogic.gdx.utils.FloatArray pfad;
     /** Test: nächstes Tor der laufenden Runde. */
     boolean debugTor(com.badlogic.gdx.math.Vector3 o) { if (!active || phase != RUN || cp >= N) return false; o.set(cx[cp], 0, cz[cp]); return true; }
 
@@ -443,6 +455,7 @@ final class Race {
     void end(boolean abort) {
         if (!active) return;
         active = false; warDrin = true;
+        if (w.city.roads != null) w.city.roads.ringFrei = false;
         if (zusammen && ch.blockcity.netz.Netz.inst != null) ch.blockcity.netz.Netz.inst.truppe.verlassen();
         zusammen = false;
         removeRivals();
