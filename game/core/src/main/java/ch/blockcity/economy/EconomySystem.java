@@ -303,6 +303,7 @@ public class EconomySystem implements GameSystem {
             ch.blockcity.entity.Vehicle v = w.vehicles.get(i);
             if (!v.display || v.removed) continue;
             float dx = v.pos.x - w.player.pos.x, dz = v.pos.z - w.player.pos.z;
+            if (v instanceof ch.blockcity.netz.Fremd || v instanceof ch.blockcity.netz.Geist) continue; // das gehört jemandem
             if (dx * dx + dz * dz < 25f) { hint = v.displayName + ", CHF " + v.price + ", kaufen drinnen im Autohaus"; break; }
         }
     }

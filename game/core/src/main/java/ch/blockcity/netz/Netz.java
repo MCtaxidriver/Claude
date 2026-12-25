@@ -126,7 +126,7 @@ public final class Netz {
 
     private void vorstellen() {
         Player p = welt.player;
-        sende("L|" + meinName() + "|" + farbe(p.instance, "shirt") + "," + farbe(p.instance, "pants") + "," + farbe(p.instance, "hair") + "," + p.frisur + "," + p.bart + "," + p.hut + "," + p.brille);
+        sende("L|" + meinName() + "|" + farbe(p.instance, "shirt") + "," + farbe(p.instance, "pants") + "," + farbe(p.instance, "hair") + "," + p.frisur + "," + p.bart + "," + p.hut + "," + p.brille + "|" + GameWorld.VERSION);
     }
     private static int farbe(ModelInstance m, String teil) {
         var t = m == null ? null : m.getMaterial(teil);
@@ -195,7 +195,7 @@ public final class Netz {
                 String alt = m.name, n = saeubern(p[2]);
                 if (!n.isEmpty()) m.name = n;
                 m.anziehen(p[3]);
-                if (!m.begruesst) { m.begruesst = true; welt.toast(m.name + " ist da!", 4, m.farbe); ch.blockcity.audio.AudioSystem.play("pickup", .7f, 1); }
+                if (!m.begruesst) { m.begruesst = true; welt.toast(m.name + " ist da!", 4, m.farbe); if (p.length < 5 || !p[4].equals(GameWorld.VERSION)) welt.toast(m.name + " hat eine andere Version vom Spiel. Holt euch beide die neuste, sonst passt nicht alles zusammen", 8); ch.blockcity.audio.AudioSystem.play("pickup", .7f, 1); }
                 else if (!alt.equals(m.name)) welt.toast(alt + " heisst jetzt " + m.name, 3);
             }
             case "E" -> { int i = Integer.parseInt(p[2]); if (i >= 0 && i < SPRUECHE.length) { m.spruch = SPRUECHE[i]; m.spruchZeit = 5; if (m.pos.dst2(welt.player.pos) > 40 * 40 || m.geist != null) welt.toast(m.name + ": " + m.spruch, 4, m.farbe); ch.blockcity.audio.AudioSystem.play("click", .8f, 1.3f); } }

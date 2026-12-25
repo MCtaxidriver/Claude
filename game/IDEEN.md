@@ -1,10 +1,14 @@
 # Block City: Pläne für später
 
 ## Offen
-### Nach 3.1
+### Nach 3.2
 - [ ] Mehrspieler mit zwei echten Handys und einem iPhone prüfen, auch über einen Hotspot
 - [ ] Auf einem echten Handy prüfen: Bildrate am Meeresgrund und auf dem Mond, Klang, Grösse der Knöpfe
 - [ ] Ein altes Haus steht halb auf der Strasse (Zelle 606, 530)
+
+### Erledigt in 3.2
+- Gleiche Stadt für alle, zusammen Missionen, Berufe und Spiele, geteilte Karte, Server für den Raspberry Pi
+- Zwölf Berufe mit Laufbahn, Verkehrsmuseum und Irrgarten
 
 ### Erledigt in 3.1
 - Mehrspieler im WLAN, Browser-Version, Vergnügungspark, Tierpark, Winter mit Schneebällen, Museumssammlung, Coiffeur und drei Berufe

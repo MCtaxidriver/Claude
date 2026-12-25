@@ -63,7 +63,7 @@ final class NetzScenario {
     private static final String ABLAUF = System.getenv("BLOCKCITY_ABLAUF");
     private static String[] plan; private static int nr;
     private static String halten = "";
-    private static float arbeitT;
+    private static float arbeitT, tippT;
     private static void ablauf(GameWorld w, Controls c, Netz n, float dt) {
         if (plan == null) plan = ABLAUF.split(";");
         while (nr < plan.length && t >= Float.parseFloat(plan[nr].substring(0, plan[nr].indexOf(':')))) {
@@ -72,6 +72,7 @@ final class NetzScenario {
             try { befehl(w, n, b); } catch (RuntimeException e) { System.out.println("[NETZ] FEHLER bei " + b[0]); e.printStackTrace(System.out); }
         }
         if (halten.contains("vor")) c.moveY = 1;
+        if (halten.contains("tippt") && (tippT -= dt) <= 0) { tippT = 2.6f; ch.blockcity.minigames.Minigames.get(w).debugMain = .25f + (nr * 7 + (int) (t * 3)) % 5 * .12f; }
         if (halten.contains("schiess") && !w.npcs.isEmpty()) { zielen(w, c, n); c.fire = t % 1.5f < 1; }
         if (halten.contains("arbeite") && (arbeitT -= dt) <= 0) {
             var m0 = ch.blockcity.missions.MissionSystem.get(w).active;
@@ -162,6 +163,10 @@ final class NetzScenario {
             case "tueren" -> { long h = 7; for (var d : w.city.tueren.alle) h = h * 31 + d.nr * 17L + Math.round(d.x * 10) * 7L + Math.round(d.z * 10) + d.vorlage.ordinal(); System.out.println("[TUEREN] " + w.city.tueren.alle.size + " " + h); }
             case "museum", "garten" -> { var a = ch.blockcity.world.Ausstellung.get(w); var o = b[0].equals("museum") ? a.museum() : a.garten(); w.player.pos.set(o.x + Float.parseFloat(b[1]), o.y + (b.length > 4 ? Float.parseFloat(b[4]) : 0), o.z + Float.parseFloat(b[2])); w.player.yaw = w.camera.yaw = Float.parseFloat(b[3]); w.camera.snapTo(w); }
             case "blick" -> { w.camera.overridePos.set(w.player.pos.x + Float.parseFloat(b[1]), w.player.pos.y + Float.parseFloat(b[2]), w.player.pos.z + Float.parseFloat(b[3])); w.camera.overrideLook.set(w.player.pos.x, w.player.pos.y + 1, w.player.pos.z); w.camera.override = true; }
+            case "druecken" -> { mg.debugMain = Float.parseFloat(b[1]); }
+            case "fertigspiel" -> mg.debugRaceFinish();
+            case "tiere" -> { StringBuilder l = new StringBuilder(); for (var h : ch.blockcity.npc.Tiere.get(w).herden) if (h.tiere != null) for (var q : h.tiere) l.append(String.format(java.util.Locale.ROOT, " %.1f:%.1f", q.x, q.z)); System.out.println("[TIERE]" + l); }
+            case "herde" -> { var h = ch.blockcity.npc.Tiere.get(w).herden.get(Integer.parseInt(b[1])); w.player.pos.set(h.x + Float.parseFloat(b[2]), w.city.boden(h.x + Float.parseFloat(b[2]), h.z), h.z); w.camera.snapTo(w); }
             case "leben" -> w.player.health = Float.parseFloat(b[1]);
             case "ende" -> com.badlogic.gdx.Gdx.app.exit();
             default -> System.out.println("[NETZ] unbekannt: " + b[0]);

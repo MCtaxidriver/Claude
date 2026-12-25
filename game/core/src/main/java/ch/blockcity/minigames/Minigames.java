@@ -114,6 +114,8 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     private final boolean[] pd = new boolean[MAXP], pdPrev = new boolean[MAXP];
     /** Rechtecke {x0,y0,x1,y1} in Pixeln (y oben = gross), vom Spiel in layout() gesetzt. */
     final float[] rMain = new float[4], rAlt = new float[4], rLeft = new float[4], rRight = new float[4], rExit = new float[4];
+    /** Debug: so lange halte ich den grossen Knopf noch. */
+    public float debugMain;
     boolean mainDown, mainPressed, mainReleased, altPressed, altDown, leftDown, rightDown, exitPressed;
     private boolean mainWasDown;
     /** Horizontale Wischbewegung (Pixel) ausserhalb der Knoepfe seit dem letzten Poll. */
@@ -604,6 +606,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
         if (in.isKeyPressed(Input.Keys.LEFT) || in.isKeyPressed(Input.Keys.A)) anyLeft = true;
         if (in.isKeyPressed(Input.Keys.RIGHT) || in.isKeyPressed(Input.Keys.D)) anyRight = true;
         altDown = anyAlt || in.isKeyPressed(Input.Keys.TAB) || in.isKeyPressed(Input.Keys.O);
+        if (debugMain > 0) { if (!mainWasDown) pressMain = true; anyMain = true; debugMain -= Gdx.graphics.getDeltaTime(); }
         mainPressed = pressMain;
         mainReleased = mainWasDown && !anyMain;
         mainWasDown = anyMain;
