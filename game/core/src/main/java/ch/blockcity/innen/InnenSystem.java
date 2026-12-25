@@ -644,6 +644,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         ctx.envInnen = licht;
         Vector3 c = ctx.cam.position;
         kameraDrin = raum != null && (raum.hier(c.y) && raum.imHaus(c.x, c.z) || treppe != null && treppe.drin(c.x, c.y, c.z));
+        if (!kameraDrin && raum != null && world.camera.schnitt && world.player.vehicle == null && !world.camera.orbit && !world.camera.override && raum.drin(world.player.pos)) kameraDrin = true; // die Kamera schaut durch die Wand herein
         if (!kameraDrin && raum != null && raum.t.stock == 0) { // knapp vor der Türöffnung zählt schon als drin
             float v = raum.t.v(c.x, c.z);
             kameraDrin = offen > 0.3f && c.y < raum.t.hoehe && Math.abs(raum.t.u(c.x, c.z)) < raum.t.breite / 2 && v > -Tuer.WAND - 0.5f && v < 1;
@@ -736,7 +737,7 @@ public final class InnenSystem implements GameSystem, GameListener {
             c.syncInstance();
             ctx.batch.render(c.instance, licht);
         }
-        if (w.player.vehicle == null && raum.t.v(w.player.pos.x, w.player.pos.z) > -2f && !w.camera.firstPerson(w) && !w.camera.figurWeg) ctx.batch.render(w.player.instance, licht);
+        if (w.player.vehicle == null && raum.t.v(w.player.pos.x, w.player.pos.z) > -2f && !w.camera.firstPerson(w)) ctx.batch.render(w.player.instance, licht);
         WeaponSystem ws = WeaponSystem.get(w);
         if (ws != null) { Environment merk = ctx.env; ctx.env = licht; ws.render3d(w, ctx); ctx.env = merk; }
         ctx.batch.end();

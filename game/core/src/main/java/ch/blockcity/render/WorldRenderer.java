@@ -259,7 +259,7 @@ public class WorldRenderer implements Disposable {
         if (w.player.verreist) { /* sitzt in der Rakete */ }
         else if (w.player.vehicle == null) {
             w.player.syncInstance(); // auch in der Ego-Perspektive: Waffenmodul braucht die Armstellung
-            if (!w.camera.firstPerson(w) && !w.camera.figurWeg) batch.render(w.player.instance, innen.lichtFuer(w.player, env));
+            if (!w.camera.firstPerson(w)) batch.render(w.player.instance, innen.lichtFuer(w.player, env));
         } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
             renderRider(w.player, w.player.vehicle, w.player.vehicle instanceof ch.blockcity.netz.Geist ? -.65f : 0);
         }

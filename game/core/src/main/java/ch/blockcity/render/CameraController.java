@@ -25,8 +25,12 @@ public class CameraController {
     private float shoulder;
     /** 0 = draussen, 1 = im Haus. Dazwischen fährt die Kamera weich heran. */
     private float innen;
-    /** Kamera steht so nah, dass die Figur das Bild verdecken würde. */
-    public boolean figurWeg;
+    /**
+     * Seit 3.3 bleibt die Kamera auch in engen Zimmern auf Abstand und schaut wie bei einem Puppenhaus durch die Wand:
+     * alles zwischen ihr und der Figur schneide ich mit der vorderen Bildebene weg. Die Figur ist darum immer zu sehen.
+     */
+    public boolean schnitt;
+    private static final float NAH = 2.15f;
     /** Zielmodus: Sichtfeld-Faktor (1 = normal), vom Waffensystem pro Frame via requestAim gesetzt, geglaettet in aimZoom. */
     private float aimZoomWanted = 1f, aimZoom = 1f;
 
@@ -190,7 +194,7 @@ public class CameraController {
         float hitDist = w.city.raycastKamera(target, dir, dist + h * 0.5f);
         // Ich berücksichtige auch die Wände begehbarer Gebäude.
         hitDist = w.city.raycastBoxes(target.x, target.y, target.z, dir.x, dir.y, dir.z, hitDist);
-        float d = Math.max(drin ? 0.25f : 1.2f, Math.min(dist + h * 0.5f, hitDist - (drin ? 0.2f : 0.4f)));
+        float voll = dist + h * 0.5f, d = Math.max(v != null ? 1.2f : Math.min(NAH, voll), Math.min(voll, hitDist - (drin ? 0.2f : 0.4f)));
         desired.set(target).mulAdd(dir, d);
         float engZiel = drin ? MathUtils.clamp((2.1f - d) / 1.2f, 0f, 1f) : 0f;
         eng += (engZiel - eng) * (dt >= 1f ? 1f : Math.min(1f, 5f * dt));
@@ -199,17 +203,18 @@ public class CameraController {
         float k = dt >= 1f ? 1f : Math.min(1f, 18f * dt);
         cam.position.lerp(desired, k);
         if (!drin) cam.position.y = Math.max(cam.position.y, w.city.boden(cam.position.x, cam.position.z) + 0.3f);
-        if (drin) { // auch die geglättete Position darf nie hinter einer Wand landen
+        schnitt = false;
+        if (v == null) { // was zwischen Kamera und Figur liegt, schneide ich weg
             dir.set(cam.position).sub(target);
             float weg = dir.len();
-            if (weg > 0.05f) {
+            if (weg > 0.6f) {
                 dir.scl(1f / weg);
-                float bis = raum.strahl(target.x, target.y, target.z, dir.x, dir.y, dir.z, weg + 0.15f, true, w.city.innenZu) - 0.15f;
-                if (bis < weg) cam.position.set(target).mulAdd(dir, Math.max(0.1f, bis));
+                float bis = w.city.raycastBoxes(target.x, target.y, target.z, dir.x, dir.y, dir.z, w.city.raycastKamera(target, dir, weg + 0.35f));
+                schnitt = bis < weg + 0.02f;
+                float nah = Math.min(weg - 0.45f, weg - bis + 0.35f);
+                if (nah > cam.near) cam.near = nah;
             }
         }
-        float sichtbar = figurWeg ? 1.12f : 0.98f; // zwei Schwellen, damit die Figur am Rand nicht flackert
-        figurWeg = drin && cam.position.dst2(w.player.pos.x, cam.position.y, w.player.pos.z) < sichtbar * sichtbar;
         cam.direction.set(target).sub(cam.position).nor();
         cam.up.set(Vector3.Y);
 

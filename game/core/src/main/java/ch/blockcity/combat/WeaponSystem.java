@@ -993,7 +993,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             }
         }
         // Waffe in der Hand
-        if (!fp && !w.camera.figurWeg && p.vehicle == null && !p.dead && current != Weapon.FISTS && p.instance != null) {
+        if (!fp && p.vehicle == null && !p.dead && current != Weapon.FISTS && p.instance != null) {
             ModelInstance wi = weaponInstances[current];
             Node arm = p.instance.getNode("armR");
             if (wi != null && arm != null) {
@@ -1003,7 +1003,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             }
         }
         // Besitzende Langwaffen (nicht in der Hand) hängen schräg auf dem Rücken
-        if (!fp && !w.camera.figurWeg && !p.dead && p.instance != null && p.vehicle == null) {
+        if (!fp && !p.dead && p.instance != null && p.vehicle == null) {
             Node torso = p.instance.getNode("torso");
             if (torso != null) {
                 int slot = 0;
