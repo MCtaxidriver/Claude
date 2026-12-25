@@ -23,6 +23,16 @@ class BrueckenTest {
         return max;
     }
 
+    /** Durch die Öffnung einer Einmündung oder am Brückenende darf ein Wagen hinaus, dort steht er auf Strasse oder Land. */
+    private boolean daneben(Vector3 p) { byte t = m.tileAt(p.x, p.z); if (t != CityMap.WATER && t != CityMap.BRIDGE || kreuzung(p)) return true;
+        for (int i = 0; i < 9; i++) { byte q = m.tileAt(p.x + (i % 3 - 1) * 8, p.z + (i / 3 - 1) * 8); if (q != CityMap.WATER && q != CityMap.BRIDGE) return true; } // das Geländer endet am Ufer
+        return false; }
+    private boolean kreuzung(Vector3 p) {
+        int n = 0; RoadNetwork r = m.roads;
+        for (int e = 0; e < r.edgeCount && n < 2; e++) for (int i = r.ePt0[e]; i < r.ePt0[e] + r.ePtN[e]; i++) if (Math.hypot(r.ptX[i] - p.x, r.ptZ[i] - p.z) < r.eWidth[e] / 2 + 9) { n++; break; }
+        return n > 1 && ch.blockcity.city.Neuland.ringBis > 0;
+    }
+
     @Test void keinWagenRagtDurchsGelaender() {
         var ge = m.gelaender();
         float[] g = ge.g.items;
@@ -48,7 +58,7 @@ class BrueckenTest {
                     if (m.wasser(p.x, p.z)) { p.x = ax; p.z = az; v = .1f; } // wie Car.integrate am offenen Ende
                     float d = m.resolveWagen(p, yaw, wagen[0], wagen[1], ax, az, true, nor);
                     if (!Float.isNaN(d)) { traf = true; yaw += d; v = .1f; }
-                    for (int q = Math.max(0, s - 6); q < Math.min(n, s + 7); q++) if (k > 2) { float u = ueber(g, q * 6, p, yaw, wagen[0], wagen[1]); if (u > weit) { weit = u; wo = " Länge " + wagen[0] + " Winkel " + w + " Schritt " + k + " bei " + p; } }
+                    for (int q = Math.max(0, s - 6); q < Math.min(n, s + 7); q++) if (k > 2) { float u = ueber(g, q * 6, p, yaw, wagen[0], wagen[1]); if (u > weit && !(u > .1f && daneben(p))) { weit = u; wo = " Länge " + wagen[0] + " Winkel " + w + " Schritt " + k + " bei " + p; } }
                     assertFalse(m.wasser(p.x, p.z), "Wagen neben der Brücke bei " + p);
                 }
                 if (traf) stoesse++;

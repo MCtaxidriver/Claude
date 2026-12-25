@@ -130,7 +130,7 @@ public final class Neuland {
                 if (!inside(x, z) || m.tile(x, z) != BUILDING) continue;
                 Building h = m.buildings.get(m.buildingId[idx(x, z)]);
                 if (Math.abs(cellCenter(x) - net.ptX[i]) > 9 || Math.abs(cellCenter(z) - net.ptZ[i]) > 9) continue;
-                h.weg = true;
+                h.weg = true; if (System.getenv("BLOCKCITY_SCENARIO") != null) System.out.println("[NEULAND] Haus weg bei " + x + "," + z);
                 for (int b = h.z0; b < h.z1; b++) for (int a = h.x0; a < h.x1; a++) { m.tiles[idx(a, b)] = GRASS; m.buildingId[idx(a, b)] = -1; }
             }
         }

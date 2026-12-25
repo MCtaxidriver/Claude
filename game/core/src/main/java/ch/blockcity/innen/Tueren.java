@@ -27,7 +27,7 @@ public final class Tueren {
         for (CityMap.PointOfInterest p : m.pois) if (vorlageFuer(p) != null && !p.type.equals("property")) zuordnen(p, orte);
         for (CityMap.PointOfInterest p : m.pois) if (p.type.equals("property")) zuordnen(p, orte);
         for (int i = 0; i < nachHaus.length; i++) {
-            if (!istHaus(m.buildings.get(i))) continue;
+            if (m.buildings.get(i).weg || !istHaus(m.buildings.get(i))) continue; // abgerissen für die Ringstrasse
             haeuser++;
             Tuer t = eingang(i, orte[i]);
             if (t == null) { ohneZugang++; continue; }
@@ -90,7 +90,7 @@ public final class Tueren {
             int id = inside(x, z) ? m.buildingId[idx(x, z)] : -1;
             if (id < 0 || orte[id] != null) continue;
             Building b = m.buildings.get(id);
-            if (!istHaus(b)) continue;
+            if (b.weg || !istHaus(b)) continue;
             float dx = Math.max(0, Math.max(b.x0 * CELL - p.pos.x, p.pos.x - b.x1 * CELL)), dz = Math.max(0, Math.max(b.z0 * CELL - p.pos.z, p.pos.z - b.z1 * CELL));
             float d = (float) Math.sqrt(dx * dx + dz * dz) + (p.name.equals(b.name) ? -25f : b.sign != 0 ? 40f : 0f);
             if (d < bd && eingang(id, p) != null) { bd = d; best = id; }

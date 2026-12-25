@@ -23,9 +23,10 @@ class GelaendeTest {
     @Test void haeuserWasserUndPistenBleibenEben() {
         for (int z = 0; z < SIZE; z++) for (int x = 0; x < SIZE; x++) {
             byte t = m.tile(x, z);
+            if (ch.blockcity.city.Klippe.auf(x, z)) continue; // der Falkenfels liegt 20 m hoch
             if (t == BUILDING || t == WATER || t == BRIDGE || t == RUNWAY || t == PLAZA || t == HOF) assertTrue(m.gelaende.flach(x, z), t + " bei " + x + "," + z);
         }
-        for (var t : m.tueren.alle) assertEquals(0, m.boden(t.x - t.nx * 4, t.z - t.nz * 4));
+        for (var t : m.tueren.alle) assertEquals(0, m.boden(t.x - t.nx * 4, t.z - t.nz * 4), "Tür " + t.nr + " bei " + t.x / 8 + "," + t.z / 8);
         for (var p : m.pois) assertEquals(0, m.boden(p.pos.x, p.pos.z), p.name);
     }
 

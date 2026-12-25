@@ -9,9 +9,9 @@ import static ch.blockcity.city.CityMap.*;
 public final class Klippe {
     /** Mitte der Hochfläche und halbe Ausdehnung. */
     public static final int X = 23, Z = 346, RX = 14, RZ = 9;
-    public static final float H = 22;
+    public static final float H = 20;
     /** Rampe: von hier (unten) bis hier (oben), Strasse auf dieser Zeile. */
-    private static final int UNTEN = 57, OBEN = 37, STRASSE = 341;
+    private static final int UNTEN = 57, OBEN = 34, STRASSE = 341;
     /** Grundstück der Villa: erste Zelle und Zellen pro Seite. */
     public static final int LX = 19, LZ = 345, L = 8;
     private Klippe() { }

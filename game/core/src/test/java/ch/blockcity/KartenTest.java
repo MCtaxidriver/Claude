@@ -52,8 +52,8 @@ class KartenTest {
             for (int k = 0; k < n.nodeCount; k++) {
                 if (n.degree(k) != 1) { assertTrue(n.degree(k) > 0); continue; }
                 int x = cellOf(n.nx[k]), z = cellOf(n.nz[k]);
-                boolean alt = x >= 370 && x <= 400 && z >= 25 && z <= 70, westfeld = x >= 140 && x <= 175 && z >= 610 && z <= 630;
-                assertTrue(alt || westfeld, seed + ": Strassenende bei " + x + "," + z);
+                boolean alt = x >= 370 && x <= 400 && z >= 25 && z <= 70, westfeld = x >= 140 && x <= 175 && z >= 610 && z <= 630, klippe = ch.blockcity.city.Klippe.auf(x, z); // oben auf dem Falkenfels ist der Vorplatz der Villa
+                assertTrue(alt || westfeld || klippe, seed + ": Strassenende bei " + x + "," + z);
             }
         }
     }
@@ -63,6 +63,7 @@ class KartenTest {
         var p = new com.badlogic.gdx.math.Vector3();
         int voll = 0, schmal = 0;
         for (var b : m.buildings) {
+            if (b.weg) continue; // stand auf der Ringstrasse
             float mx = (b.x0 + b.x1) * CELL / 2, mz = (b.z0 + b.z1) * CELL / 2;
             boolean duenn = m.schmal(b);
             for (int k = 0; k < 4; k++) {
