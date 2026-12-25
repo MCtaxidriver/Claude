@@ -21,6 +21,8 @@ public abstract class Actor {
     /** Nummer im Mehrspieler, 0 = noch nie jemandem gezeigt. Dazu wann ich den Stand zuletzt verschickt habe. */
     public int netzNr, netzRunde;
     public float netzZeit;
+    /** In welcher Runde der Fluganzug dieses Ziel zuletzt geprüft hat. */
+    public int erfasst;
     /** Notizen des Tonsystems zu diesem Objekt. */
     public Object ton;
 

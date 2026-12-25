@@ -128,6 +128,7 @@ final class NetzScenario {
         var k = w.camera.cam; float zx = best.pos.x - k.position.x, zz = best.pos.z - k.position.z, l = (float) Math.sqrt(zx * zx + zz * zz);
         w.camera.yaw += MathUtils.sin(MathUtils.atan2(zx, zz) - MathUtils.atan2(k.direction.x, k.direction.z)); w.camera.pitch += ((k.position.y - best.pos.y - 1.1f) / l + k.direction.y) * .5f;
     }
+    private static final com.badlogic.gdx.utils.Array<ch.blockcity.entity.Character> probe = new com.badlogic.gdx.utils.Array<>();
     private static void befehl(GameWorld w, Netz n, String[] b) {
         System.out.printf("[NETZ] t=%.1f > %s%n", t, String.join(",", b));
         var ms = ch.blockcity.missions.MissionSystem.get(w); var mg = ch.blockcity.minigames.Minigames.get(w);
@@ -135,6 +136,17 @@ final class NetzScenario {
             case "ort" -> { if (w.player.vehicle != null) w.player.exitVehicle(w); w.player.pos.set(Float.parseFloat(b[1]), 0, Float.parseFloat(b[2])); w.player.pos.y = w.groundHeight(w.player.pos.x, w.player.pos.z, 9); if (b.length > 3) w.player.yaw = w.camera.yaw = Float.parseFloat(b[3]); w.camera.snapTo(w); }
             case "auto" -> { auto = ch.blockcity.vehicles.VehicleFactory.create(w, b[1], w.player.pos.x + 3, w.player.pos.z, 0); w.player.enterVehicle(w, auto); }
             case "aus" -> { if (w.player.vehicle != null) w.player.exitVehicle(w); }
+            case "finger" -> { // echter kurzer Tipp auf einen Knopf, wie auf dem Handy
+                var tc = ch.blockcity.GameScreen.current.touch; var k = tc.get(b[1]); int y = com.badlogic.gdx.Gdx.graphics.getHeight() - (int) k.y;
+                tc.touchDown((int) k.x, y, 7, 0); tc.touchUp((int) k.x, y, 7, 0);
+            }
+            case "hoch" -> { w.player.pos.y += Float.parseFloat(b[1]); }
+            case "ziele" -> { // eine Reihe Autos und Banditen vor mir
+                float sx = MathUtils.sin(w.camera.yaw), cz = MathUtils.cos(w.camera.yaw); float d = Float.parseFloat(b[1]);
+                for (int i = -2; i <= 2; i++) { var g = new ch.blockcity.activities.Gangster(); g.initModel(w, com.badlogic.gdx.graphics.Color.RED, com.badlogic.gdx.graphics.Color.BLACK, null); g.pos.set(w.player.pos.x + sx * d + cz * i * 4, 0, w.player.pos.z + cz * d - sx * i * 4); g.pos.y = w.groundHeight(g.pos.x, g.pos.z, 9); w.npcs.add(g); probe.add(g); }
+            }
+            case "stand" -> { int tot = 0; float nah = 1e9f; for (var g : probe) { if (g.dead) tot++; } int autos = 0, leute = 0; for (var v : w.vehicles) if (v.exploded || v.dead) autos++; for (var c : w.npcs) if (c.dead) leute++; System.out.printf("[STAND] Banditen tot %d/%d, Autos kaputt %d, Leute tot %d, Sterne %d, ich y=%.1f hp=%.0f liegt=%.1f heli=%b pause=%.0f%n", tot, probe.size, autos, leute, w.wantedLevel, w.player.pos.y, w.player.health, w.player.knockdownTimer, w.system(ch.blockcity.police.PoliceSystem.class).heli != null, w.system(ch.blockcity.police.PoliceSystem.class).heliPause); }
+            case "leer" -> { for (var g : probe) g.removed = true; probe.clear(); }
             case "ein" -> { Vehicle best = null; for (Vehicle v : w.vehicles) if (!v.display && !v.removed && Math.abs(v.pos.y - w.player.pos.y) < 2 && (best == null || v.pos.dst2(w.player.pos) < best.pos.dst2(w.player.pos))) best = v; w.player.enterVehicle(w, best); }
             case "garage" -> { StringBuilder l = new StringBuilder("[GARAGE] "); for (var h : ch.blockcity.home.HomeSystem.get(w).homes) if (h.count > 0) { int raus = 0; for (int k = 0; k < h.count; k++) if (h.gLive[k] != null) raus++; l.append(h.id).append(' ').append(h.count).append('/').append(h.cap).append(" unterwegs ").append(raus).append("; "); } System.out.printf("%s y=%.1f%n", l, w.player.pos.y); }
             case "nimm" -> { Vehicle best = null; float bd = 1e9f; for (Vehicle v : w.vehicles) if (v instanceof ch.blockcity.netz.FremdAuto && !v.display) { float d = v.pos.dst2(w.player.pos); if (d < bd) { bd = d; best = v; } } System.out.println("[NETZ] nehme " + best); if (best != null) w.player.enterVehicle(w, best); }

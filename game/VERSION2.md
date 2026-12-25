@@ -4,7 +4,7 @@
 
 ![Der Falkenhorst auf seiner Klippe](docs/version2/v33/falkenhorst.jpg)
 
-Der Versionscode steigt von 12 auf 13. Kennung und Signaturschlüssel bleiben gleich, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 3.3.
+Der Versionscode steigt von 12 auf 14. Kennung und Signaturschlüssel bleiben gleich, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 3.3.
 
 ## Was neu ist
 
@@ -24,6 +24,14 @@ Der Versionscode steigt von 12 auf 13. Kennung und Signaturschlüssel bleiben gl
 
 Wer genau hinhört, findet am Telefon noch etwas, das hier nicht steht.
 
+## Nachtrag 3.3.1: Rakete und Welle am Fluganzug
+
+- Tipps auf RAKETE und WELLE kamen auf dem Handy nie an, nur die Tasten am PC. Jetzt zählt jeder Tipp, Halten feuert weiter.
+- Raketen fliegen sichtbar los und folgen ihrem Ziel. Mindestens vier pro Schuss, bis acht Ziele gleichzeitig, orange Klammern zeigen sie an. Ohne Feinde treffen sie das, worauf ich schaue.
+- Auch der Helikopter lässt sich abschiessen, dann kommt 25 Sekunden lang keiner.
+- Die Welle trifft weiter und schlägt im Flug bis auf den Boden durch. Mich selber wirft sie nicht mehr um.
+- 3.3 und 3.3.1 können zusammen spielen.
+
 ## Eigener Server mit Namen
 
 ```
@@ -39,6 +47,7 @@ Alles lief auf dem PC, die Browser-Version in Chrome ohne Bildschirm.
 - Alle Unit-Tests laufen durch. Alle 21 Story-Missionen gehen allein weiterhin auf.
 - Ein Selbstfahrer fuhr die ganze Ringstrasse mit Vollgas, 261 km/h, in rund fünf Minuten. Er streifte dabei einmal leicht ein anderes Auto, sonst nichts.
 - Speichern und Laden: Objekte, Ausbaustufen, Häuser, Autos, Fähigkeiten und Fluganzug bleiben erhalten.
+- Fluganzug: Rakete und Welle mit echten Tipps auf die Knöpfe geprüft, am Boden, aus 45 m Höhe, mit Nitro und gegen Armee und Helikopter.
 - Garagen: hinunter, einsteigen, das Auto steht draussen und fährt, beim Zurücklassen steht es wieder am Platz.
 - Zu zweit: Anteil am Einkauf des anderen, Laden anbieten und kaufen, Geld schenken, Inselrunde gemeinsam starten.
 - Serverliste: Sie fand eine offene Stadt und den eigenen Server, beitreten ging direkt aus dem Hauptmenü.

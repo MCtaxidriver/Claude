@@ -21,6 +21,8 @@ public class TouchControls extends InputAdapter {
         public int mode;
         public float x, y, radius; // berechnet (Pixel, y-oben)
         public boolean held, pressed;
+        /** Genau ein Bild lang wahr nach einem Tipp. Für Systeme, die nach update() drankommen: pressed ist dort schon gelöscht. */
+        public boolean getippt;
         public boolean visible = true; // zusätzlich von aussen steuerbar
         /** Nur bei Auto/Boot-Steuerung sichtbar bzw. dort versteckt. */
         public boolean driveOnly, hideInDrive;
@@ -194,7 +196,7 @@ public class TouchControls extends InputAdapter {
             if (l > 1) { dx /= l; dy /= l; }
             controls.moveX += dx; controls.moveY += dy;
         }
-        for (TouchButton b : buttons) b.pressed = false;
+        for (TouchButton b : buttons) { b.getippt = b.pressed && active(b); b.pressed = false; }
         checkOverlaps();
     }
 

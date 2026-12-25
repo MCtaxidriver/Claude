@@ -37,6 +37,8 @@ public class PoliceSystem implements GameSystem {
     private final Array<Officer> officers = new Array<>();
     private final Array<PCar> cars = new Array<>();
     public PoliceHeli heli;
+    /** Nach einem Abschuss dauert es, bis der nächste Helikopter kommt. */
+    public float heliPause;
     private WantedSystem ws;
     private float spawnTimer = 2f, roadblockTimer = 8f, idleTimer, arrestTimer;
     /** Ausgeschaltete Polizisten seit der letzten Verschnaufpause. */
@@ -91,7 +93,8 @@ public class PoliceSystem implements GameSystem {
                 roadblockTimer = 24f - 3f * stars;
                 trySpawnRoadblock(w);
             }
-            if (stars >= 5 && heli == null) {
+            if (heliPause > 0) heliPause -= dt;
+            if (stars >= 5 && heli == null && heliPause <= 0) {
                 float a = w.rnd.nextFloat() * MathUtils.PI2;
                 heli = new PoliceHeli(w, ws.targetX + MathUtils.cos(a) * 220f, ws.targetZ + MathUtils.sin(a) * 220f);
             }

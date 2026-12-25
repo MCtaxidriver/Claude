@@ -817,6 +817,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         effects.tracer(von, bis, 1f, 0.85f, 0.45f, 0.035f, 0.07f);
         effects.impact(bis, v3);
     }
+    public void rauch(Vector3 wo) { effects.smokePuff(wo); }
     public void fremdeExplosion(Vector3 wo, float radius) { effects.explosion(wo, radius); }
 
     private void processExplosions(GameWorld w) {
@@ -846,6 +847,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         for (int i = 0, n = w.npcs.size; i <= n; i++) {
             Character c = i < n ? w.npcs.get(i) : w.player;
             if (c.kind || c.dead || c.removed || c.vehicle != null) continue;
+            if (c == w.player && ch.blockcity.world.Falke.an) { if (src != c && c.pos.dst2(x, y, z) < r2) CombatUtil.applyDamage(w, c, damage * .5f, src); continue; } // der Anzug steht fest
             float dx = c.pos.x - x, dy = (c.pos.y + 0.9f) - y, dz = c.pos.z - z;
             float d2 = dx * dx + dy * dy + dz * dz;
             if (d2 > r2) continue;
