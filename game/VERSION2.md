@@ -10,7 +10,7 @@ Der Versionscode steigt von 11 auf 12. Kennung und Signaturschlüssel bleiben gl
 
 | Bereich | Inhalt |
 |---|---|
-| Gleiche Stadt | Passanten, Verkehr, Polizei, Armee, Banden, Wachen, Zombies, Boote, Flugzeuge, Kühe und die Tiere im Tierpark sind auf allen Geräten dieselben. Schiesse ich jemanden um oder klaue ein Auto, sehen es alle. Die Polizei jagt, wer gesucht ist, und wer daneben steht und hilft, bekommt auch Sterne. |
+| Gleiche Stadt | Passanten, Verkehr, Polizei, Armee, Banden, Wachen, Zombies, Boote, Flugzeuge, Kühe und die Tiere im Tierpark sind auf allen Geräten dieselben. Schiesse ich jemanden um oder klaue ein Auto, sehen es alle. Die Polizei jagt, wer gesucht ist, und wer im gleichen Auto sitzt, wird mitgesucht. |
 | Uhr und Wetter | Tageszeit, Regen, Blitze, Nässe und Schnee sind überall gleich. |
 | Keine Cheats | Sobald jemand anderes in der Stadt ist, sind alle Cheats aus. Auch Schlafen dreht die Uhr dann nicht vor. |
 | Alles zusammen | Startet jemand einen Auftrag, eine Story-Mission, einen Beruf oder ein Spiel, erscheint bei den anderen MITMACHEN. Alle sehen das gleiche Ziel und bekommen den gleichen Lohn. Steht dieselbe Story-Mission bei mir als nächste an, zählt sie auch für mich. |
