@@ -73,7 +73,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
     }
 
-    private static final int B_CLOSE = 1, B_ZIN = 2, B_ZOUT = 3, B_ME = 4, B_GOALS = 5, B_DEL = 6, B_LIST = 7, B_F0 = 10, B_ROUTE = 16;
+    private static final int B_CLOSE = 1, B_ZIN = 2, B_ZOUT = 3, B_ME = 4, B_GOALS = 5, B_DEL = 6, B_LIST = 7, B_TEILEN = 8, B_FOLGE = 9, B_F0 = 10, B_ROUTE = 16;
 
     private final GameScreen gs;
     private final Hud hud;
@@ -115,6 +115,54 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     private boolean goalsOpen;
     private int filter;
     private CityMap.PointOfInterest sel;
+    /** Angetippter Mitspieler und Zeitpunkt des Antippens, für die Markierung mit langem Druck. */
+    private ch.blockcity.netz.Mitspieler freund;
+    private long druckSeit;
+    private boolean gedrueckt;
+    private static ch.blockcity.netz.Netz netz() { return ch.blockcity.netz.Netz.zusammen() ? ch.blockcity.netz.Netz.inst : null; }
+    /** Langer Druck auf die Karte: alle sehen die Stelle. */
+    private void langerDruck() {
+        if (gedrueckt || nDown != 1 || moved || gestured || uiConsumed || listActive || goalsOpen || netz() == null || System.currentTimeMillis() - druckSeit < 450) return;
+        gedrueckt = true;
+        netz().truppe.zeigen(Math.max(0, Math.min(CityMap.WORLD_SIZE, wx(startX))), Math.max(0, Math.min(CityMap.WORLD_SIZE, wz(startY))));
+    }
+    /** Mitspieler mit Pfeil und Name, ihre Ziele und alles, was jemand zeigt. */
+    private void freundeFormen(GameWorld w, ShapeRenderer sh, float s) {
+        ch.blockcity.netz.Netz n = netz();
+        if (n == null) return;
+        for (var m : n.leute) {
+            if (!m.hier(w)) continue;
+            Color f = m.farbe;
+            xf.apply(m.pos.x, m.pos.z);
+            float x = xf.x, y = xf.y;
+            if (m.hatZiel) {
+                xf.apply(m.zielX, m.zielZ);
+                float dx = xf.x - x, dy = xf.y - y, l = (float) Math.sqrt(dx * dx + dy * dy), st = 12 * s;
+                sh.setColor(f.r, f.g, f.b, .75f);
+                for (float d = 12 * s; d < l && d < 4000; d += st) sh.circle(x + dx * d / l, y + dy * d / l, 1.8f * s, 8);
+                Navigator.drawPin(sh, xf.x, xf.y, 5.5f * s, f.r, f.g, f.b);
+            }
+            float fx = (float) Math.sin(m.yaw), fy = -(float) Math.cos(m.yaw), nx = -fy, ny = fx;
+            for (int k = 0; k < 2; k++) {
+                float r = k == 0 ? 2 * s : 0;
+                if (k == 0) sh.setColor(0, 0, 0, .9f); else sh.setColor(f.r, f.g, f.b, 1);
+                sh.triangle(x + fx * (15 * s + r), y + fy * (15 * s + r), x + fx * 3 * s + nx * (7 * s + r), y + fy * 3 * s + ny * (7 * s + r), x + fx * 3 * s - nx * (7 * s + r), y + fy * 3 * s - ny * (7 * s + r));
+                sh.circle(x, y, 7 * s + r, 18);
+            }
+        }
+        for (var q : n.truppe.zeichen) {
+            xf.apply(q.x, q.z);
+            Color f = q.wer == null ? Color.WHITE : q.wer.farbe;
+            float t = System.nanoTime() / 1e9f % 1.2f / 1.2f;
+            sh.setColor(f.r, f.g, f.b, .55f * (1 - t)); sh.circle(xf.x, xf.y, (6 + 26 * t) * s, 26);
+            sh.setColor(0, 0, 0, .9f); sh.circle(xf.x, xf.y, 6.5f * s, 16); sh.setColor(f.r, f.g, f.b, 1); sh.circle(xf.x, xf.y, 5 * s, 16);
+        }
+    }
+    private void freundeNamen(GameWorld w, float s) {
+        ch.blockcity.netz.Netz n = netz();
+        if (n == null) return;
+        for (var m : n.leute) if (m.hier(w)) { xf.apply(m.pos.x, m.pos.z); hud.drawText(m.name, xf.x, xf.y + 21 * s + hud.textHeight(.6f), .6f, m.farbe, 1); }
+    }
     // Zielliste (gruppiert), wird beim Oeffnen gebaut
     private CityMap.PointOfInterest[] rowPoi = new CityMap.PointOfInterest[0];
     private int[] rowKind = new int[0];   // <0: Kopfzeile (-1 - Gruppe), 0: Ort
@@ -204,6 +252,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         if (p < 0 || p >= 16) return;
         px[p] = x; py[p] = y; dn[p] = true; nDown++;
         if (nDown == 1) {
+            druckSeit = System.currentTimeMillis(); gedrueckt = false;
             startX = x; startY = y; moved = false; gestured = false; uiConsumed = false; pd = -1f;
             int id = hitUi(x, y);
             if (id != 0) { uiConsumed = true; onUi(id); }
@@ -252,7 +301,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     public void up(float x, float y, int p) {
         if (p < 0 || p >= 16 || !dn[p]) return;
         if (listActive) { if (!moved) listTap(x, y); listActive = false; }
-        else if (nDown == 1 && !moved && !gestured && !uiConsumed) mapTap(x, y);
+        else if (nDown == 1 && !moved && !gestured && !uiConsumed && !gedrueckt) mapTap(x, y);
         dn[p] = false; nDown = Math.max(0, nDown - 1);
         pd = -1f;
         if (nDown == 0) uiConsumed = false;
@@ -298,7 +347,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             if (ben[i] && x >= bx[i] && x <= bx[i] + bw[i] && y >= by[i] && y <= by[i] + bh[i]) return bid[i];
         }
         if (goalsOpen) return inList(x, y) ? B_LIST : -1; // Tippen neben das Panel: schliesst es
-        if (sel != null && x >= cardX && x <= cardX + cardW && y >= cardY && y <= cardY + cardH) return B_LIST + 100;
+        if ((sel != null || freund != null) && x >= cardX && x <= cardX + cardW && y >= cardY && y <= cardY + cardH) return B_LIST + 100;
         return 0;
     }
 
@@ -316,6 +365,8 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case B_GOALS: goalsOpen = !goalsOpen; sel = null; if (goalsOpen) buildGoals(w); break;
             case B_DEL: if (nav != null) nav.clearTarget(w); break;
             case B_ROUTE: routeTo(sel, false); break;
+            case B_TEILEN: if (netz() != null) { var t = netz().truppe; t.teilen(!t.teilen); w.toast(t.teilen ? "Alle, die auch teilen, haben jetzt das gleiche Ziel" : "Du teilst deine Route nicht mehr", 3f); } break;
+            case B_FOLGE: if (freund != null && netz() != null) netz().truppe.folgen(freund); freund = null; break;
             default: break;
         }
     }
@@ -380,6 +431,12 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         if (nav.hasWp) {
             xf.apply(nav.wpX, nav.wpZ);
             if (Math.abs(sx - xf.x) < 15 * s && sy > xf.y - 8 * s && sy < xf.y + 30 * s) { nav.clearWaypoint(); nav.refresh(w); return; }
+        }
+        if (freund != null) { freund = null; return; }
+        if (netz() != null) for (var m : netz().leute) {
+            if (!m.hier(w)) continue;
+            xf.apply(m.pos.x, m.pos.z);
+            if (Math.abs(xf.x - sx) < 16 * s && Math.abs(xf.y - sy) < 16 * s) { freund = m; sel = null; return; }
         }
         CityMap.PointOfInterest best = null; float bd = (20 * s) * (20 * s);
         for (int k = 0; k < lastNd; k++) { // gezeichnete Symbole (auch daneben verschobene)
@@ -511,6 +568,9 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             xf.apply(m[0], m[1]);
             Navigator.drawPin(sh, xf.x, xf.y, 5f * s, m[2], m[3], m[4]); // Ziel als Stecknadel statt namenlosem Punkt
         }
+        if (freund != null && (netz() == null || !netz().leute.contains(freund, true) || !freund.hier(w))) freund = null;
+        langerDruck();
+        freundeFormen(w, sh, s);
         // Spieler: pulsierender Ring, blauer Punkt, Richtungspfeil
         xf.apply(w.player.pos.x, w.player.pos.z);
         float ppx = xf.x, ppy = xf.y;
@@ -582,6 +642,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
                 break;
             }
         }
+        freundeNamen(w, s);
         batch.end();
 
         // UI-Ebene
@@ -605,6 +666,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         btn(B_ME, W - b - 8 * s, H / 2 - g * 1.5f - 2 * b + 4 * s, b, b, "ICH", true, 2);
         float gw = 58 * s;
         btn(B_GOALS, W - gw - 8 * s, H - b - 8 * s - g - 26 * s, gw, 26 * s, "ZIELE", true, 0);
+        if (netz() != null) btn(B_TEILEN, W - 96 * s - 8 * s, 10 * s, 96 * s, 26 * s, netz().truppe.teilen ? "ROUTE GETEILT" : "ROUTE TEILEN", true, 2);
         if (goalsOpen) return;
         // Filterleiste oben
         float fw = 76 * s, fh = 28 * s, fx0 = (W - 5 * fw - 52 * s - 4 * g) / 2;
@@ -612,6 +674,9 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         if (sel != null) {
             cardW = Math.min(W * 0.6f, 320 * s); cardH = 52 * s; cardX = (W - cardW) / 2; cardY = 10 * s;
             btn(B_ROUTE, cardX + cardW - 92 * s, cardY + 6 * s, 86 * s, cardH - 12 * s, "ROUTE", true, 4);
+        } else if (freund != null) {
+            cardW = Math.min(W * 0.5f, 260 * s); cardH = 52 * s; cardX = (W - cardW) / 2; cardY = 10 * s;
+            btn(B_FOLGE, cardX + cardW - 92 * s, cardY + 6 * s, 86 * s, cardH - 12 * s, "HINFAHREN", true, 4);
         } else if (nav != null && nav.hasWp) {
             float dw = 150 * s;
             btn(B_DEL, (W - dw) / 2, 10 * s, dw, 26 * s, "ZIEL LÖSCHEN", true, 0);
@@ -646,6 +711,10 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             sh.setColor(0f, 0f, 0f, 0.85f); sh.rect(cardX - 2 * s, cardY - 2 * s, cardW + 4 * s, cardH + 4 * s);
             sh.setColor(0.12f, 0.16f, 0.24f, 1f); sh.rect(cardX, cardY, cardW, cardH);
             icon(sh, cardX + 20 * s, cardY + cardH / 2, 11f * s, typeIdx(sel.type));
+        } else if (freund != null) {
+            sh.setColor(0f, 0f, 0f, 0.85f); sh.rect(cardX - 2 * s, cardY - 2 * s, cardW + 4 * s, cardH + 4 * s);
+            sh.setColor(0.12f, 0.16f, 0.24f, 1f); sh.rect(cardX, cardY, cardW, cardH);
+            sh.setColor(freund.farbe); sh.circle(cardX + 20 * s, cardY + cardH / 2, 9 * s, 20);
         }
         // Buttons
         for (int i = 0; i < nb; i++) {
@@ -653,7 +722,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             float a = ben[i] ? 0.92f : 0.45f;
             if (id == B_DEL) sh.setColor(0.7f, 0.15f, 0.15f, a);
             else if (id == B_CLOSE) sh.setColor(0.65f, 0.15f, 0.15f, a);
-            else if (id == B_ROUTE) sh.setColor(0.15f, 0.6f, 0.25f, 1f);
+            else if (id == B_ROUTE || id == B_FOLGE || id == B_TEILEN && netz() != null && netz().truppe.teilen) sh.setColor(0.15f, 0.6f, 0.25f, 1f);
             else if (id >= B_F0 && id < B_F0 + 5) { if (id - B_F0 == filter) sh.setColor(0.85f, 0.65f, 0.1f, 1f); else sh.setColor(0.18f, 0.24f, 0.36f, a); }
             else sh.setColor(0.18f, 0.24f, 0.36f, a);
             sh.rect(bx[i], by[i], bw[i], bh[i]);
@@ -728,13 +797,18 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             sb2.insert(0, "  ").insert(0, NAMES[t].toUpperCase());
             hud.drawText(sb2.toString(), cardX + 38 * s, cardY + 17 * s, 0.5f, tc.set(1f, 0.9f, 0.4f, 1f), 0);
         }
+        else if (freund != null) {
+            hud.drawText(freund.name, cardX + 38 * s, cardY + cardH - 9 * s, 0.7f, freund.farbe, 0);
+            Navigator.fmtDist(sb2, (float) Math.hypot(freund.pos.x - w.player.pos.x, freund.pos.z - w.player.pos.z));
+            hud.drawText(sb2.toString(), cardX + 38 * s, cardY + 17 * s, 0.5f, tc.set(1f, 0.9f, 0.4f, 1f), 0);
+        }
         float hy = H - 8 * s - 28 * s - 8 * s;
         if (nav != null && nav.hasWp) {
             Navigator.fmtDist(sb2, nav.remaining > 0 ? nav.remaining : nav.direct);
             sb2.insert(0, ": ").insert(0, nav.wpName.toUpperCase());
             hud.drawText(sb2.toString(), W / 2, hy, 0.7f, tc.set(1f, 0.9f, 0.4f, 1f), 1);
         } else if (sel == null) {
-            hud.drawText("ORT ANTIPPEN: ROUTE  -  LEERE STELLE: WEGPUNKT", W / 2, hy, 0.5f, tc.set(0.9f, 0.9f, 0.9f, 0.9f), 1);
+            hud.drawText(netz() != null ? "ANTIPPEN: ROUTE  -  LANGE DRÜCKEN: DEN ANDEREN ZEIGEN" : "ORT ANTIPPEN: ROUTE  -  LEERE STELLE: WEGPUNKT", W / 2, hy, 0.5f, tc.set(0.9f, 0.9f, 0.9f, 0.9f), 1);
         }
     }
 

@@ -53,7 +53,7 @@ public class GameScreen extends ScreenAdapter {
         foto = new ch.blockcity.ui.Fotomodus(this);
         hud.overlays.add(foto);
         netz = new ch.blockcity.netz.Netz(world);
-        hud.overlays.add(new ch.blockcity.netz.FreundeHud(netz));
+        hud.overlays.add(new ch.blockcity.netz.FreundeHud(netz, touch));
         menu.apply();
         ch.blockcity.ui.Tutorial.install(this);
         if (autopilot || System.getenv("BLOCKCITY_NOTITLE") != null) menu.startNow();

@@ -7,7 +7,7 @@ import com.badlogic.gdx.Input;
 
 /** Handy-App FREUNDE: Stadt öffnen oder beitreten, Sprüche schicken, Fangis und Wettrennen starten. */
 public final class FreundeApp extends PhoneApp {
-    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, FANGIS = 5, RENNEN = 6, SPRUCH0 = 10, ZU0 = 30;
+    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, FANGIS = 5, RENNEN = 6, ADRESSE = 7, ROUTE = 8, SPRUCH0 = 10, ZU0 = 30, MIT0 = 60, FOLGE0 = 90;
     private QrCode qr;
     private String qrFuer;
 
@@ -35,6 +35,7 @@ public final class FreundeApp extends PhoneApp {
         boolean kann = l.kannOeffnen();
         if (kann) btn(hud, x + m, by, w * .5f - m * 1.5f, bh, "STADT ÖFFNEN", 1.2f, .2f, .55f, .3f, OEFFNEN);
         btn(hud, kann ? x + w * .5f + m * .5f : x + w * .2f, by, kann ? w * .5f - m * 1.5f : w * .6f, bh, "BEITRETEN", 1.2f, .2f, .4f, .75f, BEITRETEN);
+        btn(hud, x + w / 2 - w * .16f, y + m, w * .32f, th * 2.3f, "SERVER ADRESSE", .8f, .25f, .3f, .4f, ADRESSE);
         String[] text = kann ? new String[]{"ALLE MÜSSEN IM GLEICHEN WLAN SEIN, EIN HOTSPOT GEHT AUCH.", "EINER TIPPT AUF STADT ÖFFNEN, DIE ANDEREN AUF BEITRETEN.", "IPHONE: DEN QR-CODE SCANNEN, DER NACH DEM ÖFFNEN ERSCHEINT.", "JEDER BEHÄLT SEIN GELD UND SEINE SACHEN."}
                 : new String[]{"DAS GEHT, WENN DU DAS SPIEL ÜBER DEN QR-CODE EINES FREUNDES GEÖFFNET HAST.", "ER TIPPT AUF SEINEM ANDROID-HANDY AUF STADT ÖFFNEN."};
         float ty = by - th * 1.4f;
@@ -63,19 +64,29 @@ public final class FreundeApp extends PhoneApp {
 
         float rx = x + links + m, rw = w - links - 2 * m, ty = y + h - th * .3f;
         fit(hud, n.leute.size == 0 ? "NOCH NIEMAND DA. DU KANNST DAS HANDY ZUMACHEN UND SPIELEN." : "IN DER STADT:", rx, ty, rw, .85f, GRAY, 0);
-        ty -= th * 1.7f;
-        for (int i = 0; i < n.leute.size; i++) {
+        ty -= th * 1.6f;
+        // Pro Mitspieler: hin, Route zu ihm und mitmachen, wenn er gerade etwas macht
+        int zeigen = Math.min(n.leute.size, 6);
+        boolean zwei = zeigen > 3;
+        for (int i = 0; i < zeigen; i++) {
             Mitspieler p = n.leute.get(i);
-            float zx = rx + (i % 2) * rw / 2, kb = rw * .16f;
-            btn(hud, zx, ty - th * 1.5f, kb, th * 1.9f, "HIN", .8f, .2f, .45f, .3f, ZU0 + p.nr);
-            fit(hud, p.name + "  " + (p.hier(world) ? Math.round(p.pos.dst(world.player.pos)) + " M" : "WEG"), zx + kb + m * .5f, ty, rw / 2 - kb - m, .9f, p.farbe, 0);
-            if (i % 2 == 1) ty -= th * 2.2f;
+            float sw = zwei ? rw / 2 : rw, zx = rx + (zwei ? (i % 2) * sw : 0), kb = zwei ? sw * .2f : rw * .13f, yy = ty - th * 1.4f;
+            btn(hud, zx, yy, kb, th * 1.8f, "HIN", .75f, .2f, .45f, .3f, ZU0 + p.nr);
+            btn(hud, zx + kb + m * .3f, yy, kb * 1.25f, th * 1.8f, "ROUTE", .75f, .2f, .35f, .55f, FOLGE0 + p.nr);
+            float nx = zx + kb * 2.25f + m * .8f, rest = zx + sw - nx - m * .3f;
+            Truppe.Angebot a = n.truppe.von(p.nr);
+            if (a != null && !zwei) { btn(hud, zx + sw - rw * .24f, yy, rw * .24f, th * 1.8f, "MITMACHEN", .75f, .75f, .5f, .1f, MIT0 + p.nr); rest -= rw * .26f; }
+            fit(hud, p.name + "  " + (p.hier(world) ? Math.round(p.pos.dst(world.player.pos)) + " M" : "WEG") + (a != null ? "  " + a.name.toUpperCase(java.util.Locale.ROOT) : ""), nx, ty, rest, .85f, p.farbe, 0);
+            if (!zwei || i % 2 == 1) ty -= th * 2.1f;
         }
         float bh = Math.min(th * 2.6f, h * .16f), l2 = m * .6f, by = y + m;
         boolean geht = n.leute.size > 0;
         btn(hud, rx, by, rw / 2 - l2 / 2, bh, n.faenger != 0 ? "FANGIS STOPPEN" : "FANGIS", .95f, geht ? .75f : .3f, geht ? .3f : .3f, geht ? .2f : .32f, FANGIS);
         btn(hud, rx + rw / 2 + l2 / 2, by, rw / 2 - l2 / 2, bh, "WETTRENNEN", .95f, geht ? .75f : .3f, geht ? .5f : .3f, geht ? .1f : .32f, RENNEN);
-        by += bh + l2 * 1.6f;
+        by += bh + l2;
+        boolean teilt = n.truppe.teilen;
+        btn(hud, rx, by, rw, bh * .85f, teilt ? "ROUTE TEILEN: EIN" : "ROUTE TEILEN: AUS", .85f, teilt ? .15f : .25f, teilt ? .5f : .3f, teilt ? .3f : .4f, ROUTE);
+        by += bh * .85f + l2;
         for (int i = 0; i < Netz.SPRUECHE.length; i++) btn(hud, rx + (i % 3) * (rw + l2) / 3, by + (1 - i / 3) * (bh + l2), (rw - 2 * l2) / 3, bh, Netz.SPRUECHE[i], .85f, .2f, .35f, .55f, SPRUCH0 + i);
     }
 
@@ -87,6 +98,15 @@ public final class FreundeApp extends PhoneApp {
             case OEFFNEN -> l.oeffnen();
             case BEITRETEN -> l.beitreten(null);
             case ENDE -> l.schliessen();
+            case ROUTE -> n.truppe.teilen(!n.truppe.teilen);
+            case ADRESSE -> Gdx.input.getTextInput(new Input.TextInputListener() {
+                @Override public void input(String text) {
+                    String a = text.trim().replaceFirst("^[a-z]+://", "").replaceFirst("/.*$", "");
+                    if (a.isEmpty()) return;
+                    Gdx.app.postRunnable(() -> { var p = Netz.prefs(); if (p != null) { p.putString("server", a); p.flush(); } l.beitreten(a); });
+                }
+                @Override public void canceled() { }
+            }, "Adresse des Servers", Netz.prefs() == null ? "" : Netz.prefs().getString("server", ""), "zum Beispiel 192.168.1.20:8080");
             case NAME -> Gdx.input.getTextInput(new Input.TextInputListener() {
                 @Override public void input(String text) { Gdx.app.postRunnable(() -> n.nenne(text)); }
                 @Override public void canceled() { }
@@ -96,7 +116,10 @@ public final class FreundeApp extends PhoneApp {
                 if (id == RENNEN) n.rennenStarten(); else if (n.faenger != 0) n.fangenStoppen(); else n.fangenStarten();
                 closePhone.run();
             }
-            default -> { if (id >= ZU0) { if (n.hin(id - ZU0)) closePhone.run(); else say("DAS GEHT GERADE NICHT", 2.5f); } else if (id >= SPRUCH0 && id < SPRUCH0 + Netz.SPRUECHE.length) { n.sage(id - SPRUCH0); closePhone.run(); } }
+            default -> {
+                if (id >= FOLGE0) { Mitspieler p = n.finde(id - FOLGE0); if (p != null && p.hier(world) && world.city.fremd == null) { n.truppe.folgen(p); closePhone.run(); } else say("DAS GEHT GERADE NICHT", 2.5f); }
+                else if (id >= MIT0) { Truppe.Angebot a = n.truppe.von(id - MIT0); closePhone.run(); if (a != null) n.truppe.mitmachen(a); }
+                else if (id >= ZU0) { if (n.hin(id - ZU0)) closePhone.run(); else say("DAS GEHT GERADE NICHT", 2.5f); } else if (id >= SPRUCH0 && id < SPRUCH0 + Netz.SPRUECHE.length) { n.sage(id - SPRUCH0); closePhone.run(); } }
         }
     }
 }

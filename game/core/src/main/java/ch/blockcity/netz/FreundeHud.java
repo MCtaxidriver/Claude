@@ -2,6 +2,9 @@ package ch.blockcity.netz;
 
 import ch.blockcity.GameWorld;
 import ch.blockcity.ui.Hud;
+import ch.blockcity.input.TouchControls;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
@@ -12,11 +15,56 @@ public final class FreundeHud implements Hud.Overlay {
     private final Vector3 v = new Vector3();
     private static final Color ROT = new Color(1, .35f, .3f, 1), GOLD = new Color(1, .85f, .25f, 1);
 
-    public FreundeHud(Netz n) { this.n = n; }
+    private final TouchControls.TouchButton ja, nein;
+    private final TouchControls touch;
+    private boolean warJa, warNein;
+
+    public FreundeHud(Netz n, TouchControls t) {
+        this.n = n; touch = t;
+        ja = t.addButton("mit", "MITMACHEN", .9f, .66f, .06f, TouchControls.ALWAYS); ja.hw = .15f; ja.hh = .05f; ja.icon = TouchControls.ICON_PANEL; ja.visible = false;
+        nein = t.addButton("mitNein", "X", 1.1f, .66f, .045f, TouchControls.ALWAYS); nein.visible = false;
+    }
+
+    private String was(Truppe.Angebot a) {
+        return switch (a.art) {
+            case "M" -> "AUFTRAG: " + a.name; case "Z" -> "ZOMBIES, KOMM HELFEN"; case "R" -> "STRASSENRENNEN, GLEICH GEHT ES LOS";
+            case "P" -> a.name + ": DU GEGEN MICH"; default -> a.name + ": WER IST BESSER?";
+        };
+    }
+    /** Angebot eines Mitspielers mit Knopf zum Einsteigen. */
+    private void angebot(GameWorld w, Hud hud) {
+        Truppe.Angebot a = n.truppe.offen();
+        Mitspieler m = a == null ? null : n.finde(a.wer);
+        ja.visible = nein.visible = m != null;
+        boolean j = ja.held && !warJa, k = nein.held && !warNein;
+        warJa = ja.held; warNein = nein.held;
+        if (m == null) return;
+        float mitte = hud.W() / hud.H() / 2;
+        touch.moveButton("mit", mitte - .06f, .645f); touch.moveButton("mitNein", mitte + .16f, .645f);
+        schild(hud, m.name + "   " + was(a).toUpperCase(java.util.Locale.ROOT), hud.W() / 2, hud.H() * .76f, 1, m.farbe);
+        if (j || Gdx.input.isKeyJustPressed(Input.Keys.J)) { warJa = true; n.truppe.mitmachen(a); }
+        else if (k) n.truppe.ablehnen(a);
+    }
+    /** Zwischenstand, solange wir das gleiche Spiel spielen. */
+    private void stand(Hud hud) {
+        Truppe t = n.truppe;
+        if (t.duell == 0) return;
+        float y = hud.H() * .82f, h = hud.textHeight(.7f);
+        boolean kopf = false;
+        for (Mitspieler m : n.leute) {
+            if (m.duell != t.duell) continue;
+            if (!kopf) { schildLinks(hud, "DU   " + t.duellText() + (t.duellFertig() ? "   FERTIG" : ""), hud.W() * .03f, y, .7f, Color.WHITE); y -= h * 2.1f; kopf = true; }
+            schildLinks(hud, m.name + "   " + m.duellText + (m.duellFertig ? "   FERTIG" : ""), hud.W() * .03f, y, .7f, m.farbe); y -= h * 2.1f;
+        }
+    }
+    private static void schildLinks(Hud hud, String t, float x, float y, float gr, Color c) { schild(hud, t, x + hud.textWidth(t, gr) / 2 + hud.textHeight(gr) * .6f, y, gr, c); }
     @Override public boolean zeigtImAll() { return true; }
 
     @Override public void draw(GameWorld w, Hud hud) {
-        if (!n.dabei() || hud.hideHud || w.paused) return;
+        if (!n.dabei()) { ja.visible = nein.visible = false; return; }
+        stand(hud);
+        if (hud.hideHud || w.paused) { ja.visible = nein.visible = false; return; }
+        angebot(w, hud);
         var cam = w.camera.cam;
         for (Mitspieler m : n.leute) {
             boolean da = w.npcs.contains(m, true);
@@ -29,6 +77,15 @@ public final class FreundeHud implements Hud.Overlay {
             String text = weit > 60 ? m.name + "  " + Math.round(weit) + " M" : m.name;
             schild(hud, text, v.x, v.y + h * 1.6f, gr, n.faenger == m.nr ? ROT : m.farbe);
             if (m.spruchZeit > 0) schild(hud, m.spruch, v.x, v.y + h * 3.6f, gr * 1.15f, Color.WHITE);
+        }
+        // Was mir jemand auf der Karte zeigt, sehe ich auch in der Stadt
+        for (Truppe.Zeichen q : n.truppe.zeichen) {
+            float qy = w.groundHeight(q.x, q.z, 0) + 6;
+            v.set(q.x, qy, q.z);
+            if ((v.x - cam.position.x) * cam.direction.x + (v.y - cam.position.y) * cam.direction.y + (v.z - cam.position.z) * cam.direction.z < 1) continue;
+            float weit = (float) Math.hypot(q.x - w.player.pos.x, q.z - w.player.pos.z);
+            cam.project(v, 0, 0, hud.W(), hud.H());
+            schild(hud, (q.wer == null ? "HIER" : q.wer.name + ": HIER") + "  " + Math.round(weit) + " M", v.x, v.y, .8f, q.wer == null ? Color.WHITE : q.wer.farbe);
         }
         float y = hud.H() * .9f;
         if (n.faenger != 0) {
