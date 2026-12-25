@@ -34,7 +34,27 @@ Der Server beantwortet `/info` für die Liste. Im Heimnetz findet das Spiel ihn 
 
 ## Was ich an Version 3.3 getestet habe
 
-@@TEST@@
+Alles lief auf dem PC, die Browser-Version in Chrome ohne Bildschirm.
+
+- Alle Unit-Tests laufen durch. Alle 21 Story-Missionen gehen allein weiterhin auf.
+- Ein Selbstfahrer fuhr die ganze Ringstrasse mit Vollgas, 261 km/h, in rund fünf Minuten. Er streifte dabei einmal leicht ein anderes Auto, sonst nichts.
+- Speichern und Laden: Objekte, Ausbaustufen, Häuser, Autos, Fähigkeiten und Fluganzug bleiben erhalten.
+- Garagen: hinunter, einsteigen, das Auto steht draussen und fährt, beim Zurücklassen steht es wieder am Platz.
+- Zu zweit: Anteil am Einkauf des anderen, Laden anbieten und kaufen, Geld schenken, Inselrunde gemeinsam starten.
+- Serverliste: Sie fand eine offene Stadt und den eigenen Server, beitreten ging direkt aus dem Hauptmenü.
+- Browser aus der fertigen APK über den Server: Liste, Beitritt und zwei verbundene Spieler.
+
+Noch nicht geprüft: echte Android-Handys, Safari auf dem iPhone, ein richtiges WLAN, mehr als zwei Spieler und die Garage eines Freundes.
+
+Für die Ringstrasse mussten 14 kleine Häuser weichen.
+
+| | |
+|---|---|
+| ![Schlössli](docs/version2/v33/schloessli.jpg) | ![Rundbau](docs/version2/v33/rundbau.jpg) |
+| ![Parkplätze vor dem Haus](docs/version2/v33/parkplaetze.jpg) | ![Tiefgarage](docs/version2/v33/tiefgarage.jpg) |
+| ![Immobilien am Handy](docs/version2/v33/immobilien.jpg) | ![Serverliste](docs/version2/v33/server.jpg) |
+| ![FALKE X1 über dem Meer](docs/version2/v33/falke.jpg) | |
+
 
 # Block City 3 · Version 3.2: Eine Stadt für alle
 

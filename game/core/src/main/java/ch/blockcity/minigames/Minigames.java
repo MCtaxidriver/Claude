@@ -346,6 +346,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     public boolean zombiesLaufen() { return zombies.active; }
     public void zombiesHelfen(int chef) { zombies.helfen(chef); }
     public boolean rennenWartet() { return race.wartet(); }
+    public boolean inselrunde() { return race.active && race.insel; }
     public String rennenDaten() { return race.daten(); }
     public boolean rennenMit(String daten, float x, float z, int nr) { return race.mitfahren(daten, x, z, nr); }
     /** Nachricht eines Mitspielers zu Zombies oder Rennen. */

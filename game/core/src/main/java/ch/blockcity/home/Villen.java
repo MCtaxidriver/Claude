@@ -346,7 +346,7 @@ final class Villen {
         }
         for (int i = 0; i <= n; i += 3) for (int k = -1; k <= 1; k += 2) { float x = h[0] + 3.8f + i * br; b.q(0xb8bcc2, x, HOCH / 2, mz + k * 3.4f, .5f, HOCH, .5f); b.q(akzent, x, .6f, mz + k * 3.4f, .53f, .3f, .53f); }
         // Lift und Werkbank
-        b.q(0x9aa2ac, h[0] + .3f, 1.35f, mz, .6f, 2.7f, 2.6f); b.q(0xc8d0d8, h[0] + .63f, 1.2f, mz - .5f, .06f, 2.3f, .95f); b.q(0xc8d0d8, h[0] + .63f, 1.2f, mz + .5f, .06f, 2.3f, .95f); l.q(0x40e080, h[0] + .66f, 1.3f, mz + 1.15f, .04f, .2f, .12f); l.q(0xffffff, h[0] + .66f, 2.52f, mz, .04f, .22f, 1);
+        b.q(0x9aa2ac, h[0], 1.35f, mz, .1f, 2.7f, 2.6f); b.q(0xc8d0d8, h[0] + .04f, 1.2f, mz - .5f, .06f, 2.3f, .95f); b.q(0xc8d0d8, h[0] + .04f, 1.2f, mz + .5f, .06f, 2.3f, .95f); l.q(0x40e080, h[0] + .07f, 1.3f, mz + 1.15f, .04f, .2f, .12f); l.q(0xffffff, h[0] + .07f, 2.52f, mz, .04f, .22f, 1);
         b.q(0x7a4a28, h[0] + 1.6f, .9f, h[3] - .5f, 2.4f, .1f, .8f); b.q(0xc02a28, h[0] + 1, .45f, h[3] - .5f, 1, .9f, .7f); b.q(0x2a2c30, h[0] + 2.4f, .45f, h[3] - .5f, .7f, .9f, .7f); b.q(0x50545a, h[0] + 1.6f, 1.9f, h[3] - .06f, 2.4f, 1.2f, .06f); for (int i = 0; i < 5; i++) b.q(0xd8dce0, h[0] + .7f + i * .45f, 1.9f, h[3] - .12f, .08f, .7f, .06f);
         b.q(0x202226, h[0] + 1.4f, .35f, h[1] + .8f, .9f, .7f, .9f); b.q(0x202226, h[0] + 2.4f, .35f, h[1] + .8f, .9f, .7f, .9f); b.q(0x303338, h[0] + 1.9f, 1.05f, h[1] + .8f, .9f, .7f, .9f);
         com.badlogic.gdx.graphics.g3d.utils.ModelBuilder mb = new com.badlogic.gdx.graphics.g3d.utils.ModelBuilder();

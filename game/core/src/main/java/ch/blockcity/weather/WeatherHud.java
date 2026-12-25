@@ -32,7 +32,7 @@ public class WeatherHud implements Hud.Overlay {
         float r = WeatherSystem.rain;
         // Im Winter schneit es auch bei Wolken und in der ersten Minute ein wenig
         if (schnee) r = Math.max(r, Math.max(Math.min(1, WeatherSystem.dark * 2) * .3f, MathUtils.clamp((75 - w.time) / 20, 0, 1) * .4f));
-        if (r < 0.02f || ch.blockcity.home.HomeSystem.daheim(w) || ch.blockcity.innen.InnenSystem.kameraDrin || w.camera.override && w.camera.overridePos.x > ch.blockcity.city.CityMap.WORLD_SIZE) return;
+        if (r < 0.02f || w.city.keller != null || ch.blockcity.home.HomeSystem.daheim(w) || ch.blockcity.innen.InnenSystem.kameraDrin || w.camera.override && w.camera.overridePos.x > ch.blockcity.city.CityMap.WORLD_SIZE) return;
         int n = (int) (MAX * r);
         float dt = Math.min(Gdx.graphics.getDeltaTime(), 0.05f);
         float W = hud.W(), H = hud.H();

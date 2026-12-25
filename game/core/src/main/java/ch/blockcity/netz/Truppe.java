@@ -79,7 +79,7 @@ public final class Truppe implements GameSystem {
         MissionSystem m = ms(); Minigames g = mg();
         if (m != null && m.active != null && !(m.active instanceof TeamMission)) return "M|" + m.active.id + "|" + rein(m.active.title);
         if (g != null && g.zombiesLaufen()) return "Z|zombies|Zombies";
-        if (g != null && g.rennenWartet()) return "R|rennen|Rennen|" + g.rennenDaten();
+        if (g != null && g.rennenWartet()) return "R|rennen|" + (g.inselrunde() ? "Grosse Inselrunde" : "Rennen") + "|" + g.rennenDaten();
         if (einladung != null) return "P|" + einladung + "|" + Minigames.spielName(einladung);
         if (duell == n.ich && g != null && g.spiel() != null) return "D|" + g.spiel() + "|" + Minigames.spielName(g.spiel());
         return "-";
