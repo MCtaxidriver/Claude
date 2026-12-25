@@ -45,6 +45,12 @@ final class Villen {
         }
     }
     static void vier(float... p) { drei(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8]); drei(p[0], p[1], p[2], p[6], p[7], p[8], p[9], p[10], p[11]); }
+    /** Fenster auf einem runden Turm, nur von aussen sichtbar. Winkel 0 schaut nach -Z. */
+    static void turmfenster(float x, float y, float z, float r, float a, float w, float h) {
+        float nx = MathUtils.sin(a), nz = -MathUtils.cos(a), tx = -nz * w / 2, tz = nx * w / 2, k = r + .05f;
+        v1.set(x + nx * k, y, z + nz * k); nn.set(nx, 0, nz);
+        b.rect(new Vector3(v1).add(tx, 0, tz), new Vector3(v1).add(-tx, 0, -tz), new Vector3(v1).add(-tx, h, -tz), new Vector3(v1).add(tx, h, tz), nn);
+    }
     /** Satteldach: First längs Z, oder längs X mit quer. */
     static void giebel(float x, float y, float z, float w, float h, float d, boolean quer, int dach, int wand) {
         float a = w / 2, c = d / 2;
@@ -133,10 +139,14 @@ final class Villen {
                 pool(cx, z1 + 3.6f, 9, 4); baum(x0 - 4, z1 + 3, 1.1f); baum(x1 + 5, z1 + 4, 1.1f);
             }
             case 3 -> {
-                float r = 3.6f, tx = x1 + 1.4f, tz = z1 - 2;
+                float r = 3.6f, tx = x1 + 2.4f, tz = z1 - 2;
                 col(0x8a8478); zyl(tx, 0, tz, r + .3f, 1.2f, 18); col(s.wall); zyl(tx, 1.2f, tz, r, 11, 18);
-                col(GLAS, .4f); for (int i = 0; i < 6; i++) { float a = i * 1.05f - .4f; for (int k = 0; k < 3; k++) box(tx + MathUtils.sin(a) * r, 2.4f + k * 3.2f, tz - MathUtils.cos(a) * r, .8f, 1.5f, .8f); }
-                col(s.trim); zyl(tx, 12.1f, tz, r + .5f, .5f, 18); col(s.roof); kegel(tx, 12.6f, tz, r + 1, 6.5f, 18); col(0xe0b440); box(tx, 19, tz, .1f, 1.4f, .1f); box(tx + .4f, 19.9f, tz, .8f, .4f, .06f);
+                col(GLAS, .4f); for (int i = 0; i < 6; i++) { float a = i * 1.05f - .4f; for (int k = 0; k < 3; k++) turmfenster(tx, 2.4f + k * 3.2f, tz, r, a, 1.1f, 1.6f); }
+                col(s.trim); zyl(tx, 12.1f, tz, r + .5f, .5f, 18);
+                // Offene Aussicht unter dem Kegeldach: Pfosten und Brüstung
+                for (int i = 0; i < 8; i++) { float a = i * MathUtils.PI / 4 + .2f; box(tx + MathUtils.sin(a) * (r + .25f), 12.6f, tz + MathUtils.cos(a) * (r + .25f), .22f, 2.9f, .22f); }
+                for (int i = 0; i < 24; i++) { float a = i * MathUtils.PI / 12; box(tx + MathUtils.sin(a) * (r + .3f), 12.6f, tz + MathUtils.cos(a) * (r + .3f), .1f, .95f, .1f); box(tx + MathUtils.sin(a) * (r + .3f), 13.5f, tz + MathUtils.cos(a) * (r + .3f), 1, .1f, .3f); }
+                zyl(tx, 15.4f, tz, r + .6f, .2f, 18); col(s.roof); kegel(tx, 15.6f, tz, r + 1, 6, 18); col(0xe0b440); box(tx, 21.4f, tz, .1f, 1.4f, .1f); box(tx + .4f, 22.3f, tz, .8f, .4f, .06f);
                 float ux = x0 - .6f, uz = zf + 2.4f; col(s.wall); zyl(ux, 0, uz, 2, 8, 14); col(s.trim); zyl(ux, 7.9f, uz, 2.3f, .35f, 14); col(s.roof); kegel(ux, 8.2f, uz, 2.6f, 4.4f, 14); col(GLAS, .4f); box(ux, 2, uz - 2, .8f, 1.6f, .3f); box(ux, 5.2f, uz - 2, .8f, 1.6f, .3f);
                 col(0x8a8478); box(cx, .02f, zf - 3, 4, .08f, 6);
                 baum(-L / 2 + 2.4f, hinten - 4, 1.4f); baum(2, hinten - 3.2f, 1.2f); baum(L / 2 - 3, hinten - 3, 1.3f);
@@ -157,8 +167,9 @@ final class Villen {
                     float x = i % 2 == 0 ? x0 - 1 : x1 + 1, z = i < 2 ? zf + .8f : z1 - .8f;
                     if (i == 1) x = x1 + .4f;
                     col(0xc8bca8); zyl(x, 0, z, r + .25f, 1, 18); col(s.wall); zyl(x, 1, z, r, 11, 18); col(s.trim); zyl(x, 11.6f, z, r + .45f, .6f, 18);
-                    col(s.roof); kegel(x, 12.2f, z, r + .9f, 6, 18); col(0xe0b440); box(x, 18.1f, z, .1f, 1.2f, .1f);
-                    col(GLAS, .4f); for (int k = 0; k < 3; k++) box(x, 2.4f + 3.1f * k, z + (i < 2 ? -r : r), .7f, 1.6f, .3f);
+                    if (i == 0 || i == 3) Etagen.zinnen(x, 12.2f, z, r + .15f, s.wall, i == 0 ? 0xb02a30 : 0x2e4468);
+                    else { col(s.roof); kegel(x, 12.2f, z, r + .9f, 6, 18); col(0xe0b440); box(x, 18.1f, z, .1f, 1.2f, .1f); }
+                    col(GLAS, .4f); for (int k = 0; k < 3; k++) for (int n = -1; n <= 1; n++) turmfenster(x, 2.4f + 3.1f * k, z, r, (i < 2 ? 0 : MathUtils.PI) + n * 1.05f, .8f, 1.7f);
                 }
                 // Mauer mit Zinnen und Torbogen
                 float mz = -L / 2 + 3; col(s.wall);
@@ -181,6 +192,10 @@ final class Villen {
         col(0x6c727a); box(0, .02f, 0, L - .6f, .05f, L - .6f);
         col(0x50565e); for (int i = 0; i < 6; i++) box(0, .05f, -h + 5 + i * 10, L - .8f, .03f, .14f);
         col(RASEN); box(-h + 6, .05f, 6, 9, .08f, 34); box(h - 6, .05f, 20, 9, .08f, 20);
+        // Vorne Mauer mit Durchgang zur Haustür und breitem Schiebetor für die Autos
+        float[] mau = vordermauer(s);
+        for (int i = 0; i < mau.length; i += 2) { float m = (mau[i] + mau[i + 1]) / 2, w = mau[i + 1] - mau[i]; col(s.wall); box(m, 0, TOR_Z - h, w, 1.5f, .5f); col(0xc87a44); box(m, 1.5f, TOR_Z - h, w + .1f, .12f, .62f); }
+        for (float x : new float[]{s.doorX() - 2, s.doorX() + 2, s.garX() - TOR_B, s.garX() + TOR_B}) { col(0x2a3038); zyl(x, 0, TOR_Z - h, .55f, 2.7f, 6); col(0x40e0ff, .8f); zyl(x, 2.7f, TOR_Z - h, .4f, .25f, 6); col(0xc87a44); zyl(x, 2.95f, TOR_Z - h, .6f, .12f, 6); }
         // Aussichtsdeck über der Klippe
         col(0x9c6a42); box(cx, .04f, z1 + 7.5f, W + 12, .1f, 13);
         for (int i = 0; i < 3; i++) { col(0x3a424c); zyl(cx - 15 + i * 15, .02f, z1 + 13, 5.4f, .16f, 6); }
@@ -246,7 +261,7 @@ final class Villen {
             case 6 -> {
                 col(s.wall); box(cx, H, cz, W, 5.4f, D); fensterreihe(x0 + 3, x1 - 3, H + .6f, zf - .03f, 5, 1.2f, 2); fensterreihe(x0 + 3, x1 - 3, H + 3.2f, zf - .03f, 5, 1.2f, 1.5f); fensterreihe(x0 + 3, x1 - 3, H + 1, z1 + .03f, 5, 1.2f, 2.4f);
                 col(s.trim); box(cx, H - .1f, zf, W + .3f, .3f, .5f); box(cx, H + 5.2f, cz, W + .5f, .35f, D + .5f);
-                walm(cx, H + 5.5f, cz, W + 1, 5, D + 1, s.roof);
+                walm(cx, H + 5.5f, cz, W - 5.8f, 5, D + 1, s.roof); walm(cx, H + 5.5f, cz, W + 1, 4, D - 7.8f, s.roof); // kreuzförmig, die Ecken gehören den Türmen
                 col(s.wall); box(cx, H, zf - .8f, 6, 7.5f, 2); col(GLAS, .4f); box(cx, H + 1.4f, zf - 1.85f, 2.2f, 4, .1f); giebel(cx, H + 7.5f, zf + .4f, 7, 3.4f, 5.4f, false, s.roof, s.wall);
                 col(0x2a3a30); zyl(cx, H + 8.2f, zf - 1.95f, .7f, .1f, 12);
             }
@@ -292,7 +307,7 @@ final class Villen {
                 m.fest(x0, top + .35f, zf, x1, top + 5, z1); m.fest(cx - 6.3f, oy, zf - 7.3f, cx - 2.9f, oy + .6f, zf - 3.9f);
                 for (int i = 0; i < 6; i++) { float x = x0 + 1 + i * (W - 2) / 5; if (Math.abs(x - ox - s.doorX()) > 1.2f) m.fest(x - .3f, oy, zf - 2, x + .3f, oy + 3.4f, zf - 1.4f); }
             }
-            case 3 -> { turm(m, x1 + 1.4f, oy, z1 - 2, 3.6f, 12.6f); turm(m, x0 - .6f, oy, zf + 2.4f, 2, 8.2f); m.fest(x0, top + .35f, zf, x1, top + 3, z1); for (int i = 0; i < 6; i++) m.fest(cx - (W + 1) / 2 * (1 - i / 6f), top + 3 + i * 1.16f, zf, cx + (W + 1) / 2 * (1 - i / 6f), top + 4.16f + i * 1.16f, z1); }
+            case 3 -> { turm(m, x1 + 2.4f, oy, z1 - 2, 3.6f, 12.6f); turm(m, x0 - .6f, oy, zf + 2.4f, 2, 8.2f); m.fest(x0, top + .35f, zf, x1, top + 3, z1); for (int i = 0; i < 6; i++) m.fest(cx - (W + 1) / 2 * (1 - i / 6f), top + 3 + i * 1.16f, zf, cx + (W + 1) / 2 * (1 - i / 6f), top + 4.16f + i * 1.16f, z1); }
             case 4 -> { for (int k = 0; k < 2; k++) { float w = W + 1 - k * 2.5f; m.fest(cx - w / 2 + .8f, top + k * 3.5f + .4f, zf + k * 3.2f, cx + w / 2 - .8f, top + k * 3.5f + 3.5f, z1); } m.fest(cx - W / 2, top + 7, zf + 3.4f, cx + W / 2, top + 7.4f, z1); for (int i = 0; i < 4; i++) m.fest(x0 + 1 + i * (W - 2.4f) / 3, oy, zf - 2.8f, x0 + 1.4f + i * (W - 2.4f) / 3, oy + 3.6f, zf - 2.4f); }
             case 5 -> { float r = Math.max(W, D) / 2 + 3.4f, q = r * .72f; m.fest(cx - q, top + .1f, cz - q, cx + q, top + .55f, cz + q); m.fest(cx - q * .72f, top + .5f, cz - q * .72f, cx + q * .72f, top + 3.9f, cz + q * .72f); for (int i = 0; i < 14; i++) { float a = i * MathUtils.PI2 / 14 + .22f, x = cx + MathUtils.sin(a) * (r - .6f), z = cz - MathUtils.cos(a) * (r - .6f); if (Math.abs(x - ox - s.doorX()) > 1.6f || z > cz) m.fest(x - .25f, oy, z - .25f, x + .25f, oy + 3.7f, z + .25f); } }
             case 6 -> {
@@ -304,6 +319,8 @@ final class Villen {
             case 7 -> {
                 for (int i = 0; i < 2; i++) { float x = i == 0 ? x0 - 5.6f : x1 + 5.4f, z = z1 - 5.5f; m.fest(x - 5.2f, oy, z - 4.6f, x + 5.2f, oy + 4.5f, z + 4.6f); m.fest(x - 3.6f, oy + 4.5f, z - 3.2f, x + 3.6f, oy + 8.2f, z + 3.2f); }
                 m.fest(cx - 7, top + .35f, cz - 6, cx + 7, top + 4, cz + 6);
+                float[] mau = vordermauer(s); float mz = oz - L / 2 + TOR_Z; for (int i = 0; i < mau.length; i += 2) m.fest(ox + mau[i], oy, mz - .25f, ox + mau[i + 1], oy + 1.6f, mz + .25f);
+                for (float x : new float[]{s.doorX() - 2, s.doorX() + 2, s.garX() - TOR_B, s.garX() + TOR_B}) m.fest(ox + x - .5f, oy, mz - .5f, ox + x + .5f, oy + 3, mz + .5f);
                 float h = oz + L / 2 - 1; m.fest(ox - L / 2 + 1, oy, h - .1f, ox + L / 2 - 1, oy + 1.2f, h + .1f); m.fest(ox - L / 2 + .9f, oy, oz - L / 2 + 17, ox - L / 2 + 1.1f, oy + 1.2f, h);
                 for (int i = -1; i <= 1; i += 2) m.fest(cx + i * 9 - .3f, oy, z1 + 4.7f, cx + i * 9 + .3f, oy + 9.6f, z1 + 5.3f);
             }
@@ -313,16 +330,32 @@ final class Villen {
     /** Runder Turm als zwei gekreuzte Quader. */
     private static void turm(CityMap m, float x, float y, float z, float r, float h) { float a = r * .92f, c = r * .55f; m.fest(x - a, y, z - c, x + a, y + h, z + c); m.fest(x - c, y, z - a, x + c, y + h, z + a); }
 
+    /** Tor des Falkenhorsts: Abstand vom vorderen Rand und halbe Breite. */
+    static final float TOR_Z = 1, TOR_B = 5.2f;
+    /** Mauerstücke vorne: von, bis, von, bis. */
+    private static float[] vordermauer(Spec s) { float h = s.lot() / 2 - .4f, d = s.doorX(), g = s.garX(); return new float[]{-h, d - 2, d + 2, g - TOR_B, g + TOR_B, h}; }
+    /** Ein Torflügel, die Kante innen liegt im Ursprung, er reicht nach +X. */
+    static Model torfluegel() {
+        Bau b = new Bau(), l = new Bau();
+        b.q(0x2a3038, TOR_B / 2, .2f, 0, TOR_B, .22f, .16f); b.q(0xc87a44, TOR_B / 2, 1.95f, 0, TOR_B, .12f, .18f); for (int i = 0; i < 12; i++) b.q(0x3c444e, .22f + i * (TOR_B - .4f) / 11, 1.05f, 0, .14f, 1.7f, .1f); b.q(0x2a3038, .06f, 1.05f, 0, .12f, 1.9f, .18f); l.q(0x40e0ff, TOR_B / 2, 1.1f, 0, TOR_B - .3f, .06f, .13f);
+        com.badlogic.gdx.graphics.g3d.utils.ModelBuilder mb = new com.badlogic.gdx.graphics.g3d.utils.ModelBuilder(); mb.begin(); b.teil(mb, "t", Bau.matt()); l.teil(mb, "l", Bau.leuchten(.3f, .8f, .9f)); return mb.end();
+    }
+
     // ---------- Tiefgarage ----------
     static final float TIEFE = 4.8f, HOCH = 3.7f;
     /** Halle unter dem Grundstück, lokale Masse: x0, z0, x1, z1. Je zwei Reihen, dazwischen die Gasse. */
     static float[] halle(Spec s) {
-        int n = (s.plaetze + 1) / 2; float w = Math.min(s.lot() - 1.2f, n * 3.3f + 4.6f), L = s.lot();
+        int n = (s.plaetze + 1) / 2; float L = s.lot(), w = Math.min(L - 1.2f, n * 3.3f + 4.6f + schau(s));
         return new float[]{-w / 2, -L / 2 + 5.6f, w / 2, -L / 2 + 5.6f + 17.6f};
     }
+    /** In den grossen Villen ist die Halle rechts länger. Dort steht das Superauto auf einer Drehscheibe. */
+    static float schau(Spec s) { return s.form > 0 ? 6.4f : 0; }
+    static float[] drehscheibe(Spec s) { float[] h = halle(s); return new float[]{h[2] - 3.2f, (h[1] + h[3]) / 2}; }
+    /** Breite eines Stellplatzes in der Halle. */
+    static float platzbreite(Spec s) { float[] h = halle(s); return (h[2] - h[0] - 4 - schau(s)) / ((s.plaetze + 1) / 2); }
     /** Platz k in der Halle: x, z, Blickrichtung. */
     static float[] hallenplatz(Spec s, int k) {
-        float[] h = halle(s); int n = (s.plaetze + 1) / 2, i = k / 2; float b = (h[2] - h[0] - 4) / n, x = h[0] + 3.8f + (i + .5f) * b;
+        float[] h = halle(s); int n = (s.plaetze + 1) / 2, i = k / 2; float b = platzbreite(s), x = h[0] + 3.8f + (i + .5f) * b;
         return new float[]{x, k % 2 == 0 ? h[3] - 3 : h[1] + 3, k % 2 == 0 ? MathUtils.PI : 0};
     }
     /** Lifttür links in der Halle. */
@@ -335,7 +368,12 @@ final class Villen {
         b.q(0x8a8e94, mx, HOCH + .1f, mz, w, .2f, d);
         b.q(wand, mx, HOCH / 2, h[1] - .1f, w, HOCH, .2f); b.q(wand, mx, HOCH / 2, h[3] + .1f, w, HOCH, .2f); b.q(wand, h[0] - .1f, HOCH / 2, mz, .2f, HOCH, d); b.q(wand, h[2] + .1f, HOCH / 2, mz, .2f, HOCH, d);
         b.q(akzent, mx, 1.1f, h[1] + .01f, w, .25f, .03f); b.q(akzent, mx, 1.1f, h[3] - .01f, w, .25f, .03f); b.q(akzent, h[2] - .01f, 1.1f, mz, .03f, .25f, d);
-        int n = (s.plaetze + 1) / 2; float br = (w - 4) / n;
+        int n = (s.plaetze + 1) / 2; float br = platzbreite(s);
+        if (s.form > 0) { // Drehscheibe mit Lichtring und Scheinwerfern
+            float[] t = drehscheibe(s); b.rohr(0x2a2e34, t[0], 0, t[1], 3, .1f, 2.9f, 32); l.rohr(0x40e0ff, t[0], .1f, t[1], 2.8f, .12f, 2.8f, 32); b.rohr(0x3c4148, t[0], .11f, t[1], 2.65f, .15f, 2.65f, 32);
+            b.q(0x15181c, h[2] - .05f, 1.75f, t[1], .1f, 2.9f, 7.4f); for (int i = 0; i < 4; i++) l.q(i % 2 == 0 ? 0x40e0ff : 0xe8f8ff, h[2] - .12f, .7f + i * .7f, t[1], .04f, .06f, 6.6f - i * .9f);
+            for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) { b.q(0x202428, t[0] + i * 1.6f, HOCH - .2f, t[1] + k * 1.8f, .3f, .35f, .3f); l.q(0xffffff, t[0] + i * 1.6f, HOCH - .4f, t[1] + k * 1.8f, .22f, .04f, .22f); }
+        }
         for (int k = 0; k < s.plaetze; k++) {
             float[] p = hallenplatz(s, k);
             for (int i = -1; i <= 1; i += 2) b.q(0xf4f4f0, p[0] + i * br / 2, .015f, p[1], .1f, .02f, 5.4f);

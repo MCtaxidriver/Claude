@@ -373,6 +373,7 @@ public class EconomySystem implements GameSystem {
     /** Boot oder Flugzeug: eigenes hole ich ab, ein neues kaufe ich nach Rückfrage. */
     public void grossesStueck(CityMap.PointOfInterest shop, boolean boot, int i) {
         if (boot ? hatBoot(i) : hatFlugzeug(i)) { if (boot) fetchBoat(shop, i); else buyAircraft(shop, i); return; }
+        if (!boot && i == 5) { festpreis(shop, 0); return; }
         int preis = boot ? BOAT_PRICE[i] : AC_PRICE[i];
         MenuPanel m = new MenuPanel(boot ? BOAT_NAMES[i] : AC_NAMES[i]);
         m.text = boot ? BOAT_SIZE[i] + " lang, " + (int) BOAT_KMH[i] + " km/h. Nach dem Kauf liegt das Boot beim Händler im Wasser."
@@ -474,8 +475,10 @@ public class EconomySystem implements GameSystem {
         world.toast("Dein " + BOAT_NAMES[kind] + " liegt beim Händler im Wasser.", 4f, new Color(0.5f, 1f, 0.6f, 1));
     }
 
-    private static final String[] AC_NAMES = {"Propellerflugzeug", "Kunstflugzeug", "Frachtjet", "Helikopter", "Transporthelikopter"};
-    private static final int[] AC_PRICE = {90000, 140000, 400000, 220000, 350000};
+    private static final String[] AC_NAMES = {"Propellerflugzeug", "Kunstflugzeug", "Frachtjet", "Helikopter", "Transporthelikopter", "F-35 zum Festpreis*"};
+    /** Der Festpreis der F-35. Er gilt genau so lange, bis jemand zahlen will. */
+    private static final int FESTPREIS = 6000000;
+    private static final int[] AC_PRICE = {90000, 140000, 400000, 220000, 350000, FESTPREIS};
 
     private void openPlaneShop(CityMap.PointOfInterest shop) {
         MenuPanel m = new MenuPanel(shop.name);
@@ -483,9 +486,9 @@ public class EconomySystem implements GameSystem {
         for (int i = 0; i < AC_NAMES.length; i++) {
             final int kind = i;
             boolean own = (acMask & (1 << i)) != 0;
-            MenuPanel.Item it = m.add(AC_NAMES[i], own ? "HERHOLEN" : MenuUi.chf(AC_PRICE[i]), pp -> buyAircraft(shop, kind));
+            MenuPanel.Item it = m.add(AC_NAMES[i], own ? "HERHOLEN" : MenuUi.chf(AC_PRICE[i]), pp -> { if (kind == 5 && !hatFlugzeug(5)) festpreis(shop, 0); else buyAircraft(shop, kind); });
             if (!own) MenuUi.priceTag(it, world.money, AC_PRICE[i]);
-            it.sub = (own ? "Gehört dir. " : "") + (i >= 3 ? "Senkrechtstarter" : "Braucht eine Piste");
+            it.sub = (own ? "Gehört dir. " : "") + (i == 5 ? "Nachbrenner, Kanone, Suchraketen. *Preis fix. Ehrenwort." : i >= 3 ? "Senkrechtstarter" : "Braucht eine Piste");
             it.bar = Math.min(1f, AC_PRICE[i] / 400000f);
         }
         MenuUi.open(m);
@@ -532,11 +535,31 @@ public class EconomySystem implements GameSystem {
 
     /** Gekaufte Flugzeuge/Helis (Bit = Index in AC_NAMES), gespeichert. */
     public int acMask;
-    private final ch.blockcity.entity.Vehicle[] myAc = new ch.blockcity.entity.Vehicle[5];
+    private final ch.blockcity.entity.Vehicle[] myAc = new ch.blockcity.entity.Vehicle[6];
 
     /** Kaufen oder (wenn schon gekauft) kostenlos aufs Vorfeld holen. */
+    /** F-35 kaufen. Runde 0 ist der Festpreis, danach wird es jedes Mal teurer. */
+    private void festpreis(CityMap.PointOfInterest shop, int runde) {
+        MenuPanel m = new MenuPanel(runde == 0 ? "F-35 zum Festpreis" : runde == 1 ? "Ein kleines Missverständnis" : "Nachverhandlung Nummer " + (runde - 1));
+        int preis = runde == 0 ? FESTPREIS : FESTPREIS + 1300000 + (runde - 1) * 100000;
+        String[] t = {"Tarnkappenjet mit Nachbrenner, Kanone und Suchraketen. " + MenuUi.chf(FESTPREIS) + ", und das ist ein Festpreis. Fix. In Stein gemeisselt.",
+                "Der Festpreis war leider ein Missverständnis. Teuerung, Rohstoffe, und der Stein war nur Sandstein. Neu sind es " + MenuUi.chf(preis) + ".",
+                "Wir haben hart verhandelt. Die Sitzung mit Gipfeli hat " + MenuUi.chf(100000) + " gekostet, die sind jetzt auch drin.",
+                "Gute Nachricht: Wir haben ein Gutachten zum Festpreis. Schlechte Nachricht: Das Gutachten hatte auch einen Festpreis.",
+                "Sie könnten auch einfach drei Viertel eines Jets nehmen. Fliegen tut der halt nicht so gut.", "Bitte hören Sie auf zu verhandeln. Es wird nur schlimmer."};
+        m.text = t[Math.min(runde, t.length - 1)];
+        MenuPanel.Item it = m.add(runde == 0 ? "Zum Festpreis kaufen" : "Zähneknirschend zahlen", MenuUi.chf(preis), pp -> { if (runde == 0) festpreis(shop, 1); else { jetPreis = preis; buyAircraft(shop, 5); } });
+        MenuUi.priceTag(it, world.money, preis);
+        if (runde > 0 && runde < t.length - 1) m.add("Nachverhandeln", null, pp -> festpreis(shop, runde + 1));
+        m.add("Doch lieber ein Töffli", null, pp -> MenuUi.close());
+        MenuUi.open(m);
+    }
+    private int jetPreis = FESTPREIS + 1300000;
+    /** Test: durch alle Runden kaufen. */
+    public void debugJet() { festpreis(world.city.nearestPoi("plane_shop", world.player.pos), 0); }
+
     private void buyAircraft(CityMap.PointOfInterest shop, int kind) {
-        int price = AC_PRICE[kind];
+        int price = kind == 5 ? jetPreis : AC_PRICE[kind];
         boolean own = (acMask & (1 << kind)) != 0;
         if (!own && world.money < price) return;
         ch.blockcity.entity.Vehicle old = myAc[kind];
@@ -556,11 +579,13 @@ public class EconomySystem implements GameSystem {
             case 0: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.PROP, spot.x, spot.z, yaw); break;
             case 1: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.STUNT, spot.x, spot.z, yaw); break;
             case 2: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.JET, spot.x, spot.z, yaw); break;
+            case 5: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.F35, spot.x, spot.z, yaw); break;
             default: v = ch.blockcity.aircraft.Helicopter.create(world, kind == 4, spot.x, 0f, spot.z, yaw); break;
         }
         myAc[kind] = v;
         MenuUi.close();
-        world.toast("Dein " + AC_NAMES[kind] + " steht auf dem Vorfeld!", 4f, new Color(0.5f, 1f, 0.6f, 1));
+        if (kind == 5) world.toast(own ? "Deine F-35 steht bereit. Das Software Update folgt später." : "Deine F-35 steht auf dem Vorfeld! Lärmschutz, Hangar und Software werden separat verrechnet.", 6f, new Color(0.5f, 1f, 0.6f, 1));
+        else world.toast("Dein " + AC_NAMES[kind] + " steht auf dem Vorfeld!", 4f, new Color(0.5f, 1f, 0.6f, 1));
     }
 
     /** Kräftigste (gesättigtste) Lackfarbe des Typs, sonst Grau. */

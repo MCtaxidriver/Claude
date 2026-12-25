@@ -27,6 +27,10 @@ public final class VehicleType {
     public float turnRate = 2.1f;
     public float mass = 1300f;  // kg (für Stösse)
     public float health = 100f;
+    /** Anteil vom Schaden, der durchkommt. 1 = normales Blech. */
+    public float schutz = 1f;
+    /** Superauto aus den Villengaragen. */
+    public static final String SUPER = "tornado";
     // Modell
     public float length, width, bodyH, cabinH, wheelR = 0.34f;
     public int style = STYLE_CAR;
@@ -167,6 +171,12 @@ public final class VehicleType {
         t = add(new VehicleType("sportbike", "Blitzrad", 15000, 230, 9.0f, 2.1f, 0.7f, 0.55f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 200; t.health = 55; t.grip = 30; t.turnRate = 2.7f;
         t.paints = TOEFF; t.trafficWeight = 0.3f;
+
+        // Das Superauto gibt es nur in den Garagen der grossen Villen: kaum kaputt zu kriegen und klebt auf der Strasse
+        t = new VehicleType(SUPER, "Föhn Tornado X", 2000000, 420, 19f, 4.75f, 2.12f, 0.46f, 0.4f);
+        t.wheelR = 0.37f; t.cabinLen = 0.44f; t.cabinShift = 0f; t.mass = 4200; t.grip = 68; t.turnRate = 2.7f; t.brake = 70; t.health = 300; t.schutz = .05f; t.spoiler = true;
+        t.paints = new Color[]{c(0.06f, 0.07f, 0.09f), c(0.93f, 0.94f, 0.95f), c(0.75f, 0.06f, 0.08f), c(0.05f, 0.42f, 0.5f), c(0.95f, 0.62f, 0.05f)}; t.trafficWeight = 0; t.buyable = false;
+        TYPES.put(t.id, t);
 
         // Fahrzeuge der Armee stehen nur im Register. Kaufen kann ich sie nicht, stehlen schon
         t = new VehicleType("armee", "Armee-Geländewagen", 60000, 165, 5.2f, 4.7f, 2.05f, 0.92f, 0.72f);

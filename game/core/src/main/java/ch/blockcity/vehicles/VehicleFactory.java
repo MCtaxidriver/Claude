@@ -415,6 +415,13 @@ public final class VehicleFactory {
                     }
                     s.box(dark,0,y0,frontZ,W+.12f,.09f,.25f);
                 }
+                if (t.id.equals(VehicleType.SUPER)) { // Finne, Luftkanäle, Keilnase und Lichtbänder
+                    Material band = emissiveMat("bandSuper", .25f, .95f, 1f);
+                    s.box(paint, 0, y0 + bh * .3f, frontZ + .16f, W * .8f, bh * .5f, .4f); s.box(dark, 0, y0, frontZ + .2f, W + .2f, .07f, .55f);
+                    s.box(paint, 0, top + ch * .75f, -L * .26f, .09f, ch * 1.3f, L * .42f); s.box(dark, 0, top + .05f, -L * .3f, cw * .7f, .14f, L * .3f);
+                    for (int sx = -1; sx <= 1; sx += 2) { s.box(paint, sx * W * .43f, y0 + bh * .95f, L * .3f, W * .2f, bh * .35f, L * .26f); s.box(paint, sx * W * .45f, y0 + bh * .95f, -L * .3f, W * .2f, bh * .45f, L * .3f); s.box(dark, sx * (W / 2 + .03f), y0 + bh * .45f, -L * .06f, .08f, bh * .5f, L * .26f); s.box(band, sx * (W / 2 + .08f), y0 + bh * .2f, 0, .04f, .05f, L * .5f); s.box(band, sx * W * .32f, y0 + bh * .72f, frontZ + .2f, W * .24f, .05f, .3f); s.box(dark, sx * .3f, y0 + .1f, -L / 2 - .08f, .24f, .2f, .2f); }
+                    s.box(band, 0, y0 + bh * .8f, -L / 2 - .02f, W * .9f, .06f, .05f); s.box(dark, 0, y0, -L / 2 - .02f, W * .9f, .14f, .3f);
+                }
                 if (t.spoiler) {
                     s.box(paint, 0, top + 0.45f, -L / 2f + 0.25f, W * 0.92f, 0.06f, 0.45f);
                     s.box(dark, -W * 0.3f, top + 0.22f, -L / 2f + 0.25f, 0.06f, 0.4f, 0.1f);

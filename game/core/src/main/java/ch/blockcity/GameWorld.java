@@ -24,7 +24,7 @@ import java.util.Random;
  */
 public class GameWorld {
     /** Steht im Startmenü und in der Begrüssung. Muss zu versionName in android/build.gradle passen. */
-    public static final String VERSION = "3.3";
+    public static final String VERSION = "3.4";
     public final Models models;
     public final CityMap city;
     public final Controls controls;
@@ -130,6 +130,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.activities.Faehigkeiten(this));
         systems.add(new ch.blockcity.world.Falke(this));
         systems.add(new ch.blockcity.economy.Boerse(this));
+        systems.add(new ch.blockcity.economy.Batzen(this));
         systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }
@@ -215,7 +216,9 @@ public class GameWorld {
     /** Bodenhöhe an (x,z) für einen Körper auf Höhe y (Dächer zählen, wenn man darüber ist). */
     public float groundHeight(float x, float z, float y) {
         int cx = CityMap.cellOf(x), cz = CityMap.cellOf(z);
-        float h = city.oben(x, z, y);
+        float h = city.etagenboden(x, y, z);
+        if (h > -900) return h;
+        h = city.oben(x, z, y);
         if (h > -500f) return Math.max(h, city.tile(cx, cz) == CityMap.WATER ? -0.6f : city.boden(x, z));
         if (city.innen != null) { float b = city.innen.bodenhoehe(x, y, z); if (b >= 0) return b; }
         if (city.wasser(x, z)) return -0.6f;

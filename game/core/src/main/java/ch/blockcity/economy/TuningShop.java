@@ -242,6 +242,11 @@ public class TuningShop implements GameSystem {
                 if (world.player.vehicle != car || !world.spendMoney(preis, "Lackierung")) return;
                 car.repaint(farbe);
                 EconomySystem.get(world).repainted(car, Color.rgba8888(farbe));
+                if (!EconomySystem.get(world).isMine(car) && ch.blockcity.home.HomeSystem.klaubar(car)) {
+                    car.umlackiert = true;
+                    ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
+                    world.toast(hs != null && hs.habe(car.type) ? "Diesen Wagen hast du schon, behalten kannst du ihn nicht." : "Niemand erkennt ihn wieder. Fahr ihn in deine Garage, dann gehört er dir.", 5f, new Color(0.5f, 1f, 0.6f, 1));
+                }
                 if (world.wantedLevel > 0) {
                     ch.blockcity.police.WantedSystem.clear(world);
                     world.toast("Fahndung gelöscht", 3f);

@@ -9,7 +9,7 @@ import com.badlogic.gdx.math.MathUtils;
 /** Handy-App AUTOS: eigene Autos verwalten (holen, zurück in die Garage, verschieben, verkaufen) und Händler finden. */
 public class GarageApp extends PhoneApp {
     private static final int LIST = 0, DETAIL = 1, MOVE = 2, BUY = 3;
-    private static final int B_PREV = 1, B_NEXT = 2, B_BUY = 3, B_BACK = 4, B_FETCH = 5, B_RETURN = 6, B_MOVE = 7, B_SELL = 8, B_MOVESEITE = 9, B_ROW0 = 100, B_HOME0 = 200;
+    private static final int B_PREV = 1, B_NEXT = 2, B_BUY = 3, B_BACK = 4, B_FETCH = 5, B_RETURN = 6, B_MOVE = 7, B_SELL = 8, B_MOVESEITE = 9, B_HEIL = 10, B_ROW0 = 100, B_HOME0 = 200;
     private static final int ROWS = 5;
     final CarShopApp shop = new CarShopApp();
     void zumKatalog() { press(B_BUY); }
@@ -101,8 +101,7 @@ public class GarageApp extends PhoneApp {
         float ly = y + h - m * 0.5f - hud.textHeight(0.9f) * 1.7f, st = hud.textHeight(0.8f) * 1.7f;
         hud.drawText("GARAGE: " + hm.name.toUpperCase(), x + m, ly, 0.8f, WHITE, 0);
         hud.drawText(out ? "STATUS: UNTERWEGS" : "STATUS: IN DER GARAGE", x + m, ly - st, 0.8f, out ? GOLD : GREEN, 0);
-        float mx = t != null ? t.health * ch.blockcity.vehicles.VehicleFactory.HP_MULT : 1f;
-        sb.setLength(0); sb.append("ZUSTAND: ").append(Math.round(Math.min(1f, hm.gHp[k] / Math.max(1f, mx)) * 100f)).append(" %");
+        sb.setLength(0); sb.append("ZUSTAND: ").append(hs.condition(hm, k)).append(" %"); if (hm.gHeiss[k]) sb.append(", GESTOHLEN");
         hud.drawText(sb.toString(), x + m, ly - 2 * st, 0.8f, WHITE, 0);
         int val = hs.sellValue(hm, k);
         float bw = w - 2 * m, gap = m * 0.4f;
@@ -111,9 +110,13 @@ public class GarageApp extends PhoneApp {
         by0 += bb + gap;
         btn(hud, x + m, by0, bw, bb, sellConfirm ? "SICHER? NOCHMAL TIPPEN" : "VERKAUFEN  " + ch.blockcity.economy.MenuUi.chf(val), 0.8f, 0.6f, 0.22f, 0.2f, B_SELL);
         by0 += bb + gap;
-        btn(hud, x + m, by0, bw, bb, "IN ANDERE GARAGE VERSCHIEBEN", 0.8f, 0.25f, 0.35f, 0.55f, B_MOVE);
+        float hw = out ? (bw - gap) / 2 : bw;
+        btn(hud, x + m, by0, hw, bb, out ? "ANDERE GARAGE" : "IN ANDERE GARAGE VERSCHIEBEN", 0.8f, 0.25f, 0.35f, 0.55f, B_MOVE);
+        if (out) btn(hud, x + m + hw + gap, by0, hw, bb, "ZURÜCK IN GARAGE", 0.8f, 0.25f, 0.45f, 0.4f, B_RETURN);
         by0 += bb + gap;
-        if (out) { btn(hud, x + m, by0, bw, bb, "ZURÜCK IN DIE GARAGE", 0.8f, 0.25f, 0.45f, 0.4f, B_RETURN); by0 += bb + gap; }
+        int rep = hs.garageRepairPrice(hm, k); // 200 fürs Bringen, dazu die Reparatur
+        btn(hud, x + m, by0, bw, bb, rep == 0 ? "BRINGEN UND REPARIEREN: IST HEIL" : "BRINGEN UND REPARIEREN  " + ch.blockcity.economy.MenuUi.chf(CarShopApp.DELIVERY + rep), 0.8f, rep == 0 ? 0.24f : 0.15f, rep == 0 ? 0.27f : 0.45f, rep == 0 ? 0.3f : 0.55f, B_HEIL);
+        by0 += bb + gap;
         btn(hud, x + m, by0, bw, bb, "HIERHER BRINGEN  " + ch.blockcity.economy.MenuUi.chf(CarShopApp.DELIVERY), 0.8f, 0.2f, 0.5f, 0.3f, B_FETCH);
     }
 
@@ -166,6 +169,17 @@ public class GarageApp extends PhoneApp {
                 world.toast("Dein Auto steht auf der Strasse bereit.", 3f, GREEN);
                 if (closePhone != null) closePhone.run();
                 return;
+            case B_HEIL: {
+                int rep = hs.garageRepairPrice(hm, selSlot);
+                if (rep == 0) { say("Das Auto ist heil. Nimm HIERHER BRINGEN.", 2.5f); return; }
+                boolean drin = hm.gLive[selSlot] != null && world.player.vehicle == hm.gLive[selSlot];
+                if (!world.spendMoney(CarShopApp.DELIVERY + rep, "Auto repariert und geliefert")) { say("Zu wenig Geld", 2f); return; }
+                hs.heilen(hm, selSlot);
+                if (!drin) hs.deliver(hm, selSlot);
+                world.toast(drin ? "Der Mechaniker hat dein Auto gleich hier repariert." : "Dein Auto steht repariert auf der Strasse bereit.", 3f, GREEN);
+                if (closePhone != null) closePhone.run();
+                return;
+            }
             case B_RETURN: hs.returnToGarage(hm, selSlot); say("Zurück in der Garage", 2f); return;
             case B_MOVE: mode = MOVE; movePage = 0; return;
             case B_MOVESEITE: movePage++; return;

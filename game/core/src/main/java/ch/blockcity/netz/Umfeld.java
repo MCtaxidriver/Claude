@@ -213,7 +213,7 @@ public final class Umfeld {
     private boolean meins(Vehicle v) {
         ch.blockcity.economy.EconomySystem e = ch.blockcity.economy.EconomySystem.get(w);
         ch.blockcity.missions.MissionSystem ms = ch.blockcity.missions.MissionSystem.get(w);
-        return v.dienst || e != null && e.isMine(v) || ms != null && ms.active != null && ms.active.gehoert(v);
+        return v.dienst || v instanceof Car c && c.umlackiert || e != null && e.isMine(v) || ms != null && ms.active != null && ms.active.gehoert(v);
     }
 
     /** Treffer an fremden Figuren melden. */
@@ -402,6 +402,7 @@ public final class Umfeld {
             PedestrianSystem ps = w.system(PedestrianSystem.class);
             if (ps != null && !p.dead) ps.spawnAt(w, p.pos.x, p.pos.z, p.rolle).netzUebernehmen(p.look, p.pos, p.yaw);
         } else if (f instanceof FremdAuto a && !a.dead) {
+            if (a.display) { entfernen(f); return; } // sein gekauftes Auto nimmt er mit, sonst könnte ich es behalten
             boolean fuhr = a.driver != null && !a.police;
             if (a.police && a.driver != null) { entfernen(f); return; } // Streifen gehören zu dem, den sie jagen
             Car c = zuMir(a);

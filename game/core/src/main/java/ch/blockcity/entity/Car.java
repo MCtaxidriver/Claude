@@ -66,7 +66,7 @@ public class Car extends Vehicle {
     }
     /** Mündung der Kanone. */
     public Vector3 muendung(Vector3 out) { return out.set(pos.x - forwardX() * 0.25f + MathUtils.sin(turmYaw) * 5f, pos.y + 1.8f, pos.z - forwardZ() * 0.25f + MathUtils.cos(turmYaw) * 5f); }
-    @Override public void damage(float menge, Actor quelle) { super.damage(panzer() && menge < 30f ? menge * 0.12f : menge, quelle); }
+    @Override public void damage(float menge, Actor quelle) { if (type != null) menge *= type.schutz; super.damage(panzer() && menge < 30f ? menge * 0.12f : menge, quelle); }
     private boolean burntApplied;
     // Aussehen: Schaden, Licht
     private final Color basePaint = new Color(0.8f, 0.1f, 0.1f, 1f);
@@ -81,6 +81,8 @@ public class Car extends Vehicle {
 
     public Car() { radius = 1.6f; displayName = "Auto"; }
 
+    /** Gestohlen und im Spritzwerk neu lackiert: In der eigenen Garage gehört es mir. */
+    public boolean umlackiert;
     public Color lack() { return basePaint; }
     /** Neu lackieren (Spritzwerk). */
     public void repaint(Color c) {
@@ -132,6 +134,7 @@ public class Car extends Vehicle {
         lastUsedTime = world.time;
         trafficOwned = false;
         if (c.hornPressed) honk(true);
+        if (type != null && type.schutz < 1 && health < maxHealth) health = Math.min(maxHealth, health + maxHealth * .01f * dt); // das Superauto flickt sich selber
         drive(world, c.moveY, c.moveX, c.brake, dt);
     }
 
@@ -164,7 +167,7 @@ public class Car extends Vehicle {
         // Weltgeschwindigkeit aus Längs/Quer (nach Gas/Bremse)
         float vx = fx * speed + lx * slip, vz = fz * speed + lz * slip;
 
-        float g = grip * ch.blockcity.weather.WeatherSystem.gripFactor * (handbrake ? 0.22f : 1f);
+        float g = grip * (type != null && type.schutz < 1 ? 1 : ch.blockcity.weather.WeatherSystem.gripFactor) * (handbrake ? 0.22f : 1f);
         float sp = Math.abs(speed);
         float spN = Math.min(1f, sp / maxSpeed);
         float steerFactor = MathUtils.clamp(sp / 5f, 0, 1) * (1f - 0.62f * spN * spN - 0.1f * spN);
@@ -187,7 +190,9 @@ public class Car extends Vehicle {
         latAcc = sp * rate;
         steerIn = steer;
         bergkraft(world, dt);
-        integrate(world, dt);
+        // Sehr schnelle Autos gehen in Teilschritten, sonst springen sie durch dünne Mauern
+        int n = Math.max(1, MathUtils.ceil((float) Math.sqrt(speed * speed + slip * slip) * dt / 2.6f));
+        for (int i = 0; i < n; i++) integrate(world, dt / n);
         animate(world, dt);
     }
 

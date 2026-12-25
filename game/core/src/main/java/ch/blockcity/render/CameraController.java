@@ -199,11 +199,11 @@ public class CameraController {
         desired.set(target).mulAdd(dir, d);
         float engZiel = drin ? MathUtils.clamp((2.1f - d) / 1.2f, 0f, 1f) : 0f;
         eng += (engZiel - eng) * (dt >= 1f ? 1f : Math.min(1f, 5f * dt));
-        float unten = w.city.boden(desired.x, desired.z) + 0.4f;
+        float unten = (w.city.keller != null ? w.city.keller.y : w.city.boden(desired.x, desired.z)) + 0.4f; // hinter der Kellerwand liegt sonst wieder die Wiese
         if (desired.y < unten) desired.y = unten;
         float k = dt >= 1f || ch.blockcity.world.Falke.fliegt() ? 1f : Math.min(1f, 18f * dt);
         cam.position.lerp(desired, k);
-        if (!drin) cam.position.y = Math.max(cam.position.y, w.city.boden(cam.position.x, cam.position.z) + 0.3f);
+        if (!drin && w.city.keller == null) cam.position.y = Math.max(cam.position.y, w.city.boden(cam.position.x, cam.position.z) + 0.3f);
         schnitt = false;
         if (v == null) { // was zwischen Kamera und Figur liegt, schneide ich weg
             dir.set(cam.position).sub(target);

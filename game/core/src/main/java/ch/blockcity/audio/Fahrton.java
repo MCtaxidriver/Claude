@@ -55,7 +55,7 @@ final class Fahrton {
             else if (t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS) { m.klasse = LASTER; m.stimme = t.style == VehicleType.STYLE_BUS ? 0.9f : 1; }
             else switch (t.id) {
                 case "compact", "flink" -> { m.klasse = KLEIN; m.stimme = t.id.equals("flink") ? 1.1f : 1; }
-                case "supercar", "sports", "brise", "keil" -> { m.klasse = SPORT; m.stimme = t.id.equals("supercar") ? 1.12f : t.id.equals("keil") ? 1.06f : t.id.equals("brise") ? 0.93f : 1; }
+                case "supercar", "sports", "brise", "keil", "tornado" -> { m.klasse = SPORT; m.stimme = t.id.equals("tornado") ? 1.2f : t.id.equals("supercar") ? 1.12f : t.id.equals("keil") ? 1.06f : t.id.equals("brise") ? 0.93f : 1; }
                 case "suv", "van", "pickup", "ambulance", "ferien", "grat", "kurier" -> m.stimme = 0.84f;
                 case "luxury" -> m.stimme = 0.9f;
                 case "police" -> m.stimme = 1.06f;
@@ -176,7 +176,7 @@ final class Fahrton {
         if (f.exploded) return;
         float s = Math.abs(f.speed);
         if (f instanceof Helicopter) { float n = f.throttle; a.schleife(AudioSystem.LAST, rotor, 0.15f + 0.45f * n, 0.5f + 0.5f * n + s / 300 + MathUtils.clamp(f.vel.y, -6, 6) * 0.008f, 0); }
-        else if (((Airplane) f).spec == Airplane.JET) a.schleife(AudioSystem.LAST, duese, 0.2f + 0.45f * f.throttle, 0.6f + 0.55f * f.throttle + s / 900, 0);
+        else if (((Airplane) f).duese()) a.schleife(AudioSystem.LAST, duese, 0.2f + 0.45f * f.throttle, 0.6f + 0.55f * f.throttle + s / 900, 0);
         else a.schleife(AudioSystem.LAST, propeller, 0.28f + 0.32f * f.throttle, 0.55f + 0.5f * f.throttle + s / 420, 0);
         if (!f.grounded) a.schleife(AudioSystem.ROLLEN, a.klang("gegend_wind"), Math.min(0.55f, s / 130), 1 + s / 160, 0);
         else if (s > 2) a.schleife(AudioSystem.ROLLEN, asphalt, Math.min(0.5f, s / 60), 0.7f + s / 60, 0);
@@ -213,7 +213,7 @@ final class Fahrton {
             int rolle = i == 0 ? AudioSystem.VERKEHR : AudioSystem.VERKEHR2;
             if (!(q instanceof Vehicle v)) { if (a.ort(q.pos, 170)) a.schleife(rolle, rotor, 0.55f * a.ortLaut, 1, a.ortPan); continue; }
             Merk m = merk(v);
-            if (v instanceof Aircraft f) { if (a.ort(v.pos, 190)) a.schleife(rolle, f instanceof Helicopter ? rotor : ((Airplane) f).spec == Airplane.JET ? duese : propeller, 0.55f * a.ortLaut, (0.6f + 0.4f * f.throttle) * doppler(w, v), a.ortPan); continue; }
+            if (v instanceof Aircraft f) { if (a.ort(v.pos, 190)) a.schleife(rolle, f instanceof Helicopter ? rotor : ((Airplane) f).duese() ? duese : propeller, 0.55f * a.ortLaut, (0.6f + 0.4f * f.throttle) * doppler(w, v), a.ortPan); continue; }
             float sp = Math.abs(v.speed), max = v instanceof Car c ? c.maxSpeed : 25;
             getriebe(m, sp / max, sp > 1 ? 0.6f : 0, false, dt);
             if (!a.ort(v.pos, 58)) continue;

@@ -33,6 +33,7 @@ public final class AircraftModels {
         models.register("ac_prop", propPlane(mb));
         models.register("ac_stunt", stuntPlane(mb));
         models.register("ac_jet", cargoJet(mb));
+        models.register("ac_f35", tarnkappe());
         models.register("ac_heli", heliSmall(mb));
         models.register("ac_heli_big", heliBig(mb));
         models.register("ac_chute", parachute(mb));
@@ -136,6 +137,47 @@ public final class AircraftModels {
         box(mb, "wn", dark, 0, -1.85f, 5.6f, 0.4f, 0.7f, 0.7f);
         box(mb, "sn", metal, 0, -1.5f, 5.6f, 0.15f, 0.3f, 0.15f);
         return mb.end();
+    }
+
+    /** Tarnkappenjet aus schrägen Flächen, zwei schräge Leitwerke, eine Düse. Eigener Entwurf, kein genaues Vorbild. */
+    private static Model tarnkappe() {
+        ch.blockcity.weltraum.Bau b = new ch.blockcity.weltraum.Bau(), l = new ch.blockcity.weltraum.Bau();
+        int o = 0x6a727c, u = 0x4e555e, k = 0x5c646e, d = 0x1c2026;
+        // Querschnitte von vorn nach hinten: z, halbe Breite, oben, Kante, unten
+        float[][] q = {{7.3f, .06f, .02f, -.05f, -.1f}, {5.6f, .62f, .42f, .02f, -.42f}, {3.6f, .95f, .78f, .05f, -.62f}, {1.6f, 1.75f, .85f, .1f, -.78f}, {-2.6f, 1.8f, .82f, .1f, -.76f}, {-5.6f, 1.15f, .6f, .08f, -.56f}, {-6.6f, .72f, .48f, .05f, -.46f}};
+        for (int i = 0; i < q.length - 1; i++) for (int s = -1; s <= 1; s += 2) {
+            float[] a = q[i], c = q[i + 1]; float ax = a[1] * s, cx = c[1] * s, am = a[1] * .42f * s, cm = c[1] * .42f * s;
+            seite(b, o, s, am, a[2], a[0], ax, a[3], a[0], cx, c[3], c[0], cm, c[2], c[0]); seite(b, u, s, ax, a[3], a[0], am, a[4], a[0], cm, c[4], c[0], cx, c[3], c[0]);
+            if (s > 0) { seite(b, o, -1, am, a[2], a[0], -am, a[2], a[0], -cm, c[2], c[0], cm, c[2], c[0]); seite(b, u, 1, am, a[4], a[0], -am, a[4], a[0], -cm, c[4], c[0], cm, c[4], c[0]); }
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            platte(b, k, 1.6f * s, .1f, 1.5f, 5.4f * s, .05f, -2.4f, 5.4f * s, .05f, -3.3f, 1.6f * s, .1f, -3.6f, .16f); // Flügel
+            platte(b, k, 1.0f * s, .08f, -4.4f, 3.3f * s, .05f, -6.2f, 3.3f * s, .05f, -7, 1.0f * s, .08f, -6.6f, .12f); // Höhenruder
+            platte(b, o, 1.05f * s, .5f, -3.4f, 1.95f * s, 2.35f, -5.1f, 1.95f * s, 2.35f, -6, 1.0f * s, .5f, -5.6f, .13f); // Seitenruder
+            seite(b, d, s, 1.0f * s, .42f, 2.9f, 1.62f * s, .1f, 2.5f, 1.45f * s, -.55f, 2.4f, .95f * s, -.45f, 2.8f); // Lufteinlass
+            b.q(0xb8342c, 1.02f * s, .45f, -1, .5f, .02f, .5f); b.q(0xf4f4f4, 1.02f * s, .47f, -1, .34f, .02f, .1f); b.q(0xf4f4f4, 1.02f * s, .47f, -1, .1f, .02f, .34f); // Schweizerkreuz
+            b.q(d, 1.25f * s, -1.4f, -1.4f, .28f, .7f, .7f); b.q(0x9aa2aa, 1.25f * s, -.95f, -1.4f, .14f, .6f, .14f); // Fahrwerk
+        }
+        b.q(d, 0, -1.45f, 4.2f, .24f, .6f, .6f); b.q(0x9aa2aa, 0, -.95f, 4.2f, .12f, .7f, .12f);
+        b.rohr(0x3a3e44, 0, 0, 0, 0, .001f, 0, 8);
+        for (int i = 0; i < 12; i++) { float a = i * com.badlogic.gdx.math.MathUtils.PI2 / 12; b.q(i % 2 == 0 ? 0x30343a : 0x454a52, com.badlogic.gdx.math.MathUtils.sin(a) * .56f, com.badlogic.gdx.math.MathUtils.cos(a) * .5f + .02f, -6.9f, .3f, .28f, .8f); }
+        // Kanzel mit goldenem Schimmer
+        b.farbe(0x8a7434); float[][] g = {{4.9f, .3f, .36f, .4f}, {3.9f, .46f, .98f, .62f}, {2.6f, .5f, 1.12f, .76f}, {1.4f, .3f, .9f, .82f}};
+        for (int i = 0; i < 3; i++) { float[] a = g[i], c = g[i + 1]; for (int s = -1; s <= 1; s += 2) seite(b, 0x8a7434, s, 0, a[2], a[0], a[1] * s, a[3], a[0], c[1] * s, c[3], c[0], 0, c[2], c[0]); }
+        ModelBuilder mb = new ModelBuilder(); mb.begin();
+        Material m = ch.blockcity.weltraum.Bau.matt(); m.id = "paint"; mb.node().id = "body"; b.teil(mb, "f", m);
+        com.badlogic.gdx.graphics.g3d.model.Node n = mb.node(); n.id = "brenner"; n.translation.set(0, .02f, -7.1f);
+        for (int i = 0; i < 10; i++) { float a = i * com.badlogic.gdx.math.MathUtils.PI2 / 10, c = (i + 1) * com.badlogic.gdx.math.MathUtils.PI2 / 10, r = .42f; l.farbe(i % 2 == 0 ? 0x70c8ff : 0xffb060); l.dreieck(com.badlogic.gdx.math.MathUtils.sin(a) * r, com.badlogic.gdx.math.MathUtils.cos(a) * r, 0, com.badlogic.gdx.math.MathUtils.sin(c) * r, com.badlogic.gdx.math.MathUtils.cos(c) * r, 0, 0, 0, -3.4f); l.dreieck(com.badlogic.gdx.math.MathUtils.sin(c) * r, com.badlogic.gdx.math.MathUtils.cos(c) * r, 0, com.badlogic.gdx.math.MathUtils.sin(a) * r, com.badlogic.gdx.math.MathUtils.cos(a) * r, 0, 0, 0, -3.4f); }
+        l.teil(mb, "g", ch.blockcity.weltraum.Bau.leuchten(.7f, .6f, .5f));
+        return mb.end();
+    }
+    /** Viereck, das auf der linken und rechten Seite nach aussen zeigt. */
+    private static void seite(ch.blockcity.weltraum.Bau b, int f, int s, float... p) { b.farbe(f); if (s > 0) b.viereck(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11]); else b.viereck(p[9], p[10], p[11], p[6], p[7], p[8], p[3], p[4], p[5], p[0], p[1], p[2]); }
+    /** Dünne Platte mit Dicke t, von beiden Seiten sichtbar. */
+    private static void platte(ch.blockcity.weltraum.Bau b, int f, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz, float t) {
+        float h = t / 2; boolean steil = Math.abs(by - ay) > Math.abs(bx - ax); float x = steil ? h : 0, y = steil ? 0 : h;
+        for (int s = -1; s <= 1; s += 2) seite(b, s > 0 ? f : ch.blockcity.weltraum.Bau.heller(f, .85f), s, ax + s * x, ay + s * y, az, bx + s * x, by + s * y, bz, cx + s * x, cy + s * y, cz, dx + s * x, dy + s * y, dz);
+        for (int s = -1; s <= 1; s += 2) seite(b, s < 0 ? f : ch.blockcity.weltraum.Bau.heller(f, .85f), -s, ax + s * x, ay + s * y, az, bx + s * x, by + s * y, bz, cx + s * x, cy + s * y, cz, dx + s * x, dy + s * y, dz);
     }
 
     /** Kleiner Helikopter mit Kufen. gearHeight 1.2, Rotor 9.5 m. */

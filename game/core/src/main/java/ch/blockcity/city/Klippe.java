@@ -34,6 +34,7 @@ public final class Klippe {
     static void platz(CityMap m) {
         for (int z = STRASSE - 2; z <= LZ - 1; z++) for (int x = LX; x < LX + L + 2; x++) if (m.tile(x, z) == GRASS) m.tiles[idx(x, z)] = PLAZA;
         for (int z = LZ; z < LZ + L; z++) for (int x = LX; x < LX + L; x++) m.tiles[idx(x, z)] = HOF;
+        for (int x = LX; x < LX + L; x++) m.tiles[idx(x, LZ - 1)] = EINFAHRT; // vorne offen, sonst steht dort eine Hofmauer ohne Ausgang
     }
 
     public static boolean auf(int x, int z) { return x >= 7 && x <= 62 && Math.abs(z - Z) <= RZ + 1; }

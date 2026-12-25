@@ -597,7 +597,7 @@ class Einrichter {
             case WAFFEN -> waffen();
             case AUTOS -> autos();
             case BOOTE -> { theke(2.4f, true, false, 0x2f7ab8); for (int k : new int[]{1, 2, 0, 3}) modell(Art.BOOT, k, 2.6f, 3.4f); pflanze(); bild(); }
-            case FLUGZEUGE -> { theke(2.4f, true, false, 0x2f7ab8); for (int k = 0; k < 5; k++) modell(Art.FLUGZEUG, k, 2.8f, 3f); pflanze(); schirmregal(); }
+            case FLUGZEUGE -> { theke(2.4f, true, false, 0x2f7ab8); for (int k = 0; k < 6; k++) modell(Art.FLUGZEUG, k, 2.8f, 3f); pflanze(); schirmregal(); }
             case KLEIDER -> kleider();
             case TANKSTELLE -> { theke(3, true, false, 0xd07828); regal(true, ALLE); automat(); for (int i = 0; i < 4; i++) regal(false, ALLE); gondel(); gaeste(1); }
             case BANK -> bank();

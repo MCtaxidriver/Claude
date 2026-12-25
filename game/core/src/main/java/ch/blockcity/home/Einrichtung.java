@@ -16,7 +16,7 @@ final class Einrichtung {
     static final String[] NAMEN = {"Klassisch", "Modern", "Chalet", "Luxus", "Gamer", "Strand", "Weltraum"};
     static final String[] INFO = {"Warmes Holz und rote Teppiche", "Weiss, Beton und klare Linien", "Täfer, Felle und Kuhglocken", "Marmor, Gold und ein Flügel", "Neonlicht und drei Bildschirme", "Blau, Weiss und Treibholz", "Wie in der Raumstation"};
     /** Wand, Sockel, Boden, Boden 2, Holz, Polster, Decke, Teppich, Akzent, Lampenlicht. */
-    private static final int[][] F = {
+    static final int[][] F = {
             {0xe8dcc0, 0x8a5a34, 0x9a6a3c, 0x8c5e34, 0x7a4a28, 0x7a3a34, 0x3a5a9a, 0x9a2f36, 0xd8b060, 0xffe2a8},
             {0xf0f0ee, 0xd8d8d6, 0xb8b8b6, 0xacacaa, 0x2c2c30, 0x4c525c, 0x9aa4ae, 0xe0e0dc, 0xe87830, 0xfff4e0},
             {0xb0783f, 0x8a5628, 0x9c6430, 0x8c5626, 0x6a3e1c, 0xa83028, 0xc8302a, 0xe8e0d0, 0x2f6a3c, 0xffd890},
@@ -43,7 +43,7 @@ final class Einrichtung {
 
     static Model bauen(HouseBuilder.Spec s, int stil) {
         Einrichtung e = new Einrichtung(s, stil);
-        e.huelle(); e.schlafen(); e.wohnen(); e.kueche(); e.spiel(); e.trophaeen(); e.dekoration(); if (s.form > 0) e.luxus();
+        e.huelle(); e.schlafen(); e.wohnen(); e.kueche(); e.spiel(); e.trophaeen(); e.dekoration(); if (s.form > 0) e.luxus(); Etagen.lifttuer(e.b, e.l, s);
         ModelBuilder mb = new ModelBuilder();
         mb.begin();
         e.b.teil(mb, "moebel", Bau.matt());

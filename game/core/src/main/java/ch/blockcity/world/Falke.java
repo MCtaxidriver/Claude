@@ -110,7 +110,7 @@ public final class Falke implements GameSystem {
     /** Übernimmt die Bewegung, solange ich fliege. Aus Player.update. */
     public static boolean steuern(GameWorld w, Player p, Controls c, float dt, boolean drin) {
         Falke f = an ? get(w) : null;
-        if (f == null || w.city.fremd != null || drin || w.city.keller != null) { fliegt = nitro = false; return false; }
+        if (f == null || w.city.fremd != null || drin || w.city.keller != null || w.city.etage != null) { fliegt = nitro = false; return false; }
         if (!fliegt) {
             f.start = c.jump && !p.onGround ? f.start + dt : p.onGround && c.jump ? f.start : 0;
             if (f.start < .2f && !(f.bNitro != null && f.bNitro.held) && !c.sprint) return false;
@@ -154,6 +154,11 @@ public final class Falke implements GameSystem {
         AudioSystem.triebwerk(nitro ? .8f : .35f);
         return true;
     }
+    /** Startschacht im Labor: schiesst mich fliegend über den Landeplatz. */
+    public static void starten(GameWorld w, float x, float y, float z) {
+        Player p = w.player; p.pos.set(x, y + 3, z); p.vel.set(0, 95, 0); p.onGround = false; fliegt = true; nitro = false;
+        w.camera.snapTo(w); w.camera.shake(.4f); AudioSystem.play(w, "nitro", 1);
+    }
     /** Körperneigung im Flug in Grad. */
     public static float neigung(GameWorld w) { Falke f = fliegt() ? get(w) : null; return f == null ? 0 : f.neigung; }
     /** Was vom Schaden durchkommt. Eigene Druckwellen und Stürze tun nie weh. */
@@ -176,8 +181,12 @@ public final class Falke implements GameSystem {
     }
     private static Vector3 mitte(Actor a, Vector3 aus) { return aus.set(a.pos).add(0, a instanceof Character c ? c.knockdownTimer > 0 ? .3f : 1 : a instanceof Vehicle ? .9f : 0, 0); }
     private static boolean weg(Actor a) { return a == null || a.dead || a.removed || a instanceof Character c && c.vehicle != null || a instanceof ch.blockcity.police.PoliceHeli h && h.gone; }
+    /** Die F-35 benutzt dieselben Suchraketen wie der Anzug. */
+    private ch.blockcity.aircraft.Airplane jet() { return w.player.vehicle instanceof ch.blockcity.aircraft.Airplane a && a.spec == ch.blockcity.aircraft.Airplane.F35 && !a.exploded ? a : null; }
+    private Vector3 hier() { return w.player.vehicle != null ? w.player.vehicle.pos : w.player.pos; }
+    private Vector3 tempo() { return w.player.vehicle != null ? w.player.vehicle.vel : w.player.vel; }
     private boolean frei(Actor a) {
-        von.set(w.player.pos).add(0, 1.5f, 0); mitte(a, a1).sub(von); float d = a1.len();
+        von.set(hier()).add(0, 1.5f, 0); mitte(a, a1).sub(von); float d = a1.len();
         return d < 1.5f || w.city.raycast(von, a1.scl(1 / d), d) >= d - 1.2f;
     }
     /** Nimmt die nächsten sichtbaren Feinde ins Visier, ohne Feinde das, worauf ich schaue. */
@@ -185,7 +194,7 @@ public final class Falke implements GameSystem {
         Player p = w.player; nz = 0;
         var k = w.camera.cam; a2.set(k.direction).nor();
         for (int runde = 0; runde < 24 && nz < erfasst.length; runde++) {
-            Actor best = null; float bd = 170 * 170;
+            Actor best = null; float bd = jet() != null ? 420 * 420 : 170 * 170;
             for (Character c : w.npcs) if (c.erfasst != rundeNr && feind(c)) { float d = c.pos.dst2(p.pos); if (d < bd) { bd = d; best = c; } }
             if (w.wantedLevel > 0) for (Vehicle f : w.vehicles) if (f.erfasst != rundeNr && f.police && !f.dead && !f.exploded && f.driver != null) { float d = f.pos.dst2(p.pos); if (d < bd) { bd = d; best = f; } }
             if (best == null) break;
@@ -196,18 +205,18 @@ public final class Falke implements GameSystem {
         var ps = ps(w);
         if (ps != null && ps.heli != null && !ps.heli.gone && ps.heli.pos.dst2(p.pos) < 260 * 260 && frei(ps.heli)) { if (nz == erfasst.length) nz--; erfasst[nz++] = ps.heli; }
         // Der Strahl beginnt auf Höhe der Figur, sonst trifft er, was zwischen ihr und der Kamera liegt
-        float vor = Math.max(0, von.set(p.pos).add(0, 1.4f, 0).sub(k.position).dot(a2)) + 1;
+        float vor = Math.max(0, von.set(hier()).add(0, 1.4f, 0).sub(k.position).dot(a2)) + (jet() != null ? 9 : 1);
         von.set(k.position).mulAdd(a2, vor);
-        CombatUtil.Hit h = CombatUtil.raycast(w, von, a2, 420, p, null);
+        CombatUtil.Hit h = CombatUtil.raycast(w, von, a2, jet() != null ? 900 : 420, p, p.vehicle);
         punkt.set(h.point); Actor genau = h.actor;
         if (nz > 0) return;
         if (genau == null || genau instanceof ch.blockcity.netz.Mitspieler) {
             genau = null; float bw = .985f; // rund zehn Grad um die Mitte
             for (int i = 0, n = w.npcs.size, m = w.vehicles.size; i < n + m; i++) {
                 Actor a = i < n ? w.npcs.get(i) : w.vehicles.get(i - n);
-                if (weg(a) || a instanceof Character c && c.kind || a instanceof ch.blockcity.netz.Mitspieler || a instanceof Vehicle f && (f.display || f.exploded || f.driver instanceof ch.blockcity.netz.Mitspieler || f instanceof ch.blockcity.netz.Geist)) continue;
+                if (a == p.vehicle || weg(a) || a instanceof Character c && c.kind || a instanceof ch.blockcity.netz.Mitspieler || a instanceof Vehicle f && (f.display || f.exploded || f.driver instanceof ch.blockcity.netz.Mitspieler || f instanceof ch.blockcity.netz.Geist)) continue;
                 mitte(a, a1).sub(von); float d = a1.len();
-                if (d < 4 || d > 240) continue;
+                if (d < 4 || d > (jet() != null ? 500 : 240)) continue;
                 float wi = a1.dot(a2) / d;
                 if (wi > bw && frei2(a, d)) { bw = wi; genau = a; }
             }
@@ -232,7 +241,7 @@ public final class Falke implements GameSystem {
             r.tempo.set(k % 2 == 0 ? 1 : -1, .5f + k / 2 * .35f, 0); // Seite und Höhe, die Richtung kommt beim Start
             k++;
         }
-        for (int i = 0; i < nz; i++) ch.blockcity.netz.Netz.schuss(v.set(p.pos).add(0, 1.5f, 0), mitte(erfasst[i], a1));
+        for (int i = 0; i < nz; i++) ch.blockcity.netz.Netz.schuss(v.set(hier()).add(0, 1.5f, 0), mitte(erfasst[i], a1));
     }
     private void raketenFlug(float dt) {
         Player p = w.player; WeaponSystem ws = WeaponSystem.get(w);
@@ -241,20 +250,20 @@ public final class Falke implements GameSystem {
             if (r.warte > 0 || r.zeit == 0) {
                 if ((r.warte -= dt) > 0) continue;
                 // Aus dem Rücken schräg nach oben und zur Seite, das eigene Tempo kommt dazu
-                float s = r.tempo.x, ho = r.tempo.y, y = w.camera.yaw;
-                r.ort.set(p.pos).add(MathUtils.cos(y) * s * .45f, 1.6f, -MathUtils.sin(y) * s * .45f);
-                r.tempo.set(MathUtils.cos(y) * s * 14 + MathUtils.sin(y) * 26, ho * 22, -MathUtils.sin(y) * s * 14 + MathUtils.cos(y) * 26).add(p.vel);
+                float s = r.tempo.x, ho = r.tempo.y, y = w.camera.yaw, breit = jet() != null ? 2.4f : .45f;
+                r.ort.set(hier()).add(MathUtils.cos(y) * s * breit, jet() != null ? -.6f : 1.6f, -MathUtils.sin(y) * s * breit);
+                r.tempo.set(MathUtils.cos(y) * s * 14 + MathUtils.sin(y) * 26, ho * 22, -MathUtils.sin(y) * s * 14 + MathUtils.cos(y) * 26).add(tempo());
                 AudioSystem.play(w, "rakete", .6f);
             }
             r.zeit += dt;
             if (r.ziel != null) { if (weg(r.ziel)) r.ziel = null; else mitte(r.ziel, r.punkt); }
-            a1.set(r.punkt).sub(r.ort); float d = a1.len(), t = (p.vel.len() + 95) * Math.min(1, .45f + r.zeit * 1.6f);
+            a1.set(r.punkt).sub(r.ort); float d = a1.len(), t = (tempo().len() + 95) * Math.min(1, .45f + r.zeit * 1.6f);
             r.tempo.lerp(a1.scl(t / Math.max(.01f, d)), Math.min(1, (r.zeit < .15f ? 1.5f : 5 + r.zeit * 9) * dt));
             float schritt = r.tempo.len() * dt;
             a2.set(r.tempo).nor();
-            CombatUtil.Hit h = CombatUtil.raycast(w, r.ort, a2, schritt, p, null);
+            CombatUtil.Hit h = CombatUtil.raycast(w, r.ort, a2, schritt, p, p.vehicle);
             boolean da = d < Math.max(1.6f, schritt), an = h.actor != null || h.solid;
-            if (da || an || r.zeit > 6) {
+            if (da || an || r.zeit > 8) {
                 r.da = false;
                 v.set(da ? r.punkt : an ? h.point : r.ort); if (!da) v.mulAdd(a2, -.3f);
                 Actor voll = h.actor != null ? h.actor : da ? r.ziel : null;
@@ -289,12 +298,34 @@ public final class Falke implements GameSystem {
             if (bStoss != null && (bStoss.getippt || bStoss.held) || taste && com.badlogic.gdx.Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.G)) druckwelle();
             if (bRakete != null && (bRakete.getippt || bRakete.held) || taste && com.badlogic.gdx.Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.H)) suchraketen();
             if (bRakete != null && bRakete.visible && (suche -= dt) <= 0) { suche = .25f; erfassen(); }
-        } else nz = 0;
+        } else if (jet() != null && !p.dead) jetWaffen(dt);
+        else nz = 0;
         if (p.vehicle == null && standort(von) && von.dst2(p.pos) < 2.6f * 2.6f) {
             p.claimAction("ANZUG");
             HomeSystem.get(w).hint = besitzt ? an ? "Tippe: Fluganzug ablegen" : "Tippe: Fluganzug anziehen" : "Tippe: Fluganzug FALKE X1";
             if (c.actionPressed) { c.actionPressed = false; if (besitzt) umziehen(w); else kaufmenu(); }
         }
+    }
+    private float kanone; private TouchControls.TouchButton jRakete, jBrenner, jKanone;
+    private final Vector3 lauf = new Vector3(), nase = new Vector3();
+    /** Knöpfe der F-35: Suchraketen, Kanone und Nachbrenner. */
+    private void jetWaffen(float dt) {
+        var a = jet(); var in = com.badlogic.gdx.Gdx.input;
+        if ((suche -= dt) <= 0) { suche = .25f; erfassen(); }
+        if (jRakete != null && (jRakete.getippt || jRakete.held) || in != null && in.isKeyJustPressed(com.badlogic.gdx.Input.Keys.H)) suchraketen();
+        a.brenner = jBrenner != null && jBrenner.held || w.controls.sprint;
+        if (a.brenner) { w.camera.fovOffset += 16; w.camera.shake(.015f); }
+        kanone -= dt;
+        if (!(jKanone != null && (jKanone.getippt || jKanone.held) || in != null && in.isKeyPressed(com.badlogic.gdx.Input.Keys.F)) || kanone > 0) return;
+        kanone = .07f;
+        float cp = MathUtils.cos(a.pitch);
+        lauf.set(a.forwardX() * cp, MathUtils.sin(a.pitch), a.forwardZ() * cp);
+        // Zielhilfe: Liegt ein erfasstes Ziel fast vor der Nase, zieht die Kanone dorthin
+        for (int i = 0; i < nz; i++) { mitte(erfasst[i], nase).sub(a.pos).nor(); if (nase.dot(lauf) > .985f) { lauf.set(nase); break; } }
+        CombatUtil.scatter(lauf, .006f);
+        nase.set(a.pos).mulAdd(lauf, 8);
+        CombatUtil.fireBullet(w, w.player, nase, nase, lauf, 600, 55, a);
+        AudioSystem.play(w, "minigun", .5f);
     }
     private void kaufmenu() {
         MenuPanel m = new MenuPanel("Fluganzug FALKE X1");
@@ -315,10 +346,12 @@ public final class Falke implements GameSystem {
         if (bNitro == null || t.get("fNitro") != bNitro) {
             bNitro = t.addButton("fNitro", "NITRO", -.355f, .175f, .085f, TouchControls.FOOT); bNitro.icon = TouchControls.ICON_FLAME;
             bStoss = t.addButton("fStoss", "WELLE", -.51f, .12f, .062f, TouchControls.FOOT); bRakete = t.addButton("fRakete", "RAKETE", -.51f, .29f, .062f, TouchControls.FOOT);
+            jRakete = t.addButton("jRakete", "RAKETE", -.2f, .36f, .085f, TouchControls.VEHICLE); jKanone = t.addButton("jKanone", "", -.42f, .3f, .075f, TouchControls.VEHICLE); jKanone.icon = TouchControls.ICON_BULLET; jBrenner = t.addButton("jBrenner", "BRENNER", -.27f, .14f, .085f, TouchControls.VEHICLE); jBrenner.icon = TouchControls.ICON_FLAME;
             bRunter = t.addButton("fRunter", "RUNTER", -.66f, .12f, .055f, TouchControls.FOOT);
         }
-        boolean da = an && w.city.fremd == null && !(w.city.innen != null && w.city.innen.drin(w.player.pos)) && w.city.keller == null;
+        boolean da = an && w.city.fremd == null && !(w.city.innen != null && w.city.innen.drin(w.player.pos)) && w.city.keller == null && w.city.etage == null;
         bNitro.visible = bStoss.visible = bRakete.visible = da; bRunter.visible = da && fliegt;
+        jRakete.visible = jKanone.visible = jBrenner.visible = jet() != null; jRakete.progress = Math.max(0, 1 - raketen / .9f);
         bStoss.progress = Math.max(0, 1 - stoss / .7f); bRakete.progress = Math.max(0, 1 - raketen / .9f);
     }
 
@@ -349,7 +382,7 @@ public final class Falke implements GameSystem {
             rakete.transform.setToTranslation(r.ort).rotate(Vector3.Z, a1.set(r.tempo).nor()).scl(1.3f); ctx.batch.render(rakete, ctx.env);
         }
         // Klammern um jedes erfasste Ziel, von weitem gleich gross
-        if (an && bRakete != null && bRakete.visible && !p.dead && p.vehicle == null) for (int i = 0; i < nz; i++) {
+        if (!p.dead && (jet() != null || an && bRakete != null && bRakete.visible && p.vehicle == null)) for (int i = 0; i < nz; i++) {
             Actor a = erfasst[i];
             if (weg(a)) continue;
             mitte(a, v); float g = Math.max(a instanceof Character ? 1 : a instanceof Vehicle f ? f.length * .5f : 4, v.dst(ctx.cam.position) * .028f);

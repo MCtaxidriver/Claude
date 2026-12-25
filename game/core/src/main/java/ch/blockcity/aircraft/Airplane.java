@@ -27,7 +27,22 @@ public class Airplane extends Aircraft {
     public static final Spec STUNT = new Spec("ac_stunt", "Kunstflugzeug", 58f, 29f, 21f, 1.9f, 1.25f, 1.7f, 1.45f, 1.3f, 7.4f, 8.4f, 2.4f, 8f, 140000);
     public static final Spec JET = new Spec("ac_jet", "Frachtjet", 105f, 44f, 34f, 0.8f, 0.75f, 0.9f, 0.8f, 2.2f, 17.5f, 20f, 4.5f, 10f, 400000);
 
+    /** Tarnkappenjet mit Nachbrenner, Kanone und Suchraketen. */
+    public static final Spec F35 = new Spec("ac_f35", "F-35", 190f, 38f, 28f, 1.7f, 1.3f, 1.5f, 1.4f, 1.75f, 14.6f, 10.8f, 3.2f, 16f, 6000000);
+
     public final Spec spec;
+    /** Nachbrenner an, nur bei der F-35. */
+    public boolean brenner;
+    public boolean duese() { return spec == JET || spec == F35; }
+    private com.badlogic.gdx.graphics.g3d.model.Node flamme;
+    @Override public void syncInstance() {
+        if (spec == F35) {
+            if (flamme == null) flamme = instance.getNode("brenner");
+            float g = !engineOn || exploded ? .001f : brenner ? 1.5f + MathUtils.random(.3f) : .25f + throttle * .35f + MathUtils.random(.06f);
+            flamme.scale.set(g > .01f ? .8f + g * .15f : .001f, g > .01f ? .8f + g * .15f : .001f, g);
+        }
+        super.syncInstance();
+    }
     private float stallToastCd;
     private boolean wasStalled;
 
@@ -35,6 +50,7 @@ public class Airplane extends Aircraft {
         this.spec = s;
         displayName = s.name; price = s.price;
         gearH = s.gear; length = s.len; width = 2.2f; radius = s.radius; exitSide = s.span * 0.3f;
+        if (s == F35) health = maxHealth = 2200;
         initModel(w, s.model);
     }
 
@@ -47,7 +63,7 @@ public class Airplane extends Aircraft {
         return a;
     }
 
-    @Override public float cameraDistance() { return spec == JET ? 26f : 16f; }
+    @Override public float cameraDistance() { return spec == JET ? 26f : spec == F35 ? 19f : 16f; }
     @Override public float cameraHeight() { return spec == JET ? 7f : 4.5f; }
 
     @Override
@@ -85,7 +101,8 @@ public class Airplane extends Aircraft {
 
         // Geschwindigkeit
         float target = throttle * s.vmax;
-        float thrust = (target - speed) * (grounded ? 0.12f : 0.2f);
+        if (brenner && driven) target = s.vmax * 1.75f;
+        float thrust = (target - speed) * (spec == F35 ? .34f : grounded ? 0.12f : 0.2f);
         if (target < speed) thrust *= 0.6f;
         speed += (thrust - 9.8f * MathUtils.sin(pitch) * 0.6f) * dt;
         if (grounded) {
@@ -148,7 +165,8 @@ public class Airplane extends Aircraft {
         vel.set(fx * vh, vy, fz * vh);
         if (pos.x < 4f) pos.x = 4f; else if (pos.x > wsz - 4f) pos.x = wsz - 4f;
         if (pos.z < 4f) pos.z = 4f; else if (pos.z > wsz - 4f) pos.z = wsz - 4f;
-        if (pos.y > 300f) { pos.y = 300f; if (pitch > 0) pitch = 0; }
+        float decke = spec == F35 ? 700 : 300;
+        if (pos.y > decke) { pos.y = decke; if (pitch > 0) pitch = 0; }
 
         // Bodenkontakt / Landung
         float g = w.groundHeight(pos.x, pos.z, pos.y - gearH);

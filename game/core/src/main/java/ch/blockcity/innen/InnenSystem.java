@@ -286,7 +286,7 @@ public final class InnenSystem implements GameSystem, GameListener {
         String name = switch (d.art) {
             case WAFFE -> "combat_w_" + ch.blockcity.combat.Weapon.get(d.wert).key;
             case BOOT -> new String[]{"boat_speed", "boat_jet", "boat_fish", "boat_speed"}[d.wert];
-            case FLUGZEUG -> new String[]{"ac_prop", "ac_stunt", "ac_jet", "ac_heli", "ac_heli_big"}[d.wert];
+            case FLUGZEUG -> new String[]{"ac_prop", "ac_stunt", "ac_jet", "ac_heli", "ac_heli_big", "ac_f35"}[d.wert];
             default -> null;
         };
         if (name == null) return;

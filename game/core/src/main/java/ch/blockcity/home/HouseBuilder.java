@@ -28,6 +28,7 @@ final class HouseBuilder {
         /** Abstand des Hauses vom linken Rand und Garagenplätze. Bis drei Autos stehen sie sichtbar vor dem Haus, darüber gibt es eine Tiefgarage. */
         float links = 1, vorn = 5;
         int plaetze = 1;
+        Etagen.Etage[] etagen;
         Spec form(int f, float links, float vorn) { form = f; this.links = links; this.vorn = vorn; return this; }
         boolean tief() { return plaetze > 3; }
         Spec(int cells, float w, float d, float gw, int wall, int trim, int roof, int floor, boolean upper, boolean pool) {
@@ -147,7 +148,8 @@ final class HouseBuilder {
         mb = new ModelBuilder(); part = 0;
         mb.begin();
         float zf = s.zf(), W = s.w, D = s.d, cx = s.x0() + W / 2f, cz = zf + D / 2f;
-        if (s.form > 0) { Villen.oben(s); return mb.end(); }
+        if (s.form > 0) { Villen.oben(s); Etagen.aussen(s); return mb.end(); }
+        Etagen.aussen(s);
         if (giebel(s)) { // Landhäuser bekommen ein richtiges Satteldach statt eines Deckels
             col(s.roof); box(cx, H, cz, W + .1f, .12f, D + .1f);
             float y = H + .1f;
@@ -177,6 +179,7 @@ final class HouseBuilder {
 
     /** Wände von Haus und Garage als Kollision (Welt-Ursprung ox, oz). Tür und Garagentor bleiben offen. */
     static void colliders(CityMap m, Spec s, float ox, float oy, float oz) {
+        Etagen.koerper(m, s, ox, oy, oz);
         if (s.form > 0) { Villen.koerper(m, s, ox, oy, oz); return; }
         float mx = ox + s.x0() + s.w / 2f, vz = oz + s.zf(), hz = vz + s.d;
         dach(m, mx, oy + H, vz - .2f, hz + .4f, s.w + .6f, .3f);
