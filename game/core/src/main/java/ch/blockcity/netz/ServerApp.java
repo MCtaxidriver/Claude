@@ -94,7 +94,7 @@ public final class ServerApp extends PhoneApp {
             // Balken wie beim Empfang: grün schnell, gelb mittel, rot zu
             for (int b = 0; b < 4; b++) { boolean voll = da && (s.ping < 40 ? 4 : s.ping < 100 ? 3 : s.ping < 220 ? 2 : 1) > b; box(hud, x + m * 1.25f + b * m * .22f, ry + rh * .3f, m * .16f, rh * (.12f + b * .09f), voll ? .3f : .3f, voll ? .85f : .32f, voll ? .4f : .36f, 1); }
             tx += m * .3f;
-            fit(hud, (s.name.isEmpty() ? s.adresse : "STADT VON " + s.name) + (meine ? "  (HIER BIST DU)" : ""), tx, z1, w * .48f, .9f, WHITE, 0);
+            fit(hud, (s.name.isEmpty() ? s.adresse : s.laeuft.equals("SERVER") ? s.name : "STADT VON " + s.name) + (meine ? "  (HIER BIST DU)" : ""), tx, z1, w * .48f, .9f, WHITE, 0);
             fit(hud, s.ping == -1 ? "FRAGE NACH ..." : s.ping == -2 ? "NICHT ERREICHBAR, " + s.adresse : s.leute < 0 ? "ÄLTERE VERSION, " + s.adresse : s.laeuft + ", VERSION " + (s.version.isEmpty() ? "?" : s.version) + ", " + s.ping + " MS", tx, z2, w * .48f, .7f, s.ping == -2 ? RED : GRAY, 0);
             if (da && s.leute >= 0) fit(hud, s.leute + "/" + s.plaetze, x + w - m * 1.6f - 2 * kw, ry + rh / 2 + th * .5f, w * .1f, 1, s.leute >= s.plaetze ? RED : GREEN, 2);
             if (da && !meine) btn(hud, x + w - m * 1.3f - kw, ry + rh * .14f, kw, rh * .72f, "BEITRETEN", .85f, .2f, .55f, .3f, REIN + i);
@@ -130,6 +130,8 @@ public final class ServerApp extends PhoneApp {
         }
     }
 
+    /** Test: tritt der Stadt bei, deren Name den Text enthält. */
+    public void debugRein(String text) { synchronized (liste) { for (Leitung.Stadt s : liste) { System.out.println("[SERVER] " + s.adresse + " " + s.name + " " + s.leute + "/" + s.plaetze + " " + s.version + " " + s.ping + " ms"); if (s.name.contains(text)) { rein(s.adresse); return; } } } }
     private void rein(String adresse) { Leitung l = Netz.leitung; if (start != null) start.los(() -> l.beitreten(adresse)); else l.beitreten(adresse); }
 
     @Override protected void press(int id) {

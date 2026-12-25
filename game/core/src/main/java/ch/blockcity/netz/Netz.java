@@ -241,6 +241,7 @@ public final class Netz {
             case "RA" -> m.raum = Integer.parseInt(p[2]);
             case "N", "A", "U", "Q", "Y", "J", "UE", "UN", "GI", "IM", "BD", "SP" -> umfeld.lies(m, p);
             case "$B", "$V", "$Z", "$G", "$A", "$N", "$K" -> ch.blockcity.economy.Grundbuch.get(welt).lies(m, p);
+            case "$R" -> ch.blockcity.world.Blitzer.vonNetz(welt, m, p);
             case "F" -> fangenSetzen(Integer.parseInt(p[2]), MathUtils.clamp(f(p[3]), 0, FANG_ZEIT));
             case "G" -> rennenSetzen(f(p[2]), f(p[3]), p[4], 5, m.name);
             case "Z" -> { if (rennen) { rennen = false; welt.toast(m.name + " gewinnt das Rennen!", 5, m.farbe); ch.blockcity.audio.AudioSystem.play("gescheitert", .7f, 1); } }

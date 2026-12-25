@@ -24,7 +24,7 @@ import java.util.Random;
  */
 public class GameWorld {
     /** Steht im Startmenü und in der Begrüssung. Muss zu versionName in android/build.gradle passen. */
-    public static final String VERSION = "3.2";
+    public static final String VERSION = "3.3";
     public final Models models;
     public final CityMap city;
     public final Controls controls;
@@ -129,6 +129,8 @@ public class GameWorld {
         systems.add(new ch.blockcity.economy.Grundbuch(this));
         systems.add(new ch.blockcity.activities.Faehigkeiten(this));
         systems.add(new ch.blockcity.world.Falke(this));
+        systems.add(new ch.blockcity.economy.Boerse(this));
+        systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]
         { ch.blockcity.debug.TestScenario ts = ch.blockcity.debug.TestScenario.create(this); if (ts != null) systems.add(ts); }
         // [UI]

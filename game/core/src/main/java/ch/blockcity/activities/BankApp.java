@@ -39,12 +39,13 @@ public class BankApp extends PhoneApp {
             case DALL: dep(e, world.money); break;
             default:
                 if (e.bank <= 0) { say("Das Konto ist leer", 2f); break; }
-                world.money += e.bank; e.bank = 0; say("Alles abgehoben", 2f); break;
+                int g = (int) Math.min(e.bank, (long) ch.blockcity.GameWorld.MAX_GELD - world.money); world.money += g; e.bank -= g; say("Alles abgehoben", 2f); break;
         }
     }
 
     private void dep(EconomySystem e, int a) {
         if (a <= 0 || world.money < a) { say("Zu wenig Bargeld", 2f); return; }
+        a = (int) Math.min(a, (long) ch.blockcity.GameWorld.MAX_GELD - e.bank);
         world.money -= a; e.bank += a; say("Eingezahlt", 2f);
     }
 }

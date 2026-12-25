@@ -11,7 +11,7 @@ public final class Icons {
             PHONE = 15, BULLET = 16, AIM = 17, JUMP = 18, CARDOOR = 19, BRAKEDISC = 20, MISSION = 21, EGG = 22, PIZZA = 23, STORY = 24, SPIELE = 25, AUFTRAG = 26, DISKETTE = 27;
     /** Kartentyp t (MapScreen-Index) -> Icon-Id MAP + t */
     public static final int MAP = 32;
-    public static final int FREUNDE = 200, BERUFE = 201;
+    public static final int FREUNDE = 200, BERUFE = 201, SERVER = 202, KOENNEN = 203, BOERSE = 204;
 
     /** Handyspiele in der Reihenfolge der App SPIELE. */
     public static final int SPIEL = 80;
@@ -46,6 +46,9 @@ public final class Icons {
             case "SPIELE": return SPIELE;
             case "FREUNDE": return FREUNDE;
             case "BERUFE": return BERUFE;
+            case "MEHRSPIELER": return SERVER;
+            case "FÄHIGKEITEN": return KOENNEN;
+            case "BÖRSE": return BOERSE;
             case "STORY": return STORY;
             case "CASINO": return CASINO;
             case "BANK": return BANK;
@@ -153,6 +156,16 @@ public final class Icons {
             case BERUFE: // Helm mit Lampe und gekreuztem Werkzeug
                 sr.setColor(.85f, .87f, .9f, 1); sr.rectLine(ox + .2f * sz, oy + .12f * sz, ox + .72f * sz, oy + .5f * sz, .09f * sz); sr.rectLine(ox + .8f * sz, oy + .12f * sz, ox + .28f * sz, oy + .5f * sz, .09f * sz);
                 circ(.5f, .55f, .3f, 1f, .82f, .15f); r(.14f, .47f, .72f, .1f, .95f, .7f, .1f); r(.44f, .6f, .12f, .26f, 1f, .92f, .5f);
+                break;
+            case SERVER: // drei Geräte im Schrank mit grünen Lichtern
+                for (int i = 0; i < 3; i++) { r(.18f, .16f + i * .24f, .64f, .19f, .88f, .91f, .95f); r(.24f, .22f + i * .24f, .07f, .07f, .25f, .85f, .4f); r(.35f, .22f + i * .24f, .07f, .07f, i == 1 ? 1 : .25f, i == 1 ? .7f : .85f, i == 1 ? .15f : .4f); r(.52f, .235f + i * .24f, .24f, .04f, .4f, .45f, .52f); }
+                break;
+            case KOENNEN: // Pfeil nach oben über drei Stufen
+                r(.14f, .14f, .2f, .16f, 1f, .85f, .3f); r(.38f, .14f, .2f, .3f, 1f, .75f, .2f); r(.62f, .14f, .2f, .44f, 1f, .62f, .15f); tri(.5f, .7f, .72f, .92f, .94f, .7f, 1f, 1f, 1f); r(.66f, .6f, .12f, .12f, 1f, 1f, 1f);
+                break;
+            case BOERSE: // steigender Kurs
+                r(.14f, .14f, .72f, .05f, .8f, .85f, .9f); r(.14f, .14f, .05f, .72f, .8f, .85f, .9f);
+                sr.setColor(.35f, 1f, .5f, 1); sr.rectLine(ox + .22f * sz, oy + .3f * sz, ox + .42f * sz, oy + .52f * sz, .07f * sz); sr.rectLine(ox + .42f * sz, oy + .52f * sz, ox + .56f * sz, oy + .42f * sz, .07f * sz); sr.rectLine(ox + .56f * sz, oy + .42f * sz, ox + .84f * sz, oy + .8f * sz, .07f * sz);
                 break;
             case FREUNDE:
                 r(0.24f, 0.56f, 0.18f, 0.18f, 1f, 0.8f, 0.6f);

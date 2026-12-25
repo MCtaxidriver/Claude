@@ -39,7 +39,7 @@ public class GameMenu implements Hud.Overlay {
     /** Welten-Menü: Platz der neuen Welt, Cheats-Wahl, Löschen-Bestätigung, schon im Spiel gewesen? */
     private int newSlot, delArm = -1;
     private boolean started;
-    private static boolean dbgCreated;
+    private static boolean dbgCreated; private float dbgT;
     private final TouchControls.MenuTouchHandler handler = this::onTouch;
     /** Serverliste, dieselbe Seite wie die App MEHRSPIELER im Handy. */
     private final ch.blockcity.netz.ServerApp server = new ch.blockcity.netz.ServerApp();
@@ -93,6 +93,7 @@ public class GameMenu implements Hud.Overlay {
         else if (n.equals("stats")) { screen = STATS; backTo = PAUSE; buildStats(); }
         else if (n.equals("ach")) { screen = ACH; backTo = PAUSE; }
         else if (n.equals("worlds")) { screen = WORLDS; }
+        else if (n.equals("server")) { action(B_SERVER, 1); return; }
         else if (n.equals("newworld")) { screen = NEWWORLD; newSlot = 1; }
         else if (n.equals("createworld")) { if (dbgCreated) return; dbgCreated = true; newSlot = 1; action(B_CREATE, 1); return; } // Test: Welt 2 ohne Cheats
         try { int pg = Integer.parseInt(System.getenv("BLOCKCITY_MENU_PAGE")); helpPage = Math.max(0, Math.min(HELP_PAGES.length - 1, pg)); achPage = Math.max(0, Math.min(ACH_PAGES - 1, pg)); } catch (RuntimeException ignored) { }
@@ -122,6 +123,7 @@ public class GameMenu implements Hud.Overlay {
             return;
         }
         if (cur == null) touch.menuHandler = handler;
+        if (screen == SERVER && System.getenv("BLOCKCITY_BEITRITT") != null && (dbgT += com.badlogic.gdx.Gdx.graphics.getDeltaTime()) > 9) { dbgT = -999; server.debugRein(System.getenv("BLOCKCITY_BEITRITT")); } // [DEBUG]
         gs.controls.mapPressed = false; gs.controls.actionPressed = false; gs.controls.missionPressed = false;
         if (gs.controls.menuPressed) {
             gs.controls.menuPressed = false;
@@ -272,15 +274,24 @@ public class GameMenu implements Hud.Overlay {
                     "MINIKARTE TIPPEN: KARTE. ZIEL LÖSCHEN: X",
                     "HANDY LINKS: AUFTRÄGE, SPIELE, APPS. II: PAUSE"},
             {"ZUSAMMEN SPIELEN",
-                    "HANDY, APP FREUNDE. ALLE IM GLEICHEN WLAN",
-                    "EIN ANDROID-HANDY TIPPT AUF STADT ÖFFNEN,",
-                    "DIE ANDEREN AUF BEITRETEN",
+                    "HAUPTMENÜ ODER HANDY: MEHRSPIELER ZEIGT ALLE STÄDTE",
+                    "EIN ANDROID-HANDY TIPPT AUF EIGENE ÖFFNEN,",
+                    "DIE ANDEREN TIPPEN IN DER LISTE AUF BEITRETEN",
                     "IPHONE: QR-CODE SCANNEN, DAS SPIEL LÄUFT IM BROWSER",
                     "BEIM AUTO EINES FREUNDES: MITFAHREN TIPPEN",
                     "AUFTRAG, BERUF ODER SPIEL STARTEN: DIE ANDEREN",
                     "SEHEN MITMACHEN. ALLE BEKOMMEN DEN GLEICHEN LOHN",
                     "KARTE: LANGE DRÜCKEN ZEIGT DEN ANDEREN EINE STELLE",
                     "KARTE: ROUTE TEILEN FÜHRT ALLE ZUM GLEICHEN ZIEL"},
+            {"NEU IN VERSION 3.3",
+                    "RINGSTRASSE: MIT VOLLGAS UM DIE GANZE KARTE",
+                    "GROSSE INSELRUNDE: FLAGGE AUF DER NORDBRÜCKE",
+                    "APP IMMOBILIEN: LÄDEN, HÄUSER, GANZE STRASSEN",
+                    "ZU MEHREREN: WER BEI DIR EINKAUFT, ZAHLT DIR 30 %",
+                    "APP FÄHIGKEITEN: 16 TALENTE OHNE OBERGRENZE",
+                    "BIS 3 AUTOS STEHEN VOR DEM HAUS, DARÜBER TIEFGARAGE",
+                    "FALKENHORST: VILLA AUF DER KLIPPE, MIT FLUGANZUG",
+                    "APP BÖRSE: AKTIEN UND LOTTO. RADARKÄSTEN AM RING"},
             {"NEU IN DER STADT",
                     "VERGNÜGUNGSPARK: RIESENRAD, KARUSSELL, ACHTERBAHN",
                     "COIFFEUR: HAARE UND BART. BRILLEN: KLEIDERLADEN",

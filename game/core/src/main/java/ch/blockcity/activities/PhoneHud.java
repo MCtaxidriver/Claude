@@ -28,7 +28,7 @@ public class PhoneHud implements Hud.Overlay {
             {"7007", "HELIKOPTER"}, {"5150", "VOLLE GESUNDHEIT"}, {"1969", "MONDGRAVITATION"}, {"2400", "UHRZEIT +6 H"}};
     /** Reihenfolge der Startseite. Apps, die hier fehlen, hänge ich hinten an. */
     private static final String[] ORDNUNG = {"AUFTRÄGE", "BERUFE", "STORY", "MEHRSPIELER", "FREUNDE", "IMMOBILIEN", "FÄHIGKEITEN", "SPIELE", "ERFOLGE", "STATISTIK", "SPEICHERN",
-            "AUTOS", "WAFFEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI RUFEN", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
+            "AUTOS", "WAFFEN", "BÖRSE", "BANK", "CASINO", "SCHATZSUCHE", "TAXI RUFEN", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
     private static final String[] SEITEN = {"ERFOLGE", "TAXI RUFEN", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
     private static final int[] SEITEN_ID = {B_ERFOLGE, B_TAXI, B_LAWYER, B_KEYPAD, B_STATS, B_CHEATS};
     private static final Color WHITE = new Color(1, 1, 1, 1), GREEN = new Color(0.4f, 1f, 0.5f, 1),
@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final GarageApp garageApp = new GarageApp();
     private final AuftraegeApp auftraege = new AuftraegeApp();
     private final ch.blockcity.activities.spiele.SpieleApp spiele = new ch.blockcity.activities.spiele.SpieleApp();
-    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BerufeApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BerufeApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -489,6 +489,9 @@ public class PhoneHud implements Hud.Overlay {
         switch (nm) {
             case "STORY": cr = 0.55f; cg = 0.15f; cb = 0.35f; break;
             case "BERUFE": cr = 0.75f; cg = 0.35f; cb = 0.12f; break;
+            case "MEHRSPIELER": cr = 0.15f; cg = 0.55f; cb = 0.45f; break;
+            case "FÄHIGKEITEN": cr = 0.45f; cg = 0.25f; cb = 0.75f; break;
+            case "BÖRSE": cr = 0.12f; cg = 0.3f; cb = 0.4f; break;
             case "FREUNDE": cr = 0.2f; cg = 0.4f; cb = 0.85f; break;
             case "SPIELE": cr = 0.05f; cg = 0.5f; cb = 0.6f; break;
             case "AUTOS": cr = 0.85f; cg = 0.45f; cb = 0.15f; break;

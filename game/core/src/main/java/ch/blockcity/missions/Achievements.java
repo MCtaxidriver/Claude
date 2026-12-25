@@ -30,14 +30,16 @@ public class Achievements implements GameSystem, GameListener {
             "Erster Diebstahl", "Kilometerfresser", "Stuntlehrling", "Stuntprofi", "Schatzsucher", "Schatzkönig",
             "Fünf Sterne Hölle", "Millionär", "Reich", "Korbjäger", "Strike!", "Pilot", "Langstreckenflieger",
             "Bootsversenker", "Seebär", "Fallschirmspringer", "Bandenschreck", "Immobilienhai", "Erste Pleite", "Marathon",
-            "Heli-Held", "Dreisternemenü", "Zombiejäger", "Autoverwerter"};
+            "Heli-Held", "Dreisternemenü", "Zombiejäger", "Autoverwerter",
+            "Inselrunde", "Monopolist", "Falkenhorst", "Übermensch", "Halbe Stadt", "Börsenfuchs", "Lottokönig", "Geblitzt", "Höhenflug", "Milliardär"};
     private static final String[] DESC = {
             "Ein Auto klauen", "100 km mit dem Auto fahren", "Einen Stuntsprung schaffen", "10 Stuntsprünge schaffen",
             "5 Geldkoffer finden", "Alle Geldkoffer finden", "30 s mit 5 Sternen überleben", "1000000 CHF insgesamt verdienen",
             "100000 CHF gleichzeitig besitzen", "10 Punkte in einer Basketball-Runde", "Im Bowling einen Strike werfen",
             "Mit einem Flugzeug abheben", "50 km fliegen", "Ein Boot versenken", "5 km mit dem Boot fahren",
             "Mit dem Fallschirm abspringen", "10 Bandenmitglieder ausschalten", "Eine Immobilie kaufen", "Zum ersten Mal ausgeschaltet werden",
-            "10 km zu Fuss laufen", "10 km mit dem Heli fliegen", "3 Sterne Fahndung erreichen", "Welle 5 im Zombie-Modus erreichen", "5 Autos in der Autoverwertung verkaufen"};
+            "10 km zu Fuss laufen", "10 km mit dem Heli fliegen", "3 Sterne Fahndung erreichen", "Welle 5 im Zombie-Modus erreichen", "5 Autos in der Autoverwertung verkaufen",
+            "Einmal um die ganze Karte fahren", "Eine ganze Strasse besitzen", "Die Villa auf dem Falkenfelsen kaufen", "100 Stufen bei den Fähigkeiten", "50 Immobilien besitzen", "50000 CHF Gewinn mit einem Aktienverkauf", "Den Jackpot knacken", "Mit 250 km/h in den Radarkasten fahren", "Mit dem Fluganzug über 600 km/h fliegen", "1000000000 CHF besitzen"};
     public static final int N = NAME.length;
 
     private final GameWorld world;
@@ -70,6 +72,20 @@ public class Achievements implements GameSystem, GameListener {
         int n = 0;
         for (boolean b : done) if (b) n++;
         return n;
+    }
+
+    /** Erfolg nach Namen freischalten, für die neueren Systeme. */
+    public static void gib(GameWorld w, String name) { Achievements a = get(w); if (a != null) for (int i = 0; i < N; i++) if (NAME[i].equals(name)) a.unlock(i); }
+    private float seltenT;
+    private void selten(GameWorld w) {
+        ch.blockcity.economy.Grundbuch g = ch.blockcity.economy.Grundbuch.get(w);
+        if (g == null) return;
+        if (!done[25]) for (int s = 0; s < g.strassen(); s++) if (g.monopol(s)) { unlock(25); break; }
+        if (ch.blockcity.home.HomeSystem.get(w).hatFalkenhorst()) unlock(26);
+        if (ch.blockcity.activities.Faehigkeiten.gesamt() >= 100) unlock(27);
+        if (g.anzahl() >= 50) unlock(28);
+        if (w.money >= 1000000000) unlock(33);
+        if (ch.blockcity.minigames.Minigames.bestInselMs > 0) unlock(24);
     }
 
     private void unlock(int i) {
@@ -125,6 +141,8 @@ public class Achievements implements GameSystem, GameListener {
             } else if (v instanceof Boat) { stat[S_BOAT] += d; if (stat[S_BOAT] >= 5000f) unlock(14); }
             else { stat[S_DRIVE] += d; if (stat[S_DRIVE] >= 100000f) unlock(1); }
         }
+        if ((seltenT -= dt) < 0) { seltenT = 3; selten(w); }
+        if (ch.blockcity.world.Falke.nitro() && w.player.vel.len() > 167) unlock(32);
         // Wanted
         if (w.wantedLevel >= 3) unlock(21);
         if (w.wantedLevel >= 5 && !w.player.dead) {
