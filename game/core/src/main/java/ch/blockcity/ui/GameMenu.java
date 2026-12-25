@@ -43,19 +43,18 @@ public class GameMenu implements Hud.Overlay {
     private final TouchControls.MenuTouchHandler handler = this::onTouch;
     /** Serverliste, dieselbe Seite wie die App MEHRSPIELER im Handy. */
     private final ch.blockcity.netz.ServerApp server = new ch.blockcity.netz.ServerApp();
-    /** Was nach dem Laden einer Welt passieren soll, zum Beispiel einer Stadt beitreten. */
-    private static Runnable danach;
-    private void mitWelt(Runnable r) {
+    /** Beitreten oder öffnen aus dem Hauptmenü: braucht zuerst eine Welt. Ohne eigene lege ich eine an. */
+    private void mitWelt(String ziel) {
         int c = ch.blockcity.Worlds.current;
-        if (ch.blockcity.Worlds.exists(c)) { play(); r.run(); return; }
-        for (int i = 0; i < ch.blockcity.Worlds.N; i++) if (ch.blockcity.Worlds.exists(i)) { danach = r; ch.blockcity.Worlds.load(i); return; }
-        danach = r; ch.blockcity.Worlds.create(0, false); ch.blockcity.Worlds.load(0);
+        if (ch.blockcity.Worlds.exists(c)) { play(); ch.blockcity.netz.ServerApp.los(ziel); return; }
+        int w = 0; while (w < ch.blockcity.Worlds.N && !ch.blockcity.Worlds.exists(w)) w++;
+        if (w == ch.blockcity.Worlds.N) { w = 0; ch.blockcity.Worlds.create(0, false); }
+        ch.blockcity.netz.ServerApp.merkeZiel(ziel); ch.blockcity.Worlds.load(w);
     }
 
     public GameMenu(GameScreen gs) {
         this.gs = gs; this.touch = gs.touch;
         openTitle();
-        if (danach != null) { Runnable r = danach; danach = null; com.badlogic.gdx.Gdx.app.postRunnable(() -> { play(); r.run(); }); }
     }
 
     public boolean isOpen() { return screen != NONE; }

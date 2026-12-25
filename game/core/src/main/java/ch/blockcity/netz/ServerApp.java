@@ -16,8 +16,18 @@ public final class ServerApp extends PhoneApp {
     private static final int T0 = 1, SUCHEN = 5, DAZU = 6, OEFFNEN = 7, VERLASSEN = 8, NAME = 9, FREUNDE = 10, VOR = 11, REIN = 100, WEG = 200, MIT = 300, SPIEL = 400;
     private static final int PRO = 5;
     /** Vom Hauptmenü gesetzt: vor dem Beitreten zuerst eine Welt starten. */
-    public interface Start { void los(Runnable danach); }
+    public interface Start { void los(String ziel); }
     public Start start;
+    /** Ziel, das die eigene Stadt öffnet statt einer fremden beizutreten. */
+    public static final String AUF = "*";
+    /** Merkt sich das Ziel über das Laden einer Welt hinweg. Im Browser lädt dabei die ganze Seite neu, darum steht es im Speicher. */
+    public static void merkeZiel(String z) { var p = Netz.prefs(); if (p != null) { p.putString("ziel", z); p.flush(); } }
+    public static void zumZiel() {
+        var p = Netz.prefs(); String z = p == null ? "" : p.getString("ziel", "");
+        if (z.isEmpty()) return;
+        p.remove("ziel"); p.flush(); los(z);
+    }
+    public static void los(String z) { if (Netz.leitung == null) return; if (z.equals(AUF)) Netz.leitung.oeffnen(); else Netz.leitung.beitreten(z); }
     private final List<Leitung.Stadt> liste = new ArrayList<>();
     private int tab, seite;
     private float neu;
@@ -132,7 +142,7 @@ public final class ServerApp extends PhoneApp {
 
     /** Test: tritt der Stadt bei, deren Name den Text enthält. */
     public void debugRein(String text) { synchronized (liste) { for (Leitung.Stadt s : liste) { System.out.println("[SERVER] " + s.adresse + " " + s.name + " " + s.leute + "/" + s.plaetze + " " + s.version + " " + s.ping + " ms"); if (s.name.contains(text)) { rein(s.adresse); return; } } } }
-    private void rein(String adresse) { Leitung l = Netz.leitung; if (start != null) start.los(() -> l.beitreten(adresse)); else l.beitreten(adresse); }
+    private void rein(String adresse) { Leitung l = Netz.leitung; if (start != null) start.los(adresse); else l.beitreten(adresse); }
 
     @Override protected void press(int id) {
         Netz n = Netz.inst; Leitung l = Netz.leitung;
@@ -141,7 +151,7 @@ public final class ServerApp extends PhoneApp {
             case T0, T0 + 1 -> { tab = id - T0; return; }
             case SUCHEN -> { if (!l.sucheLaeuft()) suchen(); return; }
             case VOR -> { seite++; if (seite * PRO >= liste.size()) seite = 0; return; }
-            case OEFFNEN -> { if (start != null) start.los(l::oeffnen); else l.oeffnen(); return; }
+            case OEFFNEN -> { if (start != null) start.los(AUF); else l.oeffnen(); return; }
             case VERLASSEN -> { l.schliessen(); return; }
             case FREUNDE -> { if (start == null) ch.blockcity.activities.PhoneHud.openApp("FREUNDE"); return; }
             case NAME -> { Gdx.input.getTextInput(new Input.TextInputListener() {

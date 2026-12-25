@@ -14,10 +14,12 @@ final class WebLeitung implements Leitung {
     private String ziel = "";
     /** Der Browser darf das WLAN nicht absuchen. Ich frage die gemerkten Adressen und das Gerät, von dem das Spiel kommt. */
     @Override public void durchsuchen(java.util.List<Stadt> liste) {
-        if (vomHandy()) { boolean da = false; for (Stadt s : liste) da |= s.adresse.equals(host()); if (!da) { Stadt s = new Stadt(host()); s.imWlan = true; liste.add(s); } }
+        if (unverschluesselt()) { boolean da = false; for (Stadt s : liste) da |= s.adresse.equals(host()); if (!da) { Stadt s = new Stadt(host()); s.imWlan = true; liste.add(s); } }
         for (Stadt s : liste) { s.ping = -1; frage(s.adresse, new Antwort() { @Override public void da(String t, int ms) { s.ping = t != null && s.lies(t) ? Math.max(1, ms) : -2; } }); }
     }
     @org.teavm.jso.JSFunctor interface Antwort extends org.teavm.jso.JSObject { void da(String text, int ms); }
+    /** Von einer https-Seite aus erreiche ich keine Stadt im WLAN. */
+    @JSBody(script = "return location.protocol === 'http:';") private static native boolean unverschluesselt();
     @JSBody(script = "return location.host;") private static native String host();
     @JSBody(params = {"a", "f"}, script = "var t0 = Date.now(); try { var x = new XMLHttpRequest(); x.open('GET', 'http://' + (a.indexOf(':') < 0 ? a + ':8080' : a) + '/info'); x.timeout = 4000; x.onload = function () { f(x.status === 200 ? x.responseText : null, Date.now() - t0); }; x.onerror = x.ontimeout = function () { f(null, 0); }; x.send(); } catch (e) { f(null, 0); }")
     private static native void frage(String a, Antwort f);
