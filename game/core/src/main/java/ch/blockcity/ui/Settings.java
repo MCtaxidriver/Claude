@@ -26,6 +26,8 @@ public final class Settings {
     public static boolean invertFlug;
     /** Schatten der Häuser und Bäume. Auf Qualität Niedrig sind sie immer aus. */
     public static boolean schatten = true;
+    /** Einfaches Fliegen: Hebel nach oben steigt, kein Absturz bei wenig Tempo. */
+    public static boolean flughilfe = true;
     /** Schnee: 0 nach Kalender, 1 immer, 2 nie. */
     public static int winter;
     /** Von selbst speichern. */
@@ -97,6 +99,7 @@ public final class Settings {
             invertGyro = p.getBoolean("invertGyro", invertLook);
             winter = Math.max(0, Math.min(2, p.getInteger("winter", winter)));
             schatten = p.getBoolean("schatten", schatten);
+            flughilfe = p.getBoolean("flughilfe", flughilfe);
             invertFlug = p.getBoolean("invertFlug", invertFlug);
             autosave = p.getBoolean("autosave", autosave);
             quality = Math.max(0, Math.min(2, p.getInteger("quality", quality)));
@@ -128,6 +131,7 @@ public final class Settings {
             p.putBoolean("invertLook", invertLook);
             p.putBoolean("invertGyro", invertGyro);
             p.putBoolean("schatten", schatten);
+            p.putBoolean("flughilfe", flughilfe);
             p.putInteger("winter", winter);
             p.putBoolean("invertFlug", invertFlug);
             p.putBoolean("autosave", autosave);

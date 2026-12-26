@@ -29,6 +29,9 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
     protected void fahrplan() {
         halte.sort((a, b) -> Float.compare(a.s, b.s)); float t = 0; for (int i = 0; i < halte.size; i++) { Halt h = halte.get(i), n = halte.get((i + 1) % halte.size); h.an = t; h.ab = t + steht; t = h.ab + zeit(strecke(h, n)); } runde = t; uhr = (System.currentTimeMillis() / 1000.0 % runde) < 0 ? 0 : (float) (System.currentTimeMillis() / 1000.0 % runde);
     }
+    /** Zusammen gilt die Uhr der Welt. Dann springt der Fahrplan nie, sonst sähe jeder die Züge woanders. */
+    private static boolean alle() { return ch.blockcity.netz.Netz.zusammen(); }
+    private float echt() { return (float) (System.currentTimeMillis() / 1000.0 % runde); }
     private float strecke(Halt a, Halt b) { float d = b.s - a.s; return d <= 0 ? d + st.laenge : d; }
     private float zeit(float d) { float r = tempo * tempo / schub; return d > r ? d / tempo + tempo / schub : 2 * (float) Math.sqrt(d / schub); }
     private float weg(float d, float t) { float r = tempo * tempo / schub, g = zeit(d), ta = d > r ? tempo / schub : g / 2; if (t < ta) return .5f * schub * t * t; if (t > g - ta) { float q = g - t; return d - .5f * schub * q * q; } return .5f * schub * ta * ta + tempo * (t - ta); }
@@ -45,7 +48,7 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
 
     // ---------------------------------------------------------------- Ablauf
     @Override public void update(GameWorld world, float dt) {
-        if (st == null) return; uhr = (uhr + Math.min(dt, .1f)) % runde; if (dunkel > 0) dunkel -= dt * 1.3f; hinweis = null; tick(dt); var p = w.player; if (w.city.fremd != null || gesperrt()) return;
+        if (st == null) return; uhr = (uhr + Math.min(dt, .1f)) % runde; if (alle()) { float e = echt(), d = Math.abs(e - uhr); if (d > .4f && d < runde - .4f) uhr = e; } if (dunkel > 0) dunkel -= dt * 1.3f; hinweis = null; tick(dt); var p = w.player; if (w.city.fremd != null || gesperrt()) return;
         if (faehrt >= 0) { mitfahren(dt); return; }
         if (wartet >= 0) { Halt h = halte.get(wartet); if (p.dead || p.vehicle != null || p.pos.dst2(h.platz) > 40 * 40) { wartet = -1; if (ziel >= 0) w.toast("Billett verfallen. " + was() + " nicht erwischt", 3, ROT); ziel = -1; } else { for (int i = 0; i < anzahl; i++) if (stehtBei(i) == wartet) { einsteigen(i); return; } int f = naechstes(wartet); hinweis = was().toUpperCase(java.util.Locale.ROOT) + " NACH " + (ziel < 0 ? "?" : halte.get(ziel).name) + " IN " + MathUtils.ceil(bis(f, wartet)) + " S"; } }
         if (p.dead || MenuUi.isOpen()) return;
@@ -64,18 +67,18 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
         m.add("Ohne Billett einsteigen", "GRATIS", q -> { MenuUi.close(); kaufen(h, -1, true); }).sub = "Rundfahrt. Vielleicht kommt eine Kontrolle"; m.add("Hier bleiben", null, q -> MenuUi.close()); MenuUi.open(m);
     }
     /** Ich warte nicht lange: Die Uhr springt vor, bis das nächste Fahrzeug gleich da ist. */
-    public void kaufen(int h, int z, boolean ohne) { ziel = z; schwarz = ohne; wartet = h; dunkel = 1; Halt a = halte.get(h); w.player.pos.set(a.platz); w.player.vel.setZero(); w.camera.yaw = a.yaw; w.camera.snapTo(w); int f = naechstes(h); float d = bis(f, h); if (stehtBei(f) != h && d > 5) uhr = (uhr + d - 5) % runde; AudioSystem.play(w, "cash", .7f); }
-    private void einsteigen(int f) { faehrt = f; wartet = -1; float weg = zeitVon(f), ab = halte.get(stehtBei(f)).ab; if (ab - weg > 2.5f) uhr = (uhr + ab - weg - 2.5f) % runde; sicht = 0; kontrolle = schwarz ? 14 : -1; dunkel = .9f; AudioSystem.play(w, ton(), .7f); w.player.vel.setZero(); }
+    public void kaufen(int h, int z, boolean ohne) { ziel = z; schwarz = ohne; wartet = h; dunkel = 1; Halt a = halte.get(h); w.player.pos.set(a.platz); w.player.vel.setZero(); w.camera.yaw = a.yaw; w.camera.snapTo(w); int f = naechstes(h); float d = bis(f, h); if (alle()) { if (stehtBei(f) != h && d > 12) { w.toast("Zusammen läuft der Fahrplan für alle gleich. Du steigst unterwegs zu.", 4, BLAU); einsteigen(f); return; } } else if (stehtBei(f) != h && d > 5) uhr = (uhr + d - 5) % runde; AudioSystem.play(w, "cash", .7f); }
+    private void einsteigen(int f) { faehrt = f; wartet = -1; int hier = stehtBei(f); float weg = zeitVon(f), ab = hier < 0 ? 0 : halte.get(hier).ab; if (!alle() && ab - weg > 2.5f) uhr = (uhr + ab - weg - 2.5f) % runde; sicht = 0; kontrolle = schwarz ? 14 : -1; dunkel = .9f; AudioSystem.play(w, ton(), .7f); w.player.vel.setZero(); }
     private void mitfahren(float dt) {
         var p = w.player; if (p.dead) { ende(-1); return; } sitz(faehrt, p.pos); p.vel.setZero(); p.onGround = true; var c = w.controls; c.moveX = c.moveY = 0; c.jump = c.fire = false; blick(faehrt, dt);
         if (bSicht != null && bSicht.getippt || c.camPressed) sicht = (sicht + 1) % 3; int da = stehtBei(faehrt);
         if (kontrolle > 0 && da < 0 && (kontrolle -= dt) <= 0) { if (MathUtils.random() < .55f) { int b = 90; w.toast("Billettkontrolle! Keines dabei? Das macht " + MenuUi.chf(Math.min(b, Math.max(0, (int) w.money))) + ".", 5, ROT); if (w.money >= b) w.spendMoney(b, "Schwarzfahren"); else w.reportCrime("theft", p.pos, 1); } else w.toast("Der Kontrolleur schläft in Wagen drei. Glück gehabt.", 4, GOLD); }
         if (ziel >= 0 && da == ziel && dunkel <= 0) { ende(da); return; }
         if (ziel < 0 && da >= 0) { p.claimAction("AUSSTEIGEN"); if (c.actionPressed) { c.actionPressed = false; ende(da); return; } }
-        if (bAnkommen != null && bAnkommen.getippt) { int z = ziel >= 0 ? ziel : naechster(faehrt); float d = bis(faehrt, z); if (d > 1) { uhr = (uhr + d + .2f) % runde; dunkel = 1; if (ziel < 0) ziel = z; } }
+        if (bAnkommen != null && bAnkommen.getippt) { int z = ziel >= 0 ? ziel : naechster(faehrt); float d = bis(faehrt, z); if (alle()) { ende(z); return; } if (d > 1) { uhr = (uhr + d + .2f) % runde; dunkel = 1; if (ziel < 0) ziel = z; } }
     }
     public void debugSicht() { sicht = (sicht + 1) % 3; }
-    public void debugAnkommen() { if (faehrt >= 0) { int z = ziel >= 0 ? ziel : naechster(faehrt); uhr = (uhr + bis(faehrt, z) + .2f) % runde; ziel = z; } }
+    public void debugAnkommen() { if (faehrt >= 0) { int z = ziel >= 0 ? ziel : naechster(faehrt); if (alle()) { ende(z); return; } uhr = (uhr + bis(faehrt, z) + .2f) % runde; ziel = z; } }
     private void ende(int h) {
         faehrt = -1; ziel = -1; w.camera.override = false; dunkel = 1; if (h < 0) return; Halt a = halte.get(h); w.player.pos.set(a.platz); w.player.vel.setZero(); w.player.yaw = w.camera.yaw = a.yaw; w.camera.snapTo(w); w.toast(schoen(a.name) + (a.hoch ? ". Der Lift am Ende vom Perron bringt dich hinunter." : ". Bitte alle Ausstiegswilligen aussteigen."), 5, GOLD); angekommen(h);
     }

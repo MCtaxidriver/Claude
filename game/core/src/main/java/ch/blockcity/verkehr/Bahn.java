@@ -48,6 +48,8 @@ public final class Bahn extends Linie {
         float x = MathUtils.clamp(1 - zD / m, 0, 1), y = Math.min(1 - x, zB / m); boolean br = zD < zB * 1.12f + 8 && fv > 2; hud.box(bx, by, bw * x, 8 * s, .3f, .8f, .45f, 1); hud.box(bx + bw * x, by, bw * y, 8 * s, 1, .35f, .2f, 1); hud.box(bx + bw - 2 * s, by - 4 * s, 4 * s, 16 * s, 1, .85f, .3f, 1);
         hud.drawText(Math.round(fv * 3.6f) + " KM/H", bx, by + 42 * s, 1.3f, com.badlogic.gdx.graphics.Color.WHITE, 0); hud.drawText(br ? "BREMSEN!" : "HALT IN " + Math.max(0, Math.round(zD)) + " M", bx + bw, by + 40 * s, 1, br ? com.badlogic.gdx.graphics.Color.ORANGE : com.badlogic.gdx.graphics.Color.WHITE, 2);
     }
+    public static float[] debugGleis(GameWorld w) { Bahn b = get(w); float[] a = new float[b.st.n * 2]; for (int i = 0; i < b.st.n; i++) { a[i * 2] = b.st.x[i]; a[i * 2 + 1] = b.st.z[i]; } return a; }
+    public static float[] debugWege(GameWorld w) { return Schiffe.get(w).debugWege(); }
     void probe(boolean gas, boolean br) { gasProbe = gas; bremsProbe = br; }
 
     /** Güterzug hält nie für Leute. */
@@ -70,6 +72,7 @@ public final class Bahn extends Linie {
             ort(b, 0, 5.4f, h.platz); h.platz.y = y; h.yaw = b.yaw - b.seite * MathUtils.HALF_PI; ort(b, 23, 10.2f, b.lift); if (m.tileAt(b.lift.x, b.lift.z) == CityMap.WATER) for (int l = -23; l <= 23; l += 4) { ort(b, l, 10.2f, v); if (m.tileAt(v.x, v.z) != CityMap.WATER) { b.lift.set(v); break; } }
             ort(b, 23, 10.2f, b.lift); b.lift.y = 0; h.hoch = true; ch.blockcity.missions.Places.nearestWalkable(m, b.lift.x + cs * b.seite * 2.6f, b.lift.z - sn * b.seite * 2.6f, h.tief); if (h.tief.dst2(b.lift.x, h.tief.y, b.lift.z) > 30 * 30) h.tief.set(b.lift.x, 0, b.lift.z); h.tief.y = m.boden(h.tief.x, h.tief.z); CityMap.PointOfInterest p = new CityMap.PointOfInterest("landmark", "Bahnhof " + schoen(h.name), h.tief.x, h.tief.z); p.pos.y = h.tief.y; m.pois.add(p); bhf.add(b); halte.add(h);
         }
+        for (int i = 0; i < s.n; i += 5) { byte t = m.tileAt(s.x[i], s.z[i]); if (!CityMap.roadTile(t) && t != CityMap.BRIDGE) m.fest(s.x[i] - .85f, m.boden(s.x[i], s.z[i]) - 1, s.z[i] - .85f, s.x[i] + .85f, s.y[i] - 1.6f, s.z[i] + .85f); }
         m.koerperNeu(); fahrplan(); if (System.getenv("BLOCKCITY_SCENARIO") != null) { System.out.println("[BAHN] Länge " + Math.round(s.laenge) + " Runde " + Math.round(runde) + " s"); for (Halt h : halte) System.out.println("[BAHN] " + h.name + " " + Math.round(h.platz.x) + "," + Math.round(h.platz.y) + "," + Math.round(h.platz.z) + " tief " + Math.round(h.tief.x) + "," + Math.round(h.tief.y) + "," + Math.round(h.tief.z) + " an " + Math.round(h.an)); }
     }
     /** Punkt am Bahnhof: l Meter längs, r Meter von der Gleismitte weg. */

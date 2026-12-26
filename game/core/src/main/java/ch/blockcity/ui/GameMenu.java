@@ -31,7 +31,7 @@ public class GameMenu implements Hud.Overlay {
     private final int[] bid = new int[24];
     private final boolean[] barrow = new boolean[24];
     private int nb;
-    private final String[] setLabels = new String[16];
+    private final String[] setLabels = new String[17];
     private boolean setDirty = true;
     private String[] statLines = new String[0];
     private float anim;
@@ -219,6 +219,7 @@ public class GameMenu implements Hud.Overlay {
             case 9: Settings.gpsArrow = !Settings.gpsArrow; break;
             case 12: Settings.invertGyro = !Settings.invertGyro; break;
             case 14: Settings.schatten = !Settings.schatten; break;
+            case 16: Settings.flughilfe = !Settings.flughilfe; break;
             case 15: Settings.invertFlug = !Settings.invertFlug; break;
             case 13: Settings.autosave = !Settings.autosave; break;
             case 10: Settings.gyro = !Settings.gyro; break;
@@ -242,6 +243,7 @@ public class GameMenu implements Hud.Overlay {
         setLabels[12] = "GYRO OBEN/UNTEN: " + (Settings.invertGyro ? "UMGEKEHRT" : "NORMAL");
         setLabels[13] = "AUTOSPEICHERN: " + (Settings.autosave ? "AN" : "AUS");
         setLabels[14] = "SCHATTEN: " + (!Settings.schatten ? "AUS" : Settings.quality == 0 ? "ERST AB MITTEL" : "AN");
+        setLabels[16] = "EINFACHES FLIEGEN: " + (Settings.flughilfe ? "AN" : "AUS");
         setLabels[15] = "RAKETE OBEN/UNTEN: " + (Settings.invertFlug ? "UMGEKEHRT" : "NORMAL");
         setDirty = false;
     }

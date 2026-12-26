@@ -50,7 +50,7 @@ public final class Linienflug implements GameSystem, Hud.Overlay {
     }
     private Hafen neu(String poi, String kurz, float x, float z, float halb) {
         for (CityMap.PointOfInterest p : w.city.pois) if (p.type.equals("airport") && p.name.equals(poi)) {
-            Hafen h = new Hafen(); boolean bc = kurz.startsWith("B"); h.name = poi; h.kurz = kurz; h.stadt = bc ? "Block City" : "Westfeld"; h.piste.set(x, 0, z); h.halb = halb;
+            Hafen h = new Hafen(); boolean bc = kurz.startsWith("B"); h.name = poi; h.kurz = kurz; h.stadt = bc ? "Block City" : "Westfeld"; h.piste.set(x, 0, z); h.halb = halb; Fluglotse.piste(bc ? 0 : 1, x, z, halb);
             // In der Stadt steht der Schalter vor dem Terminal zur Piste hin, in Westfeld auf der Strassenseite
             if (bc) { h.stand.set(3306, 0, 523); h.blick = 1; h.jet.set(3348, 0, 476); h.yaw = -MathUtils.HALF_PI; h.seite = 1; h.linie = new float[]{3306, 515, 3330, 505, 3336.1f, 498, 3336.1f, 485.4f}; }
             else { h.stand.set(1206, 0, 4907); h.blick = -1; h.jet.set(1238, 0, 4812); h.yaw = 0; h.seite = -1; h.linie = new float[]{1206, 4915, 1222, 4915, 1234, 4904, 1234, 4846, 1228.6f, 4834, 1228.6f, 4824}; }

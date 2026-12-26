@@ -109,6 +109,7 @@ public class TouchControls extends InputAdapter {
         // Hebestrahl, nur im UFO sichtbar
         b = addButton("strahl", "STRAHL", -0.2f, 0.3f, 0.1f, VEHICLE); b.visible = false;
         addButton("up", "HOCH", -0.66f, 0.34f, 0.065f, VEHICLE);
+        addButton("landen", "LANDEN", -0.84f, 0.12f, 0.06f, VEHICLE); get("landen").visible = false;
         addButton("down", "RUNTER", -0.66f, 0.12f, 0.065f, VEHICLE);
         addButton("menu", "II", -0.07f, 0.905f, 0.06f, ALWAYS);
         // Kamera umschalten (Ego/Third Person): oben rechts neben der Minimap

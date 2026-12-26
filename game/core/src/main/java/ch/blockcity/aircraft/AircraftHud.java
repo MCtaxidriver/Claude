@@ -19,6 +19,7 @@ public class AircraftHud implements Hud.Overlay {
     public static void install(Hud hud, TouchControls touch) { hud.overlays.add(new AircraftHud(touch)); }
 
     private String letzter = "";
+    private static final Color GRUEN = new Color(.5f, 1, .6f, 1);
     private static final Color ROT = new Color(1f, 0.2f, 0.15f, 1f);
 
     @Override
@@ -32,6 +33,7 @@ public class AircraftHud implements Hud.Overlay {
             if (up != null) { up.visible = mode != 0; up.label = mode >= 2 ? "HOCH" : "GAS+"; }
             if (dn != null) { dn.visible = mode != 0; dn.label = mode >= 2 ? "RUNTER" : "GAS-"; }
         }
+        TouchControls.TouchButton la = touch.get("landen"); Airplane fl = a instanceof Airplane x ? x : null; if (la != null) { la.visible = fl != null && (!fl.grounded || fl.lotse >= 0); la.label = fl != null && fl.lotse >= 0 ? "ABBRUCH" : "LANDEN"; if (fl != null && la.getippt && !w.paused) { if (fl.lotse >= 0) fl.lotse = -1; else Fluglotse.anfangen(w, fl); } }
         if (a == null) return;
         float W = hud.W(), s = hud.scale;
         boolean heli = mode == 2;
@@ -51,6 +53,7 @@ public class AircraftHud implements Hud.Overlay {
         if (!heli) sb.append("   GAS ").append(Math.round(f * 100f)).append('%');
         if (!letzter.contentEquals(sb)) letzter = sb.toString();
         hud.drawText(letzter, W * 0.5f, by + 30f * s, 0.8f, Color.WHITE, 1);
+        if (fl != null && fl.lotse >= 0) hud.drawText("LOTSE LANDET: " + Fluglotse.NAMEN[fl.lotse], W * .5f, by + 48 * s, .8f, GRUEN, 1); else if (fl != null && fl.grounded && ch.blockcity.ui.Settings.flughilfe && fl.speed < 8) hud.drawText("GAS+ HALTEN, ES HEBT VON SELBST AB", W * .5f, by + 48 * s, .8f, GRUEN, 1);
         if (a.stalled && ((int) (w.time * 5f) & 1) == 0) hud.drawText("STRÖMUNGSABRISS", W * 0.5f, hud.H() * 0.62f, 1.1f, ROT, 1);
     }
 }

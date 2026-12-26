@@ -83,6 +83,9 @@ public class Airplane extends Aircraft {
         step(world, dt, 0, 0, false, true, false);
     }
 
+    /** Lotse: Nummer der Piste oder -1, Anflugrichtung, schon auf der Piste. */
+    public int lotse = -1; float lotseR = 1; boolean lotseEnd;
+    public void landenLassen(GameWorld w) { Fluglotse.anfangen(w, this); }
     private void step(GameWorld w, float dt, float mx, float my, boolean up, boolean down, boolean driven) {
         if (exploded) { wreckStep(dt); return; }
         if (dt > 0.05f) dt = 0.05f;
@@ -97,6 +100,8 @@ public class Airplane extends Aircraft {
             throttle = Math.max(0f, throttle - 0.4f * dt);
         }
         engineOn = driven || throttle > 0.02f;
+        if (lotse >= 0) { if (driven && Fluglotse.landen(w, this, dt)) return; lotse = -1; }
+        boolean hilfe = driven && ch.blockcity.ui.Settings.flughilfe; float hilfeWinkel = hilfe ? Fluglotse.winkel(w, this, my, dt) : Float.NaN;
 
         float groundY = w.groundHeight(pos.x, pos.z, pos.y - gearH);
         grounded = pos.y - gearH <= groundY + 0.0001f;
@@ -127,7 +132,8 @@ public class Airplane extends Aircraft {
                 w.toast("STRÖMUNGSABRISS!", 2f, new Color(1f, 0.3f, 0.2f, 1f));
                 stallToastCd = 3f;
             }
-        } else {
+        } else if (hilfeWinkel == hilfeWinkel) pitch += (hilfeWinkel - pitch) * Math.min(1, 2.6f * dt);
+        else {
             pitch += pitchIn * s.pitchRate * authority * dt;
             if (Math.abs(pitchIn) < 0.1f) pitch -= pitch * (grounded ? 3f : 0.3f) * dt;
         }
@@ -144,7 +150,7 @@ public class Airplane extends Aircraft {
         if (grounded) yawRate = -mx * 0.9f * MathUtils.clamp(speed / 5f, 0.3f, 1f);
         else yawRate = -MathUtils.sin(roll) * s.turnK * (stalled ? 0.5f : 1f);
         // Kartenrand: zurück zur Mitte
-        float margin = 70f, wsz = CityMap.WORLD_SIZE;
+        float margin = 60f + speed * 1.15f, wsz = CityMap.WORLD_SIZE;
         if (!grounded && (pos.x < margin || pos.z < margin || pos.x > wsz - margin || pos.z > wsz - margin)) {
             float want = MathUtils.atan2(wsz * 0.5f - pos.x, wsz * 0.5f - pos.z);
             float d = want - yaw;
@@ -171,6 +177,7 @@ public class Airplane extends Aircraft {
         float decke = spec == F35 ? 700 : 300;
         if (pos.y > decke) { pos.y = decke; if (pitch > 0) pitch = 0; }
 
+        if (hilfe && wasAir && vy < 0 && Fluglotse.gepflastert(w, this)) { float mild = -(2 + altAgl * .4f) * dt, zuviel = vy * dt - mild; if (zuviel < 0) { pos.y -= zuviel; vy = mild / Math.max(.001f, dt); } }
         // Bodenkontakt / Landung
         float g = w.groundHeight(pos.x, pos.z, pos.y - gearH);
         if (pos.y - gearH <= g) {
