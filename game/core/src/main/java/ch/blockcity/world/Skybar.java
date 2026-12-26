@@ -172,12 +172,12 @@ public final class Skybar implements GameSystem {
         b.q(stahl, 9.5f, .6f, 11, .14f, 1.2f, .14f); b.ort(9.5f, 1.35f, 11, 40); b.q(0x2a6a8a, 0, 0, .1f, .26f, .26f, .8f).q(0x14181c, 0, 0, .52f, .3f, .3f, .1f); b.ort();
         b.q(0x343c46, 0, 1.5f, -13.2f, 6, 3, .4f).q(0x343c46, 0, 3.2f, -13.6f, 6, .4f, 1.4f).q(0xc8d0d8, -.72f, 1.2f, -12.98f, 1.36f, 2.3f, .06f).q(0xc8d0d8, .72f, 1.2f, -12.98f, 1.36f, 2.3f, .06f); l.q(0x50ff90, 0, 2.6f, -12.96f, .5f, .18f, .05f);
         b.q(0xe8b820, 0, -.14f, R + 2.1f, 1.4f, .26f, 5).q(dunkel, 0, -.4f, R + .6f, .8f, .4f, 1.6f); for (int i = 0; i < 4; i++) b.q(0x20242a, 0, .002f, R + 1 + i * 1.1f, 1.4f, .02f, .3f);
-        schrift(l, "WOLKE 171", 0, 5.4f, 0, .34f, 0xff50a8); b.q(0x14181e, 0, 6.08f, 0, 13, 2.2f, .12f).q(stahl, -3, 4.8f, 0, .1f, 1.6f, .1f).q(stahl, 3, 4.8f, 0, .1f, 1.6f, .1f);
+        l.schrift("WOLKE 171", 0, 5.4f, 0, .34f, 0xff50a8); b.q(0x14181e, 0, 6.08f, 0, 13, 2.2f, .12f).q(stahl, -3, 4.8f, 0, .1f, 1.6f, .1f).q(stahl, 3, 4.8f, 0, .1f, 1.6f, .1f);
         // Liftschacht: zwei Schienen an der Nordwand
         float h = oben - unten; for (int s = -1; s <= 1; s += 2) b.q(0x7a848e, s * 1.35f, -h / 2 - .3f, LZ + 1.5f, .18f, h, .25f); for (int i = 0; i < 28; i++) b.q(0x5a646e, 0, -h + i * h / 28, LZ + 1.55f, 2.7f, .14f, .14f);
         for (int i = 0; i < 14; i++) l.q(i % 2 == 0 ? 0x40c8ff : 0xff50a8, 1.55f, -h + i * h / 14 + 2, LZ + 1.4f, .08f, h / 20, .1f);
         b.q(0x343c46, 0, -h + 3.4f, LZ - .2f, 4.4f, .3f, 3.4f).q(0xb83a30, 0, -h + .02f, LZ - 2.4f, 2, .04f, 3.4f); for (int s = -1; s <= 1; s += 2) b.q(0xc8a040, s * 1.2f, -h + .5f, LZ - 3.6f, .1f, 1, .1f).q(0xc8a040, s * 1.2f, -h + .5f, LZ - 1.6f, .1f, 1, .1f);
-        schrift(l, "SKYBAR", 0, -h + 4, LZ - 1.7f, .3f, 0x40e0ff); b.q(0x14181e, 0, -h + 4.6f, LZ - 1.7f, 7.6f, 1.9f, .12f);
+        l.schrift("SKYBAR", 0, -h + 4, LZ - 1.7f, .3f, 0x40e0ff); b.q(0x14181e, 0, -h + 4.6f, LZ - 1.7f, 7.6f, 1.9f, .12f);
         k.q(0x2c343e, 0, .06f, 0, 2.4f, .16f, 2.4f).q(0x2c343e, 0, 2.7f, 0, 2.4f, .16f, 2.4f); for (int s = -1; s <= 1; s += 2) for (int q = -1; q <= 1; q += 2) k.q(0xd8dce0, s * 1.15f, 1.4f, q * 1.15f, .08f, 2.6f, .08f); k.q(0xffe8b0, 0, 2.6f, 0, 1.2f, .04f, 1.2f);
         platte = new ModelInstance(b.modell(Bau.matt())); glas = new ModelInstance(g.modell(Bau.glas(.28f))); lichter.addAll(l.fertig()); kabine = new ModelInstance(k.modell(Bau.matt()));
         b.q(0x48b8e8, 0, 0, 0, 5.3f, .04f, 10.3f); wasser = new ModelInstance(b.modell(Bau.glas(.7f)));
@@ -188,26 +188,8 @@ public final class Skybar implements GameSystem {
         wasser.transform.setToTranslation(x - 10.5f, oben + .36f, z);
         for (ModelInstance q : boden) q.transform.setToTranslation(x + 7, oben, z);
     }
-    /** Leuchtschrift aus Punkten in der Spielschrift, von beiden Seiten lesbar. */
-    static void schrift(Lichter l, String s, float x, float y, float z, float g, int farbe) {
-        Bau b = l.von(farbe);
-        String[] ab = {"A010101111101101", "B110101110101110", "C011100100100011", "E111100110100111", "F111100110100100", "G011100101101011", "I111010010010111", "K101101110101101", "L100100100100111", "M101111111101101", "N110101101101101", "O010101101101010", "R110101110101101", "S011100010001110", "T111010010010010", "U101101101101111", "W101101111111101", "Y101101010010010", "1010110010010111", "7111001010010010", "D110101101101110", "H101101111101101", "P110101110100100", "V101101101101010", "Z111001010100111", "0111101101101111"};
-        for (int seite = 0; seite < 2; seite++) {
-            float q = x - s.length() * 2f * g * (seite == 0 ? -1 : 1);
-            for (char c : s.toCharArray()) { for (String a : ab) if (a.charAt(0) == c) for (int i = 0; i < 15; i++) if (a.charAt(i + 1) == '1') b.q(farbe, q + (seite == 0 ? -1 : 1) * (i % 3) * g, y + (4 - i / 3) * g, z + (seite == 0 ? -.08f : .08f), g * .92f, g * .92f, .08f); q += (seite == 0 ? -1 : 1) * 4 * g; }
-        }
-    }
-
-    /** Leuchtendes nach Farbe sortiert, jede Farbe strahlt auch in der Nacht als sie selbst. */
-    static final class Lichter {
-        private final java.util.LinkedHashMap<Integer, Bau> nach = new java.util.LinkedHashMap<>();
-        Bau von(int farbe) { return nach.computeIfAbsent(farbe, f -> new Bau()); }
-        Lichter q(int f, float x, float y, float z, float a, float b, float c) { von(f).q(f, x, y, z, a, b, c); return this; }
-        Lichter rohr(int f, float x, float y0, float z, float r0, float y1, float r1, int n) { von(f).rohr(f, x, y0, z, r0, y1, r1, n); return this; }
-        Array<ModelInstance> fertig() { Array<ModelInstance> a = new Array<>(); for (var e : nach.entrySet()) { int f = e.getKey(); a.add(new ModelInstance(e.getValue().modell(Bau.leuchten((f >> 16 & 255) / 330f, (f >> 8 & 255) / 330f, (f & 255) / 330f)))); } return a; }
-    }
     /** In der Nacht leuchtet die Umgebung selber ein wenig, sonst stehen alle im Dunkeln. */
-    static void nachtlicht(ModelInstance m, float stunde, float k) {
+    public static void nachtlicht(ModelInstance m, float stunde, float k) {
         float n = stunde > 20.5f || stunde < 5 ? 1 : stunde > 18.5f ? (stunde - 18.5f) / 2 : stunde < 7 ? (7 - stunde) / 2 : 0;
         for (var q : m.materials) q.set(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.createEmissive(.17f * n * k, .13f * n * k, .09f * n * k, 1));
     }

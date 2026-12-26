@@ -26,7 +26,7 @@ public final class FirmaApp extends PhoneApp {
     @Override public void onOpen() { super.onOpen(); sicher = false; }
 
     @Override protected void draw(Hud hud, float x, float y, float w, float h, float m) {
-        this.hud = hud; f = Firma.get(world); this.x = x + m; this.y = y + m * .8f; this.w = w - 2 * m; hh = h - m * 1.4f; this.m = m;
+        this.hud = hud; f = Firma.get(world); this.x = x + m; this.y = y + m * .8f; this.w = w - 2 * m; hh = h - m * 1.4f; this.m = m = Math.max(m, hud.textHeight(.7f) * 1.12f);
         if (!f.da) { gruendung(); return; }
         float lw = this.w * .17f, th = hh / TAB.length;
         for (int i = 0; i < TAB.length; i++) { boolean an = i == tab, ruf = i == 1 && f.angebot != null; btn(hud, this.x, this.y + hh - (i + 1) * th + th * .06f, lw, th * .88f, TAB[i], .75f, an ? .75f : ruf ? .2f : .16f, an ? .5f : ruf ? .55f : .2f, an ? .12f : ruf ? .45f : .28f, T0 + i); }
@@ -35,13 +35,13 @@ public final class FirmaApp extends PhoneApp {
         fit(hud, f.name, this.x + m, this.y + hh - m * .25f, this.w * .42f, 1, GOLD, 0); fit(hud, "KASSE " + Firma.chf(f.kasse), this.x + this.w, this.y + hh - m * .25f, this.w * .3f, 1, f.kasse < 0 ? RED : GREEN, 2);
         fit(hud, "MONAT " + f.monat + (f.gastgeber != 0 ? ", ALS TEILHABER" : ""), this.x + this.w * .56f, this.y + hh - m * .4f, this.w * .22f, .7f, GRAY, 1);
         hh -= kopf;
-        if (f.meldungT > 0 && !f.meldung.isEmpty()) { msg = f.meldung; msgTime = Math.max(msgTime, .1f); }
+        if (f.meldungT > 0 && !f.meldung.isEmpty()) { msg = f.meldung; msgTime = Math.max(msgTime, .1f); f.meldungT -= com.badlogic.gdx.Gdx.graphics.getDeltaTime(); }
         switch (tab) { case 0 -> uebersicht(); case 1 -> produkte(); case 2 -> leute(); case 3 -> forschung(); case 4 -> bauten(); case 5 -> finanzen(); case 6 -> konzern(); case 7 -> besitz(); default -> team(); }
     }
 
     // ---------------------------------------------------------------- Bausteine
     private float o() { return y + hh; }
-    private void kasten(float a, float b, float c, float d) { box(hud, a, b, c, d, .11f, .15f, .21f, 1); }
+    private void kasten(float a, float b, float c, float d) { box(hud, a, b, c, d, .16f, .21f, .29f, 1); }
     private void wert(float a, float b, float c, float d, String was, String zahl, Color f) { kasten(a, b, c, d); fit(hud, was, a + m * .4f, b + d - m * .25f, c - m * .8f, .6f, GRAY, 0); fit(hud, zahl, a + c - m * .4f, b + d * .5f, c - m * .8f, 1, f, 2); }
     private void balken(float a, float b, float c, float d, float t, float r, float g, float bl) { box(hud, a, b, c, d, .06f, .08f, .1f, 1); if (t > .01f) box(hud, a, b, c * Math.min(1, t), d, r, g, bl, 1); }
     private void k(float a, float b, float c, float d, String t, boolean an, int id) { btn(hud, a, b, c, d, t, .75f, an ? .18f : .2f, an ? .46f : .22f, an ? .38f : .26f, id); }
@@ -59,7 +59,7 @@ public final class FirmaApp extends PhoneApp {
         float zh = (oben - y - m * 5.8f) / 5; Markt mk = Markt.get(world);
         for (int i = 0; i < Markt.N; i++) {
             float bx = x + i % 2 * (lw * .505f), by = oben - (i / 2 + 1) * zh; boolean an = i == sektor; float n = mk.nachfrage[i];
-            box(hud, bx, by + m * .15f, lw * .495f, zh - m * .15f, an ? .5f : .14f, an ? .34f : .18f, an ? .1f : .25f, 1); fit(hud, Markt.BRANCHE[i], bx + m * .4f, by + zh - m * .25f, lw * .3f, .8f, WHITE, 0); fit(hud, "ZUERST " + Firma.PRODUKT[i][0], bx + m * .4f, by + zh * .46f, lw * .3f, .6f, GRAY, 0);
+            box(hud, bx, by + m * .15f, lw * .495f, zh - m * .15f, an ? .5f : .16f, an ? .34f : .21f, an ? .1f : .29f, 1); fit(hud, Markt.BRANCHE[i], bx + m * .4f, by + zh - m * .25f, lw * .3f, .8f, WHITE, 0); fit(hud, "ZUERST " + Firma.PRODUKT[i][0], bx + m * .4f, by + zh * .46f, lw * .3f, .6f, GRAY, 0);
             fit(hud, "NACHFRAGE " + Math.round(n * 100) + " %", bx + lw * .48f, by + zh * .8f, lw * .17f, .6f, n >= 1 ? GREEN : RED, 2); fit(hud, "LINIE " + Firma.chf(Firma.WERTE[i][3] * 1000), bx + lw * .48f, by + zh * .42f, lw * .17f, .6f, GRAY, 2); region(bx, by, lw * .495f, zh, NEU + i);
         }
         float rx = x + lw + m, rw = w - lw - m, bh = m * 2.4f, ry = oben + m * .4f; int c = Firma.FARBEN[farbe];
@@ -118,7 +118,7 @@ public final class FirmaApp extends PhoneApp {
         oy -= 4 * zh; float bh = hh * .1f; kasten(x, oy - bh, w, bh - g); fit(hud, "LOHN " + Math.round(f.lohn * 100) + " %", x + m * .5f, oy - bh * .3f, w * .17f, .8f, WHITE, 0); k(x + w * .2f, oy - bh + g * .6f, w * .07f, bh - g * 2, "-", true, A + 40); k(x + w * .28f, oy - bh + g * .6f, w * .07f, bh - g * 2, "+", true, A + 41);
         fit(hud, "STIMMUNG " + Math.round(f.moral) + " %", x + w * .47f, oy - bh * .3f, w * .2f, .8f, f.moral > 50 ? GREEN : RED, 1); k(x + w * .6f, oy - bh + g * .6f, w * .19f, bh - g * 2, "FEST " + Firma.chf(60.0 * f.alle() + 1000), true, A + 42); k(x + w * .8f, oy - bh + g * .6f, w * .195f, bh - g * 2, "LINIEN FÜLLEN", f.leute[0] < f.maxLeute(0), A + 43);
         oy -= bh + g; fit(hud, "FÜHRUNG", x, oy, w * .3f, .65f, GRAY, 0); oy -= m * 1.1f; float ch = (oy - y - m) / 3;
-        for (int i = 0; i < 6; i++) { float bx = x + i % 2 * (w * .505f), by = oy - (i / 2 + 1) * ch; boolean an = f.chef[i]; box(hud, bx, by + g, w * .495f, ch - g, an ? .16f : .13f, an ? .38f : .17f, an ? .28f : .23f, 1); fit(hud, Firma.CHEF[i] + (an ? "  IM TEAM" : ""), bx + m * .4f, by + ch * .86f, w * .46f, .75f, an ? GREEN : WHITE, 0); fit(hud, Firma.CHEF_TEXT[i], bx + m * .4f, by + ch * .46f, w * .46f, .55f, GRAY, 0); region(bx, by, w * .495f, ch, A + 50 + i); }
+        for (int i = 0; i < 6; i++) { float bx = x + i % 2 * (w * .505f), by = oy - (i / 2 + 1) * ch; boolean an = f.chef[i]; box(hud, bx, by + g, w * .495f, ch - g, an ? .16f : .16f, an ? .42f : .21f, an ? .3f : .29f, 1); fit(hud, Firma.CHEF[i] + (an ? "  IM TEAM" : ""), bx + m * .4f, by + ch * .86f, w * .46f, .75f, an ? GREEN : WHITE, 0); fit(hud, Firma.CHEF_TEXT[i], bx + m * .4f, by + ch * .46f, w * .46f, .55f, GRAY, 0); region(bx, by, w * .495f, ch, A + 50 + i); }
     }
 
     // ---------------------------------------------------------------- Forschung
@@ -127,7 +127,7 @@ public final class FirmaApp extends PhoneApp {
         fit(hud, "ZIEL: " + f.zielName(), x + m * .5f, oy - m * .3f, w * .5f, 1, GOLD, 0); fit(hud, pro < .01f ? "NIEMAND FORSCHT. LABOR BAUEN UND LEUTE EINSTELLEN" : soll > 1e8f ? "FERTIG, WÄHLE EIN NEUES ZIEL" : "NOCH ETWA " + Math.max(1, Math.round((soll - ist) / pro)) + " MONATE", x + w - m * .5f, oy - m * .4f, w * .42f, .7f, WHITE, 2); balken(x + m * .5f, oy - kh + m * .5f, w - m, m, soll > 1e8f ? 1 : ist / soll, .35f, .6f, .9f);
         oy -= kh + g; int n = f.sparten.size; float sh = hh * .13f; for (int i = 0; i < n; i++) { Firma.Sparte s = f.sparten.get(i); float bw = (w - (n - 1) * g) / n, bx = x + i * (bw + g); boolean an = f.ziel == 100 + i; box(hud, bx, oy - sh, bw, sh, an ? .5f : .16f, an ? .34f : .2f, an ? .1f : .28f, 1); fit(hud, s.stufe >= 6 ? "AM ZIEL" : "NÄCHSTES PRODUKT", bx + bw / 2, oy - m * .2f, bw * .9f, .55f, GRAY, 1); fit(hud, s.stufe >= 6 ? Firma.PRODUKT[s.sektor][5] : Firma.PRODUKT[s.sektor][s.stufe], bx + bw / 2, oy - sh * .42f, bw * .92f, .85f, WHITE, 1); region(bx, oy - sh, bw, sh, A + 100 + i); }
         oy -= sh + g; float zh = (oy - y - m) / 5;
-        for (int i = 0; i < 10; i++) { float bx = x + i % 2 * (w * .505f), by = oy - (i / 2 + 1) * zh; boolean an = f.ziel == i; box(hud, bx, by + g, w * .495f, zh - g, an ? .5f : .13f, an ? .34f : .17f, an ? .1f : .23f, 1); fit(hud, Firma.TECHNIK[i], bx + m * .4f, by + zh * .84f, w * .3f, .75f, WHITE, 0); fit(hud, Firma.TECHNIK_TEXT[i], bx + m * .4f, by + zh * .44f, w * .46f, .52f, GRAY, 0); for (int q = 0; q < 3; q++) box(hud, bx + w * .4f + q * m * 1.05f, by + zh * .58f, m * .8f, m * .7f, q < f.technik[i] ? .3f : .08f, q < f.technik[i] ? .75f : .1f, q < f.technik[i] ? .45f : .13f, 1); region(bx, by, w * .495f, zh, A + i); }
+        for (int i = 0; i < 10; i++) { float bx = x + i % 2 * (w * .505f), by = oy - (i / 2 + 1) * zh; boolean an = f.ziel == i; box(hud, bx, by + g, w * .495f, zh - g, an ? .5f : .16f, an ? .34f : .21f, an ? .1f : .29f, 1); fit(hud, Firma.TECHNIK[i], bx + m * .4f, by + zh * .84f, w * .3f, .75f, WHITE, 0); fit(hud, Firma.TECHNIK_TEXT[i], bx + m * .4f, by + zh * .44f, w * .46f, .52f, GRAY, 0); for (int q = 0; q < 3; q++) box(hud, bx + w * .4f + q * m * 1.05f, by + zh * .58f, m * .8f, m * .7f, q < f.technik[i] ? .3f : .08f, q < f.technik[i] ? .75f : .1f, q < f.technik[i] ? .45f : .13f, 1); region(bx, by, w * .495f, zh, A + i); }
     }
 
     // ---------------------------------------------------------------- Bauten
@@ -163,7 +163,7 @@ public final class FirmaApp extends PhoneApp {
     private void konzern() {
         float oy = o(), zh = (hh - m * 1.2f) / Boerse.N, g = m * .25f; Boerse b = Boerse.get(world);
         for (int i = 0; i < Boerse.N; i++) {
-            float by = oy - (i + 1) * zh; boolean mein = f.beteiligung[i] >= .5f; box(hud, x, by + g, w, zh - g, mein ? .12f : .11f, mein ? .28f : .15f, mein ? .22f : .21f, 1); float ty = by + g + (zh - g) / 2 + hud.textHeight(.75f) / 2;
+            float by = oy - (i + 1) * zh; boolean mein = f.beteiligung[i] >= .5f; box(hud, x, by + g, w, zh - g, mein ? .14f : .16f, mein ? .34f : .21f, mein ? .26f : .29f, 1); float ty = by + g + (zh - g) / 2 + hud.textHeight(.75f) / 2;
             fit(hud, Boerse.FIRMA[i], x + m * .5f, ty, w * .24f, .75f, mein ? GREEN : WHITE, 0); fit(hud, "WERT " + Firma.chf(b.wert(i)), x + w * .27f, ty, w * .18f, .65f, GRAY, 0); balken(x + w * .46f, by + zh * .34f, w * .14f, zh * .36f, f.beteiligung[i], mein ? .3f : .5f, mein ? .75f : .5f, mein ? .45f : .3f); fit(hud, Math.round(f.beteiligung[i] * 100) + " %", x + w * .64f, ty, w * .07f, .7f, WHITE, 1);
             double pr = .25 * b.wert(i) * (f.beteiligung[i] < .5f && f.beteiligung[i] >= .249f ? 1.25 : 1.05); k(x + w * .69f, by + g * 1.4f, w * .2f, zh - g * 1.8f, f.beteiligung[i] > .99f ? "GANZ DEIN" : "+ 25 %, " + Firma.chf(pr), f.kasse >= pr && f.beteiligung[i] < .99f, A + i); rot(x + w * .9f, by + g * 1.4f, w * .095f, zh - g * 1.8f, "WEG", f.beteiligung[i] > 0, A + 20 + i);
         }
