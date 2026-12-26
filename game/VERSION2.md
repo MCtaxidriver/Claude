@@ -1,4 +1,17 @@
-# Block City 3 · Version 4.3: einfacher
+# Block City 3 · Version 4.4: ÖV mit Bus
+
+Der Versionscode steigt auf 21, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 4.4.
+
+* **Bus:** 17 Linien auf den richtigen Strassen, 244 Haltestellen mit Dach, Bank und Schild auf allen Inseln. Der Verkehr wartet hinter dem Bus.
+* **Ein Tipp:** Karte, Ziel antippen, ÖV. Die Karte zeigt die ganze Reise als Kette, zum Beispiel 20 M, BUS 1, ZUG, BUS 10, ZIEL.
+* **Von selbst:** Ich gehe nur zum ersten Halt. Einsteigen, Umsteigen und Aussteigen laufen allein. Liegt der Halt näher als 45 Meter, fällt auch dieser Weg weg.
+* **Ein Billett** für alles, höchstens 40 Franken, der Linienflug kommt dazu.
+* **ANS ZIEL** überspringt den Rest der Fahrt.
+* **WOHIN?** an jedem Halt öffnet die Karte mit dem Netz. Die langen Listen am Schalter gibt es nur noch in Missionen.
+* **Metro** gehört zur Reise und kommt allein sofort. Wer will, geht weiterhin selber hinunter.
+* **Behoben:** Die Suche hielt Wege übers Wasser für Fusswege und andere Wege auf der gleichen Insel für unmöglich.
+
+# Version 4.3: einfacher
 
 Das Spiel war zu kompliziert geworden. Diese Version nimmt weg und legt zusammen.
 

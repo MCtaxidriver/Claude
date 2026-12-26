@@ -365,8 +365,8 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case B_GOALS: goalsOpen = !goalsOpen; sel = null; if (goalsOpen) buildGoals(w); break;
             case B_DEL: ch.blockcity.verkehr.Netzplan.get(w).halt(); if (nav != null) nav.clearTarget(w); break;
             case B_ROUTE: ch.blockcity.verkehr.Netzplan.get(w).halt(); routeTo(sel, false); closeMap(w); break;
-            case B_HALT: ch.blockcity.verkehr.Netzplan.get(w).halt(); break;
-            case B_OEV: { if (!zielDa(nav)) break; if (weg.size == 0) { w.toast("Dorthin fährt nichts. Nimm Auto, Boot oder Heli.", 3.5f); break; } var l = new com.badlogic.gdx.utils.Array<>(weg); String n = zName; setze(nav, w); closeMap(w); ch.blockcity.verkehr.Netzplan.get(w).los(l, n); break; }
+            case B_HALT: ch.blockcity.verkehr.Netzplan.get(w).beenden(); break;
+            case B_OEV: { if (!zielDa(nav)) break; if (weg.size == 0) { w.toast("Dorthin fährt nichts. Nimm Auto, Boot oder Heli.", 3.5f); break; } if (ch.blockcity.verkehr.Netzplan.get(w).preis(weg) > w.money) { w.toast("Zu wenig Geld für das Billett", 3); break; } var l = new com.badlogic.gdx.utils.Array<>(weg); String n = zName; setze(nav, w); closeMap(w); ch.blockcity.verkehr.Netzplan.get(w).los(l, n); break; }
             case B_TAXI: { var taxi = ch.blockcity.verkehr.Taxi.get(w); if (taxi.wartet >= 0) { taxi.abbestellen(); break; } if (!zielDa(nav)) break; setze(nav, w); String f = taxi.nach(new com.badlogic.gdx.math.Vector3(zX, 0, zZ), zName); if (f != null) w.toast(f, 3.5f); else { ch.blockcity.verkehr.Netzplan.get(w).halt(); closeMap(w); ch.blockcity.missions.Achievements.gib(w, "Bitte einsteigen"); } break; }
             case B_TEILEN: if (netz() != null) { var t = netz().truppe; t.teilen(!t.teilen); w.toast(t.teilen ? "Alle, die auch teilen, haben jetzt das gleiche Ziel" : "Du teilst deine Route nicht mehr", 3f); } break;
             case B_FOLGE: if (freund != null && netz() != null) netz().truppe.folgen(freund); freund = null; break;
@@ -423,17 +423,27 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     /** Mein Ziel auf der Karte (gewählter Ort oder Wegpunkt) und wie ich hinkomme. Gerechnet wird nur, wenn es wechselt. */
     private float zX = -1, zZ, rX = -1, rZ; private String zName = "", oevText = "", taxiText = ""; private com.badlogic.gdx.utils.Array<ch.blockcity.verkehr.Netzplan.Schritt> weg = new com.badlogic.gdx.utils.Array<>(); private final float[][] linien = new float[5][];
     private boolean zielDa(Navigator nav) { if (sel != null) { zX = sel.pos.x; zZ = sel.pos.z; zName = sel.name; return true; } if (nav == null || !nav.hasWp) return false; zX = nav.wpX; zZ = nav.wpZ; zName = nav.wpName; return true; }
+    /** Gibt es eine Fahrt zu zeigen? */
+    private boolean kette(GameWorld w) { return weg.size > 1 || sel == null && ch.blockcity.verkehr.Netzplan.get(w).bei >= 0; }
     private void setze(Navigator nav, GameWorld w) { nav.setWaypoint(zX, zZ, zName); nav.refresh(w); sel = null; }
     private void rechne(GameWorld w) {
-        if (rX == zX && rZ == zZ) return; rX = zX; rZ = zZ; var v = new com.badlogic.gdx.math.Vector3(zX, w.city.boden(zX, zZ), zZ); weg = ch.blockcity.verkehr.Netzplan.get(w).suche(w.player.pos, v, zName, true); float t = 0; int g = 0; boolean faehrt = false; for (var e : weg) { t += e.zeit; g += e.preis; faehrt |= e.art != ch.blockcity.verkehr.Netzplan.FUSS; }
-        oevText = weg.size == 0 ? "KEIN ÖV" : (faehrt ? "ÖV  " : "ZU FUSS  ") + (t < 90 ? Math.round(t / 5) * 5 + " S" : Math.round(t / 60) + " MIN") + (g > 0 ? "  CHF " + g : ""); var l = ch.blockcity.verkehr.Taxi.get(w).plan(w.player.pos, v, zName); int p = 0; for (var e : l) p += e.preis; taxiText = l.size == 0 ? "KEIN TAXI" : "TAXI  CHF " + p;
+        if (rX == zX && rZ == zZ) return; rX = zX; rZ = zZ; var np = ch.blockcity.verkehr.Netzplan.get(w); var v = new com.badlogic.gdx.math.Vector3(zX, w.city.boden(zX, zZ), zZ); if (ch.blockcity.verkehr.Traeger.get(w).anDeck(v.set(zX, 20, zZ))) v.y = 20; else v.y = w.city.boden(zX, zZ); weg = np.suche(w.player.pos, v, zName); float t = ch.blockcity.verkehr.Netzplan.dauer(weg); int g = np.preis(weg);
+        oevText = weg.size == 0 ? "KEIN ÖV" : (weg.size > 1 ? "ÖV  " : "ZU FUSS  ") + (t < 90 ? Math.max(5, Math.round(t / 5) * 5) + " S" : Math.round(t / 60) + " MIN") + (g > 0 ? "  CHF " + g : ""); var l = ch.blockcity.verkehr.Taxi.get(w).plan(w.player.pos, v, zName); int p = 0; for (var e : l) p += e.preis; taxiText = l.size == 0 ? "KEIN TAXI" : "TAXI  CHF " + p;
     }
     /** Am Taxistand: Karte auf und ein Ziel wählen. */
     public static void taxi(GameWorld w) { if (instance == null) return; instance.hud.showBigMap = true; Navigator n = Navigator.get(w); if (n == null || !n.hasWp) w.toast("Tippe dein Ziel an, dann auf TAXI", 4); }
+    private final String[] labN = new String[64];
+    private final float[][] busse = new float[ch.blockcity.verkehr.Bus.N][];
+    private void linieMalen(ShapeRenderer sh, float[] l, float d, int f) { sh.setColor((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1); int st = zoom < minZoom() * 1.8f ? 6 : 2; xf.apply(l[0], l[1]); float ax = xf.x, ay = xf.y, W = hud.W(), H = hud.H(); for (int k = st; ; k += st) { int i = Math.min(k, l.length - 2); xf.apply(l[i], l[i + 1]); if (Math.max(ax, xf.x) > 0 && Math.min(ax, xf.x) < W && Math.max(ay, xf.y) > 0 && Math.min(ay, xf.y) < H) sh.rectLine(ax, ay, xf.x, xf.y, d); ax = xf.x; ay = xf.y; if (i == l.length - 2) break; } }
+    /** An einer Haltestelle: Karte mit dem Netz auf, ich tippe nur noch mein Ziel an. */
+    public static void oev(GameWorld w) { if (instance == null) return; instance.filter = OEV; instance.hud.showBigMap = true; }
     /** Zug, Metro, Fähre und Linienflug als farbige Linien mit ihren Halten. */
     private void netzFormen(GameWorld w, ShapeRenderer sh, float s) {
-        var np = ch.blockcity.verkehr.Netzplan.get(w); if (filter == OEV) { for (int i = 4; i > 0; i--) { if (linien[i] == null) linien[i] = np.linie(i); float[] l = linien[i]; int f = ch.blockcity.verkehr.Netzplan.FARBE[i]; for (int run = 0; run < 2; run++) { if (run == 0) sh.setColor(0, 0, 0, .8f); else sh.setColor((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1); float d = (run == 0 ? 5.5f : 3.5f) * s; for (int k = 0; k + 3 < l.length; k += 2) { xf.apply(l[k], l[k + 1]); float ax = xf.x, ay = xf.y; xf.apply(l[k + 2], l[k + 3]); if (i == 4) for (int q = 0; q < 24; q += 2) sh.rectLine(ax + (xf.x - ax) * q / 24f, ay + (xf.y - ay) * q / 24f, ax + (xf.x - ax) * (q + 1.2f) / 24f, ay + (xf.y - ay) * (q + 1.2f) / 24f, d); else sh.rectLine(ax, ay, xf.x, xf.y, d); } } }
-            for (var o : np.orte()) { int f = ch.blockcity.verkehr.Netzplan.FARBE[o.art]; xf.apply(o.pos.x, o.pos.z); sh.setColor(0, 0, 0, 1); sh.circle(xf.x, xf.y, 7 * s, 18); sh.setColor(1, 1, 1, 1); sh.circle(xf.x, xf.y, 6 * s, 18); sh.setColor((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1); sh.circle(xf.x, xf.y, 3.6f * s, 14); } }
+        var np = ch.blockcity.verkehr.Netzplan.get(w); if (filter == OEV) {
+            for (int run = 0; run < 2; run++) for (int b = 0; b < ch.blockcity.verkehr.Bus.N; b++) { if (busse[b] == null) busse[b] = np.linie(ch.blockcity.verkehr.Netzplan.BUS, b); linieMalen(sh, busse[b], (run == 0 ? 3.6f : 2) * s, run == 0 ? 0x0c2818 : ch.blockcity.verkehr.Netzplan.FARBE[ch.blockcity.verkehr.Netzplan.BUS]); }
+            for (int i = 4; i > 0; i--) { if (linien[i] == null) linien[i] = np.linie(i); int f = ch.blockcity.verkehr.Netzplan.FARBE[i]; if (i < 4) for (int run = 0; run < 2; run++) linieMalen(sh, linien[i], (run == 0 ? 5.5f : 3.5f) * s, run == 0 ? 0 : f); else { float[] l = linien[i]; xf.apply(l[0], l[1]); float ax = xf.x, ay = xf.y; xf.apply(l[2], l[3]); sh.setColor((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1); for (int q = 0; q < 24; q += 2) sh.rectLine(ax + (xf.x - ax) * q / 24f, ay + (xf.y - ay) * q / 24f, ax + (xf.x - ax) * (q + 1.2f) / 24f, ay + (xf.y - ay) * (q + 1.2f) / 24f, 3.5f * s); } }
+            for (var o : np.orte()) { boolean bus = o.art == ch.blockcity.verkehr.Netzplan.BUS; if (bus && zoom < minZoom() * 1.5f) continue; float r = bus ? 3.4f * s : 6 * s; int f = ch.blockcity.verkehr.Netzplan.FARBE[o.art]; xf.apply(o.pos.x, o.pos.z); if (xf.x < -9 || xf.y < -9 || xf.x > hud.W() + 9 || xf.y > hud.H() + 9) continue; sh.setColor(0, 0, 0, 1); sh.circle(xf.x, xf.y, r + s, 16); sh.setColor(1, 1, 1, 1); sh.circle(xf.x, xf.y, r, 16); sh.setColor((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1); sh.circle(xf.x, xf.y, r * .6f, 12); }
+        }
         if (np.bei >= 0) for (var e : np.reise) { int f = e.art == ch.blockcity.verkehr.Netzplan.FUSS ? 0xffffff : ch.blockcity.verkehr.Netzplan.FARBE[e.art]; xf.apply(e.start.x, e.start.z); float ax = xf.x, ay = xf.y; xf.apply(e.ziel.x, e.ziel.z); sh.setColor((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1); for (int q = 0; q < 20; q += 2) sh.rectLine(ax + (xf.x - ax) * q / 20f, ay + (xf.y - ay) * q / 20f, ax + (xf.x - ax) * (q + 1) / 20f, ay + (xf.y - ay) * (q + 1) / 20f, 4 * s); }
     }
 
@@ -663,7 +673,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
                 break;
             }
         }
-        if (filter == OEV && zoom > minZoom() * 1.5f) for (var o : ch.blockcity.verkehr.Netzplan.get(w).orte()) { xf.apply(o.pos.x, o.pos.z); hud.drawText(o.name, xf.x, xf.y - 9 * s, .5f, tc.set(1, 1, 1, 1), 1); }
+        if (filter == OEV) { int nl = 0; for (int run = 0; run < 2; run++) for (var o : ch.blockcity.verkehr.Netzplan.get(w).orte()) { boolean bus = o.art == ch.blockcity.verkehr.Netzplan.BUS; if (bus != (run == 1) || zoom < minZoom() * (bus ? 2.2f : 1.3f) || nl >= 64) continue; xf.apply(o.pos.x, o.pos.z); float g = bus ? .45f : .5f, b = hud.textWidth(o.name, g) / 2, h0 = hud.textHeight(g), y0 = xf.y - (bus ? 6 : 9) * s; if (xf.x + b < 0 || xf.x - b > W || y0 < 0 || y0 > H) continue; boolean zu = false; for (int q = 0; q < nl && !zu; q++) zu = o.name.equals(labN[q]) && Math.abs((labR[q * 4] + labR[q * 4 + 2]) / 2 - xf.x) < 90 * s || xf.x - b < labR[q * 4 + 2] && xf.x + b > labR[q * 4] && y0 - h0 < labR[q * 4 + 3] && y0 > labR[q * 4 + 1]; if (zu) continue; labR[nl * 4] = xf.x - b; labR[nl * 4 + 1] = y0 - h0; labR[nl * 4 + 2] = xf.x + b; labR[nl * 4 + 3] = y0; labN[nl] = o.name; nl++; hud.drawText(o.name, xf.x, y0, g, tc.set(1, 1, 1, 1), 1); } }
         freundeNamen(w, s);
         batch.end();
 
@@ -694,7 +704,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         float fw = 76 * s, fh = 28 * s, fx0 = (W - 6 * fw + 16 * s - 5 * g) / 2;
         for (int i = 0; i < 6; i++) { float ww = i == OEV ? fw - 16 * s : fw; btn(B_F0 + i, fx0, H - fh - 8 * s, ww, fh, FILTERS[i], true, 3); fx0 += ww + g; }
         if (freund == null && zielDa(nav)) {
-            rechne(w); boolean reist = sel == null && ch.blockcity.verkehr.Netzplan.get(w).bei >= 0, wartet = ch.blockcity.verkehr.Taxi.get(w).wartet >= 0; cardW = Math.min(W * .72f, 430 * s); cardH = 72 * s; cardX = (W - cardW) / 2; cardY = 10 * s; float q = (cardW - 24 * s) / 3, by0 = cardY + 6 * s, bh0 = 34 * s;
+            rechne(w); boolean reist = sel == null && ch.blockcity.verkehr.Netzplan.get(w).bei >= 0, wartet = ch.blockcity.verkehr.Taxi.get(w).wartet >= 0; cardW = Math.min(W * .72f, 430 * s); cardH = (kette(w) ? 94 : 72) * s; cardX = (W - cardW) / 2; cardY = 10 * s; float q = (cardW - 24 * s) / 3, by0 = cardY + 6 * s, bh0 = 34 * s;
             if (sel != null) btn(B_ROUTE, cardX + 6 * s, by0, q, bh0, "SELBER HIN", true, 4); else btn(B_DEL, cardX + 6 * s, by0, q, bh0, "ZIEL LÖSCHEN", true, 4);
             btn(reist ? B_HALT : B_OEV, cardX + 12 * s + q, by0, q, bh0, reist ? "ÖV BEENDEN" : oevText, true, 4); btn(B_TAXI, cardX + 18 * s + 2 * q, by0, q, bh0, wartet ? "TAXI ABBESTELLEN" : taxiText, true, 4);
         } else if (freund != null) {
@@ -718,7 +728,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         if (nl > 0) { sh.setColor(0f, 0f, 0f, 0.55f); sh.rect(lx, ly - lh, 116 * s, lh); }
         int li = 0;
         if (filter != 0) for (int i = 0; i < NT; i++) if (shown(i)) { icon(sh, lx + 11 * s, ly - 4 * s - li * row - row / 2, Math.min(5.5f * s, row * .46f), i); li++; }
-        if (filter == OEV) { sh.setColor(0, 0, 0, .55f); sh.rect(lx, ly - 72 * s, 116 * s, 72 * s); for (int i = 1; i < 5; i++) { int f = ch.blockcity.verkehr.Netzplan.FARBE[i]; sh.setColor((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1); sh.rect(lx + 5 * s, ly - 15 * s - (i - 1) * 17 * s, 12 * s, 7 * s); } }
+        if (filter == OEV) { sh.setColor(0, 0, 0, .55f); sh.rect(lx, ly - 89 * s, 116 * s, 89 * s); for (int i = 1; i < 6; i++) { int f = ch.blockcity.verkehr.Netzplan.FARBE[i == 5 ? 6 : i]; sh.setColor((f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f, 1); sh.rect(lx + 5 * s, ly - 15 * s - (i - 1) * 17 * s, 12 * s, 7 * s); } }
         // Massstab
         float mpp = CityMap.CELL / zoom; // Meter pro Pixel
         float len = 100; float[] opts = {50, 100, 200, 500, 1000, 2000};
@@ -800,7 +810,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         if (filter != 0) for (int i = 0; i < NT; i++) if (shown(i)) {
             hud.drawText(NAMES[i], lx + 22 * s, ly - 4 * s - li * row - row / 2 + th / 2, 0.5f, tc.set(1f, 1f, 1f, 1f), 0); li++;
         }
-        if (filter == OEV) for (int i = 1; i < 5; i++) hud.drawText(ch.blockcity.verkehr.Netzplan.LANG[i], lx + 22 * s, ly - 6 * s - (i - 1) * 17 * s, .5f, tc.set(1, 1, 1, 1), 0);
+        if (filter == OEV) for (int i = 1; i < 6; i++) hud.drawText(ch.blockcity.verkehr.Netzplan.LANG[i == 5 ? 6 : i], lx + 22 * s, ly - 6 * s - (i - 1) * 17 * s, .5f, tc.set(1, 1, 1, 1), 0);
         sb.setLength(0);
         sb.append((int) scaleLen).append(" M");
         hud.drawText(sb.toString(), 8 * s, 10 * s + 3 * s + 4 * s + hud.textHeight(0.5f), 0.5f, tc.set(1f, 1f, 1f, 1f), 0);
@@ -816,6 +826,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         if (freund == null && zielDa(nav)) {
             hud.drawText(zName.toUpperCase(java.util.Locale.ROOT), cardX + 36 * s, cardY + cardH - 10 * s, 0.7f, tc.set(1f, 1f, 1f, 1f), 0);
             float dx = zX - w.player.pos.x, dz = zZ - w.player.pos.z; Navigator.fmtDist(sb2, (float) Math.sqrt(dx * dx + dz * dz)); hud.drawText(sb2.toString(), cardX + cardW - 8 * s, cardY + cardH - 10 * s, 0.7f, tc.set(1f, 0.9f, 0.4f, 1f), 2);
+            if (kette(w)) { var np = ch.blockcity.verkehr.Netzplan.get(w); boolean reist = sel == null && np.bei >= 0; ch.blockcity.verkehr.Netzplan.kette(hud, reist ? np.reise : weg, reist ? np.bei : -1, cardX + cardW / 2, cardY + 48 * s, 16 * s, cardW - 16 * s); }
         }
         else if (freund != null) {
             hud.drawText(freund.name, cardX + 38 * s, cardY + cardH - 9 * s, 0.7f, freund.farbe, 0);
@@ -824,7 +835,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
         float hy = H - 8 * s - 28 * s - 8 * s;
         if (!zielDa(nav)) {
-            hud.drawText(netz() != null ? "TIPPE DEIN ZIEL AN.  LANGE DRÜCKEN: DEN ANDEREN ZEIGEN" : "TIPPE DEIN ZIEL AN", W / 2, hy, 0.5f, tc.set(0.9f, 0.9f, 0.9f, 0.9f), 1);
+            { String hin = netz() != null ? "TIPPE DEIN ZIEL AN.  LANGE DRÜCKEN: DEN ANDEREN ZEIGEN" : "TIPPE DEIN ZIEL AN"; float gr = .8f, hb = hud.textWidth(hin, gr) + 20 * s; hud.box(W / 2 - hb / 2, 12 * s, hb, 26 * s, .05f, .08f, .14f, .88f); hud.drawText(hin, W / 2, 25 * s + hud.textHeight(gr) / 2, gr, tc.set(1, .9f, .4f, 1), 1); }
         }
     }
 

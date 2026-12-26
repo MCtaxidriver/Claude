@@ -69,7 +69,7 @@ public final class Metro implements GameSystem, Hud.Overlay {
     private int station() { return Math.floorMod(Math.round((w.player.pos.x - welt.mx) / L), N); }
 
     // ---------------------------------------------------------------- Fahrplan
-    private static double jetzt() { return System.currentTimeMillis() / 1000.0 % RUNDE; }
+    private static double vor; private static double jetzt() { return (System.currentTimeMillis() / 1000.0 + vor) % RUNDE; }
     /** Weg des Zugs k seit Station 0 in Stationen, bei Richtung 1 rückwärts. */
     private static float lage(int d, int k) { float t = (float) ((jetzt() + k * RUNDE / ZUEGE + d * T / 2) % RUNDE); int i = (int) (t / T); float r = t - i * T - HALT, e = r <= 0 ? 0 : sanft(r / FAHRT), q = i + e; return d == 0 ? q : (N - q) % N; }
     private static float sanft(float f) { f = MathUtils.clamp(f, 0, 1); return f < .25f ? f * f * 2.6667f : f > .75f ? 1 - (1 - f) * (1 - f) * 2.6667f : .16667f + (f - .25f) * 1.3333f; }
@@ -85,6 +85,12 @@ public final class Metro implements GameSystem, Hud.Overlay {
     // ---------------------------------------------------------------- Ablauf
     private void blende(Runnable r) { if (sprung != 0) return; nachher = r; dunkel = 0; sprung = 1; }
     public void hinab(int i) { blende(() -> { w.city.fremd = welt; zug = -1; w.player.pos.set(welt.mx + i * L + 22.4f, 0, welt.mz + 2.4f); w.player.vel.setZero(); w.player.yaw = w.camera.yaw = -MathUtils.HALF_PI; w.camera.pitch = .12f; w.player.onGround = true; w.camera.snapTo(w); AudioSystem.play(w, "lift_gong", .6f); if (fahrten == 0) w.toast("Metro Ring: alle 48 Sekunden ein Zug, in beide Richtungen. Billett am Automaten.", 6, BLAU); }); }
+    /** Teil einer geplanten Reise: Ich sitze gleich im Zug und steige am Ziel von selbst aus. Allein kommt der Zug sofort. */
+    private int bis = -1; public void reise(int von, int nach) { blende(() -> {
+        w.city.fremd = welt; bis = nach; int d = Math.floorMod(nach - von, N) <= N / 2 ? 0 : 1, k = 0; float b = 999; for (int q = 0; q < ZUEGE; q++) { float t = (float) ((jetzt() + q * RUNDE / ZUEGE + d * T / 2) % RUNDE), r = (d == 0 ? von : (N - von) % N) * T - t; if (r < -HALT + 1.5f) r += RUNDE; if (r < b) { b = r; k = q; } }
+        if (ch.blockcity.netz.Netz.zusammen()) vor = 0; else if (b + HALT - 3 > 0) vor = (vor + b + HALT - 3) % RUNDE; tag = heute(); w.player.pos.set(welt.mx + von * L, 0, welt.mz); w.player.onGround = true; einsteigen(d, k); w.camera.snapTo(w); }); }
+    boolean wechselt() { return sprung != 0; }
+    void abbruch() { bis = -1; zug = -1; w.city.fremd = null; w.player.verreist = false; w.camera.override = false; knopf(false); leeren(); nachher = null; sprung = 0; dunkel = 0; }
     private void hinauf(int i) { blende(() -> { w.city.fremd = null; w.player.verreist = false; float x = EIN[i][0], z = EIN[i][1] + 6.4f; w.player.pos.set(x, w.groundHeight(x, z, w.city.boden(x, z) + 1), z); w.player.vel.setZero(); w.player.yaw = w.camera.yaw = 0; w.player.onGround = true; w.camera.snapTo(w); leeren(); }); }
     private void leeren() { for (Statist s : leute) s.removed = true; for (Statist s : gaeste) s.removed = true; leute.clear(); gaeste.clear(); belebt = -1; }
     @Override public void update(GameWorld world, float dt) {
@@ -102,7 +108,8 @@ public final class Metro implements GameSystem, Hud.Overlay {
     private void fahren(float dt) {
         Player p = w.player; float x = welt.mx + lage(richtung, zug) * L; p.pos.set(x, .02f, welt.mz + gz(richtung)); p.vel.setZero(); p.onGround = true; var c = w.controls; boolean hier = steht(richtung, zug); int i = halt(richtung, zug); if (bSicht != null && bSicht.getippt || c.camPressed) sicht = 1 - sicht;
         if (hier != gehalten) { gehalten = hier; AudioSystem.play(w, hier ? "lift_tuer" : "lift_gong", .7f); if (!hier && tag != heute() && MathUtils.random() < .34f) { int b = Math.min(100, w.money); if (b > 0) w.spendMoney(b, "Schwarzfahren"); w.toast("Billettkontrolle! Das macht hundert Franken. Und einen bösen Blick.", 5, ROT); tag = heute(); } if (!hier) AudioSystem.play(w, "zug_vorbei", .35f); }
-        p.claimAction(hier ? "AUSSTEIGEN" : "FÄHRT"); if (c.actionPressed) { c.actionPressed = false; if (hier) { zug = -1; p.verreist = false; w.camera.override = false; knopf(false); p.pos.set(welt.mx + i * L + 2.2f, 0, welt.mz + Math.signum(gz(richtung)) * 4.2f); p.yaw = w.camera.yaw = richtung == 0 ? MathUtils.PI : 0; w.camera.snapTo(w); for (Statist s : gaeste) s.removed = true; gaeste.clear(); return; } }
+        if (bis >= 0) { if (hier && i == bis && sprung == 0) { bis = -1; int z = i; zug = -1; p.verreist = false; w.camera.override = false; knopf(false); p.pos.set(welt.mx + i * L + 22.4f, 0, welt.mz + 2.4f); hinauf(z); return; } p.claimAction("ANS ZIEL"); if (c.actionPressed) { c.actionPressed = false; Netzplan.get(w).ueberspringen(); return; } }
+        else p.claimAction(hier ? "AUSSTEIGEN" : "FÄHRT"); if (bis < 0 && c.actionPressed) { c.actionPressed = false; if (hier) { zug = -1; p.verreist = false; w.camera.override = false; knopf(false); p.pos.set(welt.mx + i * L + 2.2f, 0, welt.mz + Math.signum(gz(richtung)) * 4.2f); p.yaw = w.camera.yaw = richtung == 0 ? MathUtils.PI : 0; w.camera.snapTo(w); for (Statist s : gaeste) s.removed = true; gaeste.clear(); return; } }
         blick -= c.lookDX * .006f; neig = MathUtils.clamp(neig + c.lookDY * .004f, -.6f, .5f); var k = w.camera; k.override = true; k.overrideFov = 74; float wackel = hier ? 0 : .012f * MathUtils.sin(zeit * 13) + .008f * MathUtils.sin(zeit * 7.3f);
         if (sicht == 0) { float s = MathUtils.sin(blick), q = MathUtils.cos(blick); k.overridePos.set(p.pos.x - s * 2.2f, 1.75f + wackel, p.pos.z - q * .75f); k.overrideLook.set(k.overridePos.x + s * 10, 1.75f - neig * 10 + wackel, k.overridePos.z + q * 10); } else { float s = richtung == 0 ? 1 : -1; k.overridePos.set(p.pos.x + s * (WL * 1.5f + .9f), 1.7f + wackel, p.pos.z); k.overrideLook.set(p.pos.x + s * 90, 1.1f, p.pos.z); }
     }

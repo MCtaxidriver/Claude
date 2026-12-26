@@ -68,6 +68,8 @@ public final class Linienflug implements GameSystem, Hud.Overlay {
     public int naechster() { return hafen[0] == null || hafen[1] == null ? -1 : hafen[0].schalter.dst2(w.player.pos) <= hafen[1].schalter.dst2(w.player.pos) ? 0 : 1; }
     public String stadt(int i) { return hafen[i].stadt; } public Vector3 schalter(int i) { return hafen[i].schalter; }
     public boolean amSchalter(int i) { return hafen[i] != null && Math.min(hafen[i].schalter.dst(w.player.pos), hafen[i].fuss.dst(w.player.pos)) < 75; }
+    /** Teil einer geplanten Reise, das Billett ist schon bezahlt. */
+    public void fliege(int i) { erste = false; einsteigen(hafen[i], hafen[1 - i], true); }
     public void ticket(int i) { schalter(hafen[i], hafen[1 - i]); }
     public boolean unterwegs() { return jet != null || steigt >= 0; }
     public int preis() { return hafen[0] == null || hafen[1] == null ? 0 : Math.max(1, Math.round(hafen[0].schalter.dst(hafen[1].schalter) / 100 * ch.blockcity.activities.PhoneHud.TAXI_PER_100M * RABATT)); }

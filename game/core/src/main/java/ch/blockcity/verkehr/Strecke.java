@@ -16,6 +16,8 @@ final class Strecke {
         if (Math.hypot(a.get(0) - a.get(a.size - 2), a.get(1) - a.get(a.size - 1)) < SCHRITT * .6f) a.size -= 2;
         n = a.size / 2; x = new float[n]; y = new float[n]; z = new float[n]; for (int i = 0; i < n; i++) { x[i] = a.get(i * 2); z[i] = a.get(i * 2 + 1); } laenge = n * SCHRITT;
     }
+    /** Fertige Punkte im Kreis, genau so wie sie sind. */
+    Strecke(float[] p, boolean fertig) { n = p.length / 2; x = new float[n]; y = new float[n]; z = new float[n]; for (int i = 0; i < n; i++) { x[i] = p[i * 2]; z[i] = p[i * 2 + 1]; } laenge = n * SCHRITT; }
     private static float cr(float a, float b, float c, float d, float t) { return .5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); }
     Vector3 punkt(float s, Vector3 o) { s = ((s % laenge) + laenge) % laenge; float q = s / SCHRITT; int i = (int) q % n, k = (i + 1) % n; q -= (int) q; return o.set(x[i] + (x[k] - x[i]) * q, y[i] + (y[k] - y[i]) * q, z[i] + (z[k] - z[i]) * q); }
     float yaw(float s) { int i = Math.floorMod(Math.round(s / SCHRITT), n), a = Math.floorMod(i - 1, n), b = (i + 1) % n; return MathUtils.atan2(x[b] - x[a], z[b] - z[a]); }

@@ -117,7 +117,7 @@ public class Navigator implements GameSystem {
         else { active = false; rn = 0; return; }
         float ddx = tx - px, ddz = tz - pz;
         direct = (float) Math.sqrt(ddx * ddx + ddz * ddz);
-        if (isWp && direct < ARRIVE && !w.player.dead) {
+        if (isWp && direct < ARRIVE && !w.player.dead && ch.blockcity.verkehr.Netzplan.get(w).bei < 0) {
             w.toast("Ziel erreicht", 3f, new Color(0.5f, 1f, 0.5f, 1f));
             clearWaypoint();
             return;
@@ -273,7 +273,7 @@ public class Navigator implements GameSystem {
             float gy = w.groundHeight(wpX, wpZ, 0f);
             MarkerRenderer.get().pillar(ctx, wpX, gy, wpZ, 1.2f, 80f, wpColor);
         }
-        if (w.player.dead || direct < ARRIVE) return;
+        if (w.player.dead || direct < (ch.blockcity.verkehr.Netzplan.get(w).bei >= 0 ? 7 : ARRIVE)) return;
         if (arrowInst == null) buildArrow();
         float px = w.player.pos.x, pz = w.player.pos.z;
         float want = MathUtils.atan2(aimX - px, aimZ - pz);

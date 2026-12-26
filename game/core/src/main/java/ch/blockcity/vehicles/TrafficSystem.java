@@ -434,7 +434,7 @@ public class TrafficSystem implements GameSystem {
                 if (wucht > 1.5f && ca.panzer() != ((Car) b).panzer()) { Car opfer = ca.panzer() ? (Car) b : ca, pz = ca.panzer() ? ca : (Car) b; if (Math.abs(pz.speed) > 1.5f) opfer.damage(30f + wucht * 25f, pz.driver != null ? pz.driver : pz); }
                 if (wucht > 3f && (ca.driver == pl || ((Car) b).driver == pl)) gerammt(w, ca.driver == pl ? (Car) b : ca);
             }
-            if (Math.abs(ca.speed) > 2.5f && !ca.dead) hitCharacters(w, ca, pl);
+            if (Math.abs(ca.speed) > 2.5f && !ca.dead && !ca.display) hitCharacters(w, ca, pl);
         }
     }
 
