@@ -135,6 +135,8 @@ public class Car extends Vehicle {
         trafficOwned = false;
         if (c.hornPressed) honk(true);
         if (type != null && type.schutz < 1 && health < maxHealth) health = Math.min(maxHealth, health + maxHealth * .01f * dt); // das Superauto flickt sich selber
+        ch.blockcity.vehicles.Autopilot ap = ch.blockcity.vehicles.Autopilot.get(world);
+        if (ap != null && ap.fahre(this, c, dt)) { latAcc = 0; steerIn = ap.lenkung(); animate(world, dt); return; }
         drive(world, c.moveY, c.moveX, c.brake, dt);
     }
 

@@ -41,7 +41,7 @@ public final class Agentur implements GameSystem {
     private TouchControls.TouchButton knopf;
     @Override public void update(GameWorld world, float dt) {
         if (pause > 0) pause -= dt; if (!(w.player.vehicle instanceof Wunderwagen a)) return; boolean frei = darfFliegen() || a.flugFrei; var in = com.badlogic.gdx.Gdx.input;
-        boolean tipp = knopf != null && knopf.pressed || in != null && in.isKeyJustPressed(com.badlogic.gdx.Input.Keys.K); if (tipp) { if (frei) a.umschalten(w); else w.toast("Fliegen kann er erst nach dem Fall Abheben. App AGENT", 3, ROT); }
+        boolean tipp = knopf != null && knopf.getippt || in != null && in.isKeyJustPressed(com.badlogic.gdx.Input.Keys.K); if (tipp) { if (frei) a.umschalten(w); else w.toast("Fliegen kann er erst nach dem Fall Abheben. App AGENT", 3, ROT); }
         if (a.art == Wunderwagen.FLIEGT && Math.abs(a.speed) > 60) w.camera.fovOffset += Math.min(12, (Math.abs(a.speed) - 60) * .2f);
     }
     public static void install(GameScreen s) {

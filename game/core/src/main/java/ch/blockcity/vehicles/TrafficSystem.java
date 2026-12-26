@@ -427,6 +427,7 @@ public class TrafficSystem implements GameSystem {
                 float dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
                 float rr = (a.length + b.length) * 0.5f + 0.5f;
                 if (dx * dx + dz * dz > rr * rr || Math.abs(a.pos.y - b.pos.y) > 2.5f) continue;
+                if (Autopilot.faehrt(ca) || Autopilot.faehrt((Car) b)) continue; // auf Schienen komme ich an allen vorbei
                 float wucht = Car.collide(ca, (Car) b);
                 if (wucht > 1 && Netz.inst != null) { if (a instanceof FremdAuto f && b.driver == pl) Netz.inst.umfeld.gestossen(f); else if (b instanceof FremdAuto f && a.driver == pl) Netz.inst.umfeld.gestossen(f); }
                 // Was unter die Ketten kommt, geht kaputt
@@ -515,7 +516,7 @@ public class TrafficSystem implements GameSystem {
     }
 
     private void hitOne(GameWorld w, Car car, Character c, float fx, float fz, float hl, float hw) {
-        if (c.knockdownTimer > 0) return;
+        if (c.knockdownTimer > 0 || Autopilot.faehrt(car)) return; // die Leute springen zur Seite
         float rx = c.pos.x - car.pos.x, rz = c.pos.z - car.pos.z;
         if (rx * rx + rz * rz > 36f) return;
         float f = rx * fx + rz * fz;

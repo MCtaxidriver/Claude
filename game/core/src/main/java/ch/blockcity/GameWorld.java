@@ -139,6 +139,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.politik.Politik(this));
         systems.add(new ch.blockcity.politik.Weltapero(this));
         systems.add(new ch.blockcity.agent.Agentur(this));
+        systems.add(new ch.blockcity.vehicles.Autopilot(this));
         systems.add(new ch.blockcity.economy.Batzen(this));
         systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]
