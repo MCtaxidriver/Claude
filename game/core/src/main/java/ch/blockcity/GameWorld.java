@@ -24,7 +24,7 @@ import java.util.Random;
  */
 public class GameWorld {
     /** Steht im Startmenü und in der Begrüssung. Muss zu versionName in android/build.gradle passen. */
-    public static final String VERSION = "3.5";
+    public static final String VERSION = "4.0";
     public final Models models;
     public final CityMap city;
     public final Controls controls;
@@ -140,6 +140,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.politik.Weltapero(this));
         systems.add(new ch.blockcity.agent.Agentur(this));
         systems.add(new ch.blockcity.vehicles.Autopilot(this));
+        systems.add(new ch.blockcity.npc.Finanztyp(this));
         systems.add(new ch.blockcity.economy.Batzen(this));
         systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]

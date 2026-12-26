@@ -1,3 +1,24 @@
+# Block City 3 · Version 4.0: Chefsache
+
+[APK](dist/BlockCity3.apk)
+
+Der Versionscode steigt auf 17, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 4.0.
+
+| Bereich | Inhalt |
+|---|---|
+| Firma | Zehn Branchen mit je sechs Produkten, Personal, Lohn, Moral, Forschung, Bauten, Verträge, Kredite, Börsengang, Übernahmen und 18 Zwickmühlen. Teilhaber führen sie zusammen und nutzen die Häuser der Firma gemeinsam. |
+| Gelände | Fünf Standorte. Büro, Hallen, Labor, Kraftwerk und Turm wachsen mit jedem Ausbau sichtbar, mit Gerüst und Kran. |
+| Insiderhandel | Wer mit Tipps zu viel verdient, zahlt automatisch Busse und hat fünf Sterne. |
+| Politik | Fünfzehn Vorlagen, Spenden, drei Ämter, acht Gesetze. Alles bewegt Steuern, Zinsen und Nachfrage. |
+| Weltapero | Gipfeltreffen auf dem Bürgliberg mit zwölf erfundenen Gästen. Gespräche und Streiche lösen Meldungen am Markt aus. |
+| Fall Nullkommasieben | Neun Agentenmissionen in drei Ästen, eigene Figuren und Geschichte. |
+| Gletscher GT | Dienstwagen, der fährt, schwimmt und fliegt. |
+| Autopilot | Der Tornado X folgt dem GPS genau in der Strassenmitte, bei jedem Tempo. |
+| Wegweiser | Alle Tätigkeiten als Baum, mit Fortschritt und Route. |
+| Finanztyp | Erfundene Figur vor der Bank, angelehnt an ein bekanntes Strasseninterview. |
+
+Alle Personen, Länder und Marken sind erfunden.
+
 # Block City 3 · Version 3.5: Über den Wolken
 
 [APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v35)
