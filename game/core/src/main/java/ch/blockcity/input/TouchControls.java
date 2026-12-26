@@ -133,6 +133,8 @@ public class TouchControls extends InputAdapter {
 
     /** Im All fehlen manche Knöpfe: kein Handyempfang, im Flug kein Sprung, schwerelos keine Waffen. */
     public boolean imAll, kino, film, schwebt, fahrt;
+    /** Unterwegs mit Bus, Bahn, Metro oder Fähre darf das Handy heraus. */
+    public boolean handy;
 
     /** Als Beifahrer eines Freundes lenke ich nicht, darf aber schiessen. */
     public boolean mitfahrt;
@@ -140,6 +142,7 @@ public class TouchControls extends InputAdapter {
     public boolean active(TouchButton b) {
         if (!b.visible || kino) return false;
         if (mitfahrt) return b.mode == ALWAYS || b.id.equals("fire") || b.id.startsWith("w") && b.mode == FOOT;
+        if (handy && b.id.equals("phone")) return true;
         if (fahrt && !b.id.equals("action") && !b.id.equals("menu") && !b.id.endsWith("An") && !b.id.endsWith("Sicht")) return false;
         if (film && !b.id.equals("action") && !b.id.equals("menu") && !b.id.equals("fire") && !b.id.equals("jump")) return false;
         if (imAll && b.id.equals("phone")) return false;

@@ -9,6 +9,7 @@ Der Versionscode steigt auf 21, alte Spielstände laufen weiter. Alle, die zusam
 * **ANS ZIEL** überspringt den Rest der Fahrt.
 * **WOHIN?** an jedem Halt öffnet die Karte mit dem Netz. Die langen Listen am Schalter gibt es nur noch in Missionen.
 * **Metro** gehört zur Reise und kommt allein sofort. Wer will, geht weiterhin selber hinunter.
+* **Nie lange warten:** Jede Fahrt lässt sich überspringen, auch die Seilbahn und die Bergbahn. Allein kommen Bus, Zug, Fähre und Seilbahn sofort, die Metro auf ZUG RUFEN, das Taxi in höchstens acht Sekunden. Unterwegs geht das Handy samt Spielen, die Fahrt läuft weiter und oben steht, wie lange sie noch dauert.
 * **Behoben:** Die Suche hielt Wege übers Wasser für Fusswege und andere Wege auf der gleichen Insel für unmöglich.
 
 # Version 4.3: einfacher

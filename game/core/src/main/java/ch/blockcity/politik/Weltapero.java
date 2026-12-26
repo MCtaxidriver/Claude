@@ -118,7 +118,7 @@ public final class Weltapero implements GameSystem {
     // ---------------------------------------------------------------- Standseilbahn
     public void losfahren(boolean rauf) { hinauf = rauf; fahrt = 0; AudioSystem.play(w, "gong", .8f); }
     private void bahn(float dt) {
-        fahrt += dt / FAHRT; var p = w.player; float k = MathUtils.clamp(fahrt, 0, 1), s = k * k * (3 - 2 * k); lage = hinauf ? s : 1 - s; p.vel.setZero(); w.controls.moveX = w.controls.moveY = 0; w.controls.jump = w.controls.actionPressed = false; var c = w.camera;
+        fahrt += dt / FAHRT; var p = w.player; float k = MathUtils.clamp(fahrt, 0, 1), s = k * k * (3 - 2 * k); lage = hinauf ? s : 1 - s; p.vel.setZero(); w.controls.moveX = w.controls.moveY = 0; p.claimAction("ANS ZIEL"); if (w.controls.actionPressed && fahrt > .03f) fahrt = 1; w.controls.jump = w.controls.actionPressed = false; var c = w.camera;
         if (fahrt < 1) {
             spur(lage, v); p.pos.set(v.x, v.y + .75f, v.z); p.onGround = true; float r = MathUtils.atan2(x - 61 - BX, z + 58 - BZ); p.yaw = r; c.override = true; c.overrideFov = 68; float hx = v.x, hy = v.y, hz = v.z;
             if (k < .5f) { float a = r + 2.2f + k * 2; c.overridePos.set(hx + MathUtils.sin(a) * 13, hy + 5.5f, hz + MathUtils.cos(a) * 13); c.overrideLook.set(hx, hy + 1.8f, hz); } else { float a = r + MathUtils.PI + (k - .5f) * 1.6f; c.overridePos.set(hx - MathUtils.sin(a) * 6, hy + 5.6f, hz - MathUtils.cos(a) * 6); c.overrideLook.set(hx + MathUtils.sin(a) * 30, hy - 7, hz + MathUtils.cos(a) * 30); }

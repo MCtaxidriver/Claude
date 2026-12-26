@@ -73,6 +73,10 @@ public final class Netzplan implements GameSystem, Hud.Overlay {
     public void los(Array<Schritt> s, String name) {
         if (faehrt()) aussteigen(); reise.clear(); reise.addAll(s); zielName = name; ziel.set(s.peek().ziel); bei = -1; bezahlt = false; versuche = 0; warnung = 0; umsteigen = -1; weiter();
     }
+    /** Bin ich in einem Verkehrsmittel, am Einsteigen oder am Umsteigen? Dann läuft die Welt auch bei offenem Handy weiter. */
+    public boolean unterwegs() { return faehrt() || bei >= 0 && (umsteigen > 0 || begonnen); }
+    /** Steigt aus, bevor etwas anderes beginnt. */
+    public static void frei(GameWorld w) { Netzplan n = get(w); if (n != null && n.unterwegs()) n.beenden(); }
     public void halt() { bei = -1; reise.clear(); umsteigen = -1; }
     /** Beendet die Reise. Wer gerade fährt, steigt am nächsten Halt aus. */
     public void beenden() { if (faehrt()) aussteigen(); halt(); }
@@ -130,8 +134,11 @@ public final class Netzplan implements GameSystem, Hud.Overlay {
         String z = "ZIEL"; float b = hud.textWidth(z, g) + 10 * q; hud.box(x, y, b, h, .85f, .2f, .2f, 1); hud.drawText(z, x + b / 2, y + h / 2 + hud.textHeight(g) / 2, g, Color.WHITE, 1); return summe;
     }
     private static float breite(Hud hud, Array<Schritt> l, float g) { float q = hud.scale, s = hud.textWidth("ZIEL", g) + 10 * q; for (int i = 0; i < l.size; i++) { if (l.get(i).art == FUSS && i > 0 && i < l.size - 1) continue; s += hud.textWidth(l.get(i).kurz(), g) + 20 * q; } return s; }
+    private float fahrzeit;
     @Override public void draw(GameWorld world, Hud hud) {
+        boolean u = unterwegs(); if (GameScreen.current != null) GameScreen.current.touch.handy = u; fahrzeit = u ? fahrzeit + com.badlogic.gdx.Gdx.graphics.getDeltaTime() : 0;
         float W = hud.W(), H = hud.H(), q = hud.scale; if (dunkel > 0) hud.box(0, 0, W, H, 0, 0, 0, Math.min(1, dunkel)); if (bei < 0 || w.paused || hud.hideHud || ch.blockcity.activities.PhoneHud.istOffen()) return; Schritt s = reise.get(bei); if (s.art == FLUG && faehrt(s)) return;
         String t = jetzt(); float g = .95f, max = W * .44f; while (g > .55f && hud.textWidth(t, g) > max) g -= .05f; float b = Math.max(hud.textWidth(t, g), Math.min(max, breite(hud, reise, .62f))) + 18 * q, y = H * .025f; hud.box(W / 2 - b / 2, y, b, 44 * q, .04f, .06f, .1f, .88f); hud.drawText(t, W / 2, y + 38 * q, g, GOLD, 1); kette(hud, reise, bei, W / 2, y + 5 * q, 15 * q, b - 14 * q);
+        if (fahrzeit > 2.5f && faehrt(s)) { String tip = "ANS ZIEL ÜBERSPRINGT DIE FAHRT. DAS HANDY GEHT AUCH UNTERWEGS"; float tb = hud.textWidth(tip, .55f) + 12 * q; hud.box(W / 2 - tb / 2, y + 47 * q, tb, 14 * q, .04f, .06f, .1f, .7f); hud.drawText(tip, W / 2, y + 54 * q + hud.textHeight(.55f) / 2, .55f, Color.WHITE, 1); }
     }
 }

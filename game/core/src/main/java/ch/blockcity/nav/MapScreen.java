@@ -363,11 +363,11 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             case B_ZOUT: zoomAround(hud.W() / 2, hud.H() / 2, 1f / 1.6f); break;
             case B_ME: cx = w.player.pos.x / CityMap.CELL; cz = w.player.pos.z / CityMap.CELL; clampCenter(); break;
             case B_GOALS: goalsOpen = !goalsOpen; sel = null; if (goalsOpen) buildGoals(w); break;
-            case B_DEL: ch.blockcity.verkehr.Netzplan.get(w).halt(); if (nav != null) nav.clearTarget(w); break;
-            case B_ROUTE: ch.blockcity.verkehr.Netzplan.get(w).halt(); routeTo(sel, false); closeMap(w); break;
+            case B_DEL: ch.blockcity.verkehr.Netzplan.get(w).beenden(); if (nav != null) nav.clearTarget(w); break;
+            case B_ROUTE: ch.blockcity.verkehr.Netzplan.get(w).beenden(); routeTo(sel, false); closeMap(w); break;
             case B_HALT: ch.blockcity.verkehr.Netzplan.get(w).beenden(); break;
             case B_OEV: { if (!zielDa(nav)) break; if (weg.size == 0) { w.toast("Dorthin fährt nichts. Nimm Auto, Boot oder Heli.", 3.5f); break; } if (ch.blockcity.verkehr.Netzplan.get(w).preis(weg) > w.money) { w.toast("Zu wenig Geld für das Billett", 3); break; } var l = new com.badlogic.gdx.utils.Array<>(weg); String n = zName; setze(nav, w); closeMap(w); ch.blockcity.verkehr.Netzplan.get(w).los(l, n); break; }
-            case B_TAXI: { var taxi = ch.blockcity.verkehr.Taxi.get(w); if (taxi.wartet >= 0) { taxi.abbestellen(); break; } if (!zielDa(nav)) break; setze(nav, w); String f = taxi.nach(new com.badlogic.gdx.math.Vector3(zX, 0, zZ), zName); if (f != null) w.toast(f, 3.5f); else { ch.blockcity.verkehr.Netzplan.get(w).halt(); closeMap(w); ch.blockcity.missions.Achievements.gib(w, "Bitte einsteigen"); } break; }
+            case B_TAXI: { var taxi = ch.blockcity.verkehr.Taxi.get(w); if (taxi.wartet >= 0) { taxi.abbestellen(); break; } if (!zielDa(nav)) break; setze(nav, w); String f = taxi.nach(new com.badlogic.gdx.math.Vector3(zX, 0, zZ), zName); if (f != null) w.toast(f, 3.5f); else { ch.blockcity.verkehr.Netzplan.get(w).beenden(); closeMap(w); ch.blockcity.missions.Achievements.gib(w, "Bitte einsteigen"); } break; }
             case B_TEILEN: if (netz() != null) { var t = netz().truppe; t.teilen(!t.teilen); w.toast(t.teilen ? "Alle, die auch teilen, haben jetzt das gleiche Ziel" : "Du teilst deine Route nicht mehr", 3f); } break;
             case B_FOLGE: if (freund != null && netz() != null) netz().truppe.folgen(freund); freund = null; break;
             default: break;

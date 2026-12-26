@@ -99,7 +99,7 @@ public class MissionSystem implements GameSystem, GameListener {
 
     // ---------- Ablauf ----------
     public void begin(Mission m) {
-        MenuUi.close();
+        MenuUi.close(); ch.blockcity.verkehr.Netzplan.frei(world);
         if (active != null) { active.cleanup(); active = null; }
         bannerTimer = 0;
         m.start(this, world);

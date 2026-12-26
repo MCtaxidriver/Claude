@@ -509,6 +509,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
     private final float[] naehe = new float[2];
 
     public void starte(int typ) {
+        ch.blockcity.verkehr.Netzplan.frei(w);
         switch (typ) {
             case A_TAXI:
                 if (VehicleSpawner.isTaxi(w.player.vehicle)) startJob(Jobs.taxi(), "Taxi-Job: Fahrgäste abholen"); else callTaxi();

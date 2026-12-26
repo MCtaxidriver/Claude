@@ -188,7 +188,7 @@ public class PhoneHud implements Hud.Overlay {
         if (open && screen >= APP0) apps[screen - APP0].onClose();
         if (open != o) ch.blockcity.audio.AudioSystem.play(world, o ? "handy_auf" : "handy_zu", 0.8f);
         open = o;
-        world.paused = o;
+        world.paused = o && !ch.blockcity.verkehr.Netzplan.get(world).unterwegs();
         if (o) { screen = HOME; gruppe = -1; eltern = null; input.setLength(0); msg = ""; touch.menuHandler = handler; }
         else if (touch.menuHandler == handler) touch.menuHandler = null;
     }
@@ -413,6 +413,7 @@ public class PhoneHud implements Hud.Overlay {
 
     private void drawPhone(Hud hud) {
         float W = hud.W(), H = hud.H(), s = hud.scale;
+        ch.blockcity.verkehr.Netzplan np = ch.blockcity.verkehr.Netzplan.get(world); boolean faehrt = np.unterwegs(); world.paused = !faehrt; // unterwegs geht die Fahrt weiter, während ich spiele oder etwas nachschaue
         boolean gross = screen >= APP0 && apps[screen - APP0].gross();
         // Spiele bekommen fast den ganzen Bildschirm, der Rand bleibt für Kameraloch und runde Ecken frei
         pw = gross ? W - 2 * Math.max(8 * s, W * 0.035f) : W * 0.87f; ph = H * (gross ? 0.97f : 0.92f);
@@ -441,7 +442,7 @@ public class PhoneHud implements Hud.Overlay {
         int mins = (int) (world.dayTime * 60f) % 1440;
         sb.setLength(0);
         sb.append(mins / 60 < 10 ? "0" : "").append(mins / 60).append(':').append(mins % 60 < 10 ? "0" : "").append(mins % 60);
-        int zahl = 0; if (screen >= APP0 && gruppe > 0 && eltern == null) for (int i = 2; i < GRUPPE[gruppe].length; i++) if (reiterDa(i)) zahl++; boolean mitReiter = zahl > 1; if (!mitReiter) hud.drawText(sb.toString(), sx + sw / 2, tcy, 0.8f, WHITE, 1);
+        int zahl = 0; if (screen >= APP0 && gruppe > 0 && eltern == null) for (int i = 2; i < GRUPPE[gruppe].length; i++) if (reiterDa(i)) zahl++; boolean mitReiter = zahl > 1; if (faehrt && np.bei >= 0) { sb.setLength(0); sb.append(np.jetzt()); } if (!mitReiter) hud.drawText(sb.toString(), sx + sw / 2, tcy, 0.8f, WHITE, 1);
         else { int n = zahl; float x0 = sx + 98 * s, bw = Math.min(130 * s, (sw * .7f - 98 * s) / n); int k = 0; for (int i = 2; i < GRUPPE[gruppe].length; i++) { if (!reiterDa(i)) continue; boolean an = apps[screen - APP0].title().equals(GRUPPE[gruppe][i]); float rx = x0 + k++ * bw; PhoneApp.box(hud, rx, by0 + 3 * s, bw - 4 * s, bar - 6 * s, an ? .85f : .17f, an ? .6f : .22f, an ? .12f : .32f, 1); PhoneApp.fit(hud, reiter(GRUPPE[gruppe][i]), rx + bw / 2 - 2 * s, by0 + bar / 2 + hud.textHeight(.72f) / 2, bw - 8 * s, .72f, WHITE, 1); add(rx, by0, bw - 4 * s, bar, B_REITER0 + i - 2); } }
         float xb = sx + sw - bar - m * 0.5f;
         PhoneApp.box(hud, xb, by0 + 3 * s, bar - 6 * s, bar - 6 * s, 0.75f, 0.2f, 0.2f, 1f);

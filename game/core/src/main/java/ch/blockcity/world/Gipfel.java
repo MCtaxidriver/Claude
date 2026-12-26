@@ -167,11 +167,11 @@ public final class Gipfel implements GameSystem {
         if (!unten && !oben) return;
         int k = -1;
         if (haelt()) k = lage(0) < .5f == unten ? 0 : 1;
-        p.claimAction(k < 0 ? "SEILBAHN IN " + (int) Math.ceil(FAHRT + HALT - uhr % (FAHRT + HALT)) + " S" : "SEILBAHN");
+        p.claimAction("SEILBAHN");
         if (!w.controls.actionPressed) return;
         w.controls.actionPressed = false;
-        if (k < 0) { w.toast("Die Kabine ist noch unterwegs.", 1.5f); return; }
         if (!w.spendMoney(PREIS, "Seilbahn")) return;
+        if (k < 0) { uhr += FAHRT + HALT - uhr % (FAHRT + HALT) + HALT * .5f; k = lage(0) < .5f == unten ? 0 : 1; } // sie kommt sofort, niemand wartet eine Minute
         dabei = k;
         AudioSystem.play(w, "cash", .6f);
     }
@@ -184,7 +184,8 @@ public final class Gipfel implements GameSystem {
         p.vel.setZero();
         p.onGround = true;
         boolean warten = haelt() && uhr % (FAHRT + HALT) < HALT * .9f;
-        p.claimAction(warten ? "AUSSTEIGEN" : "FAHRT");
+        p.claimAction(warten ? "AUSSTEIGEN" : "ANS ZIEL");
+        if (!warten && !haelt() && fuhr && w.controls.actionPressed) uhr += FAHRT + HALT - uhr % (FAHRT + HALT) + .1f;
         boolean angekommen = haelt() && fuhr;
         if (!haelt()) fuhr = true;
         if (angekommen || warten && w.controls.actionPressed) {

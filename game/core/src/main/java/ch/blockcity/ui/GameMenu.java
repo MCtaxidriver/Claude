@@ -301,7 +301,7 @@ public class GameMenu implements Hud.Overlay {
                     "GEH ZUM ERSTEN HALT, DANACH LÄUFT ALLES VON SELBST:",
                     "EINSTEIGEN, UMSTEIGEN, AUSSTEIGEN",
                     "EIN BILLETT GILT FÜR DIE GANZE REISE",
-                    "KNOPF ANS ZIEL: ÜBERSPRINGT DIE FAHRT",
+                    "ANS ZIEL ÜBERSPRINGT DIE FAHRT, DAS HANDY GEHT AUCH",
                     "AN JEDEM HALT: WOHIN? ÖFFNET DIE KARTE",
                     "17 BUSLINIEN, KARTE FILTER ÖV ZEIGT SIE"},
             {"ZUSAMMEN SPIELEN",
