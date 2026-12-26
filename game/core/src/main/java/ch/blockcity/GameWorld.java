@@ -24,7 +24,7 @@ import java.util.Random;
  */
 public class GameWorld {
     /** Steht im Startmenü und in der Begrüssung. Muss zu versionName in android/build.gradle passen. */
-    public static final String VERSION = "4.2";
+    public static final String VERSION = "4.3";
     public final Models models;
     public final CityMap city;
     public final Controls controls;
@@ -128,7 +128,6 @@ public class GameWorld {
         ch.blockcity.home.HomeSystem.get(this).neueHaeuser();
         systems.add(new ch.blockcity.world.Heimat(this)); // zuletzt, damit kein anderer Ort verrutscht
         systems.add(new ch.blockcity.economy.Grundbuch(this));
-        systems.add(new ch.blockcity.activities.Faehigkeiten(this));
         systems.add(new ch.blockcity.world.Falke(this));
         systems.add(new ch.blockcity.aircraft.Linienflug(this));
         systems.add(new ch.blockcity.world.Skybar(this));

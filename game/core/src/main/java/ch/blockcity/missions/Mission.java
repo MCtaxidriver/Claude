@@ -146,7 +146,7 @@ public abstract class Mission {
     /** Wie {@link #playerDist}, es zählt aber auch, wer mithilft. */
     protected float teamDist(float x, float z) { return Math.min(playerDist(x, z), ch.blockcity.netz.Truppe.helferDistanz(w, x, z, 99)); }
     /** Lohn zwischendurch. Wer mithilft, bekommt gleich viel. */
-    protected void lohn(int betrag, String grund) { betrag += ch.blockcity.activities.Faehigkeiten.lohn(betrag); w.addMoney(betrag, grund); ch.blockcity.netz.Truppe.lohn(betrag, grund); }
+    protected void lohn(int betrag, String grund) { w.addMoney(betrag, grund); ch.blockcity.netz.Truppe.lohn(betrag, grund); }
 
     protected boolean inCar() {
         Vehicle v = w.player.vehicle;

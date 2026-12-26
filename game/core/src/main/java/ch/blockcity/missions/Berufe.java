@@ -35,6 +35,12 @@ public final class Berufe {
     public static final int[] ICON = {Icons.MISSION, Icons.TAXI, Icons.SCHATZ, Icons.MAP + 3, Icons.MAP + 2, Icons.AUTO, Icons.WETTER, Icons.KAMERA, Icons.MAP + 35, Icons.AUFTRAG, Icons.TAXI, Icons.PIZZA, Icons.EINSATZ, Icons.FLUG, Icons.MAP + 2};
     public static final int[] FARBE = {0xc02a1c, 0x2a5ab0, 0xc4681c, 0x2a3f9c, 0xb8362f, 0xb5651f, 0x4a7a9a, 0x7a3a8a, 0x2f8a4c, 0x7a5a34, 0xc9a51c, 0xb8472a, 0xa81c26, 0x3a78b0, 0x1c6a8a};
 
+    /** Sechs Jobs statt fünfzehn. Ähnliche Berufe teilen sich eine Laufbahn, beim Start kommt jedes Mal ein anderer dran. */
+    public static final String[] GRUPPE = {"LIEFERN", "LEUTE FAHREN", "RETTUNG", "POLIZEI", "STADTDIENST", "LOK UND HELI"}; public static final int[][] MITGLIED = {{PAKET, PIZZA}, {TAXI, BUS, STADTRUNDFAHRT}, {FEUER, AMBULANZ, SEE}, {STREIFE}, {MUELL, STRASSE, ABSCHLEPP, GAERTNER}, {LOK, HELI}}; public static final int[] GRUPPE_FARBE = {0x7a5a34, 0xc9a51c, 0xc02a1c, 0x2a3f9c, 0xb5651f, 0x3a78b0};
+    public static final String[] GRUPPE_TEXT = {"PAKETE UND PIZZA", "TAXI, BUS, STADTRUNDFAHRT", "BRÄNDE, SANITÄT, SEENOT", "RASER UND STREIT", "MÜLL, SCHNEE, PANNEN, BEETE", "ZUG ODER FLUGTAXI"};
+    private static final int[] zuletzt = {-1, -1, -1, -1, -1, -1};
+    public static int gruppe(int b) { for (int i = 0; i < MITGLIED.length; i++) for (int k : MITGLIED[i]) if (k == b) return i; return 0; }
+    public static void starteGruppe(GameWorld w, int g) { int[] m = MITGLIED[g]; int k = com.badlogic.gdx.math.MathUtils.random(m.length - 1); if (m.length > 1 && m[k] == zuletzt[g]) k = (k + 1) % m.length; zuletzt[g] = m[k]; starte(w, m[k]); }
     public static final String[] STUFE = {"LEHRLING", "ANGESTELLT", "FACHKRAFT", "MEISTER", "CHEF", "LEGENDE"};
     private static final int[] AB = {0, 8, 25, 60, 120, 250};
     private static final int[] punkte = new int[N];
@@ -48,7 +54,8 @@ public final class Berufe {
         for (int i = 0; i < N; i++) punkte[i] = p == null ? 0 : p.getInteger(ID[i], 0);
     }
     public static void neuLaden() { geladen = -1; }
-    public static int punkte(int b) { lade(); return punkte[b]; }
+    /** Punkte der ganzen Laufbahn. */
+    public static int punkte(int b) { lade(); int s = 0; for (int k : MITGLIED[gruppe(b)]) s += punkte[k]; return s; }
     static int stufeBei(int p) { int s = 0; while (s + 1 < AB.length && p >= AB[s + 1]) s++; return s; }
     public static int stufe(int b) { return stufeBei(punkte(b)); }
     /** Punkte bis zur nächsten Stufe, 0 = es gibt keine mehr. */
@@ -67,10 +74,10 @@ public final class Berufe {
         punkte[b]++;
         Preferences p = prefs();
         if (p != null) { p.putInteger(ID[b], punkte[b]); p.flush(); }
-        int neu = stufe(b);
+        int neu = stufe(b); boolean alle = true; for (int[] g : MITGLIED) alle &= punkte(g[0]) > 0; if (alle) Achievements.gib(w, "Alleskönner");
         if (neu > vorher) {
             w.addMoney(500 * neu, null);
-            w.toast("Befördert! " + NAME[b] + ": " + STUFE[neu] + ". +CHF " + 500 * neu + " und mehr Lohn", 5, new Color(1, .85f, .3f, 1));
+            w.toast("Befördert! " + GRUPPE[gruppe(b)] + ": " + STUFE[neu] + ". +CHF " + 500 * neu + " und mehr Lohn", 5, new Color(1, .85f, .3f, 1));
             ch.blockcity.audio.AudioSystem.play("mission", .8f, 1);
         }
     }

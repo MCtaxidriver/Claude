@@ -755,7 +755,7 @@ public class HomeSystem implements GameSystem {
     }
     private void syncHp(Home h, int k) { Car c = h.gLive[k]; if (c != null) h.gHp[k] = Math.max(1f, c.health); }
 
-    // ---------- Fuhrpark-API (Autohaus, Handy-App AUTOS) ----------
+    // ---------- Fuhrpark-API (Autohaus, Handy, AUTOS) ----------
     /** Freie Garagenplätze in allen eigenen Häusern. */
     public int freeSlots() { int n = 0; for (Home h : homes) if (h.owned) n += h.cap - h.count; return n; }
     public int usedSlots() { int n = 0; for (Home h : homes) if (h.owned) n += h.count; return n; }
@@ -977,7 +977,7 @@ public class HomeSystem implements GameSystem {
             MenuUi.open(m);
             return;
         }
-        m.text = h.desc + "\nDein Zuhause. Garage: " + h.count + "/" + h.cap + " Autos. Speichern: Handy-App SPEICHERN.";
+        m.text = h.desc + "\nDein Zuhause. Garage: " + h.count + "/" + h.cap + " Autos. Speichern: Handy, SPEICHERN.";
         m.add("Schlafen", "6 Stunden", pp -> sleep());
         m.add("Einrichtung", Einrichtung.NAMEN[h.stil], pp -> openStil(h));
         m.add("Garderobe", null, pp -> openWardrobe(h));
@@ -1044,7 +1044,7 @@ public class HomeSystem implements GameSystem {
 
     private void openGarage(Home h) {
         MenuPanel m = new MenuPanel("Garage " + h.name);
-        m.text = h.count == 0 ? "Die Garage ist leer. Kauf ein Auto (Autohaus oder Handy-App AUTOS) oder fahr dein Auto auf den blauen Garagenplatz und steig aus."
+        m.text = h.count == 0 ? "Die Garage ist leer. Kauf ein Auto (Autohaus oder Handy, AUTOS) oder fahr dein Auto auf den blauen Garagenplatz und steig aus."
                 : "Wähle ein Auto: rausholen oder reparieren lassen. Plätze: " + h.count + "/" + h.cap;
         for (int i = 0; i < h.count; i++) {
             final int k = i;
@@ -1099,7 +1099,7 @@ public class HomeSystem implements GameSystem {
         int cond = condition(h, k), pr = garageRepairPrice(h, k);
         m.text = "Zustand " + cond + " %. In der Tuning-Werkstatt ist die Reparatur 20 % günstiger.";
         MenuPanel.Item it = m.add("Rausholen", h.gLive[k] != null ? "unterwegs" : null, pp -> retrieve(h, k));
-        if (h.gLive[k] != null) it.sub = "Holen geht über die Handy-App AUTOS";
+        if (h.gLive[k] != null) it.sub = "Holen geht über das Handy, AUTOS";
         it = m.add("Reparieren lassen", pr == 0 ? "OK" : MenuUi.chf(pr), pp -> { if (repairInGarage(h, k)) openSlot(h, k); });
         if (pr == 0) { it.enabled = false; it.sub = "Das Auto ist heil."; } else MenuUi.priceTag(it, world.money, pr);
         m.add("Zurück", null, pp -> openGarage(h));
@@ -1108,7 +1108,7 @@ public class HomeSystem implements GameSystem {
 
     private void retrieve(Home h, int k) {
         if (k >= h.count) return;
-        if (h.gLive[k] != null) { world.toast("Dieses Auto ist schon unterwegs. In der App AUTOS kannst du es holen.", 3f); return; }
+        if (h.gLive[k] != null) { world.toast("Dieses Auto ist schon unterwegs. Im Handy unter AUTOS kannst du es holen.", 3f); return; }
         float yaw = h.garageYaw;
         float x = h.garage.x + MathUtils.sin(yaw) * 5f, z = h.garage.z + MathUtils.cos(yaw) * 5f;
         Car car = spawn(h, k, x, z, yaw);

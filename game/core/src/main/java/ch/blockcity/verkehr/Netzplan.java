@@ -73,7 +73,7 @@ public final class Netzplan implements GameSystem, Hud.Overlay {
     }
     /** Was ich jetzt tun soll. */
     public String jetzt() {
-        if (bei < 0) return ""; Schritt s = reise.get(bei); switch (s.art) { case FUSS -> { return "GEH ZU " + s.name + ", " + Math.round(w.player.pos.dst(s.ziel)) + " M"; } case TAXI -> { return "APP TAXI: BIS " + s.name; }
+        if (bei < 0) return ""; Schritt s = reise.get(bei); switch (s.art) { case FUSS -> { return "GEH ZU " + s.name + ", " + Math.round(w.player.pos.dst(s.ziel)) + " M"; } case TAXI -> { return "KARTE, TAXI: BIS " + s.name; }
             case METRO -> { int r = Math.floorMod(s.nach - s.von, 8); return Metro.get(w).faehrt() ? "STEIG AUS BEI " + s.name : Metro.get(w).unten() ? "NIMM DEN ZUG " + (r <= 4 ? "RECHTS HERUM" : "LINKS HERUM") + " BIS " + s.name : "METRO TIPPEN, DANN BIS " + s.name; } default -> { if (faehrt(s.art)) return "BIS " + s.name; float d = w.player.pos.dst(s.start); return d > 40 ? "GEH ZU " + LANG[s.art] + ", " + Math.round(d) + " M" : LANG[s.art] + ": BILLETT NACH " + s.name + " LÖSEN"; } }
     }
     @Override public boolean zeigtImAll() { return true; }

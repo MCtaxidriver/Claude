@@ -255,7 +255,7 @@ public class WantedSystem implements GameSystem, GameListener {
                     searchNeeded = SEARCH_TIME[level];
                     float dx = w.player.pos.x - lastX, dz = w.player.pos.z - lastZ;
                     boolean outside = dx * dx + dz * dz > searchRadius * searchRadius;
-                    searchTimer += (outside ? dt : dt * 0.35f) * ch.blockcity.activities.Faehigkeiten.tarnung();
+                    searchTimer += (outside ? dt : dt * 0.35f);
                     evadeTimer = searchTimer;
                     if (searchTimer >= searchNeeded) {
                         reset();

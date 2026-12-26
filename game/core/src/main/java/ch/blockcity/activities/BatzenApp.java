@@ -29,7 +29,7 @@ public final class BatzenApp extends PhoneApp {
         float oben = y + h - m * .5f - hud.textHeight(.9f) - m * .6f, unten = y + m * 1.8f, hoch = oben - unten, lw = w * .27f, mw = w * .36f, mx = x + m + lw + m * .6f, rx = mx + mw + m * .6f, rw = x + w - m - rx;
         fit(hud, "AN WEN?", x + m, oben, lw, .75f, GRAY, 0);
         float ly = oben - m * 1.3f, rh = Math.min(h * .12f, (ly - unten) / 7 - m * .2f);
-        if (ziel == null) { String[] t = {"NOCH NIEMAND DA.", "ÖFFNE EINE STADT ODER", "TRITT BEI, APP", "MEHRSPIELER."}; for (int i = 0; i < t.length; i++) fit(hud, t[i], x + m, ly - m * .5f - i * m * 1.5f, lw, .7f, WHITE, 0); }
+        if (ziel == null) { String[] t = {"NOCH NIEMAND DA.", "ÖFFNE EINE STADT ODER", "TRITT EINER BEI:", "HANDY, FREUNDE."}; for (int i = 0; i < t.length; i++) fit(hud, t[i], x + m, ly - m * .5f - i * m * 1.5f, lw, .7f, WHITE, 0); }
         else for (int i = 0; i < Netz.inst.leute.size && i < 7; i++) {
             Mitspieler p = Netz.inst.leute.get(i); boolean an = p == ziel; float ry = ly - (i + 1) * rh - i * m * .2f;
             btn(hud, x + m, ry, lw, rh, p.name, .85f, an ? .16f : .16f, an ? .5f : .2f, an ? .42f : .28f, WER + i);

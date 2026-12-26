@@ -196,7 +196,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         Weapon w = weapon();
         if (!w.usesAmmo() || reserve[current] <= 0 || clip[current] >= w.clip) return;
         reloading = true;
-        reloadTimer = w.reload / ch.blockcity.activities.Faehigkeiten.nachladen(); ch.blockcity.activities.Faehigkeiten.lerne(ch.blockcity.activities.Faehigkeiten.NACHLADEN, 3);
+        reloadTimer = w.reload;
         ch.blockcity.audio.AudioSystem.nachladen(current);
     }
 
@@ -211,7 +211,7 @@ public class WeaponSystem implements GameSystem, GameListener {
     /** Anteil 0..1 des Nachladevorgangs (für HUD). */
     public float reloadProgress() {
         Weapon w = weapon();
-        return reloading && w.reload > 0 ? 1f - reloadTimer * ch.blockcity.activities.Faehigkeiten.nachladen() / w.reload : 1f;
+        return reloading && w.reload > 0 ? 1f - reloadTimer / w.reload : 1f;
     }
 
     // ---------- Hauptschleife ----------

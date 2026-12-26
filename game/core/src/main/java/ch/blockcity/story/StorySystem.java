@@ -153,18 +153,18 @@ public final class StorySystem implements GameSystem {
         if (frageIn > 0) { if (w.player.dead) frageIn = 2.5f; else if ((frageIn -= dt) <= 0) nochmal(); }
 
         int n = fertigVorher < 0 ? fertigVorher = anzahlFertig() : fertigVorher;
-        if (n == 0 && a == null && hinweis > 0 && (hinweis -= dt) <= 0) { ch.blockcity.audio.AudioSystem.play(w, "nachricht", 0.8f); w.toast("Nadia hat dir geschrieben. Handy, App STORY", 5f, Person.NADIA.farbe); }
+        if (n == 0 && a == null && hinweis > 0 && (hinweis -= dt) <= 0) { ch.blockcity.audio.AudioSystem.play(w, "nachricht", 0.8f); w.toast("Nadia hat dir geschrieben. Handy, AUFGABEN", 5f, Person.NADIA.farbe); }
     }
 
     private void erledigt(StoryMission m) {
         fertigVorher = anzahlFertig();
         neueMission(m);
-        if (einsaetze.contains(m, true)) { ch.blockcity.audio.AudioSystem.play(welt, "nachricht", .6f); for (StoryMission q : einsaetze) if (!fertig(q) && agentOffen(q)) { welt.toast("Neuer Einsatz in der App EINSÄTZE: " + q.title, 5f, q.von.farbe); return; } welt.toast("Alle Einsätze geschafft. Alles fährt, schwimmt und fliegt.", 6f, new Color(1f, .85f, .2f, 1)); return; }
-        if (agenten.contains(m, true)) { ch.blockcity.audio.AudioSystem.play(welt, "nachricht", .6f); for (StoryMission q : agenten) if (!fertig(q) && agentOffen(q)) { welt.toast("Neue Akte in der App AGENT: " + q.title, 5f, q.von.farbe); return; } welt.toast("Alle Akten geschlossen. Das Amt bestellt dir einen Kuchen.", 6f, new Color(1f, .85f, .2f, 1)); return; }
+        if (einsaetze.contains(m, true)) { ch.blockcity.audio.AudioSystem.play(welt, "nachricht", .6f); for (StoryMission q : einsaetze) if (!fertig(q) && agentOffen(q)) { welt.toast("Neuer Einsatz im Handy unter AUFGABEN: " + q.title, 5f, q.von.farbe); return; } welt.toast("Alle Einsätze geschafft. Alles fährt, schwimmt und fliegt.", 6f, new Color(1f, .85f, .2f, 1)); return; }
+        if (agenten.contains(m, true)) { ch.blockcity.audio.AudioSystem.play(welt, "nachricht", .6f); for (StoryMission q : agenten) if (!fertig(q) && agentOffen(q)) { welt.toast("Neue Akte im Handy unter AUFGABEN: " + q.title, 5f, q.von.farbe); return; } welt.toast("Alle Akten geschlossen. Das Amt bestellt dir einen Kuchen.", 6f, new Color(1f, .85f, .2f, 1)); return; }
         StoryMission n = naechste();
         if (n == null) welt.toast("Du hast die Geschichte durchgespielt!", 6f, new Color(1f, 0.85f, 0.2f, 1));
         else ch.blockcity.audio.AudioSystem.play(welt, "nachricht", 0.6f);
-        if (n != null) welt.toast("Weiter geht es in der App STORY: " + n.title, 5f, n.von.farbe);
+        if (n != null) welt.toast("Weiter geht es im Handy unter AUFGABEN: " + n.title, 5f, n.von.farbe);
     }
 
     private void nochmal() {
@@ -177,7 +177,7 @@ public final class StorySystem implements GameSystem {
         p.text = "Gescheitert: " + m.failReason;
         if (s > 0) p.add("Weiter ab Zwischenstand", null, q -> { MenuUi.close(); starte(m, false); }).highlight = true;
         p.add("Von vorne", null, q -> { MenuUi.close(); starte(m, true); });
-        p.add("Später", agenten.contains(m, true) ? "App AGENT" : einsaetze.contains(m, true) ? "App EINSÄTZE" : "App STORY", q -> MenuUi.close());
+        p.add("Später", "Handy, AUFGABEN", q -> MenuUi.close());
         MenuUi.open(p);
     }
 }

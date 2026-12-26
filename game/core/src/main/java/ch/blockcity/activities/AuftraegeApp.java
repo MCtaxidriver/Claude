@@ -23,7 +23,9 @@ import com.badlogic.gdx.utils.Array;
  */
 public class AuftraegeApp extends PhoneApp {
     static final int ALLES = 0, JOBS = 1, AKTIV = 2, ZIELE = 3, COUPS = 4;
-    private static final String[] REITER = {"ALLES", "JOBS", "AKTIVITÄTEN", "TAGESZIELE", "ÜBERFÄLLE"};
+    private static final String[] REITER = {"ALLES", "AUFTRÄGE", "AKTIVITÄTEN", "TAGESZIELE", "ÜBERFÄLLE"}; private static final int[] SICHT = {JOBS, ZIELE, COUPS};
+    /** true: nur was Spass macht (Reiter unter FREIZEIT), sonst Aufträge, Tagesziele und Überfälle (Reiter unter AUFGABEN). */
+    private final boolean frei; public AuftraegeApp(boolean frei) { this.frei = frei; reiter = frei ? AKTIV : JOBS; };
     private static final int B_REITER = 10, B_ABBRUCH = 20, B_NEUE = 21, B_GPS = 100, B_START = 200;
 
     /** Was der Startknopf tut. */
@@ -45,14 +47,14 @@ public class AuftraegeApp extends PhoneApp {
     private boolean laeuft;
     private String laufTitel = "", laufZiel = "", laufLohn = "", laufZeit;
 
-    @Override public String title() { return "AUFTRÄGE"; }
+    @Override public String title() { return frei ? "AKTIVITÄTEN" : "AUFTRÄGE"; }
 
     @Override public void onOpen() { super.onOpen(); baue(); }
 
     // ---------- Liste aufbauen ----------
     private void baue() {
         alle.clear();
-        boerse.bereit(world);
+        if (!frei) boerse.bereit(world);
         MissionSystem ms = MissionSystem.get(world);
         Mission a = ms == null ? null : ms.active;
         laeuft = a != null;
@@ -62,13 +64,13 @@ public class AuftraegeApp extends PhoneApp {
             laufLohn = a.reward > 0 ? "CHF " + a.reward : "";
             laufZeit = a.timer >= 0 ? "ZEIT " + Mission.fmtTime(a.timer) : null;
         }
+        if (frei) { aktivitaeten(); filtern(); return; }
         for (int i = 0; i < 3; i++) if (boerse.offer(i) != null) alle.add(job(boerse.offer(i), i));
-        aktivitaeten();
         tagesziele();
         coups();
         zaehler = "ERLEDIGT: " + MissionenApp.done;
         int s = boerse.warten(world);
-        wartet = s > 0 ? "NEUE JOBS IN " + s + " S SPIELZEIT" : "NEUE JOBS HOLEN";
+        wartet = s > 0 ? "NEUE AUFTRÄGE IN " + s + " S SPIELZEIT" : "NEUE AUFTRÄGE HOLEN";
         filtern();
     }
 
@@ -104,9 +106,7 @@ public class AuftraegeApp extends PhoneApp {
     private void aktivitaeten() {
         Minigames mg = Minigames.get(world);
         if (mg == null) return;
-        mini(mg, Minigames.A_TAXI, Icons.TAXI, 0xc9a51c, "Taxi fahren", "Fahrgäste abholen und zum Ziel bringen. Je schneller, desto mehr Trinkgeld.", "CHF 100 BIS 400", "PRO FAHRT");
         mini(mg, Minigames.A_RENNEN, Icons.MAP + 23, 0x333a47, "Strassenrennen", "Sieben Checkpoints gegen die Uhr, mit deinem Auto.", "GOLD CHF 400", Minigames.bestRaceMs > 0 ? "BESTZEIT " + Minigames.raceTime() : "NOCH KEINE ZEIT");
-        mini(mg, Minigames.A_PIZZA, Icons.PIZZA, 0xb8472a, "Pizza-Kurier", "Fünf Pizzen mit Zeitlimit ausliefern. Den Roller bekommst du dazu.", "BIS CHF 500", "REKORD CHF " + Minigames.bestPizza);
         mini(mg, Minigames.A_STAND, Icons.MAP + 13, 0x7a2424, "Schiessstand", "60 Sekunden auf Scheiben schiessen. Pistole und Munition sind gratis.", "CHF 8 PRO PUNKT", "REKORD " + Minigames.bestRange);
         mini(mg, Minigames.A_BASKET, Icons.MAP + 10, 0xc4681c, "Basketball", "60 Sekunden Körbe werfen. Von weit weg gibt es drei Punkte.", "BIS CHF 300", "REKORD " + Minigames.bestBasket);
         mini(mg, Minigames.A_BOWL, Icons.MAP + 11, 0x9c3f63, "Bowling", "Fünf Runden, Strike und Spare geben Bonus.", "BIS CHF 300", "REKORD " + Minigames.bestBowl);
@@ -126,10 +126,6 @@ public class AuftraegeApp extends PhoneApp {
         if (sp != null) { Eintrag e = neu(AKTIV, Icons.MAP + 32, 0x3a78b0, "Skirennen", "Abfahrt am Schneehorn durch 24 Tore und über drei Schanzen.", "BIS CHF 800"); e.meta = ch.blockcity.minigames.Freizeit.skiMs > 0 ? String.format(java.util.Locale.ROOT, "BESTZEIT %.2f S", ch.blockcity.minigames.Freizeit.skiMs / 1000f) : "NEU"; ort(e, sp.pos.x, sp.pos.z); }
         CityMap.PointOfInterest rp = world.city.nearestPoi("rocket", world.player.pos);
         if (rp != null) ort(neu(AKTIV, Icons.MAP + 28, 0x30345a, "Flug zum Mond", "Am Raketenplatz Kap ganz im Südosten einsteigen. Oben warten Rover, Kristalle und eine Raumstation.", "ABENTEUER"), rp.pos.x, rp.pos.z);
-        for (int b = 0; b < Berufe.N; b++) if (b != Berufe.TAXI && b != Berufe.PIZZA) {
-            Eintrag e = neu(AKTIV, Berufe.ICON[b], Berufe.FARBE[b], Berufe.NAME[b], Berufe.TEXT[b], Berufe.LOHN[b]);
-            e.start = S_SCHICHT; e.nr = b; e.startText = "STARTEN"; e.meta = Berufe.STUFE[Berufe.stufe(b)] + (b == Berufe.GAERTNER ? "   ZU FUSS" : "   WAGEN STEHT BEREIT");
-        }
         CityMap.PointOfInterest c = world.city.nearestPoi("casino", world.player.pos);
         if (c != null) ort(neu(AKTIV, Icons.CASINO, 0x1f6b3a, "Casino Goldklee", "Blackjack, Roulette, Spielautomat und Münzwurf ohne Gebühr.", "GLÜCKSSACHE"), c.pos.x, c.pos.z);
         Activities act = Activities.get(world);
@@ -251,7 +247,7 @@ public class AuftraegeApp extends PhoneApp {
         liste.clear();
         for (Eintrag e : alle) if (reiter == ALLES || e.art == reiter) liste.add(e);
         // Unter ALLES und bei den Überfällen steht das Nächste zuoberst, was ich überall starten kann ganz am Anfang
-        if (reiter == ALLES || reiter == COUPS) liste.sort((a, b) -> Float.compare(rang(a), rang(b)));
+        if (frei || reiter == COUPS) liste.sort((a, b) -> Float.compare(rang(a), rang(b)));
         rolle = 0; brichZeilen = 0;
     }
     private static float rang(Eintrag e) { return e.art == ZIELE ? -1 : e.dist < 0 ? e.start != 0 ? 0 : 1e8f : e.dist; }
@@ -273,13 +269,13 @@ public class AuftraegeApp extends PhoneApp {
 
     @Override
     protected void draw(Hud hud, float x, float y, float w, float h, float m) {
-        float rh = h * 0.115f, g = m * 0.4f, tw = (w - 2 * m - 4 * g) / 5;
+        float rh = h * 0.115f, g = m * 0.4f, tw = (w - 2 * m - 2 * g) / 3;
         float oben = y + h - m * 0.6f;
-        for (int i = 0; i < 5; i++) {
-            boolean an = reiter == i;
-            btn(hud, x + m + i * (tw + g), oben - rh, tw, rh, REITER[i], 0.8f, an ? 0.75f : 0.2f, an ? 0.5f : 0.25f, an ? 0.1f : 0.33f, B_REITER + i);
+        for (int k = 0; k < 3 && !frei; k++) {
+            int i = SICHT[k]; boolean an = reiter == i;
+            btn(hud, x + m + k * (tw + g), oben - rh, tw, rh, REITER[i], 0.8f, an ? 0.75f : 0.2f, an ? 0.5f : 0.25f, an ? 0.1f : 0.33f, B_REITER + i);
         }
-        oben -= rh + g * 1.5f;
+        if (!frei) oben -= rh + g * 1.5f;
         if (laeuft) {
             float bh = h * 0.2f, by = oben - bh, bw = w * 0.22f;
             box(hud, x + m, by, w - 2 * m, bh, 0.16f, 0.32f, 0.24f, 1f);

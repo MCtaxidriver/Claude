@@ -239,7 +239,7 @@ public class EconomySystem implements GameSystem {
         int n = 0;
         for (Prop p : props) if (owned.contains(p.id)) n += p.income;
         Grundbuch g = Grundbuch.get(world);
-        return Math.round((g == null ? n : n + g.zusatzErtrag()) * ch.blockcity.activities.Faehigkeiten.vermieter());
+        return Math.round(g == null ? n : n + g.zusatzErtrag());
     }
 
     private boolean showroomDone;
@@ -293,7 +293,7 @@ public class EconomySystem implements GameSystem {
         if (incomeTimer >= 60f) {
             incomeTimer = 0;
             int inc = income();
-            if (inc > 0) { w.addMoney(inc, "Einnahmen deiner Immobilien"); ch.blockcity.activities.Faehigkeiten.lerne(ch.blockcity.activities.Faehigkeiten.VERMIETER, 6 + (float) Math.sqrt(inc) * .4f); }
+            if (inc > 0) { w.addMoney(inc, "Einnahmen deiner Immobilien"); }
             if (bank > 0) {
                 int zins = (int) Math.min(25000, bank * Markt.get(w).sparzins() / 1200); // ein Monat, höchstens CHF 25000
                 bank = (int) Math.min(GameWorld.MAX_GELD, (long) bank + zins);
@@ -657,7 +657,7 @@ public class EconomySystem implements GameSystem {
         ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
         boolean garaged = hs != null;
         if (garaged && hs.freeSlots() <= 0) {
-            world.toast("Kein Garagenplatz frei. Verkauf ein Auto (App AUTOS) oder kauf ein grösseres Haus.", 4f, new Color(1f, 0.6f, 0.4f, 1));
+            world.toast("Kein Garagenplatz frei. Verkauf ein Auto (Handy, AUTOS) oder kauf ein grösseres Haus.", 4f, new Color(1f, 0.6f, 0.4f, 1));
             return null;
         }
         if (!world.spendMoney(price, t.displayName + " gekauft")) return null;
@@ -733,7 +733,7 @@ public class EconomySystem implements GameSystem {
     // ---------- Bank ----------
     private void openBank(CityMap.PointOfInterest shop) {
         MenuPanel m = new MenuPanel(shop.name);
-        m.text = "Guthaben auf dem Konto: " + MenuUi.chf(bank) + ". Zins: " + Markt.prozent(Markt.get(world).sparzins()) + " im Jahr, eine Minute ist ein Monat. Eigene Beträge und Kredite: Handy, App BANK.";
+        m.text = "Guthaben auf dem Konto: " + MenuUi.chf(bank) + ". Zins: " + Markt.prozent(Markt.get(world).sparzins()) + " im Jahr, eine Minute ist ein Monat. Eigene Beträge und Kredite: Handy, BANK.";
         MenuUi.priceTag(m.add("1'000 CHF einzahlen", null, pp -> { if (world.money >= 1000) { world.money -= 1000; bank += 1000; openBank(shop); } }), world.money, 1000);
         MenuUi.priceTag(m.add("10'000 CHF einzahlen", null, pp -> { if (world.money >= 10000) { world.money -= 10000; bank += 10000; openBank(shop); } }), world.money, 10000);
         m.add("Alles einzahlen", null, pp -> { int g = (int) Math.min(world.money, (long) GameWorld.MAX_GELD - bank); bank += g; world.money -= g; openBank(shop); });

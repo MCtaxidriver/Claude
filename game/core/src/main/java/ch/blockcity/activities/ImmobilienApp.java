@@ -54,7 +54,7 @@ public class ImmobilienApp extends PhoneApp {
         Grundbuch g = Grundbuch.get(world);
         if (g == null) return;
         hud.drawText("IMMOBILIEN", x + m, y + h - m * .5f, .9f, GOLD, 0);
-        fit(hud, "EINNAHMEN " + MenuUi.chf(Math.round(g.proMinute() * Faehigkeiten.vermieter())) + " PRO MINUTE", x + w - m, y + h - m * .5f, w * .6f, .75f, GREEN, 2);
+        fit(hud, "EINNAHMEN " + MenuUi.chf(Math.round(g.proMinute())) + " PRO MINUTE", x + w - m, y + h - m * .5f, w * .6f, .75f, GREEN, 2);
         float th = hud.textHeight(.9f), tabH = th * 2.3f, tabW = (w - 2 * m - m * .8f) / 5, tabY = y + h - m * .5f - th - m * .4f - tabH;
         for (int t = 0; t < 5; t++) { boolean on = tab == t; btn(hud, x + m + t * (tabW + m * .2f), tabY, tabW, tabH, REITER[t], .8f, on ? .25f : .15f, on ? .5f : .2f, on ? .4f : .25f, T0 + t); }
         float top = tabY - m * .4f, bottom = y + m * 3.2f, gap = m * .3f, rh = Math.min((top - bottom - gap * (PRO - 1)) / PRO, m * 6.5f), bw = w * .19f;
@@ -87,7 +87,7 @@ public class ImmobilienApp extends PhoneApp {
                 Mitspieler t = Netz.inst.leute.get(i);
                 box(hud, x + m, ry, w - 2 * m, rh, .18f, .22f, .3f, 1);
                 fit(hud, t.name, tx, z1, mw, .8f, t.farbe, 0);
-                fit(hud, "VERMÖGEN " + gross(t.vermoegen) + ", " + t.immobilien + " IMMOBILIEN, STUFEN " + t.level, tx, z2, mw, .7f, GRAY, 0);
+                fit(hud, "VERMÖGEN " + gross(t.vermoegen) + ", " + t.immobilien + " IMMOBILIEN", tx, z2, mw, .7f, GRAY, 0);
                 btn(hud, bx - bw - m * .4f, by, bw, bh, "1000 GEBEN", .75f, .2f, .45f, .35f, G0 + k);
                 btn(hud, bx, by, bw, bh, "10'000 GEBEN", .75f, .2f, .5f, .3f, G0 + 10 + k);
             } else {

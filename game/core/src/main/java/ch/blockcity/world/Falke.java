@@ -119,7 +119,7 @@ public final class Falke implements GameSystem {
             AudioSystem.play(w, "nitro", .7f);
         }
         nitro = c.sprint || f.bNitro != null && f.bNitro.held;
-        float yaw = w.camera.yaw, neig = -w.camera.pitch + (w.camera.firstPerson(w) ? 0 : .3f), plus = ch.blockcity.activities.Faehigkeiten.flieger();
+        float yaw = w.camera.yaw, neig = -w.camera.pitch + (w.camera.firstPerson(w) ? 0 : .3f), plus = 1;
         float mx = c.moveX, my = nitro ? Math.max(1, c.moveY) : c.moveY, fx = MathUtils.sin(yaw), fz = MathUtils.cos(yaw), t = (nitro ? NITRO : TEMPO) * plus, vor = MathUtils.cos(neig) * my;
         f.soll.set(fx * vor - fz * mx, MathUtils.sin(neig) * my, fz * vor + fx * mx);
         if (f.soll.len2() > 1) f.soll.nor();

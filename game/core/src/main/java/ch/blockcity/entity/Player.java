@@ -100,7 +100,6 @@ public class Player extends Character {
     public void damage(float amount, Actor source) {
         if (dead || verreist) return;
         if (ch.blockcity.activities.Cheats.god) return;
-        if (source != null) amount *= ch.blockcity.activities.Faehigkeiten.schutz();
         amount *= ch.blockcity.world.Falke.schutz(source, this);
         if (nahkampf == 1 && aiming && punchTimer <= 0f && source instanceof Character && source != this && source.pos.dst2(pos) < 6.5f) {
             // Deckung mit den Fäusten: Schläge von vorn kommen nur noch schwach durch
@@ -183,7 +182,7 @@ public class Player extends Character {
         boolean run = c.sprint || len > 0.85f;
         swimming = world.city.tileAt(pos.x, pos.z) == CityMap.WATER && pos.y < 0.5f;
         swimPose = swimming;
-        float speed = (run ? runSpeed : walkSpeed) * len * (swimming ? 0.38f * ch.blockcity.activities.Faehigkeiten.schwimmer() : ch.blockcity.activities.Faehigkeiten.tempo()) * (drin ? 0.62f : 1f);
+        float speed = (run ? runSpeed : walkSpeed) * len * (swimming ? 0.38f : 1f) * (drin ? 0.62f : 1f);
         if (drin) speed = Math.min(speed, 7f);
         float cy = world.camera.yaw;
         // Kamera schaut in Richtung (sin(cy), cos(cy)); rechts davon ist (-cos(cy), sin(cy))
@@ -205,7 +204,7 @@ public class Player extends Character {
         if (onGround) coyote = 0.12f; else coyote -= dt;
         if (jumpBuffer > 0f) jumpBuffer -= dt;
         if (jumpBuffer > 0f && coyote > 0f && !swimming && vel.y <= 0.5f) { 
-            vel.y = 7.5f * ch.blockcity.activities.Faehigkeiten.sprung(); onGround = false; jumpBuffer = 0f; coyote = 0f;
+            vel.y = 7.5f; onGround = false; jumpBuffer = 0f; coyote = 0f;
             if (len > 0.05f) { vel.x = wx * 1.12f; vel.z = wz * 1.12f; } // Schwung aus dem Lauf mitnehmen
         }
         // Jetpack: antippen heisst springen, halten heisst fliegen
@@ -216,15 +215,15 @@ public class Player extends Character {
                 duese = true;
                 vel.y = Math.min(vel.y + 48 * dt, pos.y > world.city.boden(pos.x, pos.z) + 170 ? 0 : 9);
             }
-            if (!onGround && luftzeit > .22f) { float fl = 2.1f * ch.blockcity.activities.Faehigkeiten.flieger(); wx *= fl; wz *= fl; if (vel.y < -9) vel.y = Math.min(-9, vel.y + 60 * dt); }
+            if (!onGround && luftzeit > .22f) { float fl = 2.1f; wx *= fl; wz *= fl; if (vel.y < -9) vel.y = Math.min(-9, vel.y + 60 * dt); }
         }
         moveWithVelocity(world, wx, wz, dt);
         if (aiming || world.camera.firstPerson(world)) yaw = cy; // beim Zielen und in der Ego-Perspektive in Blickrichtung drehen
         // Im Wasser: schwimmen (langsam), erst nach ~30 s Erschöpfung gibt es Schaden
         if (swimming) {
             swimTime += dt;
-            if (swimTime > 30f * ch.blockcity.activities.Faehigkeiten.schwimmer() - 8 && !swimWarned) { swimWarned = true; world.toast("Deine Kräfte lassen nach! Schwimm ans Ufer!", 3f); }
-            if (swimTime > 30f * ch.blockcity.activities.Faehigkeiten.schwimmer()) damage(8f * dt, null);
+            if (swimTime > 22f && !swimWarned) { swimWarned = true; world.toast("Deine Kräfte lassen nach! Schwimm ans Ufer!", 3f); }
+            if (swimTime > 30f) damage(8f * dt, null);
         } else { swimTime = Math.max(0f, swimTime - 4f * dt); if (swimTime < 5f) swimWarned = false; }
     }
 

@@ -97,16 +97,19 @@ final class HandyScenario {
         return s.zustand == Spiel.ENDE || spielzeit >= bis;
     }
 
-    private static final String[] ALLE = {"AUFTRÄGE", "SPIELE", "STATISTIK", "SPEICHERN", "AUTOS", "WAFFEN", "IMMOBILIEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
+    /** Jede Kachel, jeder Reiter und alles unter MEHR, der Reihe nach angetippt. */
+    private static final String[] ALLE = {"AUFGABEN", "AUFTRÄGE", "ZURÜCK", "FREIZEIT", "SPIELE", "FUSSBALL", "ANLÄSSE", "HAUSTIER", "ZURÜCK", "FREUNDE", "GESTEN", "ZURÜCK", "BANK", "BATZEN", "BÖRSE", "ZURÜCK", "FIRMA", "ZURÜCK", "AUTOS", "FLUGZEUGE", "ZURÜCK", "HÄUSER", "ZURÜCK", "WAFFEN", "ZURÜCK", "KAMERA", "ZURÜCK", "SPEICHERN", "ZURÜCK",
+            "MEHR", "STATISTIK", "ZURÜCK", "SCHATZSUCHE", "ZURÜCK", "CASINO", "ZURÜCK", "WETTER", "ZURÜCK", "ANWALT", "ZURÜCK", "TASTATUR", "ZURÜCK", "CHEATS", "ZURÜCK"};
     private static int app;
     /** Name der App, dann die Kennungen, die ich der Reihe nach antippe. -1 ist ZURÜCK in der Kopfzeile. */
-    private static final Object[][] UNTEN = {{"AUTOS", 100, 7, -1, -1, 3}, {"IMMOBILIEN", 101, 102}, {"CASINO", 1, 60, 2, 60, 3, 60, 4}};
+    private static final Object[][] UNTEN = {{"AUTOS", 100, 7, -1, -1, 3}, {"HÄUSER", 101, 102}, {"CASINO", 1, 60, 2, 60, 3, 60, 4}};
     private static int tief;
     private static void garage(GameWorld w) {
         if (zeit < 0.35f) return;
         zeit = 0;
         if (schritt == 2) {
             if (app >= UNTEN.length) { ende(); return; }
+            if (UNTEN[app][0].equals("CASINO") && tippHandy("MEHR")) return;
             if (app == 0) ch.blockcity.home.HomeSystem.get(w).addCar("sedan", 0x3060c0ff, null);
             pruef((String) UNTEN[app][0], tippHandy((String) UNTEN[app][0])); tief = 1; schritt = 3; return;
         }
@@ -116,7 +119,7 @@ final class HandyScenario {
             app++; schritt = 2; return;
         }
         int id = (Integer) UNTEN[app][tief++];
-        if (id < 0) pruef("ZURÜCK", tippHandy("ZURÜCK")); else pruef("Knopf " + id, tippApp(PhoneHud.debugNach((String) UNTEN[app][0]), id));
+        if (id < 0) pruef("ZURÜCK", tippHandy("ZURÜCK")); else pruef("Knopf " + id, tippApp(PhoneHud.debugNach(UNTEN[app][0].equals("HÄUSER") ? "IMMOBILIEN" : (String) UNTEN[app][0]), id));
         schritt = 3;
     }
 
@@ -125,8 +128,7 @@ final class HandyScenario {
         zeit = 0;
         switch (schritt) {
             case 2 -> { if (app >= ALLE.length) { ende(); return; } pruef(ALLE[app], tippHandy(ALLE[app])); schritt = 3; }
-            case 3 -> { foto("app" + (char) ('a' + app)); schritt = 4; }
-            default -> { pruef("ZURÜCK", tippHandy("ZURÜCK")); app++; schritt = 2; }
+            default -> { foto("app" + (char) ('a' + app / 26) + (char) ('a' + app % 26)); app++; schritt = 2; }
         }
     }
 
@@ -135,7 +137,7 @@ final class HandyScenario {
     private static String gestartet;
     /** Jeden Startknopf unter AKTIVITÄTEN einmal drücken: zu Fuss, im Auto, im Taxi, in der Ambulanz und im Lieferwagen. */
     private static void startknoepfe(GameWorld w) {
-        AuftraegeApp a = (AuftraegeApp) PhoneHud.debugNach("AUFTRÄGE");
+        AuftraegeApp a = (AuftraegeApp) PhoneHud.debugNach("AKTIVITÄTEN");
         var ms = ch.blockcity.missions.MissionSystem.get(w); var mg = ch.blockcity.minigames.Minigames.get(w);
         switch (schritt) {
             case 2 -> { // einsteigen
@@ -145,7 +147,7 @@ final class HandyScenario {
                 zeile = 0; schritt = 3; zeit = 0;
             }
             case 3 -> { if (zeit < 0.3f) return;
-                PhoneHud.openAuftraege(); a.debugReiter(AuftraegeApp.D_AKTIV);
+                PhoneHud.openApp("AKTIVITÄTEN"); a.debugReiter(AuftraegeApp.D_AKTIV);
                 while (zeile < a.debugZeilen() && !a.debugStartbar(zeile)) zeile++;
                 if (zeile >= a.debugZeilen()) { if (++wagen >= WAGEN.length) ende(); else schritt = 2; return; }
                 gestartet = (WAGEN[wagen] == null ? "zu Fuss" : WAGEN[wagen]) + ": " + a.debugTitel(zeile);
@@ -169,27 +171,27 @@ final class HandyScenario {
         AuftraegeApp a = (AuftraegeApp) PhoneHud.debugNach("AUFTRÄGE");
         float W = Gdx.graphics.getWidth(), H = Gdx.graphics.getHeight();
         switch (schritt) {
-            case 2 -> { pruef("AUFTRÄGE steht auf der Startseite", tippHandy("AUFTRÄGE")); weiter(); }
-            case 3 -> { if (zeit > 0.4f) { foto("alles"); weiter(); } }
+            case 2 -> { if (zeit > .3f) { zeit = 0; if (tippHandy("AUFTRÄGE")) weiter(); else pruef("AUFGABEN steht auf der Startseite", tippHandy("AUFGABEN")); } }
+            case 3 -> { if (zeit > 0.4f) { tippApp(a, AuftraegeApp.D_REITER + 4); foto("alles"); weiter(); } }
             case 4 -> { ab(W * 0.4f, H * 0.25f); weiter(); }
             case 5 -> { hin(W * 0.4f, H * (0.25f + Math.min(1, zeit * 2) * 0.45f)); if (zeit > 0.6f) { auf(W * 0.4f, H * 0.7f); weiter(); } }
             case 6 -> { if (zeit > 0.2f) { pruef("Liste rollt", a.debugRolle() > H * 0.2f); foto("gerollt"); weiter(); } }
-            case 7, 9, 11, 13 -> { if (zeit > 0.2f) { pruef("Reiter", tippApp(a, AuftraegeApp.D_REITER + (schritt - 5) / 2)); weiter(); } }
+            case 7, 9, 11, 13 -> { if (zeit > 0.2f) { pruef("Reiter", tippApp(a, AuftraegeApp.D_REITER + new int[]{3, 1, 3, 4}[(schritt - 7) / 2])); weiter(); } }
             case 8, 10, 12, 14 -> { if (zeit > 0.3f) { pruef("Zeilen " + a.debugZeilen(), a.debugZeilen() > 0); foto("reiter" + (schritt - 6) / 2); weiter(); } }
             case 15 -> { if (zeit > 0.2f) { pruef("GPS zu " + a.debugTitel(0), tippApp(a, AuftraegeApp.D_GPS)); weiter(); } }
             case 16 -> { if (zeit > 0.5f) { pruef("Route gesetzt, Handy zu", !PhoneHud.debugOffen() && ch.blockcity.nav.Navigator.get(w).hasWp); foto("gps"); weiter(); } }
             case 17 -> { if (zeit > 0.3f) { TouchControls.TouchButton b = touch.get("phone"); xy[0] = b.x; xy[1] = b.y; tipp(); weiter(); } }
-            case 18 -> { if (zeit > 0.3f) { tippHandy("AUFTRÄGE"); weiter(); } }
+            case 18 -> { if (zeit > 0.3f) { zeit = 0; if (tippHandy("AUFTRÄGE")) weiter(); else tippHandy("AUFGABEN"); } }
             case 19 -> { if (zeit > 0.3f) { tippApp(a, AuftraegeApp.D_REITER + 1); weiter(); } }
             case 20 -> { if (zeit > 0.3f) { pruef("ANNEHMEN " + a.debugTitel(0), tippApp(a, AuftraegeApp.D_START)); weiter(); } }
             case 21 -> { if (zeit > 0.8f) { pruef("Auftrag läuft", ch.blockcity.missions.MissionSystem.get(w).active != null); foto("laeuft"); weiter(); } }
             case 22 -> { if (zeit > 0.3f) { TouchControls.TouchButton b = touch.get("phone"); xy[0] = b.x; xy[1] = b.y; tipp(); weiter(); } }
-            case 23 -> { if (zeit > 0.3f) { tippHandy("AUFTRÄGE"); weiter(); } }
+            case 23 -> { if (zeit > 0.3f) { zeit = 0; if (tippHandy("AUFTRÄGE")) weiter(); else tippHandy("AUFGABEN"); } }
             case 24 -> { if (zeit > 0.3f) { foto("abbrechen"); weiter(); } }
             case 25 -> { if (zeit > 0.2f) { pruef("ABBRECHEN", tippApp(a, AuftraegeApp.D_ABBRUCH)); weiter(); } }
             case 26 -> { if (zeit > 0.3f) { pruef("Auftrag weg", ch.blockcity.missions.MissionSystem.get(w).active == null); foto("danach"); weiter(); } }
             case 27 -> { if (zeit > 0.2f) { tippHandy("ZURÜCK"); weiter(); } }
-            case 28 -> { if (zeit > 0.3f) { pruef("wieder Startseite", tippHandy("AUFTRÄGE")); ende(); } }
+            case 28 -> { if (zeit > 0.3f) { pruef("wieder Startseite", tippHandy("AUFGABEN")); ende(); } }
             default -> { }
         }
     }

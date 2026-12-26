@@ -12,30 +12,33 @@ import ch.blockcity.netz.Netz;
 import ch.blockcity.ui.Hud;
 import com.badlogic.gdx.graphics.Color;
 
-/** Handy-App FIRMA: gründen und führen. Links die Bereiche, rechts Zahlen und Knöpfe. */
+/** Handy-App FIRMA: gründen, wachsen oder kassieren, Geld hinein und heraus. Alles andere steckt hinter PROFI. */
 public final class FirmaApp extends PhoneApp {
     private static final String[] TAB = {"ÜBERSICHT", "PRODUKTE", "LEUTE", "FORSCHUNG", "BAUTEN", "FINANZEN", "KONZERN", "BESITZ", "TEAM"};
-    private static final int T0 = 0, NEU = 20, A = 100;
-    private int tab, seite, sektor, farbe, v = 1, h, platz, kapital = 1, teil = 10; private boolean sicher;
+    private static final int T0 = 0, NEU = 20, A = 100, SELBST = 800, E = 810;
+    private int tab, seite, sektor, farbe, v = 1, h, platz, kapital = 1, teil = 10; private boolean sicher, profi; private int betrag = 2;
     private static final int[] KAPITAL = {100000, 250000, 500000, 1000000, 5000000, 25000000};
     private static final Color BLAU = new Color(.55f, .8f, 1, 1);
     private float x, y, w, hh, m; private Hud hud; private Firma f;
 
     @Override public String title() { return "FIRMA"; }
     @Override public boolean gross() { return true; }
-    @Override public void onOpen() { super.onOpen(); sicher = false; f = Firma.get(world); if (f != null) freierPlatz(); }
+    @Override public boolean back() { if (!profi) return false; profi = false; return true; }
+    private static final int[] BETRAG = {1000, 10000, 100000, 1000000, 10000000, 100000000};
+    @Override public void onOpen() { super.onOpen(); sicher = profi = false; f = Firma.get(world); if (f != null) freierPlatz(); }
 
     @Override protected void draw(Hud hud, float x, float y, float w, float h, float m) {
         this.hud = hud; f = Firma.get(world); this.x = x + m; this.y = y + m * .8f; this.w = w - 2 * m; hh = h - m * 1.4f; this.m = m = Math.max(m, hud.textHeight(.7f) * 1.12f);
         // Oben die Reiter für bis zu vier Firmen
-        Firma e = Firma.erste(world); float rh = m * 2, rw = this.w / Firma.PLAETZE; for (int i = 0; i < Firma.PLAETZE; i++) { Firma q = e.konzern[i]; boolean an = i == e.gewaehlt; int c0 = q.da ? Firma.FARBEN[q.farbe % 8] : 0x303848; float k0 = an ? 300f : 620f; btn(hud, this.x + i * rw, this.y + hh - rh, rw - m * .3f, rh, q.da ? q.name + "  " + Firma.chf(q.wert()) : "+ NEUE FIRMA", .72f, (c0 >> 16 & 255) / k0, (c0 >> 8 & 255) / k0, (c0 & 255) / k0, 900 + i); } hh -= rh + m * .5f;
-        if (!f.da) { gruendung(); return; }
+        Firma e = Firma.erste(world); int n = 0, frei = -1; boolean reif = false; for (int i = 0; i < Firma.PLAETZE; i++) { Firma q = e.konzern[i]; if (q.da) { n++; reif |= q.monat >= 12; } else if (frei < 0) frei = i; } if (!reif && f.da) frei = -1; int zeigen = n + (frei >= 0 ? 1 : 0);
+        if (zeigen > 1) { float rh = m * 2, rw = this.w / zeigen; int k = 0; for (int i = 0; i < Firma.PLAETZE; i++) { Firma q = e.konzern[i]; if (!q.da && i != frei) continue; boolean an = i == e.gewaehlt; int c0 = q.da ? Firma.FARBEN[q.farbe % 8] : 0x303848; float k0 = an ? 300f : 620f; btn(hud, this.x + k++ * rw, this.y + hh - rh, rw - m * .3f, rh, q.da ? q.name + "  " + Firma.chf(q.wert()) : "+ NEUE FIRMA", .72f, (c0 >> 16 & 255) / k0, (c0 >> 8 & 255) / k0, (c0 & 255) / k0, 900 + i); } hh -= rh + m * .5f; }
+        if (!f.da) { gruendung(); return; } if (!profi) { einfach(); return; }
         float lw = this.w * .17f, th = hh / TAB.length;
         for (int i = 0; i < TAB.length; i++) { boolean an = i == tab, ruf = i == 1 && f.angebot != null; btn(hud, this.x, this.y + hh - (i + 1) * th + th * .06f, lw, th * .88f, TAB[i], .75f, an ? .75f : ruf ? .2f : .16f, an ? .5f : ruf ? .55f : .2f, an ? .12f : ruf ? .45f : .28f, T0 + i); }
         this.x += lw + m * .6f; this.w -= lw + m * .6f;
         float kopf = m * 2.1f; int c = Firma.FARBEN[f.farbe % 8]; box(hud, this.x, this.y + hh - kopf * .86f, m * .5f, kopf * .72f, (c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, 1);
         fit(hud, f.name, this.x + m, this.y + hh - m * .25f, this.w * .42f, 1, GOLD, 0); fit(hud, "KASSE " + Firma.chf(f.kasse), this.x + this.w, this.y + hh - m * .25f, this.w * .3f, 1, f.kasse < 0 ? RED : GREEN, 2);
-        fit(hud, "MONAT " + f.monat + (f.gastgeber != 0 ? ", ALS TEILHABER" : ""), this.x + this.w * .56f, this.y + hh - m * .4f, this.w * .22f, .7f, GRAY, 1);
+        btn(hud, this.x + this.w * .44f, this.y + hh - kopf * .86f, this.w * .25f, kopf * .8f, f.modus == Firma.SELBER ? "DU FÜHRST SELBER" : "FÜHRT SICH SELBST", .7f, f.modus == Firma.SELBER ? .55f : .16f, .4f, f.modus == Firma.SELBER ? .12f : .3f, SELBST);
         hh -= kopf;
         if (f.meldungT > 0 && !f.meldung.isEmpty()) { msg = f.meldung; msgTime = Math.max(msgTime, .1f); f.meldungT -= com.badlogic.gdx.Gdx.graphics.getDeltaTime(); }
         switch (tab) { case 0 -> uebersicht(); case 1 -> produkte(); case 2 -> leute(); case 3 -> forschung(); case 4 -> bauten(); case 5 -> finanzen(); case 6 -> konzern(); case 7 -> besitz(); default -> team(); }
@@ -56,21 +59,26 @@ public final class FirmaApp extends PhoneApp {
 
     // ---------------------------------------------------------------- Gründen
     private void gruendung() {
-        hud.drawText("FIRMA GRÜNDEN", x, o(), 1.1f, GOLD, 0); fit(hud, "DU HAST " + MenuUi.chf(world.money), x + w, o(), w * .35f, .8f, GREEN, 2);
-        float oben = o() - m * 2.2f, lw = w * .62f; fit(hud, "WAS WILLST DU HERSTELLEN?", x, oben, lw, .75f, GRAY, 0); oben -= m * 1.3f;
-        float zh = (oben - y - m * 5.8f) / 5; Markt mk = Markt.get(world);
-        for (int i = 0; i < Markt.N; i++) {
-            float bx = x + i % 2 * (lw * .505f), by = oben - (i / 2 + 1) * zh; boolean an = i == sektor; float n = mk.nachfrage[i];
-            box(hud, bx, by + m * .15f, lw * .495f, zh - m * .15f, an ? .5f : .16f, an ? .34f : .21f, an ? .1f : .29f, 1); fit(hud, Markt.BRANCHE[i], bx + m * .4f, by + zh - m * .25f, lw * .3f, .8f, WHITE, 0); fit(hud, "ZUERST " + Firma.PRODUKT[i][0], bx + m * .4f, by + zh * .46f, lw * .3f, .6f, GRAY, 0);
-            fit(hud, "NACHFRAGE " + Math.round(n * 100) + " %", bx + lw * .48f, by + zh * .8f, lw * .17f, .6f, n >= 1 ? GREEN : RED, 2); fit(hud, "LINIE " + Firma.chf(Firma.WERTE[i][3] * 1000), bx + lw * .48f, by + zh * .42f, lw * .17f, .6f, GRAY, 2); region(bx, by, lw * .495f, zh, NEU + i);
-        }
-        float rx = x + lw + m, rw = w - lw - m, bh = m * 2.4f, ry = oben + m * .4f; int c = Firma.FARBEN[farbe];
-        fit(hud, "NAME", rx, ry, rw, .7f, GRAY, 0); box(hud, rx, ry - m * 3.6f, rw, m * 2.6f, (c >> 16 & 255) / 400f, (c >> 8 & 255) / 400f, (c & 255) / 400f, 1); fit(hud, Firma.stil(v, h), rx + rw / 2, ry - m * 1.7f, rw * .94f, 1.1f, WHITE, 1);
-        ry -= m * 6.3f; k(rx, ry, rw * .49f, bh, "ERSTES WORT", true, NEU + 11); k(rx + rw * .51f, ry, rw * .49f, bh, "ZWEITES WORT", true, NEU + 12);
-        ry -= m * 1.9f; for (int i = 0; i < 8; i++) { int q = Firma.FARBEN[i]; box(hud, rx + i * rw / 8, ry, rw / 8 - m * .2f, m * 1.6f, (q >> 16 & 255) / 255f, (q >> 8 & 255) / 255f, (q & 255) / 255f, 1); if (i == farbe) box(hud, rx + i * rw / 8 + m * .4f, ry + m * .6f, m * .5f, m * .5f, 1, 1, 1, 1); region(rx + i * rw / 8, ry, rw / 8, m * 1.6f, NEU + 30 + i); }
-        ry -= m * .5f; fit(hud, "STANDORT", rx, ry, rw, .7f, GRAY, 0); ry -= m * 1.2f + bh; Campus cp = Campus.get(world); k(rx, ry, rw, bh, cp.name(platz), true, NEU + 13);
-        ry -= m * .5f; fit(hud, "STARTKAPITAL", rx, ry, rw, .7f, GRAY, 0); ry -= m * 1.2f + bh; k(rx, ry, rw, bh, MenuUi.chf(KAPITAL[kapital]), KAPITAL[kapital] <= world.money, NEU + 14);
-        boolean geht = KAPITAL[kapital] <= world.money; btn(hud, x, y + m * 1.2f, w, m * 3.6f, geht ? "GRÜNDEN" : "ZU WENIG GELD FÜR DAS STARTKAPITAL", 1.1f, geht ? .2f : .3f, geht ? .6f : .24f, geht ? .35f : .24f, NEU + 15);
+        fit(hud, "FIRMA GRÜNDEN: WAS SOLL SIE HERSTELLEN?", x, o(), w * .66f, 1.05f, GOLD, 0); fit(hud, "DU HAST " + MenuUi.chf(world.money), x + w, o(), w * .3f, .8f, GREEN, 2);
+        float unten = y + m * 7.4f, oben = o() - m * 2.2f, g = m * .4f, bw = (w - 4 * g) / 5, bh = (oben - unten - g) / 2; for (int i = 0; i < Markt.N; i++) { float bx = x + i % 5 * (bw + g), by = oben - (i / 5 + 1) * bh - i / 5 * g; boolean an = i == sektor; box(hud, bx, by, bw, bh, an ? .75f : .16f, an ? .5f : .21f, an ? .12f : .29f, 1); fit(hud, Markt.BRANCHE[i], bx + bw / 2, by + bh * .72f, bw * .92f, 1, WHITE, 1); fit(hud, Firma.PRODUKT[i][0], bx + bw / 2, by + bh * .4f, bw * .92f, .7f, an ? WHITE : GRAY, 1); region(bx, by, bw, bh, NEU + i); }
+        float zy = y + m * 4.2f, zh = m * 2.7f; int c = Firma.FARBEN[farbe]; fit(hud, "NAME", x, zy + zh * .5f + hud.textHeight(.75f) / 2, w * .07f, .75f, GRAY, 0); box(hud, x + w * .08f, zy, w * .27f, zh, (c >> 16 & 255) / 400f, (c >> 8 & 255) / 400f, (c & 255) / 400f, 1); fit(hud, Firma.stil(v, h), x + w * .215f, zy + zh * .5f + hud.textHeight(1) / 2, w * .25f, 1, WHITE, 1); k(x + w * .36f, zy, w * .14f, zh, "ANDERER", true, NEU + 11);
+        fit(hud, "STARTGELD", x + w * .54f, zy + zh * .5f + hud.textHeight(.75f) / 2, w * .11f, .75f, GRAY, 0); k(x + w * .66f, zy, w * .07f, zh, "-", kapital > 0, NEU + 12); fit(hud, MenuUi.chf(KAPITAL[kapital]), x + w * .83f, zy + zh * .5f + hud.textHeight(1) / 2, w * .18f, 1, KAPITAL[kapital] <= world.money ? WHITE : RED, 1); k(x + w * .93f, zy, w * .07f, zh, "+", kapital < KAPITAL.length - 1, NEU + 14);
+        boolean geht = KAPITAL[kapital] <= world.money; btn(hud, x, y, w, m * 3.4f, geht ? "GRÜNDEN" : "DU BRAUCHST " + MenuUi.chf(KAPITAL[kapital]), 1.15f, geht ? .2f : .3f, geht ? .6f : .24f, geht ? .35f : .24f, NEU + 15);
+    }
+
+    // ---------------------------------------------------------------- Die einfache Seite
+    private void einfach() {
+        float y = this.y + m * .9f, g = m * .55f, o = o(), kw = (w - 2 * g) / 3, kh = hh * .2f; int c = Firma.FARBEN[f.farbe % 8]; box(hud, x, o - m * 1.9f, m * .6f, m * 1.7f, (c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, 1); fit(hud, f.name, x + m * 1.1f, o - m * .2f, w * .3f, 1.15f, GOLD, 0);
+        fit(hud, f.modus == Firma.SELBER ? "DU FÜHRST SIE SELBER, UNTER PROFI" : f.lage(), x + w, o - m * .35f, w * .62f, .8f, f.kasse < 0 ? RED : WHITE, 2); o -= m * 2.5f; double gw = f.gewinn[23];
+        wert(x, o - kh, kw, kh, "FIRMENWERT", Firma.chf(f.wert()), GOLD); wert(x + kw + g, o - kh, kw, kh, "GEWINN IM MONAT", Firma.chf(gw), gw >= 0 ? GREEN : RED); wert(x + 2 * (kw + g), o - kh, kw, kh, "IN DER KASSE", Firma.chf(f.kasse), f.kasse >= 0 ? GREEN : RED); o -= kh + g;
+        float zh = m * 2.5f, bh = m * 2.9f, rest = o - y - zh - 2 * bh - 3 * g; if (rest > m * 3) { saeulen(x, o - rest, w, rest, f.gewinn); fit(hud, "GEWINN, 24 MONATE", x + m * .5f, o - m * .2f, w * .4f, .55f, GRAY, 0); o -= rest + g; }
+        boolean wa = f.modus == Firma.WACHSEN, ka = f.modus == Firma.KASSIEREN; btn(hud, x, o - bh, (w - g) / 2, bh, wa ? "WÄCHST UND BAUT AUS" : "WACHSEN", 1, wa ? .2f : .16f, wa ? .55f : .21f, wa ? .3f : .3f, E); btn(hud, x + (w + g) / 2, o - bh, (w - g) / 2, bh, ka ? "ZAHLT DIR DEN GEWINN AUS" : "KASSIEREN", 1, ka ? .75f : .16f, ka ? .5f : .21f, ka ? .12f : .3f, E + 1); o -= bh + g;
+        double max = Math.max(0, f.kasse) * f.meinAnteil(); int b = BETRAG[betrag]; k(x, o - bh, w * .29f, bh, "EINZAHLEN", world.money >= b, E + 2); k(x + w * .31f, o - bh, w * .07f, bh, "-", betrag > 0, E + 3); fit(hud, MenuUi.chf(b), x + w * .5f, o - bh * .5f + hud.textHeight(1) / 2, w * .22f, 1, WHITE, 1); k(x + w * .62f, o - bh, w * .07f, bh, "+", betrag < BETRAG.length - 1, E + 4); k(x + w * .71f, o - bh, w * .29f, bh, "ABHEBEN", max >= b, E + 5); o -= bh + g;
+        float q = (w - 2 * g) / 3; btn(hud, x, y, q, zh, sicher ? "WIRKLICH? NOCHMALS TIPPEN" : "FIRMA VERKAUFEN", .75f, sicher ? .7f : .3f, .18f, .18f, E + 6); btn(hud, x + q + g, y, q, zh, f.teilhaber.size > 1 ? "TEILHABER: " + f.teilhaber.size : "MIT FREUNDEN TEILEN", .75f, .16f, .24f, .36f, E + 7); btn(hud, x + 2 * (q + g), y, q, zh, "PROFI", .75f, .16f, .24f, .36f, E + 8);
+        if (f.meldungT > 0 && !f.meldung.isEmpty()) { msg = f.meldung; msgTime = Math.max(msgTime, .1f); f.meldungT -= com.badlogic.gdx.Gdx.graphics.getDeltaTime(); }
+    }
+    private void einfachTippen(int a) {
+        int b = BETRAG[betrag]; if (a != 6) sicher = false; switch (a) { case 0, 1 -> f.tu("MODUS", a, 0); case 2 -> { if (world.spendMoney(b, "Einlage in " + f.name)) f.tu("EINLAGE", 0, b); else say("SO VIEL HAST DU NICHT", 2); } case 3 -> betrag = Math.max(0, betrag - 1); case 4 -> betrag = Math.min(BETRAG.length - 1, betrag + 1); case 5 -> f.tu("ENTNAHME", 0, b); case 6 -> { if (f.gastgeber != 0) say("DAS KANN NUR, WER SIE GEGRÜNDET HAT", 2.5f); else if (sicher) { f.aufloesen(); sicher = false; } else sicher = true; } case 7 -> { profi = true; tab = 8; } default -> { profi = true; tab = 0; } }
     }
 
     // ---------------------------------------------------------------- Übersicht
@@ -188,7 +196,7 @@ public final class FirmaApp extends PhoneApp {
         for (int i = 0; i < Math.min(5, f.teilhaber.size); i++) { Firma.Teilhaber t = f.teilhaber.get(i); float by = oy - (i + 1) * zh; kasten(x, by + g, w, zh - g); float ty = by + g + (zh - g) / 2 + hud.textHeight(.8f) / 2; fit(hud, t.name + (i == 0 ? ", GRÜNDUNG" : ""), x + m * .5f, ty, w * .35f, .8f, f.anwesend(t) ? WHITE : GRAY, 0); balken(x + w * .4f, by + zh * .38f, w * .24f, zh * .36f, t.anteil, .85f, .65f, .2f); fit(hud, Math.round(t.anteil * 1000) / 10f + " %", x + w * .7f, ty, w * .1f, .8f, GOLD, 1); if (t.guthaben >= 1) fit(hud, "GUTHABEN " + Firma.chf(t.guthaben), x + w * .78f, ty, w * .16f, .6f, GRAY, 1); if (i > 0 && (f.gastgeber == 0 || t == f.ich())) rot(x + w * .86f, by + g * 1.5f, w * .13f, zh - g * 2, "RAUS", true, A + 40 + i); }
         oy -= Math.min(5, f.teilhaber.size) * zh + m * .5f;
         if (f.gastgeber != 0) { fit(hud, "DU ENTSCHEIDEST MIT. GERECHNET WIRD BEI " + f.teilhaber.first().name + ".", x, oy, w, .7f, WHITE, 0); return; }
-        Netz n = Netz.inst; boolean zus = Netz.zusammen(); fit(hud, zus ? "MITSPIELER EINLADEN" : "MITSPIELER KANNST DU EINLADEN, SOBALD IHR ZUSAMMEN SPIELT (APP MEHRSPIELER)", x, oy, w, .7f, GRAY, 0); oy -= m * 1.3f; if (!zus) return;
+        Netz n = Netz.inst; boolean zus = Netz.zusammen(); fit(hud, zus ? "MITSPIELER EINLADEN" : "MITSPIELER KANNST DU EINLADEN, SOBALD IHR ZUSAMMEN SPIELT (HANDY, FREUNDE)", x, oy, w, .7f, GRAY, 0); oy -= m * 1.3f; if (!zus) return;
         double preis = f.wert() * teil / 100; float bh = hh * .11f; k(x, oy - bh, w * .1f, bh, "-", teil > 5, A + 1); fit(hud, "ANTEIL " + teil + " %", x + w * .2f, oy - bh * .3f, w * .17f, .85f, WHITE, 1); k(x + w * .3f, oy - bh, w * .1f, bh, "+", teil < 50, A + 2); btn(hud, x + w * .43f, oy - bh, w * .57f, bh, gratis ? "PREIS: GESCHENKT" : "PREIS: " + Firma.chf(preis), .8f, .28f, .26f, .45f, A + 3); oy -= bh + g;
         for (int i = 0; i < Math.min(6, n.leute.size); i++) { Mitspieler p = n.leute.get(i); boolean drin = false; for (Firma.Teilhaber t : f.teilhaber) if (t.name.equals(p.name)) drin = true; k(x + i % 3 * w / 3, oy - (i / 3 + 1) * (bh + g), w / 3 - g, bh, drin ? p.name + " IST DABEI" : p.name + " EINLADEN", !drin, A + 20 + i); }
     }
@@ -197,6 +205,7 @@ public final class FirmaApp extends PhoneApp {
     // ---------------------------------------------------------------- Knöpfe
     @Override protected void press(int id) {
         f = Firma.get(world); ch.blockcity.audio.AudioSystem.play(world, "tippen", .5f);
+        if (id >= E && id < 900) { einfachTippen(id - E); return; } if (id == SELBST) { f.tu("MODUS", f.modus == Firma.SELBER ? Firma.WACHSEN : Firma.SELBER, 0); return; }
         if (id >= 900) { f.waehle(id - 900); f = Firma.get(world); tab = seite = 0; sicher = false; freierPlatz(); return; }
         if (!f.da) { gruende(id - NEU); return; }
         if (id < NEU) { tab = id; seite = 0; sicher = false; return; }
@@ -223,6 +232,6 @@ public final class FirmaApp extends PhoneApp {
     /** Springt zum nächsten Standort, auf dem noch keine meiner Firmen steht. */
     private void freierPlatz() { if (!f.da) { v = f.nummer * 3 + 1; h = f.nummer; farbe = f.nummer * 2; sektor = f.nummer * 3; } int n = Math.max(1, Campus.get(world).anzahl()); for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; }
     private void gruende(int a) {
-        if (a >= 0 && a < Markt.N) sektor = a; else if (a >= 30) farbe = a - 30; else switch (a) { case 11 -> v++; case 12 -> h++; case 13 -> { int n = Math.max(1, Campus.get(world).anzahl()); platz = (platz + 1) % n; for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; } case 14 -> kapital = (kapital + 1) % KAPITAL.length; case 15 -> { if (f.gruenden(v, h, farbe, sektor, platz, KAPITAL[kapital])) tab = 0; else say("Dafür fehlt dir Bargeld. Kredit gibt es in der App BANK", 3); } default -> { } }
+        if (a >= 0 && a < Markt.N) sektor = a; else if (a >= 30) farbe = a - 30; else switch (a) { case 11 -> { v++; h += 3; farbe = (farbe + 1) % 8; } case 12 -> kapital = Math.max(0, kapital - 1); case 13 -> { int n = Math.max(1, Campus.get(world).anzahl()); platz = (platz + 1) % n; for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; } case 14 -> kapital = Math.min(KAPITAL.length - 1, kapital + 1); case 15 -> { if (f.gruenden(v, h, farbe, sektor, platz, KAPITAL[kapital])) tab = 0; else say("Dafür fehlt dir Bargeld. Kredit gibt es im Handy unter BANK", 3); } default -> { } }
     }
 }

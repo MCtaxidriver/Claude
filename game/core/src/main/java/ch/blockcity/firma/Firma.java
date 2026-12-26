@@ -83,6 +83,8 @@ public final class Firma implements GameSystem {
     /** Häuser und Läden der Firma: h: für Häuser, g: für Einträge im Grundbuch. */
     public final Array<String> besitz = new Array<>();
     public int schwarzgeld;
+    /** Wer führt: 0 von selbst und wachsen, 1 von selbst und Gewinn auszahlen, 2 ich selber (Profi). */
+    public int modus; public static final int WACHSEN = 0, KASSIEREN = 1, SELBER = 2;
     // Laufendes, nicht gespeichert
     private final double[] jetzt = new double[10];
     /** Gründer auf einem anderen Gerät, 0 = ich rechne selber. */
@@ -176,7 +178,7 @@ public final class Firma implements GameSystem {
     private void leer() {
         da = false; sparten.clear(); teilhaber.clear(); auftraege.clear(); angebot = null; besitz.clear(); java.util.Arrays.fill(leute, 0); java.util.Arrays.fill(bau, 0); java.util.Arrays.fill(baut, 0); java.util.Arrays.fill(technik, 0); java.util.Arrays.fill(chef, false);
         java.util.Arrays.fill(gewinn, 0); java.util.Arrays.fill(umsatz, 0); java.util.Arrays.fill(posten, 0); java.util.Arrays.fill(jetzt, 0); java.util.Arrays.fill(beteiligung, 0);
-        moral = 70; ruf = 20; lohn = 1; ausschuettung = .2f; werbung = 1000; ziel = 100; punkte = 0; boerse = false; frei = 0; monat = 0; schuld = 0; schwarzgeld = 0; ereignisT = 150; auftragT = 90;
+        moral = 70; ruf = 20; lohn = 1; ausschuettung = .2f; werbung = 1000; ziel = 100; punkte = 0; boerse = false; frei = 0; monat = 0; schuld = 0; schwarzgeld = 0; modus = 0; ereignisT = 150; auftragT = 90;
     }
     private boolean zahlen(double x) { if (kasse < x) return false; kasse -= x; jetzt[8] -= x; return true; }
 
@@ -222,6 +224,7 @@ public final class Firma implements GameSystem {
                 if (!vorher && beteiligung[a] >= .5f) { Markt.get(w).melden("ÜBERNAHME: " + name + " KAUFT " + Boerse.FIRMA[a]); ruf = Math.min(100, ruf + 6); return Boerse.FIRMA[a] + " gehört jetzt zum Konzern!"; } return "Anteil erhöht";
             }
             case "SCHWARZ" -> { if (b > 0) { double g = Math.min(kasse, b); kasse -= g; schwarzgeld += (int) g; return chf(g) + " liegen jetzt auf den Bananeninseln"; } kasse += schwarzgeld; schwarzgeld = 0; return "Das Geld ist zurück"; }
+            case "MODUS" -> { modus = MathUtils.clamp(a, 0, 2); if (modus != SELBER) { angebot = null; ausschuettung = modus == KASSIEREN ? .9f : .2f; } sichern(); return modus == WACHSEN ? "Die Firma wächst. 20 % vom Gewinn gehen an dich" : modus == KASSIEREN ? "Kein Ausbau. 90 % vom Gewinn gehen an dich" : "Jetzt führst du selber"; }
             case "FEST" -> { double k = 60.0 * alle() + 1000; if (!zahlen(k)) return "Zu wenig in der Kasse"; moral = Math.min(100, moral + 14); return "Firmenfest! Der Chef hat getanzt."; }
             case "NAME" -> { vorne = a; hinten = (int) b; name = stil(vorne, hinten); return null; }
             case "FARBE" -> { farbe = a; return null; }
@@ -286,14 +289,14 @@ public final class Firma implements GameSystem {
         for (int i = 0; i < BAUTEN; i++) if (baut[i] > 0 && (baut[i] -= dt) <= 0) { baut[i] = 0; bau[i]++; allen(BAU[i] + " Stufe " + bau[i] + " ist fertig", GRUEN); AudioSystem.play(w, "erfolg", .7f); ruf = Math.min(100, ruf + (i == HAUPTSITZ ? 6 : 1)); sichern(); }
         if ((tag -= dt) <= 0) { tag = 2; schritt(1 / 30f); }
         if ((minute -= dt) <= 0) { minute = 60; monatsende(); }
-        if ((ereignisT -= dt) <= 0) { ereignisT = MathUtils.random(170, 300); if (monat >= 2) Ereignisse.zufall(this, w); }
-        if ((auftragT -= dt) <= 0) { auftragT = MathUtils.random(130, 260); if (angebot == null && auftraege.size < 4) neuesAngebot(null, 1); }
+        if ((ereignisT -= dt) <= 0) { ereignisT = MathUtils.random(170, 300); if (monat >= 2 && modus == SELBER) Ereignisse.zufall(this, w); }
+        if ((auftragT -= dt) <= 0) { auftragT = MathUtils.random(130, 260); if (modus == SELBER && angebot == null && auftraege.size < 4) neuesAngebot(null, 1); }
         if (Netz.zusammen() && (sendeT -= dt) <= 0) { sendeT = teilhaber.size > 1 ? 3 : 8; Netz.inst.sende(nummer == 0 ? "$C|0|S|" + schreiben() : "$C|0|Z|" + nummer + "|" + schreiben()); for (Teilhaber t : teilhaber) if (t.guthaben >= 1 && t != teilhaber.first() && da(t) != null) auszahlen(t, 0, "Gewinnanteil von " + name); }
         fragenZeigen();
     }
     private boolean rechte;
     private void ladenEigene() { if (p != null) try { lesen(p.getString(fach(), "")); rechte = false; } catch (RuntimeException e) { da = false; } }
-    void allen(String t, Color c) { w.toast(name + ": " + t, 4, c); if (teilhaber.size > 1 && Netz.zusammen()) for (Teilhaber q : teilhaber) { Mitspieler m = da(q); if (m != null) Netz.inst.sende("$C|" + m.nr + "|T|" + t.replace('|', ' ')); } }
+    void allen(String t, Color c) { if (modus != SELBER && c == GRUEN) return; w.toast(name + ": " + t, 4, c); if (teilhaber.size > 1 && Netz.zusammen()) for (Teilhaber q : teilhaber) { Mitspieler m = da(q); if (m != null) Netz.inst.sende("$C|" + m.nr + "|T|" + t.replace('|', ' ')); } }
 
     /** Ein Dreissigstel Monat: herstellen, verkaufen, forschen. */
     private void schritt(float dt) {
@@ -350,7 +353,7 @@ public final class Firma implements GameSystem {
         for (Sparte s : sparten) { s.umsatzAlt = s.umsatz; s.umsatz = 0; }
         if (rein > 0 && ausschuettung > 0 && kasse > 0) { double a = Math.min(kasse, rein * ausschuettung); kasse -= a; double fuer = a * (1 - frei); for (Teilhaber t : teilhaber) auszahlen(t, fuer * t.anteil, "Gewinnanteil " + name); }
         if (schwarzgeld > 0 && MathUtils.random() < .012f + schwarzgeld / 4e8f) { double b = schwarzgeld * (1.6 - .3 * technik[9]); schwarzgeld = 0; kasse -= b; ruf = Math.max(0, ruf - 20); allen("Die Steuerfahndung hat das Konto auf den Bananeninseln gefunden. Busse " + chf(b), ROT); w.wantedLevel = Math.max(w.wantedLevel, 3); w.reportCrime("fraud", w.player.pos, 3); }
-        if (chef[0]) leitung();
+        if (modus != SELBER) { fuehren(); if (monat >= 12) ch.blockcity.missions.Achievements.gib(w, "Selbstläufer"); } else if (chef[0]) leitung();
         ruf = MathUtils.clamp(ruf + (rein > 0 ? .3f : -.4f) + .1f * bau[HAUPTSITZ], 0, 100);
         if (boerse) kurs += (wert() / 1e6 * (.94 + MathUtils.random() * .12) - kurs) * .5;
         if (kasse < 0) { if (++minus >= 4 && -kasse > wert() * .5) { pleite(); return; } allen(minus >= 3 ? "Zahlungsunfähig! Noch ein Monat bis zum Konkurs" : "Die Kasse ist im Minus. Kredit, Einlage oder sparen", ROT); } else minus = 0;
@@ -358,6 +361,25 @@ public final class Firma implements GameSystem {
         sichern(); sendeT = 0;
     }
     private int minus;
+    /** Die Firma führt sich selber: Plätze füllen, verkaufen, forschen und, wenn sie wachsen soll, ausbauen. Geht es schlecht, spart sie. */
+    private void fuehren() {
+        double r = 20000 + alle() * 1100; boolean wachsen = modus == WACHSEN;
+        if (kasse < 0 && alle() > 4) { int k = MathUtils.ceil(leute[0] * .25f); leute[0] -= k; if (leute[1] > 0) leute[1] -= MathUtils.ceil(leute[1] * .3f); werbung = Math.max(500, werbung / 2); if (schuld + 20000 < kreditLimite()) { double k2 = Math.min(kreditLimite() - schuld, -kasse + 20000); schuld += k2; kasse += k2; } return; }
+        if (schuld > 0 && kasse > r * 1.5) { double z = Math.min(schuld, kasse - r); schuld -= z; kasse -= z; }
+        if (kasse > r) befehl("FUELLEN", 0, 0, null);
+        if (leute[3] * 14 < alle() + 6) if (platzBuero() > leute[2] + leute[3]) befehl("LEUTE", 3, 1, null); else if (wachsen && kasse > r + bauPreis(BUERO)) befehl("BAU", BUERO, 0, null);
+        double wa = 0; for (Sparte s : sparten) wa += s.lager * stueckpreis(s); if (wa > lagerPlatz() * .4) { befehl("LEUTE", 2, 1 + alle() / 40, null); if (wachsen && platzBuero() <= leute[2] + leute[3] && kasse > r + bauPreis(BUERO)) befehl("BAU", BUERO, 0, null); if (werbung < umsatz[23] * .04) befehl("WERBUNG", 0, Math.max(1000, werbung * 1.5), null); }
+        if (kasse > r) befehl("LEUTE", 1, 2, null); Sparte p = sparten.first(); if (ziel >= 100) { for (Sparte s : sparten) if (s.stufe < 6 && (p.stufe >= 6 || s.stufe < p.stufe)) p = s; ziel = 100 + sparten.indexOf(p, true); if (p.stufe >= 6) for (int t = 0; t < 10; t++) if (technik[t] < 3) { ziel = t; break; } }
+        if (!wachsen) return;
+        if (bau[LABOR] == 0 ? kasse > r + bauPreis(LABOR) * 1.2 && monat > 5 : bau[LABOR] < bau[WERK] && kasse > r + bauPreis(LABOR) * 1.5) befehl("BAU", LABOR, 0, null);
+        Sparte b = sparten.first(); for (Sparte s : sparten) if (s.umsatzAlt / Math.max(1, s.linien) > b.umsatzAlt / Math.max(1, b.linien)) b = s; if (linien() < platzWerk()) { if (kasse > r + linienPreis(b.sektor) && wa < lagerPlatz() * .5) befehl("LINIE", sparten.indexOf(b, true), 0, null); } else if (kasse > r + bauPreis(WERK) + linienPreis(b.sektor)) befehl("BAU", WERK, 0, null);
+        if (bau[LAGER] < bau[WERK] - 1) befehl("BAU", LAGER, 0, null);
+    }
+    /** Ein Satz dazu, was die Firma gerade macht. */
+    public String lage() {
+        if (kasse < 0) return "DIE KASSE IST LEER. ZAHL ETWAS EIN"; for (int i = 0; i < BAUTEN; i++) if (baut[i] > 0) return "BAUT GERADE: " + BAU[i]; if (monat < 3) return "DER START KOSTET GELD. GIB IHR EIN PAAR MINUTEN";
+        if (gewinn[23] < 0) return "DIESEN MONAT MACHT SIE VERLUST"; return modus == KASSIEREN ? "LÄUFT GUT, DER GEWINN GEHT AN DICH" : "LÄUFT GUT UND SPART FÜR DEN NÄCHSTEN AUSBAU";
+    }
     /** Der Betriebsleiter hält Linien, Büro und Labor besetzt. */
     private void leitung() {
         double reserve = 15000 + alle() * 900; if (kasse < reserve) return;
@@ -374,7 +396,8 @@ public final class Firma implements GameSystem {
         if (!da || sparten.size == 0) return;
         Auftrag a = new Auftrag(); a.sparte = MathUtils.random(sparten.size - 1); Sparte s = sparten.get(a.sparte); a.kunde = kunde == null ? KUNDEN[MathUtils.random(KUNDEN.length - 1)] : kunde; a.monate = MathUtils.random(3, 6);
         double kann = Math.max(6000, leute[0] * (double) s.linien / Math.max(1, linien()) * proKopf(s)) * a.monate * MathUtils.random(.35f, .75f) * Math.min(3, mal); a.menge = Math.max(1, Math.round(kann / stueckpreis(s))); a.mal = MathUtils.random(1.15f, 1.5f) * (.9f + .1f * mal);
-        angebot = a; allen("Anfrage von " + a.kunde + ": " + Math.round(a.menge) + " mal " + PRODUKT[s.sektor][s.stufe - 1] + ". App FIRMA", BLAU); AudioSystem.play(w, "nachricht", .8f);
+        if (modus != SELBER) { auftraege.add(a); allen("Grosser Auftrag von " + a.kunde, GOLD); return; }
+        angebot = a; allen("Anfrage von " + a.kunde + ": " + Math.round(a.menge) + " mal " + PRODUKT[s.sektor][s.stufe - 1] + ". Handy, FIRMA", BLAU); AudioSystem.play(w, "nachricht", .8f);
     }
 
     // ---------------------------------------------------------------- Fenster
@@ -429,7 +452,7 @@ public final class Firma implements GameSystem {
         for (Sparte s : sparten) b.append(s.sektor).append(',').append(s.stufe).append(',').append(s.linien).append(',').append(r(s.lager)).append(',').append(r(s.preis)).append(',').append(r(s.forschung)).append(',').append(r(s.qualitaet)).append(',').append(Math.round(s.anteil * 1e4) / 1e4).append(',').append(Math.round(s.umsatzAlt)).append('/'); b.append(';');
         for (Teilhaber t : teilhaber) b.append('~').append(t.name.replace(';', ' ').replace('^', ' ').replace('~', ' ')).append('^').append(Math.round(t.anteil * 1e5) / 1e5).append('^').append(Math.round(t.guthaben)); b.append(';');
         for (Auftrag a : auftraege) auftrag(b, a); b.append(';'); if (angebot != null) auftrag(b, angebot); b.append(';');
-        b.append(boerse ? 1 : 0).append(',').append(r(frei)).append(',').append(r(kurs)).append(',').append(schwarzgeld).append(';'); for (float x : beteiligung) b.append(r(x)).append(','); b.append(';'); b.append(String.join(",", besitz));
+        b.append(boerse ? 1 : 0).append(',').append(r(frei)).append(',').append(r(kurs)).append(',').append(schwarzgeld).append(';'); for (float x : beteiligung) b.append(r(x)).append(','); b.append(';'); b.append(String.join(",", besitz)).append(';').append(modus);
         return b.toString();
     }
     private static void auftrag(StringBuilder b, Auftrag a) { b.append(a.kunde).append(',').append(a.sparte).append(',').append(a.monate).append(',').append(r(a.menge)).append(',').append(r(a.geliefert)).append(',').append(r(a.mal)).append('/'); }
@@ -445,6 +468,7 @@ public final class Firma implements GameSystem {
         for (String x : t[18].split("/")) if (!x.isEmpty()) auftraege.add(auftrag(x)); if (!t[19].isEmpty()) angebot = auftrag(t[19].split("/")[0]);
         q = t[20].split(","); boerse = q[0].equals("1"); frei = f(q[1]); kurs = d(q[2]); schwarzgeld = i(q[3]); q = t[21].split(","); for (int k = 0; k < Math.min(q.length, beteiligung.length); k++) beteiligung[k] = f(q[k]);
         if (!t[22].isEmpty()) for (String x : t[22].split(",")) besitz.add(x);
+        if (t.length > 23 && !t[23].isEmpty()) modus = i(t[23]);
         da = sparten.size > 0;
     }
     /** Test: Zeit vorspulen. */
@@ -452,14 +476,7 @@ public final class Firma implements GameSystem {
     /** Test: eine vernünftige Chefin spielt n Monate und schreibt jedes Jahr eine Zeile. */
     public void debugBot(int n) {
         for (int k = 0; k < n && da; k++) {
-            double r = 20000 + alle() * 1100;
-            if (kasse > r) befehl("FUELLEN", 0, 0, null);
-            if (leute[3] * 14 < alle() + 6) if (platzBuero() > leute[2] + leute[3]) befehl("LEUTE", 3, 1, null); else if (kasse > r + bauPreis(BUERO)) befehl("BAU", BUERO, 0, null);
-            double wa = 0; for (Sparte s : sparten) wa += s.lager * stueckpreis(s); if (wa > lagerPlatz() * .4) { befehl("LEUTE", 2, 1 + alle() / 40, null); if (platzBuero() <= leute[2] + leute[3] && kasse > r + bauPreis(BUERO)) befehl("BAU", BUERO, 0, null); if (werbung < umsatz[23] * .04) befehl("WERBUNG", 0, Math.max(1000, werbung * 1.5), null); }
-            if (bau[LABOR] == 0 ? kasse > r + bauPreis(LABOR) * 1.2 && monat > 5 : bau[LABOR] < bau[WERK] && kasse > r + bauPreis(LABOR) * 1.5) befehl("BAU", LABOR, 0, null); if (kasse > r) befehl("LEUTE", 1, 2, null);
-            if (linien() < platzWerk()) { if (kasse > r + linienPreis(sparten.first().sektor) && wa < lagerPlatz() * .5) befehl("LINIE", 0, 0, null); } else if (kasse > r + bauPreis(WERK) + linienPreis(sparten.first().sektor)) befehl("BAU", WERK, 0, null);
-            if (bau[LAGER] < bau[WERK] - 1) befehl("BAU", LAGER, 0, null); if (sparten.first().stufe >= 6 && ziel >= 100) for (int t = 0; t < 10; t++) if (technik[t] < 3) { ziel = t; break; } angebot = null;
-            debugMonate(1); if (monat % 12 == 0 && da) System.out.println(String.format("[BOT] %s Jahr %d kasse %s gewinn %s wert %s leute %d/%d/%d/%d linien %d stufe %d anteil %.1f%% moral %.0f ruf %.0f lager %.0f%%", Markt.BRANCHE[sparten.first().sektor], monat / 12, chf(kasse), chf(gewinn[23]), chf(wert()), leute[0], leute[1], leute[2], leute[3], linien(), sparten.first().stufe, sparten.first().anteil * 100, moral, ruf, wa / lagerPlatz() * 100));
+            debugMonate(1); if (monat % 12 == 0 && da) System.out.println(String.format("[BOT] %s Jahr %d kasse %s gewinn %s wert %s leute %d/%d/%d/%d linien %d stufe %d anteil %.1f%% moral %.0f ruf %.0f privat %.2f MIO", Markt.BRANCHE[sparten.first().sektor], monat / 12, chf(kasse), chf(gewinn[23]), chf(wert()), leute[0], leute[1], leute[2], leute[3], linien(), sparten.first().stufe, sparten.first().anteil * 100, moral, ruf, w.money / 1e6));
         }
         if (!da) System.out.println("[BOT] pleite");
     }

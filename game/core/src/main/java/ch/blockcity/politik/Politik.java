@@ -46,6 +46,8 @@ public final class Politik implements GameSystem {
     public float beliebt = 10; public int macht, amt, amtBis, vorlage, in = TAKT; public long jaGeld, neinGeld; public boolean kandidiert;
     public String letzte = ""; public final int[] fotos = new int[12];
     private int monat = -1, bussen = -1; private final GameWorld w; private final Preferences p;
+    /** Ab 4.3 gibt es keine Abstimmungen und Ämter mehr. Das Gipfeltreffen und die Gäste bleiben. */
+    private static final boolean RUHT = true;
     public static Politik get(GameWorld w) { return w.system(Politik.class); }
     public Politik(GameWorld w) {
         this.w = w; p = Gdx.app == null ? null : Gdx.app.getPreferences(ch.blockcity.Worlds.prefs(PREFS)); vorlage = MathUtils.random(VORLAGEN.length - 1);
@@ -94,7 +96,7 @@ public final class Politik implements GameSystem {
 
     // ---------------------------------------------------------------- Monate
     @Override public void update(GameWorld world, float dt) {
-        Markt m = Markt.get(w); if (bussen < 0) bussen = m.bussen; if (m.bussen > bussen) { bussen = m.bussen; beliebter(-25); if (amt > 0) { w.toast("Skandal! Du trittst als " + schoen(AMT[amt]) + " zurück", 6, ROT); amt = 0; macht = 0; } sichern(); }
+        if (RUHT) return; Markt m = Markt.get(w); if (bussen < 0) bussen = m.bussen; if (m.bussen > bussen) { bussen = m.bussen; beliebter(-25); if (amt > 0) { w.toast("Skandal! Du trittst als " + schoen(AMT[amt]) + " zurück", 6, ROT); amt = 0; macht = 0; } sichern(); }
         if (monat < 0) monat = m.monat; if (m.monat == monat) return; monat = m.monat; monat(m);
     }
     private static String schoen(String s) { return s.charAt(0) + s.substring(1).toLowerCase(java.util.Locale.ROOT); }

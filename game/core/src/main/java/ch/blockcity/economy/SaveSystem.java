@@ -21,7 +21,7 @@ public class SaveSystem implements GameSystem {
 
     public SaveSystem(GameWorld w) {
         this.world = w;
-        ch.blockcity.activities.Erbe.neu(); ch.blockcity.activities.Faehigkeiten.leeren(); ch.blockcity.world.Falke.neu();
+        ch.blockcity.activities.Erbe.neu(); ch.blockcity.world.Falke.neu();
         try { load(); } catch (Throwable t) { /* kaputter Spielstand: ignorieren */ }
     }
 
@@ -97,7 +97,7 @@ public class SaveSystem implements GameSystem {
         ch.blockcity.activities.Erbe.schreiben(p);
         Grundbuch g = Grundbuch.get(w);
         if (g != null) p.putString("grund", g.speichern());
-        ch.blockcity.activities.Faehigkeiten.schreiben(p); p.putInteger("falke", (ch.blockcity.world.Falke.besitzt ? 1 : 0) + (ch.blockcity.world.Falke.an ? 2 : 0));
+        p.putInteger("falke", (ch.blockcity.world.Falke.besitzt ? 1 : 0) + (ch.blockcity.world.Falke.an ? 2 : 0));
         p.flush();
     }
 
@@ -116,7 +116,7 @@ public class SaveSystem implements GameSystem {
         w.money = p.getInteger("money", w.money);
         ch.blockcity.activities.Erbe.lesen(p);
         grund = p.getString("grund", "");
-        ch.blockcity.activities.Faehigkeiten.lesen(p); int fa = p.getInteger("falke", 0); ch.blockcity.world.Falke.besitzt = (fa & 1) != 0; ch.blockcity.world.Falke.an = fa == 3;
+        int fa = p.getInteger("falke", 0); ch.blockcity.world.Falke.besitzt = (fa & 1) != 0; ch.blockcity.world.Falke.an = fa == 3;
         MissionSystem ms = MissionSystem.get(w);
         if (ms != null) ms.loadCompleted(p.getString("missions", ""));
         EconomySystem es = EconomySystem.get(w);

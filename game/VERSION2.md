@@ -1,4 +1,19 @@
-# Block City 3 · Version 4.2: Stadt mit Leben
+# Block City 3 · Version 4.3: einfacher
+
+Das Spiel war zu kompliziert geworden. Diese Version nimmt weg und legt zusammen.
+
+Der Versionscode steigt auf 20, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 4.3.
+
+* **Handy:** zwölf Kacheln auf einer Seite statt 36 Apps auf zwei Seiten. Was zusammengehört, steht oben als Reiter (BANK: Konto, Senden, Börse). Selten Gebrauchtes liegt unter MEHR.
+* **Karte:** Ziel antippen, dann SELBER HIN, ÖV oder TAXI, mit Zeit und Preis. Der Filter ÖV zeigt Zug, Metro, Fähre und Linienflug. Die Apps ÖV, TAXI und FLUG gibt es nicht mehr.
+* **Aufgaben:** die nächste Mission jeder der drei Geschichten und sechs Jobs auf einer Seite. Fünfzehn Berufe sind zu sechs Jobs zusammengelegt, die alten Punkte zählen zusammen.
+* **Firma:** führt sich selber. WACHSEN baut aus und zahlt 20 % vom Gewinn aus, KASSIEREN zahlt 90 % aus. Dazu einzahlen und abheben. Alles andere steht hinter PROFI. Dort schaltet ein Knopf auf eigene Führung um.
+* **Weg:** Politik mit Abstimmungen und Ämtern, der Wegweiser und die Fähigkeiten samt ihrer Wirkung. Das Gipfeltreffen bleibt.
+* **Hilfe:** die Seiten zu alten Versionen sind weg, dafür erklärt eine Seite das Handy.
+
+Geprüft: jede Kachel und jeder Reiter mit echten Berührungen, alle sechs Jobs gestartet, ÖV und Taxi aus der Karte bestellt, die Firma in allen zehn Branchen über 60 Monate von selbst laufen lassen (40 Durchläufe, kein Konkurs).
+
+# Version 4.2: Stadt mit Leben
 
 [APK](dist/BlockCity3.apk)
 

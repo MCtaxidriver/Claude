@@ -195,8 +195,6 @@ public final class Grundbuch implements GameSystem {
         Grundbuch g = get(w);
         if (g == null || !g.gebaut) return;
         Objekt o = g.hier();
-        int nach = Math.round(betrag * ch.blockcity.activities.Faehigkeiten.rabatt());
-        if (o == null || !g.mein(o)) { if (nach > 0) w.addMoney(nach, "Rabatt für gute Händler"); }
         if (o == null) return;
         if (g.mein(o)) { int r = betrag * RABATT / 100; if (r > 0) w.addMoney(r, "Rabatt im eigenen Laden"); return; }
         Mitspieler m = g.besitzer(o);
@@ -257,7 +255,7 @@ public final class Grundbuch implements GameSystem {
         boolean erst = true;
         for (Objekt o : alle()) if (mein(o)) { if (!erst) b.append(','); erst = false; b.append(o.id); }
         Netz.inst.sende(b.toString());
-        Netz.inst.sende("$V|" + vermoegen() + "|" + (anzahl() + ch.blockcity.home.HomeSystem.get(w).boughtCount()) + "|" + ch.blockcity.activities.Faehigkeiten.gesamt());
+        Netz.inst.sende("$V|" + vermoegen() + "|" + (anzahl() + ch.blockcity.home.HomeSystem.get(w).boughtCount()) + "|0");
     }
 
     @Override public void update(GameWorld world, float dt) {

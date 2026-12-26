@@ -129,7 +129,7 @@ public abstract class PhoneApp {
     }
 
     /** Zeichnet Text und verkleinert ihn, bis er in maxW passt. */
-    protected static void fit(Hud hud, String s, float x, float topY, float maxW, float size, Color c, int align) {
+    public static void fit(Hud hud, String s, float x, float topY, float maxW, float size, Color c, int align) {
         float sz = size;
         while (sz > 0.35f && hud.textWidth(s, sz) > maxW) sz -= 0.05f;
         hud.drawText(s, x, topY, sz, c, align);

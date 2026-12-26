@@ -139,7 +139,7 @@ public final class Boerse implements GameSystem {
         MenuPanel m = new MenuPanel("Tagesgeschenk");
         m.text = "Tag " + serie + " in Folge. Morgen gibt es noch mehr.";
         m.add("Auspacken", MenuUi.chf(g), pp -> MenuUi.close());
-        w.addMoney(g, "Tagesgeschenk"); if (serie % 5 == 0) ch.blockcity.activities.Faehigkeiten.punkte++;
+        w.addMoney(g, "Tagesgeschenk");
         MenuUi.open(m); sichern();
     }
     @Override public void render3d(GameWorld world, ch.blockcity.render.RenderContext ctx) { }

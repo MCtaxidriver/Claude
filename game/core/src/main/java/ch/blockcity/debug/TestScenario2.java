@@ -186,7 +186,7 @@ final class TestScenario2 {
     private static void neustart(GameWorld w) {
         var g = ch.blockcity.economy.Grundbuch.get(w); int n = 0, stufen = 0; for (var o : g.alle()) if (g.mein(o)) { n++; stufen += o.stufe; }
         var h = ch.blockcity.home.HomeSystem.get(w).homes; int autos = 0, haeuser = 0; for (var q : h) { autos += q.count; if (q.owned) haeuser++; }
-        System.out.println("[SAVE2] geld=" + w.money + " objekte=" + n + " stufen=" + stufen + " haeuser=" + haeuser + " autos=" + autos + " koennen=" + ch.blockcity.activities.Faehigkeiten.gesamt() + " falke=" + ch.blockcity.world.Falke.besitzt + "/" + ch.blockcity.world.Falke.an + " erbe=" + ch.blockcity.activities.Erbe.stufe() + " wo=" + (int) (w.player.pos.x / 8) + "," + (int) (w.player.pos.z / 8));
+        System.out.println("[SAVE2] geld=" + w.money + " objekte=" + n + " stufen=" + stufen + " haeuser=" + haeuser + " autos=" + autos + " falke=" + ch.blockcity.world.Falke.besitzt + "/" + ch.blockcity.world.Falke.an + " erbe=" + ch.blockcity.activities.Erbe.stufe() + " wo=" + (int) (w.player.pos.x / 8) + "," + (int) (w.player.pos.z / 8));
     }
     private static void saveload(GameWorld w) {
         if ("zwei".equals(System.getenv("BLOCKCITY_SCN_ARG"))) { neustart(w); return; }
@@ -194,7 +194,6 @@ final class TestScenario2 {
         g.kaufen(g.finde("p3")); g.kaufen(g.finde("m11")); g.ausbauen(g.finde("m11"));
         for (var q : ch.blockcity.home.HomeSystem.get(w).homes) if (q.id.equals("klippe") || q.id.equals("turm")) ch.blockcity.home.HomeSystem.get(w).kaufen(q);
         for (int i = 0; i < 12; i++) ch.blockcity.home.HomeSystem.get(w).addCar("sports", -1, null);
-        for (int i = 0; i < 5; i++) ch.blockcity.activities.Faehigkeiten.trainieren(w, i);
         ch.blockcity.world.Falke.besitzt = ch.blockcity.world.Falke.an = true; ch.blockcity.activities.PhoneHud.debugCode("242424");
         ch.blockcity.economy.EconomySystem es = ch.blockcity.economy.EconomySystem.get(w);
         ch.blockcity.combat.WeaponSystem ws = ch.blockcity.combat.WeaponSystem.get(w);

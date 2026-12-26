@@ -47,7 +47,6 @@ public final class Icons {
             case "FREUNDE": return FREUNDE;
             case "BERUFE": return BERUFE;
             case "MEHRSPIELER": return SERVER;
-            case "FÄHIGKEITEN": return KOENNEN;
             case "BÖRSE": return BOERSE;
             case "FIRMA": return FIRMA;
             case "POLITIK": return POLITIK;
