@@ -146,6 +146,8 @@ public class GameWorld {
         systems.add(new ch.blockcity.verkehr.Traeger(this));
         systems.add(new ch.blockcity.verkehr.Schiffe(this));
         systems.add(new ch.blockcity.knast.Gefaengnis(this));
+        systems.add(new ch.blockcity.netz.Raeuber(this));
+        systems.add(new ch.blockcity.tier.Haustier(this));
         systems.add(new ch.blockcity.economy.Batzen(this));
         systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]

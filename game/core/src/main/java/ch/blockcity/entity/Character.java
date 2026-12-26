@@ -44,6 +44,8 @@ public class Character extends Actor {
     /** Sitzt (Bank): Körper tiefer, Beine nach vorn. */
     public boolean sitPose;
     protected float animT;
+    /** Laufende Geste und wie lange noch, siehe {@link ch.blockcity.tier.Gesten}. */
+    public int geste; public float gesteT;
     private float fallT, airT;
     /** Neues Aussehen aus einem Guss, null = altes Baukastenmodell (Spieler). */
     public ch.blockcity.npc.Aussehen look;
@@ -197,6 +199,7 @@ public class Character extends Actor {
         }
         grundhaltung(h, sp, run);
         stellen(animT + eigenart * 40f, sp);
+        if (gesteT > 0) { gesteT -= dt; if (sp > .8f && geste != 5 || vehicle != null || dead || swimPose) gesteT = 0; else ch.blockcity.tier.Gesten.stellen(geste, gesteT, animT, pose, BEIN_L, BEIN_R, KNIE_L, KNIE_R, ARM_L, ARM_R, SEIT_L, SEIT_R, ELL_L, ELL_R, BEUGE, DREH, GANZ, HOCH, KIPP); }
         if (stolperTimer > 0f) {
             float k = MathUtils.sin(MathUtils.PI * Math.min(1f, stolperTimer / 0.7f)), z = MathUtils.sin(animT * 22f) * 25f;
             pose[BEUGE] += 28f * k; pose[ARM_L] += (-95f + z - pose[ARM_L]) * k; pose[ARM_R] += (-95f - z - pose[ARM_R]) * k;

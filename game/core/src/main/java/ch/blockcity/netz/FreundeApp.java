@@ -83,7 +83,7 @@ public final class FreundeApp extends PhoneApp {
         float bh = Math.min(th * 2.6f, h * .16f), l2 = m * .6f, by = y + m;
         boolean geht = n.leute.size > 0;
         // Fangis und Wettrennen gelten für alle, die Spiele am Tisch sind für zwei
-        String[] was = {n.faenger != 0 ? "STOPPEN" : "FANGIS", "RENNEN", "BILLARD", "DARTS", "VIERER"};
+        String[] was = {n.faenger != 0 ? "STOPPEN" : "FANGIS", "RENNEN", "RÄUBER", "BILLARD", "DARTS"};
         for (int i = 0; i < was.length; i++) btn(hud, rx + i * (rw + l2) / 5, by, (rw - 4 * l2) / 5, bh, was[i], .75f, geht ? i < 2 ? .75f : .5f : .3f, geht ? i == 0 ? .3f : i == 1 ? .5f : .25f : .3f, geht ? i < 2 ? .15f : .6f : .32f, SPIEL0 + i);
         by += bh + l2;
         boolean teilt = n.truppe.teilen;
@@ -120,9 +120,9 @@ public final class FreundeApp extends PhoneApp {
                 switch (id - SPIEL0) {
                     case 0 -> { if (n.faenger != 0) n.fangenStoppen(); else n.fangenStarten(); }
                     case 1 -> n.rennenStarten();
-                    case 2 -> n.truppe.einladen("billard");
-                    case 3 -> n.truppe.einladen("darts");
-                    default -> n.truppe.einladen("vierer");
+                    case 2 -> { Raeuber r = Raeuber.get(world); if (r.laeuft) r.stoppen(); else r.starten(); }
+                    case 3 -> n.truppe.einladen("billard");
+                    default -> n.truppe.einladen("darts");
                 }
             }
             default -> {

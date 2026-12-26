@@ -21,6 +21,7 @@ public final class UiHooks {
         ch.blockcity.verkehr.Bahn.install(s);
         ch.blockcity.verkehr.Schiffe.install(s);
         ch.blockcity.knast.Gefaengnis.install(s);
+        s.hud.overlays.add(ch.blockcity.netz.Raeuber.get(s.world));
         // [HOME]
         ch.blockcity.home.HomeHud.install(s);
         ch.blockcity.weather.WeatherHud.install(s);

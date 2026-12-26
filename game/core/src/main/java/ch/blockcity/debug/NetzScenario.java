@@ -274,6 +274,9 @@ final class NetzScenario {
             case "kaufe" -> { var e = ch.blockcity.economy.EconomySystem.get(w); if (b[1].equals("jet")) { for (var q : w.city.pois) if (q.type.equals("plane_shop")) { e.jetKaufen(q); break; } } else if (b[1].equals("wahl")) ch.blockcity.economy.MenuUi.current().select(Integer.parseInt(b[2])); else if (b[1].equals("da")) e.jetHier(ch.blockcity.verkehr.Traeger.X - 22, ch.blockcity.verkehr.Traeger.DECK, ch.blockcity.verkehr.Traeger.Z - 5); else System.out.println("[HOLEN] " + e.flugzeugHolen(5)); System.out.println("[JET] habe " + e.hatFlugzeug(5) + " geld " + Math.round(w.money) + " steht " + (e.flugzeug(5) == null ? "nirgends" : e.flugzeug(5).pos)); }
             case "lotse" -> { if (w.player.vehicle instanceof ch.blockcity.aircraft.Airplane a) { if (b.length > 1) a.landenLassen(w); System.out.printf("[LOTSE] pos %.0f,%.1f,%.0f v %.0f gas %.2f lotse %d boden %b%n", a.pos.x, a.pos.y, a.pos.z, a.speed, a.throttle, a.lotse, a.grounded); } else System.out.println("[LOTSE] kein Flugzeug, tot=" + w.player.dead); }
             case "knast" -> System.out.println(ch.blockcity.knast.Gefaengnis.get(w).debug(b[1]));
+            case "rp" -> System.out.println(ch.blockcity.netz.Raeuber.get(w).debug(b[1]));
+            case "tier" -> { ch.blockcity.tier.Haustier.get(w).waehle(Integer.parseInt(b[1])); }
+            case "geste" -> { ch.blockcity.tier.Gesten.los(w.player, Integer.parseInt(b[1])); if (ch.blockcity.netz.Netz.zusammen()) n.sende("GE|" + b[1]); }
             case "platz" -> Platzsuche.suche(w, Integer.parseInt(b[1]), Integer.parseInt(b[2]), b[3].equals("w"));
             case "falke" -> { ch.blockcity.world.Falke.get(w).debugAn(); if (b.length > 1) { w.player.pos.y += 40; w.player.vel.set(8, 0, 20); w.controls.jump = true; } }
             case "frachter" -> { var o = ch.blockcity.verkehr.Schiffe.get(w).suedFrachter(); w.player.pos.set(o.x + 60, 0, o.z + 30); }

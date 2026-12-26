@@ -108,7 +108,7 @@ public final class Gefaengnis implements GameSystem, Hud.Overlay {
     }
     /** Nachricht vom Netz: KN Restzeit, KF Nummer. */
     public void vonNetz(Mitspieler m, String[] p) {
-        if (p[0].equals("KN")) { float t = Float.parseFloat(p[2]); sitzt.put(m.nr, t); if (t > 0) w.toast(m.name + " sitzt auf Sturmfels. Mit Boot oder Heli kannst du ihn befreien.", 6, m.farbe); }
+        if (p[1].equals("KN")) { float t = Float.parseFloat(p[2]); sitzt.put(m.nr, t); if (t > 0) w.toast(m.name + " sitzt auf Sturmfels. Mit Boot oder Heli kannst du ihn befreien.", 6, m.farbe); }
         else if (Integer.parseInt(p[2]) == Netz.inst.ich && drin) frei(m.name + " hat dich befreit. Lauf zum Steg!", 2, v.set(X, 1.2f, Z + HZ + 14));
     }
     /** Grund, warum gerade kein Taxi kommt. */

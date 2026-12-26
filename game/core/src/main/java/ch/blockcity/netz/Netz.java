@@ -82,7 +82,7 @@ public final class Netz {
     public String meinName() { return name.isEmpty() ? "SPIELER " + Math.max(1, ich) : name; }
     public boolean dabei() { return ich > 0 && leitung != null && leitung.lage() == Leitung.OFFEN; }
     public Mitspieler finde(int nr) { for (Mitspieler m : leute) if (m.nr == nr) return m; return null; }
-    private String nameVon(int nr) { if (nr == ich) return meinName(); Mitspieler m = finde(nr); return m == null ? "SPIELER " + nr : m.name; }
+    String nameVon(int nr) { if (nr == ich) return meinName(); Mitspieler m = finde(nr); return m == null ? "SPIELER " + nr : m.name; }
 
     // ---------------------------------------------------------------- jedes Bild
 
@@ -239,6 +239,9 @@ public final class Netz {
             }
             case "VH" -> { if (Integer.parseInt(p[2]) == ich && welt.wantedLevel > 0) { ch.blockcity.police.PoliceSystem ps = welt.system(ch.blockcity.police.PoliceSystem.class); if (ps != null) ps.verhaften(welt); } }
             case "KN", "KF" -> ch.blockcity.knast.Gefaengnis.get(welt).vonNetz(m, p);
+            case "RS", "RB", "RF", "RN", "RX" -> Raeuber.get(welt).lies(m, p);
+            case "HA", "HR" -> ch.blockcity.tier.Haustier.get(welt).vonNetz(m, p);
+            case "GE" -> ch.blockcity.tier.Gesten.los(m, Integer.parseInt(p[2]));
             case "RA" -> m.raum = Integer.parseInt(p[2]);
             case "N", "A", "U", "Q", "Y", "J", "UE", "UN", "GI", "IM", "BD", "SP" -> umfeld.lies(m, p);
             case "$B", "$V", "$Z", "$G", "$A", "$N", "$K" -> ch.blockcity.economy.Grundbuch.get(welt).lies(m, p);

@@ -71,12 +71,13 @@ public final class ServerApp extends PhoneApp {
         if (l == null || n == null) { fit(hud, "AUF DIESEM GERÄT GIBT ES KEINEN MULTIPLAYER", x + w / 2, y + h / 2, w - 2 * m, 1, WHITE, 1); return; }
         float top = y + h - m * .5f, bh = th * 2.3f;
         if (start == null && allein()) { for (int i = 0; i < 3; i++) fit(hud, ALLEIN[i], x + w / 2, y + h * .72f - i * th * 2.2f, w - 3 * m, i == 0 ? 1.1f : .85f, i == 0 ? GOLD : WHITE, 1); btn(hud, x + w * .22f, y + h * .16f, w * .56f, th * 3.4f, "ZUM MEHRSPIELER WECHSELN", 1, .15f, .42f, .65f, WECHSELN); return; }
-        btn(hud, x + m, top - bh, w * .2f, bh, "SERVER", .9f, tab == 0 ? .25f : .15f, tab == 0 ? .5f : .2f, tab == 0 ? .4f : .25f, T0);
-        btn(hud, x + m * 1.3f + w * .2f, top - bh, w * .26f, bh, "LAUFENDE SPIELE", .9f, tab == 1 ? .25f : .15f, tab == 1 ? .5f : .2f, tab == 1 ? .4f : .25f, T0 + 1);
-        fit(hud, "DU BIST " + n.meinName(), x + w * .53f, top - bh / 2 + hud.textHeight(.85f) / 2, w * .2f, .85f, GOLD, 0);
+        btn(hud, x + m, top - bh, w * .15f, bh, "SERVER", .9f, tab == 0 ? .25f : .15f, tab == 0 ? .5f : .2f, tab == 0 ? .4f : .25f, T0);
+        btn(hud, x + m * 1.3f + w * .15f, top - bh, w * .17f, bh, "SPIELE", .9f, tab == 1 ? .25f : .15f, tab == 1 ? .5f : .2f, tab == 1 ? .4f : .25f, T0 + 1);
+        btn(hud, x + m * 1.6f + w * .32f, top - bh, w * .2f, bh, "RANGLISTE", .9f, tab == 2 ? .25f : .15f, tab == 2 ? .5f : .2f, tab == 2 ? .4f : .25f, T0 + 2);
+        fit(hud, "DU BIST " + n.meinName(), x + m * 2 + w * .52f, top - bh / 2 + hud.textHeight(.85f) / 2, w * .2f, .85f, GOLD, 0);
         btn(hud, x + w - m - w * .22f, top - bh, w * .22f, bh, "NAME ÄNDERN", .8f, .25f, .3f, .4f, NAME);
         top -= bh + m * .5f;
-        if (tab == 0) server(hud, n, l, x, y, w, top - y, m, th, bh); else spiele(hud, n, x, y, w, top - y, m, th, bh);
+        if (tab == 0) server(hud, n, l, x, y, w, top - y, m, th, bh); else if (tab == 2) rang(hud, x, y, w, top - y, m, th); else spiele(hud, n, x, y, w, top - y, m, th, bh);
     }
 
     private void server(Hud hud, Netz n, Leitung l, float x, float y, float w, float h, float m, float th, float bh) {
@@ -120,7 +121,11 @@ public final class ServerApp extends PhoneApp {
         if (neu <= 0 && !l.sucheLaeuft()) { neu = 12; List<Leitung.Stadt> k; synchronized (liste) { k = new ArrayList<>(liste); } if (!k.isEmpty()) l.durchsuchen(liste); }
     }
 
-    private static final String[][] SPIELE = {{"FANGIS", "Einer fängt, drei Minuten"}, {"WETTRENNEN", "Quer durch die Stadt zum Ziel"}, {"INSELRUNDE", "22 km um die ganze Karte, zum Start fahren"}, {"BILLARD", "Zu zweit am Tisch"}, {"DARTS", "Zu zweit, 301 abwärts"}, {"VIERERREIHE", "Zu zweit am Handy"}, {"MONOPOLY", "Läden kaufen, Freunde zahlen: App IMMOBILIEN"}, {"AUFTRÄGE UND BERUFE", "Einfach starten, die anderen sehen MITMACHEN"}};
+    private void rang(Hud hud, float x, float y, float w, float h, float m, float th) {
+        var l = Raeuber.rangliste(); float o = y + h, zh = Math.min(th * 2.5f, (h - th * 2) / 9); fit(hud, l.size == 0 ? "NOCH KEIN SPIEL. STARTE RÄUBER UND POLIZEI UNTER SPIELE." : "RÄUBER UND POLIZEI: SIEGE UND SPIELE", x + m, o, w - 2 * m, .85f, GOLD, 0);
+        for (int i = 0; i < Math.min(8, l.size); i++) { String[] z = l.get(i); float zy = o - th * 1.7f - (i + 1) * zh; box(hud, x + m, zy + zh * .06f, w - 2 * m, zh * .88f, i == 0 ? .34f : .16f, i == 0 ? .27f : .21f, i == 0 ? .1f : .29f, 1); float ty = zy + zh / 2 + th * .45f; fit(hud, (i + 1) + ".", x + m * 1.6f, ty, w * .1f, .95f, WHITE, 0); fit(hud, z[0], x + m * 1.6f + w * .07f, ty, w * .4f, .95f, WHITE, 0); fit(hud, z[1] + " SIEGE", x + w * .74f, ty, w * .2f, .95f, GREEN, 2); fit(hud, z[2] + " SPIELE", x + w - m * 1.6f, ty, w * .2f, .8f, GRAY, 2); }
+    }
+    private static final String[][] SPIELE = {{"FANGIS", "Einer fängt, drei Minuten"}, {"WETTRENNEN", "Quer durch die Stadt zum Ziel"}, {"INSELRUNDE", "22 km um die ganze Karte, zum Start fahren"}, {"BILLARD", "Zu zweit am Tisch"}, {"DARTS", "Zu zweit, 301 abwärts"}, {"VIERERREIHE", "Zu zweit am Handy"}, {"MONOPOLY", "Läden kaufen, Freunde zahlen: App IMMOBILIEN"}, {"RÄUBER UND POLIZEI", "Zwei Teams, zwei Runden, mit Rangliste"}, {"AUFTRÄGE UND BERUFE", "Einfach starten, die anderen sehen MITMACHEN"}};
     private void spiele(Hud hud, Netz n, float x, float y, float w, float h, float m, float th, float bh) {
         float oben = y + h, lw = w * .52f - m * 1.5f, rh = th * 3.3f, gap = m * .3f;
         fit(hud, Netz.zusammen() ? "GERADE OFFEN BEI DEINEN FREUNDEN" : "DU BIST ALLEIN. TRITT ZUERST EINER STADT BEI.", x + m, oben - th * .2f, lw, .8f, GOLD, 0);
@@ -140,8 +145,8 @@ public final class ServerApp extends PhoneApp {
             float ry = oben - th * 1.7f - (i + 1) * r2 - i * gap;
             box(hud, rx, ry, rw, r2, .15f, .19f, .26f, 1);
             fit(hud, SPIELE[i][0], rx + m * .5f, ry + r2 * .88f, rw * .66f, .8f, WHITE, 0); fit(hud, SPIELE[i][1], rx + m * .5f, ry + r2 * .42f, rw * .66f, .62f, GRAY, 0);
-            boolean geht = Netz.zusammen() || i == 2 || i == 6 || i == 7;
-            btn(hud, rx + rw * .72f, ry + r2 * .12f, rw * .26f, r2 * .76f, i == 2 ? "ROUTE" : i > 5 ? "ÖFFNEN" : "STARTEN", .75f, geht ? .2f : .28f, geht ? .5f : .3f, geht ? .32f : .33f, SPIEL + i);
+            boolean geht = Netz.zusammen() || i == 2 || i == 6 || i == 8;
+            btn(hud, rx + rw * .72f, ry + r2 * .12f, rw * .26f, r2 * .76f, i == 2 ? "ROUTE" : i == 6 || i == 8 ? "ÖFFNEN" : "STARTEN", .75f, geht ? .2f : .28f, geht ? .5f : .3f, geht ? .32f : .33f, SPIEL + i);
         }
     }
 
@@ -154,7 +159,7 @@ public final class ServerApp extends PhoneApp {
         if (n == null || l == null) return;
         switch (id) {
             case WECHSELN -> { closePhone.run(); hinueber(); return; }
-            case T0, T0 + 1 -> { tab = id - T0; return; }
+            case T0, T0 + 1, T0 + 2 -> { tab = id - T0; return; }
             case SUCHEN -> { if (!l.sucheLaeuft()) suchen(); return; }
             case VOR -> { seite++; if (seite * PRO >= liste.size()) seite = 0; return; }
             case OEFFNEN -> { if (start != null) start.los(AUF); else l.oeffnen(); return; }
@@ -181,11 +186,11 @@ public final class ServerApp extends PhoneApp {
             int i = id - SPIEL;
             if (start != null) { say("STARTE ZUERST EINE WELT ODER TRITT EINER STADT BEI", 2.5f); return; }
             if (i == 6) { ch.blockcity.activities.PhoneHud.openApp("IMMOBILIEN"); return; }
-            if (i == 7) { ch.blockcity.activities.PhoneHud.openApp("AUFTRÄGE"); return; }
+            if (i == 8) { ch.blockcity.activities.PhoneHud.openApp("AUFTRÄGE"); return; }
             if (i == 2) { var o = new com.badlogic.gdx.math.Vector3(); ch.blockcity.minigames.Minigames.get(world).inselStart(o); var nv = ch.blockcity.nav.Navigator.get(world); nv.setWaypoint(o.x, o.z, "Grosse Inselrunde"); nv.refresh(world); closePhone.run(); return; }
             if (!Netz.zusammen()) { say("DAFÜR MUSS NOCH JEMAND DA SEIN", 2.5f); return; }
             closePhone.run();
-            switch (i) { case 0 -> { if (n.faenger != 0) n.fangenStoppen(); else n.fangenStarten(); } case 1 -> n.rennenStarten(); case 3 -> n.truppe.einladen("billard"); case 4 -> n.truppe.einladen("darts"); default -> n.truppe.einladen("vierer"); }
+            switch (i) { case 0 -> { if (n.faenger != 0) n.fangenStoppen(); else n.fangenStarten(); } case 1 -> n.rennenStarten(); case 7 -> { Raeuber r = Raeuber.get(world); if (r.laeuft) r.stoppen(); else r.starten(); } case 3 -> n.truppe.einladen("billard"); case 4 -> n.truppe.einladen("darts"); default -> n.truppe.einladen("vierer"); }
             return;
         }
         if (id >= MIT) { Truppe.Angebot a = n.truppe.von(id - MIT); if (closePhone != null) closePhone.run(); if (a != null) n.truppe.mitmachen(a); return; }
