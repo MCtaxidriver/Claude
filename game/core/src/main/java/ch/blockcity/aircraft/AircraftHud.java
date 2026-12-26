@@ -25,12 +25,12 @@ public class AircraftHud implements Hud.Overlay {
     public void draw(GameWorld w, Hud hud) {
         Vehicle v = w.player.vehicle;
         Aircraft a = v instanceof Aircraft && !w.player.dead && !Linienflug.get(w).unterwegs() ? (Aircraft) v : null;
-        int mode = a == null ? 0 : (a instanceof Helicopter ? 2 : 1);
+        int mode = a == null ? v instanceof ch.blockcity.entity.Wunderwagen q && q.art == ch.blockcity.entity.Wunderwagen.FLIEGT ? 3 : 0 : (a instanceof Helicopter ? 2 : 1);
         TouchControls.TouchButton up = touch.get("up"), dn = touch.get("down");
         if (mode != lastMode) {
             lastMode = mode;
-            if (up != null) { up.visible = mode != 0; up.label = mode == 2 ? "HOCH" : "GAS+"; }
-            if (dn != null) { dn.visible = mode != 0; dn.label = mode == 2 ? "RUNTER" : "GAS-"; }
+            if (up != null) { up.visible = mode != 0; up.label = mode >= 2 ? "HOCH" : "GAS+"; }
+            if (dn != null) { dn.visible = mode != 0; dn.label = mode >= 2 ? "RUNTER" : "GAS-"; }
         }
         if (a == null) return;
         float W = hud.W(), s = hud.scale;

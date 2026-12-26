@@ -31,7 +31,8 @@ public class Achievements implements GameSystem, GameListener {
             "Fünf Sterne Hölle", "Millionär", "Reich", "Korbjäger", "Strike!", "Pilot", "Langstreckenflieger",
             "Bootsversenker", "Seebär", "Fallschirmspringer", "Bandenschreck", "Immobilienhai", "Erste Pleite", "Marathon",
             "Heli-Held", "Dreisternemenü", "Zombiejäger", "Autoverwerter",
-            "Inselrunde", "Monopolist", "Falkenhorst", "Übermensch", "Halbe Stadt", "Börsenfuchs", "Lottokönig", "Geblitzt", "Höhenflug", "Milliardär"};
+            "Inselrunde", "Monopolist", "Falkenhorst", "Übermensch", "Halbe Stadt", "Börsenfuchs", "Lottokönig", "Geblitzt", "Höhenflug", "Milliardär",
+            "Über den Wolken", "Gründer", "Weltneuheit", "Industriekapitän", "Börsengang", "Gewählt", "Bundesrat", "Weltgewandt", "Multiple Hundert", "Nullkommasieben"};
     private static final String[] DESC = {
             "Ein Auto klauen", "100 km mit dem Auto fahren", "Einen Stuntsprung schaffen", "10 Stuntsprünge schaffen",
             "5 Geldkoffer finden", "Alle Geldkoffer finden", "30 s mit 5 Sternen überleben", "1000000 CHF insgesamt verdienen",
@@ -39,7 +40,8 @@ public class Achievements implements GameSystem, GameListener {
             "Mit einem Flugzeug abheben", "50 km fliegen", "Ein Boot versenken", "5 km mit dem Boot fahren",
             "Mit dem Fallschirm abspringen", "10 Bandenmitglieder ausschalten", "Eine Immobilie kaufen", "Zum ersten Mal ausgeschaltet werden",
             "10 km zu Fuss laufen", "10 km mit dem Heli fliegen", "3 Sterne Fahndung erreichen", "Welle 5 im Zombie-Modus erreichen", "5 Autos in der Autoverwertung verkaufen",
-            "Einmal um die ganze Karte fahren", "Eine ganze Strasse besitzen", "Die Villa auf dem Falkenfelsen kaufen", "100 Stufen bei den Fähigkeiten", "50 Immobilien besitzen", "50000 CHF Gewinn mit einem Aktienverkauf", "Den Jackpot knacken", "Mit 250 km/h in den Radarkasten fahren", "Mit dem Fluganzug über 600 km/h fliegen", "1000000000 CHF besitzen"};
+            "Einmal um die ganze Karte fahren", "Eine ganze Strasse besitzen", "Die Villa auf dem Falkenfelsen kaufen", "100 Stufen bei den Fähigkeiten", "50 Immobilien besitzen", "50000 CHF Gewinn mit einem Aktienverkauf", "Den Jackpot knacken", "Mit 250 km/h in den Radarkasten fahren", "Mit dem Fluganzug über 600 km/h fliegen", "1000000000 CHF besitzen",
+            "In die Skybar auf dem Hochwil Tower fahren", "Eine Firma gründen", "Ein Produkt der höchsten Stufe entwickeln", "Einen ganzen Konzern aufbauen", "Mit der Firma an die Börse gehen", "In ein politisches Amt gewählt werden", "In den Bundesrat gewählt werden", "Mit allen Gästen am Gipfeltreffen reden", "Dem Finanztyp zuhören, bis er fertig ist", "Den Fall Nullkommasieben abschliessen"};
     public static final int N = NAME.length;
 
     private final GameWorld world;

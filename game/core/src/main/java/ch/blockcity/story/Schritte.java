@@ -42,6 +42,8 @@ final class Schritte {
         if (p.vehicle != null) { p.vehicle.pos.set(x, y, z); p.vehicle.speed = 0; p.vehicle.vel.setZero(); }
         w.camera.snapTo(w);
     }
+    /** Höhe eines Ziels: Auf Dächern und Terrassen gibt der Ort sie selber vor. */
+    static float boden(GameWorld w, Vector3 z) { return z.y > .5f ? z.y : w.groundHeight(z.x, z.z, 0); }
     private static boolean zuFuss(GameWorld w) { return w.player.vehicle == null && !w.player.dead; }
     private static void raus(GameWorld w) { if (w.player.vehicle != null) w.player.exitVehicle(w); }
 
@@ -113,7 +115,7 @@ final class Schritte {
         @Override void probe(Controls c, float dt) {
             if (wagen && m.wagen != null && w.player.vehicle != m.wagen) { w.player.enterVehicle(w, m.wagen); return; }
             if (wagen && w.player.vehicle == null) { w.player.enterVehicle(w, VehicleSpawner.spawnCar(w, "car", w.player.pos.x, w.player.pos.z, 0, null)); return; }
-            if (t > 1.5f) hin(w, z.x, w.groundHeight(z.x, z.z, 0), z.z);
+            if (t > 1.5f) hin(w, z.x, boden(w, z), z.z);
         }
     }
 
@@ -175,7 +177,7 @@ final class Schritte {
             if (tuer != null && !Haus.drin(w, tuer, stock)) { m.objective = "Geh wieder hinein"; m.ziel(tuer.x - tuer.nx * 1.6f, tuer.z - tuer.nz * 1.6f, 2f); return false; }
             if (!da) {
                 da = true;
-                if (tuer != null) InnenSystem.get(w).punkt(0.55f, z); else { z.set(wo.get()); z.y = w.groundHeight(z.x, z.z, 0); }
+                if (tuer != null) InnenSystem.get(w).punkt(0.55f, z); else { z.set(wo.get()); z.y = boden(w, z); }
                 m.stelle(wer, z.x, z.y, z.z).yaw = tuer != null ? innen(w).yaw() + MathUtils.PI : 0;
             }
             Figur f = m.figur(wer);
@@ -354,7 +356,7 @@ final class Schritte {
         @Override boolean lauf(float dt) {
             m.ziel(z.x, z.y, z.z, weit); m.targetPillar = z.y < 1;
             float d = m.weit(z.x, z.z);
-            if (d > weit) { m.objective = "Geh näher an " + was; return false; }
+            if (d > weit || z.y > 3 && Math.abs(w.player.pos.y - z.y) > 9) { m.objective = "Geh näher an " + was; return false; }
             if (w.player.vehicle != null) { m.objective = "Steig aus, um zu fotografieren"; return false; }
             if (blick() < 0.86f) { m.objective = "Dreh die Kamera zu " + was; return false; }
             m.objective = "Fotografiere " + was;
@@ -368,6 +370,7 @@ final class Schritte {
             if (t > 1 && t % 1 < dt) {
                 InnenSystem in = InnenSystem.get(w);
                 if (statue) { if (in.raum() != null) { Tuer q = in.raum().t; if (m.weit(z.x, z.z) > 4 || !in.spielerDrin()) hin(w, z.x - q.nx * 3, z.y, z.z - q.nz * 3); } }
+                else if (z.y > 3) { for (int i = 0; i < 12; i++) { float x = z.x + MathUtils.sinDeg(i * 30) * weit * .5f, q = z.z + MathUtils.cosDeg(i * 30) * weit * .5f; if (Math.abs(w.groundHeight(x, q, z.y + 1) - z.y) < 1.2f) { hin(w, x, z.y, q); break; } } }
                 else if (m.weit(z.x, z.z) > weit * 0.85f) { Vector3 q = Places.nearestWalkable(w.city, z.x + weit * 0.5f, z.z, new Vector3()); hin(w, q.x, 0, q.z); }
                 w.camera.yaw = MathUtils.atan2(z.x - w.player.pos.x, z.z - w.player.pos.z);
             }
@@ -399,7 +402,7 @@ final class Schritte {
             if (haus != null && !Haus.drin(w, haus, stock)) { m.objective = "Geh wieder hinein"; m.ziel(haus.x - haus.nx * 1.6f, haus.z - haus.nz * 1.6f, 2); return false; }
             if (!da) {
                 da = true;
-                if (haus != null) InnenSystem.get(w).punkt(tiefe, z); else { z.set(wo.get()); z.y = w.groundHeight(z.x, z.z, 0); }
+                if (haus != null) InnenSystem.get(w).punkt(tiefe, z); else { z.set(wo.get()); z.y = boden(w, z); }
             }
             m.objective = "Hol " + was; m.targetPillar = haus == null; m.ziel(z.x, z.y, z.z, 1.8f);
             if (!zuFuss(w) || w.player.pos.dst(z) > 2.1f) return false;
@@ -429,7 +432,7 @@ final class Schritte {
         Knack(Supplier<Vector3> wo, boolean code, int stufe, int erlaubt, String was) { haus = null; stock = 0; this.wo = wo; this.code = code; this.stufe = stufe; this.erlaubt = erlaubt; this.was = was; }
         @Override boolean lauf(float dt) {
             if (haus != null && !Haus.drin(w, haus, stock)) { m.sys.knacken = null; k = null; m.objective = "Geh wieder hinein"; m.ziel(haus.x - haus.nx * 1.6f, haus.z - haus.nz * 1.6f, 2); return false; }
-            if (!da) { da = true; if (haus != null) InnenSystem.get(w).punkt(0.9f, z); else { z.set(wo.get()); z.y = 0; } }
+            if (!da) { da = true; if (haus != null) InnenSystem.get(w).punkt(0.9f, z); else { z.set(wo.get()); z.y = boden(w, z); } }
             m.objective = "Knack " + was; m.targetPillar = haus == null; m.ziel(z.x, z.y, z.z, 1.8f);
             if (k != null) {
                 m.info = "Fehler: " + k.fehler + " / " + erlaubt;

@@ -11,7 +11,11 @@ public enum Person {
     TRUDI("Trudi", 0x7a68a8, 0x5a5048, 0xf4d4b8, 0xe0e0e4, HumanLook.PONY, false, true, true, 0xc8b0ff),
     LUCA("Luca", 0x2a7a5a, 0x22242c, 0xf0c8a0, 0x2a1c14, HumanLook.BUZZ, true, false, false, 0x78e0a8),
     ROCCO("Rocco", 0xf0f0ea, 0xd8d4c8, 0xc89068, 0x181414, HumanLook.BALD, true, false, false, 0xff5a4a),
-    ZBINDEN("Inspektor Zbinden", 0x5a6a80, 0x2a3038, 0xf0c8a0, 0x8a8a88, HumanLook.SHORT, false, true, false, 0x8ac0ff);
+    ZBINDEN("Inspektor Zbinden", 0x5a6a80, 0x2a3038, 0xf0c8a0, 0x8a8a88, HumanLook.SHORT, false, true, false, 0x8ac0ff),
+    ZWICKY("Direktorin Zwicky", 0x30343c, 0x24262c, 0xf0c8a0, 0xd8d8dc, HumanLook.DUTT, false, true, true, 0xb8c8e0),
+    KUBUS("Tüftler Kubus", 0xf2f2ee, 0x3a4a5a, 0xf0c8a0, 0xc87830, HumanLook.LONG, true, true, false, 0x60e0d0),
+    NEBEL("Baron von Nebel", 0xc8ccd4, 0xc8ccd4, 0xf4dcc8, 0x181818, HumanLook.BALD, true, false, false, 0xc0c0d8),
+    KURIER("Der Kurier", 0x14161a, 0x14161a, 0xc89068, 0x101010, HumanLook.CAP, false, true, false, 0xa0a0b0);
 
     public final String name;
     public final int haarart;

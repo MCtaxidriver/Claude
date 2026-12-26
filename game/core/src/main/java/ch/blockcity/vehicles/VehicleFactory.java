@@ -35,7 +35,7 @@ public final class VehicleFactory {
     public static Car create(GameWorld w, String typeId, float x, float z, float yaw, Color paint) {
         VehicleType t = VehicleType.get(typeId);
         if (t == null) t = VehicleType.get("sedan");
-        Car c = new Car();
+        Car c = t.id.equals(ch.blockcity.entity.Wunderwagen.TYP) ? new ch.blockcity.entity.Wunderwagen() : new Car();
         if (paint == null) paint = t.randomPaint(w.rnd);
         fuellen(c, w, t, paint);
         if (findSafeSpot(w, x, z, c.radius, spot)) { x = spot.x; z = spot.z; }
@@ -414,6 +414,11 @@ public final class VehicleFactory {
                         s.box(glass,0,top+.11f+i*.11f,cz+cl*.5f+.37f-i*.15f,cw,.19f,.19f);
                     }
                     s.box(dark,0,y0,frontZ,W+.12f,.09f,.25f);
+                }
+                if (t.id.equals(VehicleType.AGENT)) { // Langer Bug, Chromgrill, Flügelklappen und Düsen
+                    s.box(chrome, 0, y0 + bh * .42f, frontZ + .03f, W * .5f, bh * .4f, .06f); for (int i = -3; i <= 3; i++) s.box(dark, i * W * .065f, y0 + bh * .42f, frontZ + .065f, .03f, bh * .34f, .03f);
+                    s.box(paint, 0, top + .04f, L * .26f, W * .34f, .09f, L * .34f); s.box(dark, 0, top + .1f, L * .3f, W * .2f, .04f, L * .12f); s.box(chrome, 0, y0 + .02f, frontZ + .1f, W * .96f, .1f, .12f); s.box(chrome, 0, y0 + .02f, -L / 2 - .04f, W * .96f, .1f, .12f);
+                    for (int sx = -1; sx <= 1; sx += 2) { s.box(dark, sx * (W / 2 + .004f), y0 + bh * .78f, -L * .04f, .02f, .06f, L * .4f); s.box(chrome, sx * W * .28f, y0 + bh * .3f, -L / 2 - .1f, .2f, .2f, .16f); s.box(dark, sx * W * .28f, y0 + bh * .3f, -L / 2 - .19f, .13f, .13f, .02f); s.box(paint, sx * W * .43f, top + .06f, -L * .4f, .07f, .16f, L * .16f); s.box(chrome, sx * (W / 2 + .09f), top + .12f, L * .1f, .16f, .1f, .06f); }
                 }
                 if (t.id.equals(VehicleType.SUPER)) { // Finne, Luftkanäle, Keilnase und Lichtbänder
                     Material band = emissiveMat("bandSuper", .25f, .95f, 1f);

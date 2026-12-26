@@ -17,6 +17,9 @@ public final class StoryMission extends Mission {
     public final Person von;
     private final Bau bau;
     StorySystem sys;
+    /** Agentenbaum: Welche Fälle vorher fertig sein müssen, Spalte und Zeile im Baum. */
+    public String[] vor = {}; public float bx, by;
+    StoryMission baum(float x, float y, String... vor) { bx = x; by = y; this.vor = vor; return this; }
     private final Array<Schritt> schritte = new Array<>();
     private int nr;
     /** Hier beginne ich, 0 ist der Anfang. */

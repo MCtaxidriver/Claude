@@ -31,6 +31,8 @@ public final class VehicleType {
     public float schutz = 1f;
     /** Superauto aus den Villengaragen. */
     public static final String SUPER = "tornado";
+    /** Der Dienstwagen, siehe Wunderwagen. */
+    public static final String AGENT = "gletscher";
     // Modell
     public float length, width, bodyH, cabinH, wheelR = 0.34f;
     public int style = STYLE_CAR;
@@ -176,6 +178,12 @@ public final class VehicleType {
         t = new VehicleType(SUPER, "Föhn Tornado X", 2000000, 420, 19f, 4.75f, 2.12f, 0.46f, 0.4f);
         t.wheelR = 0.37f; t.cabinLen = 0.44f; t.cabinShift = 0f; t.mass = 4200; t.grip = 68; t.turnRate = 2.7f; t.brake = 70; t.health = 300; t.schutz = .05f; t.spoiler = true;
         t.paints = new Color[]{c(0.06f, 0.07f, 0.09f), c(0.93f, 0.94f, 0.95f), c(0.75f, 0.06f, 0.08f), c(0.05f, 0.42f, 0.5f), c(0.95f, 0.62f, 0.05f)}; t.trafficWeight = 0; t.buyable = false;
+        TYPES.put(t.id, t);
+
+        // Dienstwagen vom Amt, gibt es nur als Belohnung im Fall Nullkommasieben
+        t = new VehicleType(ch.blockcity.entity.Wunderwagen.TYP, "Edelweiss Gletscher GT", 3500000, 330, 15f, 4.6f, 1.88f, 0.5f, 0.46f);
+        t.wheelR = 0.35f; t.cabinLen = 0.46f; t.cabinShift = -0.1f; t.mass = 2400; t.grip = 46; t.turnRate = 2.5f; t.brake = 50; t.health = 320; t.schutz = .3f;
+        t.paints = new Color[]{c(0.74f, 0.78f, 0.82f)}; t.trafficWeight = 0; t.buyable = false;
         TYPES.put(t.id, t);
 
         // Fahrzeuge der Armee stehen nur im Register. Kaufen kann ich sie nicht, stehlen schon

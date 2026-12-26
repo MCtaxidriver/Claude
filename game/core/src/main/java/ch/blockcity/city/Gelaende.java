@@ -87,6 +87,7 @@ public final class Gelaende {
         }
         for (int j = 0; j < N; j++) for (int i = 0; i < 64; i++) { float k = Klippe.hoehe(m, i, j); if (k >= 0) h[j * N + i] = k; }
         for (int[] b : BERGE) gipfelweg(m, weg, b);
+        weltapero();
         // Über der Baumgrenze stehen nur noch einzelne Tannen
         for (int z = 0; z < SIZE; z++) for (int x = 0; x < SIZE; x++) if (m.tiles[idx(x, z)] == TREE) {
             float y = mitte(x, z);
@@ -95,6 +96,17 @@ public final class Gelaende {
         for (int k = 0; k < h.length; k++) if (h[k] > gipfelH) { gipfelH = h[k]; gipfelX = (k % N) * CELL; gipfelZ = (k / N) * CELL; }
     }
 
+    /** Plateau fürs Gipfeltreffen und eine gleichmässig steigende Strasse hinauf. */
+    private void weltapero() {
+        int cx = ch.blockcity.politik.Weltapero.CX, cz = ch.blockcity.politik.Weltapero.CZ, hx = ch.blockcity.politik.Weltapero.HX, hz = ch.blockcity.politik.Weltapero.HZ; float hoch = ch.blockcity.politik.Weltapero.HOCH; float[] weg = ch.blockcity.politik.Weltapero.WEG;
+        for (int j = cz - hz - 7; j <= cz + hz + 7; j++) for (int i = cx - hx - 7; i <= cx + hx + 7; i++) { float d = Math.max(0, Math.max(Math.abs(i - cx) - hx, Math.abs(j - cz) - hz)) / 6f, s = d >= 1 ? 0 : 1 - d * d * (3 - 2 * d); int k = j * N + i; h[k] += (hoch - h[k]) * s; }
+        int teile = weg.length / 2 - 1; float ganz = 0; float[] bis = new float[teile + 1]; for (int q = 0; q < teile; q++) bis[q + 1] = ganz += (float) Math.hypot(weg[q * 2 + 2] - weg[q * 2], weg[q * 2 + 3] - weg[q * 2 + 1]);
+        float unten = h[Math.round(weg[1]) * N + Math.round(weg[0])];
+        for (int j = (int) Math.min(weg[1], weg[weg.length - 1]) - 8; j <= weg[1] + 6; j++) for (int i = (int) weg[0] - 6; i <= weg[weg.length - 2] + 6; i++) {
+            float nah = 1e9f, t = 0; for (int q = 0; q < teile; q++) { float ax = weg[q * 2], az = weg[q * 2 + 1], dx = weg[q * 2 + 2] - ax, dz = weg[q * 2 + 3] - az, l = dx * dx + dz * dz, u = Math.max(0, Math.min(1, ((i - ax) * dx + (j - az) * dz) / l)), d = (float) Math.hypot(i - ax - u * dx, j - az - u * dz); if (d < nah) { nah = d; t = (bis[q] + u * (float) Math.sqrt(l)) / ganz; } }
+            float s = 1 - Math.max(0, Math.min(1, (nah - 1.1f) / 3.2f)); s = s * s * (3 - 2 * s); int k = j * N + i; if (h[k] > .01f || nah < 1.2f) h[k] += (unten + (hoch - unten) * t - h[k]) * s;
+        }
+    }
     /** Gebiete mit einem Gipfelweg: x0, z0, x1, z1 in Zellen. */
     private static final int[][] BERGE = {{620, 385, 735, 490}, {545, 265, 645, 400}, {10, 10, 180, 175}, {790, 340, 882, 640}};
     /** Gipfel mit Weg: x, z in Metern. */

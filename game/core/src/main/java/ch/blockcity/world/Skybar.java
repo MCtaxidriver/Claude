@@ -50,7 +50,7 @@ public final class Skybar implements GameSystem {
     public boolean oben() { return da && w.player.pos.y > oben - 2 && Vector3.dst2(w.player.pos.x, 0, w.player.pos.z, x, 0, z) < 24 * 24; }
     public boolean faehrt() { return fahrt >= 0; }
     /** Platz auf der Bar für Aufträge: 0 Lounge, 1 Theke, 2 Brett, 3 Lift unten. */
-    public Vector3 platz(int i) { return i == 0 ? new Vector3(x + 7.5f, oben, z - 6.4f) : i == 1 ? new Vector3(x, oben, z - 3.6f) : i == 2 ? new Vector3(x, oben, z - R - 1.2f) : new Vector3(x, unten, z - LZ + 1.5f); }
+    public Vector3 platz(int i) { return i == 0 ? new Vector3(x + 7.5f, oben, z - 6.4f) : i == 1 ? new Vector3(x, oben, z - 3.6f) : i == 2 ? new Vector3(x, oben, z - R - 1.2f) : i == 4 ? new Vector3(x - 6.4f, oben, z - 8.4f) : new Vector3(x, unten, z - LZ + 1.5f); }
     public float hoehe() { return oben; }
 
     @Override public void update(GameWorld world, float dt) {

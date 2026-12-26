@@ -22,6 +22,8 @@ public final class StorySystem implements GameSystem {
 
     public final GameWorld welt;
     public final Array<StoryMission> missionen = new Array<>();
+    /** Der Fall Nullkommasieben als Baum, siehe {@link Agentenfall}. */
+    public final Array<StoryMission> agenten = new Array<>();
     final Array<Satz> saetze = new Array<>();
     float satzZeit;
     /** Laufendes Knackspiel oder null. */
@@ -38,7 +40,9 @@ public final class StorySystem implements GameSystem {
     public StorySystem(GameWorld w) {
         welt = w;
         Kapitel.alle(missionen);
+        Agentenfall.alle(agenten);
         for (StoryMission m : missionen) m.sys = this;
+        for (StoryMission m : agenten) m.sys = this;
     }
 
     Orte orte() { if (orte == null) orte = new Orte(welt); return orte; }
@@ -48,6 +52,9 @@ public final class StorySystem implements GameSystem {
     public int anzahlFertig() { int n = 0; for (StoryMission m : missionen) if (fertig(m)) n++; return n; }
     /** Nächste offene Mission oder null, wenn die Geschichte zu Ende ist. */
     public StoryMission naechste() { for (StoryMission m : missionen) if (!fertig(m)) return m; return null; }
+    public StoryMission agent(String id) { for (StoryMission m : agenten) if (m.id.equals(id)) return m; return null; }
+    public boolean agentFertig(String id) { return ms().isCompleted(id); }
+    public boolean agentOffen(StoryMission m) { for (String v : m.vor) if (!agentFertig(v)) return false; return true; }
     public boolean offen(StoryMission m) { return fertig(m) || m == naechste(); }
     public StoryMission laeuft() { return ms().active instanceof StoryMission m ? m : null; }
     private MissionSystem ms() { return MissionSystem.get(welt); }
@@ -98,7 +105,7 @@ public final class StorySystem implements GameSystem {
     private static int zahl(String s) { String e = System.getenv(s); return e == null ? 0 : Integer.parseInt(e); }
     /** Nur für Tests: spielt die laufende Mission über die echten Bedingungen durch. */
     public void probe(ch.blockcity.input.Controls c, float dt, String id) {
-        if (laeuft() == null && lief == null && probeLog == 0) for (StoryMission m : missionen) if (m.id.equals(id)) {
+        if (laeuft() == null && lief == null && probeLog == 0) for (StoryMission m : id.startsWith("a_") ? agenten : missionen) if (m.id.equals(id)) {
             System.out.println("[STORY] Start " + id); starte(m, true); if (AB > 0) m.springe(AB); probeLog = welt.time + 0.01f; return;
         }
         StoryMission m = laeuft();
@@ -149,6 +156,7 @@ public final class StorySystem implements GameSystem {
     private void erledigt(StoryMission m) {
         fertigVorher = anzahlFertig();
         neueMission(m);
+        if (agenten.contains(m, true)) { ch.blockcity.audio.AudioSystem.play(welt, "nachricht", .6f); for (StoryMission q : agenten) if (!fertig(q) && agentOffen(q)) { welt.toast("Neue Akte in der App AGENT: " + q.title, 5f, q.von.farbe); return; } welt.toast("Alle Akten geschlossen. Das Amt bestellt dir einen Kuchen.", 6f, new Color(1f, .85f, .2f, 1)); return; }
         StoryMission n = naechste();
         if (n == null) welt.toast("Du hast die Geschichte durchgespielt!", 6f, new Color(1f, 0.85f, 0.2f, 1));
         else ch.blockcity.audio.AudioSystem.play(welt, "nachricht", 0.6f);
@@ -165,7 +173,7 @@ public final class StorySystem implements GameSystem {
         p.text = "Gescheitert: " + m.failReason;
         if (s > 0) p.add("Weiter ab Zwischenstand", null, q -> { MenuUi.close(); starte(m, false); }).highlight = true;
         p.add("Von vorne", null, q -> { MenuUi.close(); starte(m, true); });
-        p.add("Später", "App STORY", q -> MenuUi.close());
+        p.add("Später", agenten.contains(m, true) ? "App AGENT" : "App STORY", q -> MenuUi.close());
         MenuUi.open(p);
     }
 }

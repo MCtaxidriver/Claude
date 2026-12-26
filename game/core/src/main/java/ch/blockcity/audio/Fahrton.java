@@ -83,6 +83,7 @@ final class Fahrton {
             case "luxury" -> m.klasse = ZWOELF;
             case "supercar" -> m.klasse = RENN;
             case VehicleType.SUPER -> m.klasse = V10;
+            case ch.blockcity.entity.Wunderwagen.TYP -> { m.klasse = SECHS; m.stimme = 1.1f; m.turbo = true; }
             case "bus" -> { m.klasse = LASTER; m.stimme = 0.9f; }
             case "firetruck" -> { m.klasse = LASTER; m.stimme = 1.07f; }
             case "panzer" -> { m.klasse = LASTER; m.stimme = 0.74f; }

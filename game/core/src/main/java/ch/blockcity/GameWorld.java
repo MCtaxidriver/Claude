@@ -136,6 +136,9 @@ public class GameWorld {
         systems.add(new ch.blockcity.economy.Markt(this));
         systems.add(new ch.blockcity.firma.Firma(this));
         systems.add(new ch.blockcity.firma.Campus(this));
+        systems.add(new ch.blockcity.politik.Politik(this));
+        systems.add(new ch.blockcity.politik.Weltapero(this));
+        systems.add(new ch.blockcity.agent.Agentur(this));
         systems.add(new ch.blockcity.economy.Batzen(this));
         systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]
@@ -148,6 +151,7 @@ public class GameWorld {
         for (int i = 0; i < schanzen.n; i++) city.fest(schanzen.rx[i], schanzen.rz[i], 4);
         ch.blockcity.city.Gelaende.anwenden(city);
         ch.blockcity.world.Gipfel.get(this).aufstellen(this);
+        ch.blockcity.politik.Weltapero.get(this).aufstellen();
         ch.blockcity.npc.Tiere.get(this).aufstellen(city);
         city.koerperNeu();
     }

@@ -71,6 +71,7 @@ public class MissionSystem implements GameSystem, GameListener {
     public boolean jobActive() { return active != null; }
 
     // ---------- Fortschritt ----------
+    public void debugFertig(String id) { completed.add(id); }
     public boolean isCompleted(String id) { return completed.contains(id); }
 
     public int nextIndex() {

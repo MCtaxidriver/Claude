@@ -58,9 +58,10 @@ final class Orte {
     /** Fahrbares Wasser beim Hafen. */
     Vector3 anleger() {
         Vector3 v = new Vector3(hafen);
-        for (int i = 0; i < 20; i++) for (int k = -1; k <= 1; k += 2) {
-            float z = hafen.z + i * k * CityMap.CELL;
-            if (wasser(hafen.x, z, 6)) return v.set(hafen.x, 0, z);
+        float best = 1e9f;
+        for (int j = -30; j <= 30; j++) for (int i = -30; i <= 30; i++) { // nächstes offenes Wasser, egal in welcher Richtung
+            float d = i * i + j * j, x = hafen.x + i * CityMap.CELL, z = hafen.z + j * CityMap.CELL;
+            if (d < best && wasser(x, z, 14)) { best = d; v.set(x, 0, z); }
         }
         return v;
     }
