@@ -5,67 +5,134 @@ final class Motoren {
     private Motoren() {}
 
     /**
-     * Baut einen Verbrennungsmotor aus einzelnen Zündungen und schickt sie durch zwei Auspuffresonanzen.
-     * Die Schleife enthält nur ganze Arbeitsspiele, darum gibt es keine Naht.
+     * Bauplan eines Motors. Jede Zündung ist ein Druckstoss, der durch ein Auspuffrohr läuft und am offenen Ende
+     * zurückgeworfen wird. So entsteht der Klang aus Zündfolge und Rohrlänge und nicht aus gefiltertem Rauschen.
      */
-    private static float[] motor(Synth s, float sekunden, float drehzahl, float[] zuendung, int takte, float rohr1, float rohr2,
-                                 float rau, float zisch, float zischHz, float hell, float druck) {
-        double spiel = s.sr * 60.0 * takte / 2 / drehzahl; // Samples pro Arbeitsspiel
-        int k = (int) Math.max(1, Math.round(sekunden * s.sr / spiel)), n = (int) Math.round(k * spiel);
+    private record Bau(float[] zuend, int[] bank, int takte, float rohr1, float rohr2, float echo, float ungleich, float saug, float hell, float druck, float nagel, float luft, float klar) {}
+    private static float[] gleich(int n) { float[] f = new float[n]; for (int i = 0; i < n; i++) f[i] = i / (float) n; return f; }
+    private static int[] wechsel(int n) { int[] f = new int[n]; for (int i = 0; i < n; i++) f[i] = i & 1; return f; }
+    private static int[] eine(int n) { return new int[n]; }
+
+    private static Bau bau(String k) {
+        return switch (k) {
+            //                      Zündfolge    Bänke            Takte Rohr m      Echo  ungl. saug hell  druck nagel luft
+            case "drei" -> new Bau(gleich(3), eine(3), 4, 1.5f, 0.62f, 0.62f, 0.34f, 210, 1500, 1.5f, 0, 0.05f, 0.75f);
+            case "vier" -> new Bau(gleich(4), eine(4), 4, 2.1f, 0.8f, 0.55f, 0.24f, 160, 1150, 1.3f, 0, 0.04f, 0.6f);
+            case "diesel" -> new Bau(gleich(4), eine(4), 4, 2.6f, 1.1f, 0.5f, 0.3f, 110, 800, 1.5f, 0.55f, 0.05f, 0.6f);
+            case "sechs" -> new Bau(gleich(6), new int[]{0, 0, 0, 1, 1, 1}, 4, 1.7f, 1.35f, 0.66f, 0.16f, 240, 1900, 1.8f, 0, 0.05f, 0.95f);
+            case "boxer" -> new Bau(new float[]{0, 0.17f, 0.333f, 0.5f, 0.67f, 0.833f}, wechsel(6), 4, 1.25f, 0.88f, 0.7f, 0.3f, 330, 2600, 2.6f, 0.05f, 0.07f, 1.15f);
+            // Kreuzwelle: Jede Bank zündet ungleich, das gibt das Blubbern
+            case "v8" -> new Bau(gleich(8), new int[]{0, 1, 1, 0, 1, 0, 0, 1}, 4, 2.3f, 1.9f, 0.7f, 0.3f, 130, 1500, 2.2f, 0, 0.05f, 0.85f);
+            case "renn" -> new Bau(gleich(8), wechsel(8), 4, 0.95f, 0.78f, 0.72f, 0.2f, 420, 3400, 3f, 0, 0.07f, 1.5f);
+            case "v10" -> new Bau(new float[]{0, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f}, wechsel(10), 4, 0.8f, 0.62f, 0.74f, 0.22f, 520, 4200, 3.4f, 0, 0.07f, 1.7f);
+            case "zwoelf" -> new Bau(gleich(12), new int[]{0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1}, 4, 2f, 1.6f, 0.5f, 0.12f, 180, 1050, 1.1f, 0, 0.03f, 0.45f);
+            case "laster" -> new Bau(gleich(6), eine(6), 4, 3.4f, 1.5f, 0.55f, 0.26f, 80, 720, 2f, 0.5f, 0.07f, 0.45f);
+            case "zwei" -> new Bau(new float[]{0, 0.4375f}, new int[]{0, 1}, 4, 1.1f, 0.85f, 0.66f, 0.16f, 190, 2100, 2.6f, 0.06f, 0.06f, 1.05f); // V2, der stolpert
+            case "toeff" -> new Bau(gleich(4), eine(4), 4, 0.72f, 0.4f, 0.7f, 0.22f, 480, 4300, 2.8f, 0, 0.06f, 2.1f);
+            case "roller" -> new Bau(new float[]{0}, eine(1), 2, 0.55f, 0.3f, 0.6f, 0.1f, 520, 2500, 2f, 0, 0.1f, 1.7f);
+            case "boot" -> new Bau(gleich(8), new int[]{0, 1, 1, 0, 1, 0, 0, 1}, 4, 2f, 1.3f, 0.5f, 0.34f, 110, 900, 1.8f, 0, 0.14f, 0.6f);
+            default -> new Bau(gleich(2), eine(2), 2, 0.9f, 0.5f, 0.6f, 0.2f, 620, 1700, 2.2f, 0, 0.3f, 1.2f); // jetski
+        };
+    }
+
+    /** Druckwelle im Rohr: Am offenen Ende kommt sie umgekehrt und etwas dumpfer zurück. Dreimal im Kreis, dann ist die Schleife eingeschwungen. */
+    private static float[] rohr(Synth s, float[] e, float meter, float echo) {
+        int n = e.length; float weg = 2 * meter / 480 * s.sr, lp = 0;
+        int d = (int) weg; float r = weg - d;
+        float[] y = new float[n];
+        for (int k = 0; k < 3; k++) for (int i = 0; i < n; i++) {
+            float z = y[Math.floorMod(i - d, n)] * (1 - r) + y[Math.floorMod(i - d - 1, n)] * r;
+            lp += (z - lp) * 0.55f;
+            y[i] = e[i] - echo * lp;
+        }
+        return y;
+    }
+
+    /** Leerlauf, Drehzahl der mittleren und der hohen Aufnahme. */
+    static float[] drehzahlen(String k) {
+        return switch (k) {
+            case "drei" -> new float[]{880, 2700, 4600}; case "vier" -> new float[]{780, 2500, 4300}; case "diesel" -> new float[]{800, 1900, 3200};
+            case "sechs" -> new float[]{720, 2700, 5000}; case "boxer" -> new float[]{820, 3200, 6000}; case "v8" -> new float[]{640, 2100, 4000};
+            case "renn" -> new float[]{900, 3800, 6900}; case "v10" -> new float[]{980, 4200, 7600}; case "zwoelf" -> new float[]{620, 2200, 4200};
+            case "laster" -> new float[]{560, 1050, 1750}; case "zwei" -> new float[]{950, 2600, 4600}; case "toeff" -> new float[]{1300, 5200, 9200};
+            case "roller" -> new float[]{1700, 4200, 6600}; case "boot" -> new float[]{680, 2000, 3600}; default -> new float[]{1200, 3900, 6400};
+        };
+    }
+
+    /** zustand: leer (Leerlauf), last (Gas), hoch (Gas bei hoher Drehzahl), schub (Fuss vom Gas). */
+    static float[] motor(Synth s, String klasse, String zustand) {
+        if (klasse.equals("elektro")) return strom(s, zustand);
+        boolean leer = zustand.equals("leer"), schub = zustand.equals("schub"), hoch = zustand.equals("hoch");
+        return s.rund(motor(s, bau(klasse), drehzahlen(klasse)[leer ? 0 : hoch ? 2 : 1], leer, schub, hoch), leer ? 0.2f : schub ? 0.15f : 0.22f);
+    }
+    private static float[] motor(Synth s, Bau b, float drehzahl, boolean leer, boolean schub, boolean hoch) {
+        double spiel = s.sr * 60.0 * b.takte / 2 / drehzahl; // Samples pro Arbeitsspiel
+        int k = (int) Math.max(1, Math.round((leer ? 1.6 : 1.25) * s.sr / spiel)), n = (int) Math.round(k * spiel), z = b.zuend.length;
         spiel = n / (double) k;
-        float[] o = new float[n], luft = new float[n];
-        float abkling = 1 / (0.0011f * s.sr), zischAb = 1 / (0.004f * s.sr);
-        for (int c = 0; c < k; c++) for (int j = 0; j < zuendung.length; j++) {
-            double p = (c + zuendung[j]) * spiel + s.w() * rau * spiel * 0.012;
-            int a = (int) Math.floor(p);
-            float rest = (float) (p - a), amp = (1 + rau * s.w()) * (j == 0 ? 1.12f : 1);
-            for (int i = 0; i < s.sr / 90; i++) {
-                int q = Math.floorMod(a + i, n);
-                float t = i + 1 - rest;
-                o[q] += amp * (Synth.exp(-t * abkling) - 0.42f * Synth.exp(-t * abkling * 0.42f)) * Math.min(1, t / 5);
-                luft[q] += amp * s.w() * Synth.exp(-t * zischAb) * Math.min(1, t / 8);
+        float[][] stoss = new float[2][n]; float[] luft = new float[n], saug = new float[n], nagel = new float[n];
+        float[] kraft = new float[z];
+        for (int j = 0; j < z; j++) kraft[j] = 1 + b.ungleich * s.z(-1, 1); // kein Zylinder ist wie der andere, das hört man als Grollen
+        float breit = (float) Math.min(0.2 * spiel * Math.min(1, 5f / z + 0.35f), 0.0085 * s.sr), wackel = leer ? 0.05f : 0.02f;
+        for (int c = 0; c < k; c++) for (int j = 0; j < z; j++) {
+            double p = (c + b.zuend[j]) * spiel + s.w() * spiel * (leer ? 0.0035 : 0.0012);
+            int a = (int) Math.floor(p); float rest = (float) (p - a), amp = kraft[j] * (1 + wackel * s.w()), zisch = 0;
+            float[] e = stoss[b.bank[j]];
+            for (int i = 0; i < breit; i++) {
+                float x = (i + 1 - rest) / breit, q = x < 0.16f ? x / 0.16f : (1 - x) / 0.84f;
+                q = Math.max(0, q); q *= x < 0.16f ? (2 - q) : q;
+                int m = Math.floorMod(a + i, n);
+                e[m] += q * amp; zisch += (s.w() - zisch) * 0.5f; luft[m] += zisch * q * amp;
+            }
+            // Ansaugen: weicher Zug eine halbe Zündung später
+            int sa = a + (int) (spiel / z * 0.5), sn = (int) Math.min(spiel * 0.22, 0.012 * s.sr);
+            for (int i = 0; i < sn; i++) saug[Math.floorMod(sa + i, n)] -= Synth.sin(0.5 * i / sn) * kraft[(j + 1) % z];
+            if (b.nagel > 0) { // Diesel: harte Verbrennung klopft am Block
+                float tk = b.takte == 4 && z == 6 && b.rohr1 > 3 ? 0.52f : 1, h = b.nagel * (0.7f + 0.6f * s.z()) * (leer ? 1.5f : 1);
+                for (int i = 0; i < s.sr / 60; i++) { float t = i / (float) s.sr; nagel[Math.floorMod(a + i, n)] += h * Synth.exp(-t * 420) * (Synth.sin(t * 930 * tk) + 0.7f * Synth.sin(t * 1720 * tk) + 0.4f * Synth.sin(t * 2660 * tk)); }
             }
         }
-        float[] a = o.clone(), b = o.clone();
-        s.kreis(a, s.new Filter(rohr1, 1.8f), 'b');
-        s.kreis(b, s.new Filter(rohr2, 2.4f), 'b');
-        s.kreis(luft, s.new Filter(zischHz, 0.9f), 'b');
-        s.kreis(o, s.new Filter(hell, 0.6f), 't');
-        float ma = Synth.spitze(a), mb = Synth.spitze(b), mo = Synth.spitze(o), ml = Synth.spitze(luft);
-        for (int i = 0; i < n; i++) o[i] = a[i] / ma + b[i] / mb * 0.55f + o[i] / mo * 0.6f + luft[i] / ml * zisch;
-        Synth.satt(o, druck);
+        float[] r1 = rohr(s, stoss[0], b.rohr1, b.echo), r2 = rohr(s, z > 1 && b.bank[z / 2] + b.bank[1] > 0 ? stoss[1] : stoss[0], b.rohr2, b.echo);
+        s.kreis(saug, s.new Filter(b.saug, 2.2f), 'b');
+        s.kreis(luft, s.new Filter(Math.min(2400, b.hell), 0.7f), 'b');
+        float m1 = Synth.effektiv(r1) + 1e-6f, m2 = Synth.effektiv(r2) + 1e-6f, ms = Synth.effektiv(saug) + 1e-6f, ml = Synth.effektiv(luft) + 1e-6f;
+        float zug = leer ? 0.15f : schub ? 0.1f : hoch ? 0.75f : 0.5f;
+        float[] o = new float[n];
+        for (int i = 0; i < n; i++) o[i] = r1[i] / m1 + r2[i] / m2 * 0.7f + saug[i] / ms * zug + luft[i] / ml * b.luft * (schub ? 0.5f : 1);
+        Synth.ohneGleich(o);
+        s.kreis(o, s.new Filter(42, 0.7f), 'h');
+        Synth.satt(o, leer ? 1 : schub ? 0.8f : b.druck);
+        float hell = b.hell * (leer ? 0.55f : schub ? 0.42f : hoch ? 1.15f : 0.85f);
         s.kreis(o, s.new Filter(hell, 0.7f), 't');
-        s.kreis(o, s.new Filter(38, 0.7f), 'h');
+        float mo = Synth.effektiv(o);
+        if (b.nagel > 0) for (int i = 0; i < n; i++) o[i] += nagel[i] * mo * (schub ? 0.4f : z == 6 ? 0.8f : 1.2f);
+        // Bauch: eine Oktave Fülle unten, damit es auf dem Handy nicht dünn wird
+        float[] tief = o.clone(), oben = o.clone();
+        s.kreis(tief, s.new Filter(150, 0.9f), 'b');
+        // Mitten: Ein Handylautsprecher gibt unter 300 Hz kaum etwas wieder, die Obertöne müssen den Motor tragen
+        s.kreis(oben, s.new Filter(340, 0.8f), 'h');
+        float hub = b.klar * (leer ? 0.55f : schub ? 0.4f : hoch ? 1.15f : 1) * Synth.effektiv(o) / Synth.effektiv(oben);
+        for (int i = 0; i < n; i++) o[i] += tief[i] * 0.6f + oben[i] * hub;
+        if (schub && b.druck > 2.4f) { // Fuss vom Gas: unverbranntes Benzin patscht im Auspuff
+            float m = Synth.spitze(o);
+            for (int j = 0; j < 4; j++) {
+                int a = (int) (s.z() * n); Synth.Filter f = s.new Filter(200 + 260 * s.z(), 1.8f);
+                for (int i = 0; i < s.sr / 12; i++) o[(a + i) % n] += f.band(s.w()) * m * 1.1f * Synth.exp(-i * 60f / s.sr) * Math.min(1, i / 12f);
+            }
+        }
         return o;
     }
-    private static float[] gleich(int n) { float[] f = new float[n]; for (int i = 0; i < n; i++) f[i] = i / (float) n; return f; }
-    /** V8 mit Kreuzwelle: Die Bänke zünden ungleich, das gibt das Blubbern. */
-    private static final float[] V8 = {0, 0.118f, 0.252f, 0.371f, 0.5f, 0.632f, 0.748f, 0.881f};
 
-    /** zustand: leer (Leerlauf), last (Gas), schub (Fuss vom Gas). */
-    static float[] motor(Synth s, String klasse, String zustand) {
-        boolean leer = zustand.equals("leer"), schub = zustand.equals("schub");
-        float e = leer ? 0.2f : schub ? 0.16f : 0.24f;
-        float[] o = switch (klasse) {
-            case "klein" -> motor(s, 1.1f, leer ? 900 : 3000, gleich(3), 4, leer ? 120 : 190, leer ? 340 : 560, leer ? 0.3f : 0.12f, leer ? 0.12f : schub ? 0.1f : 0.3f, 1500, leer ? 700 : schub ? 850 : 2600, schub ? 1 : 2.2f);
-            case "limo" -> motor(s, 1.1f, leer ? 800 : 3000, gleich(4), 4, leer ? 95 : 150, leer ? 240 : 420, leer ? 0.2f : 0.07f, leer ? 0.07f : schub ? 0.07f : 0.2f, 1100, leer ? 520 : schub ? 600 : 1700, schub ? 0.8f : 1.6f);
-            case "sport" -> motor(s, 1.25f, leer ? 850 : 3900, V8, 4, leer ? 85 : 240, leer ? 300 : 930, leer ? 0.4f : 0.14f, leer ? 0.18f : schub ? 0.3f : 0.4f, 2200, leer ? 900 : schub ? 1300 : 4200, schub ? 1.6f : 4f);
-            case "laster" -> motor(s, 1.3f, leer ? 600 : 1250, gleich(6), 4, leer ? 70 : 88, leer ? 210 : 290, leer ? 0.35f : 0.22f, leer ? 0.4f : schub ? 0.22f : 0.42f, leer ? 1200 : 800, leer ? 1000 : schub ? 650 : 1350, 2.4f);
-            case "toeff" -> motor(s, 1.1f, leer ? 1300 : 5600, new float[]{0, 0.27f, 0.5f, 0.77f}, 4, leer ? 170 : 380, leer ? 600 : 1250, leer ? 0.3f : 0.1f, leer ? 0.2f : schub ? 0.2f : 0.4f, 3000, leer ? 1500 : schub ? 1700 : 5200, schub ? 1.6f : 3.6f);
-            case "roller" -> motor(s, 1f, leer ? 1700 : 4500, new float[]{0}, 2, leer ? 260 : 430, leer ? 800 : 1500, leer ? 0.45f : 0.18f, 0.3f, 2600, leer ? 1700 : schub ? 1600 : 3600, 2.4f);
-            case "boot" -> motor(s, 1.3f, leer ? 750 : 2600, V8, 4, leer ? 75 : 130, leer ? 210 : 380, 0.25f, leer ? 0.5f : 0.45f, 650, leer ? 700 : schub ? 700 : 1500, 2.2f);
-            default -> motor(s, 1.1f, leer ? 1200 : 4700, gleich(2), 2, leer ? 150 : 270, leer ? 480 : 800, 0.25f, leer ? 0.4f : 0.55f, 1400, leer ? 1100 : schub ? 1100 : 2700, 2.6f); // jetski
-        };
-        // Fuss vom Gas: Beim Sportwagen und Töff patscht unverbranntes Benzin im Auspuff
-        if (schub && (klasse.equals("sport") || klasse.equals("toeff"))) {
-            float m = Synth.spitze(o);
-            for (int j = 0; j < 3; j++) {
-                int a = (int) (s.z() * o.length);
-                Synth.Filter f = s.new Filter(500 + 500 * s.z(), 1.2f);
-                for (int i = 0; i < s.sr / 14; i++) o[(a + i) % o.length] += f.band(s.w()) * m * 1.5f * Synth.exp(-i * 70f / s.sr) * Math.min(1, i / 12f);
-            }
+    /** Elektromotor: singende Ordnungen und ein leiser Umrichter, kein Auspuff. */
+    private static float[] strom(Synth s, String zustand) {
+        boolean leer = zustand.equals("leer"), hoch = zustand.equals("hoch"), schub = zustand.equals("schub");
+        int n = (int) (1.5f * s.sr), g = Math.round((hoch ? 330 : 190) * 1.5f);
+        float[] o = new float[n];
+        if (leer) { for (int i = 0; i < n; i++) { double t = i / (double) n; o[i] = Synth.sin(t * 150) + 0.5f * Synth.sin(t * 300) + 0.12f * Synth.sin(t * 900); } return s.rund(o, 0.08f); }
+        for (int i = 0; i < n; i++) {
+            double t = i / (double) n, w = 0.04 * Synth.sin(t * 9);
+            o[i] = Synth.sin(t * g) + 0.55f * Synth.sin(t * g * 2 + w) + (schub ? 0.15f : 0.3f) * Synth.sin(t * g * 3) + (schub ? 0.04f : 0.16f) * Synth.sin(t * g * 5 + 0.3 * Synth.sin(t * 14)) + (schub ? 0 : 0.05f) * Synth.sin(t * g * 8);
         }
-        return s.rund(o, e);
+        return s.rund(o, schub ? 0.09f : 0.12f);
     }
 
     /** Rotor eines Helis: schwere Blattschläge, darüber das Pfeifen der Turbine. */
@@ -87,7 +154,7 @@ final class Motoren {
 
     /** Propeller: Blattfrequenz mit vielen Obertönen und rauer Motor. */
     static float[] propeller(Synth s) {
-        float[] o = motor(s, 1.2f, 2300, gleich(4), 4, 105, 320, 0.2f, 0.5f, 800, 1900, 2.6f);
+        float[] o = motor(s, new Bau(gleich(4), eine(4), 4, 1.1f, 0.7f, 0.6f, 0.3f, 180, 1900, 2.6f, 0, 0.15f, 1), 2300, false, false, false);
         float m = Synth.spitze(o);
         int n = o.length, blatt = Math.round(76.7f * n / s.sr);
         for (int i = 0; i < n; i++) {
@@ -120,25 +187,84 @@ final class Motoren {
     }
 
     // ---------- Räder ----------
-    /** Rollgeräusch: asphalt, natur (Kies und Wiese), nass, wasser (Bugwelle). */
+    /**
+     * Rollgeräusch. Asphalt und Nässe rauschen dumpf und leise. Auf losem Boden entsteht der Klang aus einzelnen
+     * Körnern: Kies knirscht Stein für Stein, Gras streift, Sand rieselt. Vorher war das ein breites Rauschen und klang nach Staubsauger.
+     */
     static float[] rollen(Synth s, String art) {
         Synth.Filter a, b;
         float[] o;
         switch (art) {
-            case "natur" -> {
-                a = s.new Filter(420, 0.7f); b = s.new Filter(1700, 1.4f);
-                float[] k = {0, 0};
-                o = s.schleife(1.6f, 0.2f, (i, t) -> { if (s.z() < 0.006f) k[0] = s.z(0.3f, 1); k[0] *= 0.988f; float w = s.w(); return a.tief(w) * 1.2f + b.band(w) * k[0] * 2.6f; });
+            case "kies" -> {
+                o = new float[(int) (2.2f * s.sr)];
+                koerner(s, o, 120, 520, 2300, 200, 1f, 3.6f);
+                koerner(s, o, 45, 320, 900, 130, 1.5f, 2.2f);
+                grollen(s, o, 85, 1.3f);
             }
-            case "nass" -> { a = s.new Filter(3400, 0.6f); b = s.new Filter(700, 0.6f); o = s.schleife(1.5f, 0.3f, (i, t) -> { float w = s.w(); return a.band(w) + b.tief(w) * 0.35f; }); }
+            case "gras" -> {
+                o = new float[(int) (2.2f * s.sr)];
+                koerner(s, o, 55, 380, 1100, 42, 0.36f, 1.2f);
+                koerner(s, o, 26, 180, 420, 60, 1.3f, 1.4f);
+                grollen(s, o, 75, 1.8f);
+            }
+            case "sand" -> {
+                o = new float[(int) (2.2f * s.sr)];
+                koerner(s, o, 200, 380, 1200, 190, 0.4f, 1.4f);
+                grollen(s, o, 100, 1.5f);
+            }
+            case "nass" -> { a = s.new Filter(2600, 0.6f); b = s.new Filter(160, 0.8f); float[] k = {0.6f, 0.6f}; o = s.schleife(1.9f, 0.3f, (i, t) -> { if ((i & 1023) == 0) k[1] = s.z(0.45f, 1); k[0] += (k[1] - k[0]) * 0.003f; float w = s.w(); return a.band(w) * 0.5f * k[0] + b.tief(w) * 3f; }); }
             case "wasser" -> {
-                a = s.new Filter(900, 0.6f); b = s.new Filter(2800, 0.8f);
+                a = s.new Filter(520, 0.6f); b = s.new Filter(1900, 0.8f);
                 float[] k = {0.5f, 0.5f};
-                o = s.schleife(2f, 0.4f, (i, t) -> { if ((i & 1023) == 0) k[1] = s.z(0.3f, 1); k[0] += (k[1] - k[0]) * 0.002f; float w = s.w(); return a.tief(w) + b.band(w) * k[0]; });
+                o = s.schleife(2f, 0.4f, (i, t) -> { if ((i & 1023) == 0) k[1] = s.z(0.2f, 1); k[0] += (k[1] - k[0]) * 0.002f; float w = s.w(); return a.tief(w) * (0.6f + 0.6f * k[0]) + b.band(w) * k[0] * 0.5f; });
             }
-            default -> { a = s.new Filter(240, 0.8f); b = s.new Filter(850, 0.8f); o = s.schleife(1.5f, 0.3f, (i, t) -> { float w = s.w(); return a.tief(w) * 1.5f + b.band(w) * 0.8f; }); }
+            case "wind" -> { // Fahrtwind: tief und wogend
+                a = s.new Filter(330, 0.7f); float[] k = {0.6f, 0.6f};
+                o = s.schleife(2.4f, 0.4f, (i, t) -> { if ((i & 2047) == 0) k[1] = s.z(0.4f, 1); k[0] += (k[1] - k[0]) * 0.0015f; if ((i & 63) == 0) a.stell(240 + 220 * k[0], 0.8f); return a.tief(s.w()) * k[0]; });
+            }
+            default -> { a = s.new Filter(95, 0.9f); b = s.new Filter(300, 1.1f); o = s.schleife(1.9f, 0.3f, (i, t) -> { float w = s.w(); return a.tief(w) * 3.4f + b.band(w) * 0.55f; }); }
         }
         return s.rund(o, 0.16f);
+    }
+    /** Viele kurze Einzelstösse pro Sekunde, jeder mit eigener Höhe und Stärke. Über die Naht hinweg im Kreis gelegt. */
+    private static void koerner(Synth s, float[] o, int proSek, float f0, float f1, float ab, float laut, float q) {
+        int zahl = (int) (proSek * o.length / (float) s.sr), len = (int) (5 / ab * s.sr);
+        for (int k = 0; k < zahl; k++) {
+            int a = (int) (s.z() * o.length); float l = s.z(); l = laut * (0.15f + 0.85f * l * l * l);
+            Synth.Filter f = s.new Filter(s.z(f0, f1), q);
+            for (int i = 0; i < len; i++) o[(a + i) % o.length] += f.band(s.w()) * l * Synth.exp(-i * ab / s.sr) * Math.min(1, i / 6f);
+        }
+    }
+    private static void grollen(Synth s, float[] o, float hz, float laut) {
+        float[] r = new float[o.length];
+        for (int i = 0; i < r.length; i++) r[i] = s.w();
+        s.kreis(r, s.new Filter(hz, 1.1f), 'b');
+        float a = Synth.effektiv(o) / Synth.effektiv(r) * laut;
+        for (int i = 0; i < o.length; i++) { float w = 0.55f + 0.45f * Synth.wiege(i, o.length, 7, 0) * Synth.wiege(i, o.length, 11, 0.3f); o[i] += r[i] * a * w; }
+    }
+    /** Ein Rad schlägt in ein Loch: dumpfer Stoss aus dem Fahrwerk, etwas Klappern. */
+    static float[] holper(Synth s, int v) {
+        float[] o = s.neu(0.34f);
+        float f = s.z(78, 104);
+        s.bumm(o, 0, f * 1.5f, f * 0.7f, 17, 1);
+        s.bumm(o, 0.05f + 0.02f * s.z(), f * 1.2f, f * 0.62f, 21, 0.5f);
+        s.stoss(o, 0, 0.09f, 620, 210, 0.9f, 42, 0.55f, 't');
+        if (v > 0) s.metall(o, 0.012f, s.z(300, 460), 48, 0.09f);
+        return s.fertig(o, 0.5f);
+    }
+    /** Ein Stein klackt gegen den Unterboden. */
+    static float[] stein(Synth s) {
+        float[] o = s.neu(0.12f);
+        s.metall(o, 0, s.z(640, 1150), 75, 0.5f);
+        s.stoss(o, 0, 0.02f, 2600, 1500, 1.4f, 260, 0.7f, 'b');
+        return s.fertig(o, 0.32f);
+    }
+    /** Überdruck vom Turbolader beim Schalten. */
+    static float[] turbo(Synth s) {
+        float[] o = s.neu(0.42f);
+        s.stoss(o, 0, 0.4f, 2700, 1200, 1.6f, 9, 1, 'b');
+        s.ton(o, 0, 0.3f, 2300, 900, 7, 12, 0.12f);
+        return s.fertig(o, 0.3f);
     }
 
     /** Reifenquietschen: drei dicht liegende, zitternde Töne und etwas Rauschen. Auf losem Boden nur Scharren. */

@@ -17,17 +17,23 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Alles, was von Fahrzeugen kommt. Ich beobachte nur Tempo und Richtung, darum braucht die Fahrlogik keine Aufrufe. */
 final class Fahrton {
-    private static final int KLEIN = 0, LIMO = 1, SPORT = 2, LASTER = 3, TOEFF = 4, ROLLER = 5, BOOT = 6, JETSKI = 7;
-    /** Leerlauf, Höchstdrehzahl, Drehzahl der Aufnahmen (leer und gefahren), Gänge, Trägheit pro Sekunde. */
-    private static final float[][] WERTE = {{900, 6000, 900, 3000, 5, 7}, {800, 5600, 800, 3000, 5, 6}, {850, 7600, 850, 3900, 6, 9}, {600, 2350, 600, 1250, 6, 3.5f},
-            {1300, 10800, 1300, 5600, 6, 11}, {1700, 8200, 1700, 4500, 1, 6}, {750, 4800, 750, 2600, 1, 3.5f}, {1200, 8200, 1200, 4700, 1, 6}};
+    /** Bauarten in der Reihenfolge von {@link Klaenge#MOTOR}. */
+    private static final int DREI = 0, VIER = 1, DIESEL = 2, SECHS = 3, BOXER = 4, V8 = 5, RENN = 6, V10 = 7, ZWOELF = 8, ELEKTRO = 9, LASTER = 10, ZWEI = 11, TOEFF = 12, ROLLER = 13, BOOT = 14, JETSKI = 15;
+    /** Leerlauf, Höchstdrehzahl, Gänge, Trägheit pro Sekunde, Lautstärke. */
+    private static final float[][] WERTE = {{880, 6100, 5, 7, .95f}, {780, 5700, 5, 6.5f, .85f}, {800, 4100, 5, 5, .95f}, {720, 6700, 6, 8, 1}, {820, 7800, 6, 9.5f, 1.05f}, {640, 5400, 5, 6, 1.1f}, {900, 8700, 7, 11, 1.1f}, {980, 9400, 7, 12, 1.15f},
+            {620, 5800, 7, 5.5f, .7f}, {300, 9000, 1, 9, .9f}, {560, 2250, 6, 3.5f, 1.05f}, {950, 6400, 5, 9, 1.1f}, {1300, 11800, 6, 12, 1.05f}, {1700, 7800, 1, 6, .9f}, {680, 4600, 1, 3.5f, 1}, {1200, 7900, 1, 6, 1}};
+    /** Drehzahlen der Aufnahmen: leer, mittel, hoch. */
+    private static final float[][] AUFNAHME = new float[Klaenge.MOTOR.length][];
+    static { for (int i = 0; i < AUFNAHME.length; i++) AUFNAHME[i] = Klaenge.MOTOR[i].equals("elektro") ? new float[]{300, 3600, 6250} : Motoren.drehzahlen(Klaenge.MOTOR[i]); }
+    private static boolean flott(int k) { return k == BOXER || k == RENN || k == V10 || k == TOEFF; }
+    private static boolean rad(int k) { return k == ZWEI || k == TOEFF || k == ROLLER; }
 
     /** Was ich mir pro Fahrzeug merke. */
-    static final class Merk { int klasse; float stimme = 1, vx, vz, u, last, schalt, ruhe, anlauf; int gang; boolean kaputt, neu = true, fuhr; }
+    static final class Merk { int klasse; float stimme = 1, vx, vz, u, last, schalt, ruhe, anlauf, weg, loch = 3, stein = 2, reise, uhr; int gang; boolean kaputt, neu = true, fuhr, turbo; }
 
     private final AudioSystem a;
-    private final Klang[][] motor = new Klang[Klaenge.MOTOR.length][3];
-    private final Klang asphalt, natur, nass, wasser, quietschen, scharren, rotor, propeller, duese, sirene;
+    private final Klang[][] motor = new Klang[Klaenge.MOTOR.length][4];
+    private final Klang asphalt, kies, gras, sand, nass, wasser, wind, quietschen, scharren, rotor, propeller, duese, sirene;
     private final Klang[] aufprall = new Klang[3];
     Vehicle geklaut;
     private Vehicle vorher;
@@ -37,8 +43,8 @@ final class Fahrton {
 
     Fahrton(AudioSystem a) {
         this.a = a;
-        for (int i = 0; i < motor.length; i++) for (int k = 0; k < 3; k++) motor[i][k] = a.klang("motor_" + Klaenge.MOTOR[i] + "_" + Klaenge.ZUSTAND[k]);
-        asphalt = a.klang("rollen_asphalt"); natur = a.klang("rollen_natur"); nass = a.klang("rollen_nass"); wasser = a.klang("rollen_wasser");
+        for (int i = 0; i < motor.length; i++) for (int k = 0; k < 4; k++) motor[i][k] = a.klang("motor_" + Klaenge.MOTOR[i] + "_" + Klaenge.ZUSTAND[k]);
+        asphalt = a.klang("rollen_asphalt"); kies = a.klang("rollen_kies"); gras = a.klang("rollen_gras"); sand = a.klang("rollen_sand"); wind = a.klang("rollen_wind"); nass = a.klang("rollen_nass"); wasser = a.klang("rollen_wasser");
         quietschen = a.klang("quietschen"); scharren = a.klang("scharren"); rotor = a.klang("rotor"); propeller = a.klang("propeller"); duese = a.klang("duese"); sirene = a.klang("sirene");
         for (int i = 0; i < 3; i++) aufprall[i] = a.klang("aufprall" + i);
     }
@@ -49,20 +55,42 @@ final class Fahrton {
         v.ton = m;
         if (v instanceof Boat b) { m.klasse = b.kind == Boat.JET ? JETSKI : BOOT; m.stimme = b.kind == Boat.FISH ? 0.82f : b.kind == Boat.YACHT ? 0.72f : 1.05f; }
         else if (v instanceof Car c && c.type != null) {
-            VehicleType t = c.type;
-            m.klasse = LIMO;
-            if (t.style == VehicleType.STYLE_BIKE) { m.klasse = t.id.equals("scooter") ? ROLLER : TOEFF; m.stimme = t.id.equals("sportbike") ? 1.1f : 0.92f; }
-            else if (t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS) { m.klasse = LASTER; m.stimme = t.style == VehicleType.STYLE_BUS ? 0.9f : 1; }
-            else switch (t.id) {
-                case "compact", "flink" -> { m.klasse = KLEIN; m.stimme = t.id.equals("flink") ? 1.1f : 1; }
-                case "supercar", "sports", "brise", "keil", "tornado" -> { m.klasse = SPORT; m.stimme = t.id.equals("tornado") ? 1.2f : t.id.equals("supercar") ? 1.12f : t.id.equals("keil") ? 1.06f : t.id.equals("brise") ? 0.93f : 1; }
-                case "suv", "van", "pickup", "ambulance", "ferien", "grat", "kurier" -> m.stimme = 0.84f;
-                case "luxury" -> m.stimme = 0.9f;
-                case "police" -> m.stimme = 1.06f;
-                default -> { }
-            }
+            motorwahl(m, c.type);
         }
         return m;
+    }
+
+    /** Jedes Modell bekommt seinen eigenen Motor, gleiche Bauarten unterscheiden sich in der Stimmlage. */
+    private static void motorwahl(Merk m, VehicleType t) {
+        m.klasse = VIER;
+        switch (t.id) {
+            case "compact" -> m.klasse = DREI;
+            case "flink" -> m.klasse = ELEKTRO;
+            case "wagon" -> m.stimme = 0.92f;
+            case "taxi" -> { m.klasse = DIESEL; m.stimme = 1.08f; }
+            case "kurier" -> { m.klasse = DIESEL; m.stimme = 1.16f; m.turbo = true; }
+            case "van" -> { m.klasse = DIESEL; m.stimme = 0.96f; }
+            case "ambulance" -> { m.klasse = DIESEL; m.stimme = 0.9f; m.turbo = true; }
+            case "ferien" -> { m.klasse = DIESEL; m.stimme = 0.82f; }
+            case "police" -> { m.klasse = SECHS; m.stimme = 1.08f; m.turbo = true; }
+            case "grat" -> { m.klasse = SECHS; m.stimme = 0.88f; }
+            case "brise" -> m.klasse = SECHS;
+            case "sports" -> m.klasse = BOXER;
+            case "keil" -> { m.klasse = BOXER; m.stimme = 1.12f; m.turbo = true; }
+            case "suv" -> { m.klasse = V8; m.stimme = 1.04f; }
+            case "pickup" -> { m.klasse = V8; m.stimme = 0.9f; }
+            case "armee" -> { m.klasse = LASTER; m.stimme = 1.22f; }
+            case "luxury" -> m.klasse = ZWOELF;
+            case "supercar" -> m.klasse = RENN;
+            case VehicleType.SUPER -> m.klasse = V10;
+            case "bus" -> { m.klasse = LASTER; m.stimme = 0.9f; }
+            case "firetruck" -> { m.klasse = LASTER; m.stimme = 1.07f; }
+            case "panzer" -> { m.klasse = LASTER; m.stimme = 0.74f; }
+            case "scooter" -> m.klasse = ROLLER;
+            case "sportbike" -> m.klasse = TOEFF;
+            case "motorbike" -> m.klasse = ZWEI;
+            default -> { if (t.style == VehicleType.STYLE_BIKE) m.klasse = TOEFF; else if (t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS) m.klasse = LASTER; }
+        }
     }
 
     // ---------- Getriebe ----------
@@ -70,19 +98,35 @@ final class Fahrton {
 
     /** Führt Gang und Drehzahl nach. gas 0..1, s ist der Anteil an der Höchstgeschwindigkeit. */
     private static void getriebe(Merk m, float s, float gas, boolean durchdrehen, float dt) {
-        int g = (int) WERTE[m.klasse][4];
+        int g = (int) WERTE[m.klasse][2];
         float u = s / oben(m.gang, g);
         if (m.schalt > 0) m.schalt -= dt;
-        else if (m.gang < g - 1 && u > (gas > 0.3f ? 0.94f : 0.62f)) { m.gang++; m.schalt = 0.2f; }
+        else if (m.gang < g - 1 && u > (gas > 0.3f ? 0.94f : 0.62f)) { m.gang++; m.schalt = flott(m.klasse) ? 0.1f : m.klasse == LASTER ? 0.38f : 0.2f; }
         else if (m.gang > 0 && s < oben(m.gang - 1, g) * (gas > 0.3f ? 0.74f : 0.5f)) { m.gang--; m.schalt = 0.12f; }
         u = MathUtils.clamp(s / oben(m.gang, g), 0, 1.06f);
-        if (g == 1) u = s < 0.02f ? gas * 0.25f : 0.3f + 0.7f * u * (0.55f + 0.45f * gas); // Fliehkraftkupplung, Schraube
+        if (m.klasse == ELEKTRO) u = Math.min(1, s); // ein Gang, die Drehzahl folgt dem Tempo
+        else if (g == 1) u = s < 0.02f ? gas * 0.25f : 0.3f + 0.7f * u * (0.55f + 0.45f * gas); // Fliehkraftkupplung, Schraube
         else if (m.gang == 0) u = Math.max(u, gas * 0.26f);
         if (durchdrehen) u = Math.max(u, 0.8f);
-        m.u += (u - m.u) * Math.min(1, WERTE[m.klasse][5] * dt);
+        m.u += (u - m.u) * Math.min(1, WERTE[m.klasse][3] * dt);
         m.last += ((m.schalt > 0 ? 0 : gas) - m.last) * Math.min(1, 9 * dt);
     }
     private static float drehzahl(Merk m) { float[] w = WERTE[m.klasse]; return w[0] + MathUtils.clamp(m.u, 0, 1.06f) * (w[1] - w[0]); }
+
+    /** Mischt die drei Aufnahmen nach Drehzahl. So muss keine weit verstimmt werden und der Motor klingt oben anders als unten. */
+    private void klinge(Merk m, float n, float laut) {
+        float[] w = WERTE[m.klasse], r = AUFNAHME[m.klasse];
+        Klang[] k = motor[m.klasse];
+        float leer = 1 - MathUtils.clamp((n / w[0] - 1.15f) / 0.6f, 0, 1), hoch = MathUtils.clamp((n - r[1] * 1.12f) / (r[2] * 0.95f - r[1] * 1.12f), 0, 1);
+        laut *= w[4];
+        if (m.klasse == ELEKTRO) leer = 1 - MathUtils.clamp(m.u / 0.06f, 0, 1);
+        a.schleife(AudioSystem.LEER, k[0], 0.36f * wurzel(leer) * laut, n / r[0] * m.stimme, 0);
+        float fahrt = wurzel(1 - leer), gas = wurzel(m.last);
+        a.schleife(AudioSystem.LAST, k[1], 0.5f * fahrt * gas * wurzel(1 - hoch) * laut, n / r[1] * m.stimme, 0);
+        a.schleife(AudioSystem.HOCH, k[2], 0.5f * fahrt * gas * wurzel(hoch) * laut, n / r[2] * m.stimme, 0);
+        a.schleife(AudioSystem.SCHUB, k[3], 0.4f * fahrt * wurzel(1 - m.last) * laut, n / r[1] * m.stimme, 0);
+    }
+    private static float wurzel(float x) { return x <= 0 ? 0 : (float) Math.sqrt(x); }
 
     // ---------- Takt ----------
     void takt(GameWorld w, float dt) {
@@ -124,7 +168,7 @@ final class Fahrton {
             else if (sp < 0.5f && m.fuhr) {
                 m.fuhr = false;
                 if (m.klasse == LASTER && v instanceof Car && d2 < 45 * 45 && !v.exploded) a.an(a.klang("druckluft"), v.pos, 1, 1, 1);
-                else if (v == ich && m.klasse <= LIMO && MathUtils.randomBoolean(0.35f)) a.an(a.klang("bremsen"), v.pos, 0.9f, 1, 0);
+                else if (v == ich && m.klasse < LASTER && MathUtils.randomBoolean(0.35f)) a.an(a.klang("bremsen"), v.pos, 0.9f, 1, 0);
             }
         }
     }
@@ -139,7 +183,7 @@ final class Fahrton {
         if (schlitten(v)) {
             float s = Math.abs(v.speed);
             if (((Car) v).stAir) s *= .3f;
-            a.schleife(AudioSystem.ROLLEN, natur, Math.min(.5f, s / 34), 1.15f + s / 60, 0);
+            a.schleife(AudioSystem.ROLLEN, sand, Math.min(.5f, s / 34), 1.1f + s / 90, 0);
             a.schleife(AudioSystem.LAST, a.klang("gegend_wind"), Math.min(.6f, s / 45), 1 + s / 70, 0);
             return;
         }
@@ -151,27 +195,41 @@ final class Fahrton {
         boolean hand = w.controls.brake, luft = c != null && c.stAir;
         int gang = m.gang;
         getriebe(m, sp / max, gas, luft && gas > 0.1f || hand && gas > 0.5f && sp < 9 && c != null, dt);
-        if (m.gang != gang && (m.klasse == LASTER || m.klasse == SPORT)) a.spiele(a.klang("schalten"), 0.5f, 0, m.klasse == LASTER ? 0.75f : 1.1f, 0);
-        float n = drehzahl(m), leer = 1 - MathUtils.clamp((n / WERTE[m.klasse][0] - 1.12f) / 0.55f, 0, 1), laut = 0.62f + 0.38f * m.u;
-        a.schleife(AudioSystem.LEER, motor[m.klasse][0], 0.34f * leer, n / WERTE[m.klasse][2] * m.stimme, 0);
-        float h = n / WERTE[m.klasse][3] * m.stimme;
-        a.schleife(AudioSystem.LAST, motor[m.klasse][1], 0.46f * (1 - leer) * m.last * laut, h, 0);
-        a.schleife(AudioSystem.SCHUB, motor[m.klasse][2], 0.36f * (1 - leer) * (1 - m.last) * laut, h, 0);
-        if (b != null) { a.schleife(AudioSystem.ROLLEN, wasser, 0.05f + 0.55f * Math.min(1, sp / 22), 0.75f + sp / 50, 0); return; }
+        if (m.gang != gang && WERTE[m.klasse][2] > 1) {
+            if (m.klasse == LASTER || flott(m.klasse)) a.spiele(a.klang("schalten"), 0.4f, 0, m.klasse == LASTER ? 0.75f : 1.15f, 0);
+            if (m.gang > gang && m.turbo && gas > 0.5f) a.spiele(a.klang("turbo"), 0.55f, 0, m.stimme, 0);
+            if (m.gang > gang && m.klasse == LASTER) a.spiele(a.klang("turbo"), 0.4f, 0, 0.7f, 0);
+        }
+        // Bei gleichmässiger Fahrt tritt der Motor zurück, sonst dröhnt er auf langen Strecken
+        m.uhr += dt;
+        boolean ruhig = m.gang == (int) WERTE[m.klasse][2] - 1 && gas > 0.5f && Math.abs(sp - m.reise) < 3;
+        if (ruhig) m.anlauf = Math.max(-4, m.anlauf - dt); else m.anlauf = Math.min(0, m.anlauf + dt * 3);
+        m.reise += (sp - m.reise) * Math.min(1, dt);
+        float n = drehzahl(m) * (1 + 0.005f * MathUtils.sin(m.uhr * 5.1f) + 0.004f * MathUtils.sin(m.uhr * 8.7f)), laut = (0.66f + 0.34f * m.u) * (1 + 0.07f * m.anlauf);
+        klinge(m, n, laut);
+        if (sp > 16) a.schleife(AudioSystem.WIND, wind, Math.min(rad(m.klasse) ? 0.55f : 0.34f, (sp - 16) / 110), 0.8f + sp / 160, 0);
+        if (b != null) { a.schleife(AudioSystem.ROLLEN, wasser, 0.05f + 0.5f * Math.min(1, sp / 22), 0.85f + sp / 90, 0); return; }
         if (c == null || luft) return;
-        boolean lose = !fest(w, v);
+        int bd = a.boden(v.pos);
+        boolean lose = bd == 1 || bd == 2 || bd == 3;
         boolean feucht = !lose && WeatherSystem.rain > 0.25f && !ch.blockcity.world.Winter.an();
-        a.schleife(AudioSystem.ROLLEN, lose ? natur : feucht ? nass : asphalt, Math.min(0.8f, sp / (lose ? 26 : 42)), 0.7f + sp / 55, 0);
+        if (lose) {
+            boolean weich = bd == 2 || bd == 1 && ch.blockcity.world.Winter.an();
+            a.schleife(AudioSystem.ROLLEN, weich ? sand : bd == 1 ? gras : kies, Math.min(0.46f, 0.1f + sp / 50) * Math.min(1, sp / 2), 0.86f + Math.min(0.3f, sp / 110), 0);
+            // Löcher und Steine kommen nach Weg und nicht nach Zeit, darum passt es zu jedem Tempo
+            m.weg += sp * dt;
+            float schwer = m.klasse == LASTER ? 0.76f : rad(m.klasse) ? 1.25f : 1;
+            if (m.weg > m.loch && sp > 2.5f) { m.loch = m.weg + MathUtils.random(weich ? 5f : 2.4f, 9f) * (0.6f + sp / 30); a.spiele(a.klang("holper"), Math.min(1, 0.25f + sp / 26) * MathUtils.random(0.45f, 1f), MathUtils.random(-0.4f, 0.4f), schwer, 1); }
+            if (bd == 3 && m.weg > m.stein && sp > 5) { m.stein = m.weg + MathUtils.random(1.5f, 8f) * (0.6f + sp / 30); a.spiele(a.klang("stein"), MathUtils.random(0.2f, 0.7f), MathUtils.random(-0.6f, 0.6f), 1, 0); }
+        } else a.schleife(AudioSystem.ROLLEN, feucht ? nass : asphalt, Math.min(feucht ? 0.4f : 0.3f, sp / 100), 0.85f + Math.min(0.3f, sp / 130), 0);
         // Quietschen: quer rutschen, Handbremse, Vollbremsung oder durchdrehende Räder
         float rutsch = MathUtils.clamp((Math.abs(c.slip) - 1.6f) / 6, 0, 1);
         if (hand && sp > 4) rutsch = Math.max(rutsch, 0.55f);
         if (hand && gas > 0.5f && sp < 9) rutsch = Math.max(rutsch, 0.6f);
         if (w.controls.moveY < -0.7f && v.speed > 9) rutsch = Math.max(rutsch, 0.4f);
-        if (gas > 0.9f && m.gang == 0 && sp < 6 && sp > 0.6f && m.klasse == SPORT) rutsch = Math.max(rutsch, 0.35f);
-        if (rutsch > 0.02f) a.schleife(AudioSystem.RUTSCHEN, lose ? scharren : quietschen, rutsch * (feucht ? 0.3f : 0.62f), (m.klasse == LASTER ? 0.72f : m.klasse >= TOEFF ? 1.2f : 1) * (0.86f + 0.2f * Math.min(1, sp / 25)), 0);
+        if (gas > 0.9f && m.gang == 0 && sp < 6 && sp > 0.6f && (flott(m.klasse) || m.klasse == V8)) rutsch = Math.max(rutsch, 0.35f);
+        if (rutsch > 0.02f) a.schleife(AudioSystem.RUTSCHEN, lose ? scharren : quietschen, rutsch * (feucht ? 0.3f : 0.62f), (m.klasse == LASTER ? 0.72f : rad(m.klasse) ? 1.2f : 1) * (0.86f + 0.2f * Math.min(1, sp / 25)), 0);
     }
-    private boolean fest(GameWorld w, Vehicle v) { int b = a.boden(v.pos); return b != 1 && b != 2 && b != 3; }
-
     private void flug(GameWorld w, Aircraft f) {
         if (f.exploded) return;
         float s = Math.abs(f.speed);
@@ -218,8 +276,9 @@ final class Fahrton {
             getriebe(m, sp / max, sp > 1 ? 0.6f : 0, false, dt);
             if (!a.ort(v.pos, 58)) continue;
             boolean leer = m.u < 0.07f;
-            float n = drehzahl(m);
-            a.schleife(rolle, motor[m.klasse][leer ? 0 : 1], (leer ? 0.2f : 0.3f) * a.ortLaut, n / WERTE[m.klasse][leer ? 2 : 3] * m.stimme * doppler(w, v), a.ortPan);
+            float n = drehzahl(m); float[] r = AUFNAHME[m.klasse];
+            int z = leer ? 0 : n > (r[1] + r[2]) * 0.5f ? 2 : 1;
+            a.schleife(rolle, motor[m.klasse][z], (leer ? 0.2f : 0.3f) * WERTE[m.klasse][4] * a.ortLaut, n / r[z] * m.stimme * doppler(w, v), a.ortPan);
         }
         if (blaulicht != null && sirene(w, blaulicht) && !blaulicht.exploded) {
             if (blaulicht == ich) a.schleife(AudioSystem.SIRENE, sirene, 0.3f, 1, 0);
@@ -241,8 +300,8 @@ final class Fahrton {
     }
 
     // ---------- Ereignisse ----------
-    private static String tuer(Merk m) { return m.klasse == LASTER ? "autotuer_laster" : m.klasse == TOEFF || m.klasse == ROLLER ? "autotuer_toeff" : "autotuer_pkw"; }
-    private static String anlasser(Merk m) { return m.klasse == LASTER ? "anlassen_laster" : m.klasse == TOEFF || m.klasse == ROLLER || m.klasse == JETSKI ? "anlassen_toeff" : "anlassen_pkw"; }
+    private static String tuer(Merk m) { return m.klasse == LASTER ? "autotuer_laster" : rad(m.klasse) ? "autotuer_toeff" : "autotuer_pkw"; }
+    private static String anlasser(Merk m) { return m.klasse == LASTER ? "anlassen_laster" : rad(m.klasse) || m.klasse == JETSKI ? "anlassen_toeff" : "anlassen_pkw"; }
 
     void eingestiegen(Vehicle v) {
         if (schlitten(v)) return;
@@ -251,11 +310,11 @@ final class Fahrton {
         if (m.klasse < BOOT) a.spiele(a.klang(tuer(m)), 1, 0, 1, 2);
         boolean lief = geklaut == v || v.isAircraft() || Math.abs(v.speed) > 1;
         geklaut = null;
-        if (lief || v.exploded) return;
+        if (lief || v.exploded || m.klasse == ELEKTRO) return;
         a.spaeter(anlasser(m), m.klasse < BOOT ? 0.32f : 0.05f, 1, 0, 1);
         m.anlauf = (m.klasse < BOOT ? 0.32f : 0.05f) + (m.klasse == LASTER ? 0.9f : 0.6f);
     }
 
-    private static final String[] HUPE = {"hupe_klein", "hupe_limo", "hupe_sport", "hupe_laster", "hupe_toeff", "hupe_roller", "hupe_boot", "hupe_boot"};
+    private static final String[] HUPE = {"hupe_klein", "hupe_limo", "hupe_limo", "hupe_limo", "hupe_sport", "hupe_limo", "hupe_sport", "hupe_sport", "hupe_limo", "hupe_klein", "hupe_laster", "hupe_toeff", "hupe_toeff", "hupe_roller", "hupe_boot", "hupe_boot"};
     void hupe(Vehicle v) { a.an(a.klang(HUPE[merk(v).klasse]), v.pos, v.driver == a.world.player ? 1.1f : 0.8f, 1, 2); }
 }

@@ -33,8 +33,8 @@ final class Klaenge {
             {"cash", "kasse"}, {"ding", "kasse"}, {"door", "tuer_auf"}, {"crash", "aufprall1"}, {"horn", "hupe_limo"}, {"reload", "laden_pistole"}, {"empty", "leer"}, {"fail", "gescheitert"}, {"wanted", "fahndung"},
             {"thunder", "donner"}, {"splash", "platsch"}, {"rocket", "rakete"}};
 
-    static final String[] MOTOR = {"klein", "limo", "sport", "laster", "toeff", "roller", "boot", "jetski"};
-    static final String[] ZUSTAND = {"leer", "last", "schub"};
+    static final String[] MOTOR = {"drei", "vier", "diesel", "sechs", "boxer", "v8", "renn", "v10", "zwoelf", "elektro", "laster", "zwei", "toeff", "roller", "boot", "jetski"};
+    static final String[] ZUSTAND = {"leer", "last", "hoch", "schub"};
     static final String[] WAFFE = {null, null, "pistole", "mp", "schrot", "gewehr", "scharf", "panzerfaust", null, null, "minigun", "revolver"};
     static final String[] BODEN = {"asphalt", "gras", "sand", "kies", "holz", "teppich", "fliesen", "metall", "wasser"};
 
@@ -45,11 +45,12 @@ final class Klaenge {
         for (String n : new String[]{"click", "back", "tippen", "handy_auf", "handy_zu", "app_auf", "app_zu", "verboten"}) eins(n, 1, s -> Welt.zeichen(s, n)).wie(2, 2, 40, 0, 0.8f).fest();
         for (String n : BODEN) mehr("schritt_" + n, 4, (s, v) -> Leute.schritt(s, n)).wie(1, 3, 60, 22, 0.5f).streu = 0.08f;
         for (String n : MOTOR) for (String z : ZUSTAND) kreis("motor_" + n + "_" + z, Synth.SR, s -> Motoren.motor(s, n, z));
-        for (String n : new String[]{"asphalt", "natur", "nass", "wasser"}) kreis("rollen_" + n, Synth.SR, s -> Motoren.rollen(s, n));
+        for (String n : new String[]{"asphalt", "kies", "gras", "sand", "nass", "wasser", "wind"}) kreis("rollen_" + n, Synth.SR, s -> Motoren.rollen(s, n));
         kreis("quietschen", Synth.SR, s -> Motoren.rutschen(s, false)); kreis("scharren", Synth.SR, s -> Motoren.rutschen(s, true));
         for (String n : new String[]{"pkw", "laster", "toeff"}) { eins("autotuer_" + n, 1, s -> Motoren.tuer(s, n)).wie(2, 2, 150, 45, 0.8f); eins("anlassen_" + n, 1, s -> Motoren.anlassen(s, n)).wie(2, 1, 400, 45, 0.7f); }
         for (int i = 0; i < 3; i++) { int st = i; mehr("aufprall" + i, i == 2 ? 2 : 3, (s, v) -> Motoren.aufprall(s, st)).wie(i == 0 ? 1 : 3, 2, 110, 60 + 35 * i, 1); }
         for (String n : new String[]{"klein", "limo", "sport", "laster", "toeff", "roller", "boot"}) eins("hupe_" + n, 1, s -> Motoren.hupe(s, n)).wie(2, 1, 250, 90, 0.75f).fest();
+        mehr("holper", 3, Motoren::holper).wie(1, 2, 70, 40, 0.8f); mehr("stein", 4, (s, v) -> Motoren.stein(s)).wie(0, 2, 60, 25, 0.6f); eins("turbo", 1, Motoren::turbo).wie(0, 1, 300, 30, 0.5f);
         eins("schalten", 1, Motoren::schalten).wie(0, 1, 200, 20, 0.5f); eins("bremsen", 1, Motoren::bremsen).wie(0, 1, 900, 35, 0.6f); eins("druckluft", 1, Motoren::druckluft).wie(1, 1, 900, 45, 0.7f); eins("nitro", 1, Motoren::nitro).wie(3, 1, 900, 60, 0.9f);
         // Schiessen
         for (String n : new String[]{"pistole", "mp", "schrot", "gewehr", "scharf", "minigun", "revolver"}) mehr(n, n.equals("scharf") || n.equals("schrot") || n.equals("revolver") ? 2 : 4, (s, v) -> Waffen.schuss(s, n)).wie(3, n.equals("minigun") || n.equals("mp") ? 4 : 3, 35, 130, n.equals("minigun") ? 0.7f : n.equals("mp") ? 0.8f : 0.95f);

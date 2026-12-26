@@ -27,7 +27,7 @@ import java.util.ArrayDeque;
  */
 public class AudioSystem implements GameSystem, GameListener {
     /** Bei jeder Änderung an der Synthese hochzählen, dann entstehen die Dateien neu und die alten verschwinden. */
-    static final String VER = "v5";
+    static final String VER = "v6";
     static final int STIMMEN = 12, SCHLEIFEN = 8;
     private static final boolean LOG = System.getenv("BLOCKCITY_TON") != null; // Debug: jedes Ereignis protokollieren
     private static final Object BAUPLATZ = new Object();
@@ -168,9 +168,9 @@ public class AudioSystem implements GameSystem, GameListener {
 
     // ---------- Schleifen ----------
     /** Jede Rolle spielt höchstens eine Schleife. Die Reihenfolge ist der Rang: Was hinten steht, fällt zuerst weg. */
-    static final int LAST = 0, SCHUB = 1, LEER = 2, SIRENE = 3, RUTSCHEN = 4, ALARM = 5, REGEN = 6, ROLLEN = 7, GEGEND = 8, VERKEHR = 9, VERKEHR2 = 10, GEGEND2 = 11;
+    static final int LAST = 0, HOCH = 1, SCHUB = 2, LEER = 3, SIRENE = 4, RUTSCHEN = 5, ALARM = 6, REGEN = 7, ROLLEN = 8, WIND = 9, GEGEND = 10, VERKEHR = 11, VERKEHR2 = 12, GEGEND2 = 13;
     private static final class Rolle { Klang k, soll; Sound s; long id = -1; float laut, ziel, hoehe = 1, pan, gesetzt, gesetztH, gesetztP, stumm; boolean gerufen; }
-    private final Rolle[] rollen = new Rolle[12];
+    private final Rolle[] rollen = new Rolle[14];
 
     /** Jeden Frame rufen, solange die Schleife klingen soll. Ohne Ruf blendet sie von selber aus. */
     void schleife(int rolle, Klang k, float laut, float hoehe, float pan) {
@@ -353,27 +353,35 @@ public class AudioSystem implements GameSystem, GameListener {
     private final Music[] musik = new Music[Musik.NAMEN.length];
     private final float[] musikLaut = new float[Musik.NAMEN.length], musikSatz = new float[Musik.NAMEN.length];
     private final boolean[] musikAn = new boolean[Musik.NAMEN.length];
-    /** Gewählter Sender: 0 aus, 1 bis 3, -1 noch nie umgeschaltet (dann hat jedes Auto seinen eigenen). */
-    private static int wahl = -1;
+    /** Laufender Sender: 0 aus, sonst Nummer ab 1. Was ich wähle, steht in {@link Settings#radio} (-1: noch nie gewählt, dann hat jedes Auto seinen eigenen). */
     private int sender;
-    private static float tx, ty, tr;
+    private static float tx, ty, tr, rx, ry, rw, rh;
 
-    /** Das HUD meldet, wo der Tacho steht. Antippen wechselt den Sender. */
+    /** Das HUD meldet, wo Tacho und Radio stehen. Antippen wechselt den Sender. */
     public static void tacho(float x, float y, float r) { tx = x; ty = y; tr = r; }
+    public static void radioPlatz(float x, float y, float w, float h) { rx = x; ry = y; rw = w; rh = h; }
     public static boolean radioTipp(float x, float y) {
-        AudioSystem a = inst;
-        if (a == null || tr <= 0 || !Settings.music || !hatRadio(a.world.player.vehicle) || (x - tx) * (x - tx) + (y - ty) * (y - ty) > tr * tr) return false;
-        radioWeiter();
+        if (!radioDa()) return false;
+        float rand = rh * 0.35f;
+        if (rw > 0 && x > rx - rand && x < rx + rw + rand && y > ry - rand && y < ry + rh + rand) { radioWeiter(x < rx + rw * 0.33f ? -1 : 1); return true; }
+        if (tr <= 0 || (x - tx) * (x - tx) + (y - ty) * (y - ty) > tr * tr) return false;
+        radioWeiter(1);
         return true;
     }
-    public static void radioWeiter() {
+    /** Hat mein Fahrzeug gerade ein Radio, das ich bedienen kann? */
+    public static boolean radioDa() { AudioSystem a = inst; return a != null && Settings.music && Settings.volume > 0.01f && hatRadio(a.world.player.vehicle); }
+    public static String radioName() { AudioSystem a = inst; return a == null || a.sender == 0 ? "RADIO AUS" : Musik.SENDER[a.sender - 1].toUpperCase(java.util.Locale.ROOT); }
+    public static boolean radioAn() { AudioSystem a = inst; return a != null && a.sender > 0; }
+    public static void radioWeiter(int schritt) {
+        if (!radioDa()) return;
         AudioSystem a = inst;
-        if (a == null || !Settings.music || !hatRadio(a.world.player.vehicle)) return;
-        wahl = a.sender = (a.sender + 1) % 4;
+        int n = Musik.SENDER.length + 1;
+        Settings.radio = a.sender = (a.sender + schritt + n) % n;
+        Settings.save();
         play("tippen", 0.8f, 0.8f);
         a.ansage();
     }
-    private void ansage() { world.toast(sender == 0 ? "Radio aus" : "Radio: " + Musik.SENDER[sender - 1], 2f); }
+    private void ansage() { if (rw <= 0) world.toast(sender == 0 ? "Radio aus" : "Radio: " + Musik.SENDER[sender - 1], 2f); }
     private static boolean hatRadio(Vehicle v) { return v instanceof Car && ((Car) v).type != null && ((Car) v).type.style != ch.blockcity.vehicles.VehicleType.STYLE_BIKE; }
 
     private void musik(GameWorld w, float dt) {
@@ -440,7 +448,7 @@ public class AudioSystem implements GameSystem, GameListener {
     @Override public void onPlayerEnteredVehicle(GameWorld w, Vehicle v) {
         fahrton.eingestiegen(v);
         if (!hatRadio(v)) return;
-        sender = wahl >= 0 ? wahl : v.police ? 0 : 1 + (System.identityHashCode(v) >>> 4) % 3;
+        sender = Settings.radio >= 0 ? Math.min(Settings.radio, Musik.SENDER.length) : v.police ? 0 : 1 + (System.identityHashCode(v) >>> 4) % Musik.SENDER.length;
         if (Settings.music && sender > 0) ansage();
     }
     @Override public void onCarjack(GameWorld w, Vehicle v, ch.blockcity.entity.Character previousDriver) { fahrton.geklaut = v; }

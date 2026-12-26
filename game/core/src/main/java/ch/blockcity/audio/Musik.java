@@ -1,10 +1,10 @@
 package ch.blockcity.audio;
 
-/** Selbst komponierte Musik: das Stück zu Fuss und drei Radiosender. Töne am Ende klingen am Anfang weiter, so läuft alles endlos. */
+/** Selbst komponierte Musik: das Stück zu Fuss und sechs Radiosender. Töne am Ende klingen am Anfang weiter, so läuft alles endlos. */
 final class Musik {
-    static final String[] NAMEN = {"musik", "radio_volk", "radio_pop", "radio_rock"};
+    static final String[] NAMEN = {"musik", "radio_volk", "radio_pop", "radio_rock", "radio_nacht", "radio_funk", "radio_neon"};
     /** Anzeigenamen der Sender, Reihenfolge wie NAMEN ab 1. */
-    static final String[] SENDER = {"Radio Alpstein", "Limmat Welle", "Piz Rock"};
+    static final String[] SENDER = {"Radio Alpstein", "Limmat Welle", "Piz Rock", "Nachtbus FM", "Disco Seeland", "Neon 88"};
 
     private final Synth s;
     private float[] o;
@@ -18,6 +18,9 @@ final class Musik {
             case "radio_volk" -> m.volk();
             case "radio_pop" -> m.pop();
             case "radio_rock" -> m.rock();
+            case "radio_nacht" -> m.nacht();
+            case "radio_funk" -> m.funk();
+            case "radio_neon" -> m.neon();
             default -> m.stadt();
         }
         s.kreis(m.o, s.new Filter(32, 0.7f), 'h');
@@ -114,6 +117,55 @@ final class Musik {
         for (int i = 0; i < git.length; i++) { git[i] = (float) Math.tanh(git[i] * 2.4f); sol[i] = (float) Math.tanh(sol[i] * 2.6f); }
         s.kreis(git, s.new Filter(2900, 0.8f), 't'); s.kreis(git, s.new Filter(120, 0.7f), 'h'); s.kreis(sol, s.new Filter(3300, 0.9f), 't');
         for (int i = 0; i < o.length; i++) o[i] += git[i] * 0.33f + sol[i] * 0.17f;
+    }
+
+    /** Gemütlicher Beat für die Nacht: weiches E-Piano, geschleppte Trommeln, Plattenknistern. */
+    private void nacht() {
+        laenge(82, 64);
+        int[][] akk = {{50, 65, 69, 72, 76}, {43, 65, 69, 71, 76}, {48, 64, 67, 71, 74}, {45, 64, 67, 72, 74}};
+        int[] mel = {81, -1, -1, 79, 76, -1, 74, -1, 76, -1, 74, 71, -1, -1, 69, -1, 74, -1, 76, -1, 79, -1, 83, -1, 81, 79, -1, 76, -1, 72, -1, -1};
+        for (int t = 0; t < 16; t++) {
+            int[] a = akk[t % 4]; float b = t * 4;
+            for (int i = 1; i < 5; i++) { note(o, b + 0.02f * i, 2.3f, a[i], 0.085f, 3, 1.1f, 0.008f, 0.003f); note(o, b + 2.62f + 0.02f * i, 1.2f, a[i], 0.06f, 3, 1.6f, 0.008f, 0.003f); }
+            note(o, b, 1.4f, a[0] - 12, 0.34f, 2, 1.1f, 0.012f, 0); note(o, b + 1.65f, 0.5f, a[0], 0.22f, 2, 2, 0.012f, 0); note(o, b + 2.65f, 1.1f, a[0] - 12, 0.3f, 2, 1.2f, 0.012f, 0);
+            kick(b, 0.85f); kick(b + 1.66f, 0.55f); kick(b + 2.66f, 0.8f); snare(b + 1.03f, 0.55f); snare(b + 3.03f, 0.6f);
+            for (int e = 0; e < 4; e++) { hat(b + e, 0.8f); hat(b + e + 0.66f, 0.5f); }
+            if (t >= 4 && t % 8 < 6) for (int e = 0; e < 8; e++) { int m = mel[(t % 4) * 8 + e]; if (m > 0) note(o, b + e * 0.5f + (e & 1) * 0.16f, 0.8f, m, 0.075f, 2, 1.8f, 0.02f, 0.002f); }
+        }
+        s.kreis(o, s.new Filter(3400, 0.7f), 't');
+        for (int i = 0; i < 260; i++) { int a = (int) (s.z() * o.length); float l = 0.05f * s.z() * s.z(); for (int j = 0; j < 40; j++) o[(a + j) % o.length] += s.w() * l * Synth.exp(-j * 0.12f); }
+    }
+
+    /** Disco: Oktavbass, offene Becken auf den Zwischenzählzeiten, kurze Bläser. */
+    private void funk() {
+        laenge(118, 64);
+        int[] grund = {45, 45, 50, 52, 41, 43, 45, 45}; int[][] art = {{0, 3, 7, 10}, {0, 3, 7, 10}, {0, 4, 7, 10}, {0, 4, 7, 10}, {0, 4, 7, 11}, {0, 4, 7, 9}, {0, 3, 7, 10}, {0, 3, 7, 10}};
+        int[] mel = {81, -1, 81, 84, -1, 81, 79, -1, 76, -1, 79, -1, 81, -1, -1, -1, 78, -1, 81, 84, -1, 86, 84, -1, 83, -1, 80, 83, 88, -1, -1, -1};
+        for (int t = 0; t < 16; t++) {
+            int g = grund[t % 8]; int[] a = art[t % 8]; float b = t * 4;
+            for (int e = 0; e < 8; e++) note(o, b + e * 0.5f, e % 2 == 0 ? 0.36f : 0.28f, g - 12 + (e % 2) * 12 + (e == 7 ? -2 : 0), 0.33f, 5, 5, 0.004f, 0);
+            for (int e = 0; e < 16; e++) if (e % 4 != 0 && (e * 7 + t) % 5 < 3) for (int k : a) note(o, b + e * 0.25f, 0.13f, g + 24 + k, 0.028f, 6, 22, 0.002f, 0);
+            for (int e : t % 4 == 3 ? new int[]{0, 3, 6} : new int[]{3, 6}) for (int k : a) note(o, b + e * 0.5f, e == 6 ? 0.6f : 0.25f, g + 12 + k, 0.06f, 7, 3, 0.02f, 0.005f);
+            for (int k = 0; k < 4; k++) { kick(b + k, 0.95f); if (k % 2 == 1) snare(b + k, 0.75f); hat(b + k, 0.6f); rausch(b + k + 0.5f, 6800, 0.7f, 17, 0.13f, 'h'); }
+            if (t >= 8) for (int e = 0; e < 8; e++) { int m = mel[(t % 4) * 8 + e]; if (m > 0) note(o, b + e * 0.5f, 0.55f, m, 0.07f, 5, 1.6f, 0.03f, 0.006f); }
+        }
+    }
+
+    /** Schneller Synthesizer für die Autobahn: pulsender Bass, breite Flächen, grosse Snare. */
+    private void neon() {
+        laenge(124, 64);
+        int[][] akk = {{52, 55, 59, 64}, {48, 52, 55, 60}, {50, 54, 57, 62}, {47, 50, 54, 59}};
+        int[] mel = {83, -1, -1, 81, 79, -1, 78, 79, 76, -1, -1, -1, 79, -1, 76, -1, 78, -1, -1, 79, 81, -1, 78, 74, 71, -1, 74, -1, 78, -1, 76, -1};
+        for (int t = 0; t < 16; t++) {
+            int[] a = akk[t / 2 % 4]; float b = t * 4;
+            for (int e = 0; e < 8; e++) note(o, b + e * 0.5f + (e % 2 == 0 ? 0.02f : 0), 0.4f, a[0] - 12, 0.27f, 8, 6, 0.004f, 0.004f);
+            for (int k : a) note(o, b, 4.1f, k + 12, 0.028f, 7, 0.05f, 0.2f, 0.009f);
+            for (int e = 0; e < 16; e++) note(o, b + e * 0.25f, 0.22f, a[(e * 5 + t) % 4] + 24, 0.034f, 6, 8, 0.004f, 0.004f);
+            for (int k = 0; k < 4; k++) { kick(b + k, 1); hat(b + k + 0.5f, 1.2f); }
+            for (int k = 1; k < 4; k += 2) { snare(b + k, 0.8f); rausch(b + k, 1700, 0.6f, 9, 0.22f, 'b'); }
+            if (t % 8 == 7) for (int e = 0; e < 6; e++) trommel(b + 2.5f + e * 0.25f, 260 - 22 * e, 120 - 10 * e, 11, 0.45f);
+            if (t >= 4) for (int e = 0; e < 8; e++) { int m = mel[(t % 4) * 8 + e]; if (m > 0) { note(o, b + e * 0.5f, 0.75f, m, 0.075f, 7, 1.1f, 0.02f, 0.007f); note(o, b + e * 0.5f + 0.75f, 0.5f, m, 0.028f, 5, 1.6f, 0.02f, 0.007f); } }
+        }
     }
 
     /** Ruhiges Stück zu Fuss, wie bisher in a-Moll, jetzt mit weicheren Stimmen. */

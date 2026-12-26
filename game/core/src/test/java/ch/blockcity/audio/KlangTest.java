@@ -75,7 +75,7 @@ class KlangTest {
             if (ordner != null) Files.write(Path.of(ordner, Musik.NAMEN[m] + ".wav"), Synth.wav(o, Synth.SR));
         }
         System.out.printf("KLANG: %d Dateien, %d kB im Speicher, grösste %d kB, Rechenzeit %d ms, Musik %d kB in %d ms%n", dateien, bytes / 1024, groesste / 1024, rechnen / 1000000, musikBytes / 1024, (System.nanoTime() - tm) / 1000000);
-        if (bytes > 12_000_000) fehler.add("zusammen " + bytes + " Bytes");
+        if (bytes > 15_000_000) fehler.add("zusammen " + bytes + " Bytes");
         if (rechnen > 8_000_000_000L) fehler.add("Rechenzeit " + rechnen / 1000000 + " ms");
 
         // Klassen müssen sich im Spektrum unterscheiden
@@ -86,7 +86,7 @@ class KlangTest {
         paare(da, "hupe_%s0", new String[]{"klein", "limo", "sport", "laster", "toeff", "roller", "boot"}, 0.93, fehler);
         paare(da, "gegend_%s0", new String[]{"stadt", "wald", "meer", "wind", "grillen", "feld", "regen", "raum"}, 0.985, fehler);
         // Reihenfolgen, die man hören soll
-        String[] reihe = {"laster", "limo", "sport", "toeff"};
+        String[] reihe = {"vier", "v8", "renn", "toeff"};
         for (int i = 1; i < 4; i++) if (sp(da, "motor_" + reihe[i - 1] + "_last0") >= sp(da, "motor_" + reihe[i] + "_last0")) fehler.add("Motoren falsch gereiht: " + reihe[i - 1] + " " + sp(da, "motor_" + reihe[i - 1] + "_last0") + ", " + reihe[i] + " " + sp(da, "motor_" + reihe[i] + "_last0"));
         for (String m : Klaenge.MOTOR) if (sp(da, "motor_" + m + "_schub0") >= sp(da, "motor_" + m + "_last0")) fehler.add(m + ": Schub klingt nicht dumpfer als Last");
         if (sp(da, "fern_klein0") > sp(da, "pistole0") * 0.6) fehler.add("ferner Schuss nicht dumpf");

@@ -329,6 +329,7 @@ public class Hud implements Disposable {
             }
             if (pv != null && touch.driveMode) {
                 drawText(speedStr, spX, spY - 0.22f * 0.1f * H() * 1.0f, 1.2f, tmpC.set(1, 1, 1, 1), 1);
+                if (radioW > 0) drawText(ch.blockcity.audio.AudioSystem.radioName(), radioX + radioW / 2, radioY + radioH * 0.8f, 0.6f, ch.blockcity.audio.AudioSystem.radioAn() ? tmpC.set(0.6f, 1f, 0.85f, 1) : tmpC.set(0.6f, 0.65f, 0.7f, 1), 1);
                 drawText("KM/H", spX, spY - 0.1f * H() * 0.62f, 0.5f, tmpC.set(0.75f, 0.8f, 0.85f, 1), 1);
             }
             if (Settings.showFps) {
@@ -352,7 +353,7 @@ public class Hud implements Disposable {
     }
 
     public boolean isDriveMode() { return touch.driveMode; }
-    private float spX, spY;
+    private float spX, spY, radioX, radioY, radioW, radioH, radioUhr;
     private int speedMax = 0, speedMaxFor = -1;
 
     private void rrect(float x, float y, float w, float h, float r) {
@@ -384,6 +385,24 @@ public class Hud implements Disposable {
         float startA = 225f, sweep = 270f;
         shapes.setColor(0, 0, 0, 0.45f); shapes.circle(cx, cy, r, 40);
         shapes.setColor(1, 1, 1, 0.16f); shapes.circle(cx, cy, r * 0.97f, 40);
+        // Autoradio links vom Tacho: links zurück, rechts weiter
+        radioW = 0;
+        if (ch.blockcity.audio.AudioSystem.radioDa()) {
+            radioW = 0.27f * H; radioH = 0.085f * H; radioX = cx - r - 0.025f * H - radioW; radioY = cy - radioH * 0.2f;
+            boolean an = ch.blockcity.audio.AudioSystem.radioAn();
+            shapes.setColor(0.05f, 0.06f, 0.08f, 0.8f); rrect(radioX, radioY, radioW, radioH, radioH * 0.2f);
+            shapes.setColor(an ? 0.1f : 0.09f, an ? 0.2f : 0.1f, an ? 0.24f : 0.12f, 0.95f); shapes.rect(radioX + radioW * 0.15f, radioY + radioH * 0.14f, radioW * 0.7f, radioH * 0.72f);
+            shapes.setColor(1, 1, 1, 0.9f);
+            float py = radioY + radioH / 2, pg = radioH * 0.2f, pl = radioX + radioW * 0.075f, pr = radioX + radioW * 0.925f;
+            shapes.triangle(pl - pg * 0.7f, py, pl + pg * 0.6f, py + pg, pl + pg * 0.6f, py - pg);
+            shapes.triangle(pr + pg * 0.7f, py, pr - pg * 0.6f, py + pg, pr - pg * 0.6f, py - pg);
+            radioUhr += Math.min(0.05f, Gdx.graphics.getDeltaTime());
+            if (an) for (int i = 0; i < 12; i++) { // Aussteuerung
+                float h = radioH * (0.05f + 0.2f * Math.abs((float) Math.sin(radioUhr * (3.1f + i * 0.83f) + i * 1.7f)));
+                shapes.setColor(0.3f + i * 0.05f, 0.9f - i * 0.03f, 0.6f, 0.85f); shapes.rect(radioX + radioW * (0.2f + i * 0.05f), radioY + radioH * 0.2f, radioW * 0.034f, h);
+            }
+        }
+        ch.blockcity.audio.AudioSystem.radioPlatz(radioX, radioY, radioW, radioH);
         // Bogen: Hintergrund und Füllung
         shapes.setColor(0.12f, 0.14f, 0.18f, 0.9f); shapes.arc(cx, cy, r * 0.9f, startA - sweep, sweep, 40);
         shapes.setColor(frac > 0.85f ? 1f : 0.3f, frac > 0.85f ? 0.35f : 0.8f, frac > 0.85f ? 0.2f : 1f, 0.95f);

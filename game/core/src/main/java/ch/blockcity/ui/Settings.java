@@ -14,6 +14,8 @@ public final class Settings {
     public static float volume = 0.8f;
     /** Hintergrundmusik an/aus. */
     public static boolean music = true;
+    /** Gewählter Radiosender: 0 aus, ab 1 die Sender, -1 noch nie gewählt. */
+    public static int radio = -1;
     /** Kamera-Empfindlichkeit (Faktor, 0.3..2.5). */
     public static float sensitivity = 1f;
     /** Vertikale Kamera-Achse invertieren. */
@@ -89,6 +91,7 @@ public final class Settings {
         try {
             volume = clamp(p.getFloat("volume", volume), 0f, 1f);
             music = p.getBoolean("music", music);
+            radio = p.getInteger("radio", radio);
             sensitivity = clamp(p.getFloat("sensitivity", sensitivity), 0.3f, 2.5f);
             invertLook = p.getBoolean("invertLook", invertLook);
             invertGyro = p.getBoolean("invertGyro", invertLook);
@@ -120,6 +123,7 @@ public final class Settings {
         try {
             p.putFloat("volume", volume);
             p.putBoolean("music", music);
+            p.putInteger("radio", radio);
             p.putFloat("sensitivity", sensitivity);
             p.putBoolean("invertLook", invertLook);
             p.putBoolean("invertGyro", invertGyro);

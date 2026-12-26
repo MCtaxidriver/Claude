@@ -268,7 +268,7 @@ public class GameMenu implements Hud.Overlay {
                     "FÄUSTE: WEITERTIPPEN GIBT KOMBOS. AIM: DECKUNG UND KONTER",
                     "PFEILE OBEN RECHTS: WAFFE WECHSELN, FELD TIPPEN: LADEN",
                     "AUTO: PFEILE, GAS, BREMSE, HANDBREMSE-SCHEIBE",
-                    "AUTORADIO: TACHO ANTIPPEN WECHSELT DEN SENDER",
+                    "AUTORADIO: PFEILE NEBEN DEM TACHO WECHSELN DEN SENDER",
                     "TÜR-KNOPF RECHTS: EIN-/AUSSTEIGEN, HAUSTÜR ÖFFNEN",
                     "MINIKARTE TIPPEN: KARTE. ZIEL LÖSCHEN: X",
                     "HANDY LINKS: AUFTRÄGE, SPIELE, APPS. II: PAUSE"},

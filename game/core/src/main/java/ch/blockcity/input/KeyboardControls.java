@@ -35,6 +35,7 @@ public class KeyboardControls extends InputAdapter {
             case Keys.X: c.weaponPrevPressed = true; return true;
             case Keys.Q: c.weaponNextPressed = true; return true;
             case Keys.M: c.mapPressed = true; return true;
+            case Keys.N: ch.blockcity.audio.AudioSystem.radioWeiter(1); return true;
             case Keys.V: c.camPressed = true; return true;
             case Keys.ESCAPE: case Keys.P: c.menuPressed = true; return true;
             case Keys.TAB: c.missionPressed = true; return true;
