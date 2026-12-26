@@ -196,6 +196,11 @@ public final class VehicleType {
         t.paints = new Color[]{c(0.33f, 0.37f, 0.2f)}; t.trafficWeight = 0; t.buyable = false;
         TYPES.put(t.id, t);
 
+        // Der Traktor vom Bauernhof bekommt sein Bild dort
+        t = new VehicleType("traktor", "Ährenbach T6", 48000, 48, 3.4f, 4.1f, 2.1f, 1.0f, .8f);
+        t.wheelR = 0.6f; t.mass = 4200; t.health = 320; t.grip = 24; t.turnRate = 2.2f; t.paints = new Color[]{c(0.18f, 0.54f, 0.24f)}; t.trafficWeight = 0; t.buyable = false;
+        TYPES.put(t.id, t);
+
         // Der Schlitten steht nur im Register, nicht in der Liste der kaufbaren Fahrzeuge
         t = new VehicleType("schlitten", "Davoser Schlitten", 120, 105, 1.6f, 1.5f, 0.6f, 0.3f, 0f);
         t.style = STYLE_BIKE; t.wheelR = 0.05f; t.mass = 60; t.health = 60; t.grip = 17; t.turnRate = 2.4f; t.brake = 9;

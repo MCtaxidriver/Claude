@@ -50,9 +50,9 @@ public final class Campus implements GameSystem {
     public Vector3 ort(int i) { return plaetze.get(Math.floorMod(i, plaetze.size)).ort; }
 
     @Override public void update(GameWorld world, float dt) {
-        uhr += dt; if (ruhe > 0) ruhe -= dt; Firma f = Firma.get(w);
+        uhr += dt; if (ruhe > 0) ruhe -= dt; Firma erste = Firma.erste(w);
         for (int i = 0; i < plaetze.size; i++) {
-            Platz p = plaetze.get(i); p.mein = f.da && Math.floorMod(f.platz, plaetze.size) == i; Firma.Fremd g = null; if (!p.mein) for (Firma.Fremd q : f.fremde) if (Math.floorMod(q.platz, plaetze.size) == i) g = q;
+            Platz p = plaetze.get(i); Firma f = erste; for (Firma k : erste.konzern) if (k.da && Math.floorMod(k.platz, plaetze.size) == i) f = k; p.mein = f.da && Math.floorMod(f.platz, plaetze.size) == i; Firma.Fremd g = null; if (!p.mein) for (Firma.Fremd q : erste.fremde) if (Math.floorMod(q.platz, plaetze.size) == i) g = q;
             p.belegt = p.mein || g != null; p.imBau = -1;
             if (p.mein) { p.firma = f.name; p.farbe = Firma.FARBEN[f.farbe % 8]; p.sektor = f.sparten.first().sektor; System.arraycopy(f.bau, 0, p.bau, 0, p.bau.length); for (int k = 0; k < Firma.BAUTEN; k++) if (f.baut[k] > 0) { p.imBau = k; p.bauT = 1 - f.baut[k] / f.bauzeit(k); } }
             else if (g != null) { p.firma = g.name; p.farbe = Firma.FARBEN[g.farbe % 8]; p.sektor = g.sektor; System.arraycopy(g.bau, 0, p.bau, 0, p.bau.length); }
@@ -62,7 +62,7 @@ public final class Campus implements GameSystem {
             if (d2 > 40 * 40 || w.player.vehicle != null || w.player.dead || MenuUi.isOpen()) continue;
             if (Math.abs(dx) < 4 && dz < -22 && dz > -31) {
                 w.player.claimAction(p.mein ? "FIRMA" : p.belegt ? "EMPFANG" : "BAULAND"); if (!w.controls.actionPressed) continue; w.controls.actionPressed = false;
-                if (p.belegt && !p.mein) w.toast(p.firma + ": Bitte einen Besucherausweis tragen. Kaffee gibt es links.", 4); else if (!f.da || p.mein) ch.blockcity.activities.PhoneHud.debugOeffne("FIRMA"); else w.toast(p.name + ": freies Bauland. Deine Firma steht schon anderswo.", 4);
+                if (p.belegt && !p.mein) w.toast(p.firma + ": Bitte einen Besucherausweis tragen. Kaffee gibt es links.", 4); else if (p.mein) { f.waehle(f.nummer); ch.blockcity.activities.PhoneHud.debugOeffne("FIRMA"); } else { for (Firma k : erste.konzern) if (!k.da) { k.waehle(k.nummer); ch.blockcity.activities.PhoneHud.debugOeffne("FIRMA"); break; } }
             } else if (p.mein && ruhe <= 0) for (Statist l : p.leute) if (l.pos.dst2(w.player.pos) < 3.2f) { w.player.claimAction("LOBEN"); if (w.controls.actionPressed) { w.controls.actionPressed = false; ruhe = 20; if (f.gastgeber == 0) f.moral = Math.min(100, f.moral + 1.5f); Sprechblasen.sag(w, l, new String[]{"Merci, Chef!", "Das hört man selten.", "Gibt es dafür auch Geld?", "Ich mache nur meinen Job. Aber gut."}[MathUtils.random(3)], true); AudioSystem.play(w, "tippen", .6f); } break; }
         }
     }
@@ -72,6 +72,7 @@ public final class Campus implements GameSystem {
         var a = w.city.festeTeile(); if (p.fest.length > 0) for (int i = 0; i + 5 < a.size; i += 6) if (a.get(i) == p.fest[0] && a.get(i + 1) == p.fest[1] && a.get(i + 2) == p.fest[2] && a.get(i + 4) == p.fest[4]) { a.removeRange(i, i + p.fest.length - 1); break; }
         com.badlogic.gdx.utils.FloatArray n = new com.badlogic.gdx.utils.FloatArray(); float x = p.ort.x, y = p.ort.y, z = p.ort.z;
         for (int b = 0; b < Firma.BAUTEN; b++) if (p.bau[b] > 0) { float[] l = LAGE[b]; float br = l[2] / 2, ti = l[3] / 2; n.addAll(x + l[0] - br, y, z + l[1] - ti, x + l[0] + br, y + hoehe(b, p.bau[b]), z + l[1] + ti); }
+        for (int i = 0; i < Math.min(3, (p.bau[Firma.LAGER] + 1) / 2); i++) n.addAll(x - 21.2f + i * 4.8f - 1.15f, y, z + 8.75f, x - 21.2f + i * 4.8f + 1.15f, y + 3.1f, z + 14.1f);
         for (int s = -1; s <= 1; s += 2) n.addAll(x + s * 4.4f - .4f, y, z - 26.4f, x + s * 4.4f + .4f, y + 5, z - 25.6f);
         for (int s = -1; s <= 1; s += 2) { n.addAll(x + (s < 0 ? -26.4f : 4.8f), y, z - 26.1f, x + (s < 0 ? -4.8f : 26.4f), y + 1.6f, z - 25.9f); n.addAll(x + s * 26.3f - .1f, y, z - 26, x + s * 26.3f + .1f, y + 1.6f, z + 26.3f); } n.addAll(x - 26.4f, y, z + 26.2f, x + 26.4f, y + 1.6f, z + 26.4f);
         p.fest = p.belegt ? n.toArray() : new float[0]; a.addAll(p.fest); w.city.koerperNeu();
@@ -125,7 +126,9 @@ public final class Campus implements GameSystem {
             }
             case Firma.LAGER -> {
                 b.q(0xb8bcc0, x, h / 2, z, br, h, ti).q(dun, x, h + .1f, z, br + .3f, .25f, ti + .3f); for (int i = 0; i < 4; i++) b.q(0x50585f, x - 7.2f + i * 4.8f, 1.8f, z - ti / 2 - .05f, 3.2f, 3, .12f).q(0x20242a, x - 7.2f + i * 4.8f, .5f, z - ti / 2 - .3f, 3.4f, .7f, .5f);
-                for (int i = 0; i < Math.min(3, (s + 1) / 2); i++) { float q = x - 7.2f + i * 4.8f; b.q(c, q, 2.1f, z - ti / 2 - 3.9f, 2.4f, 2.7f, 5.6f).q(0xe8e8e4, q, 1.7f, z - ti / 2 - 7.8f, 2.3f, 2, 1.8f).q(glas, q, 2.1f, z - ti / 2 - 8.72f, 2, .8f, .06f); for (int e = 0; e < 3; e++) for (int f = -1; f <= 1; f += 2) b.q(0x181a1c, q + f * 1.05f, .5f, z - ti / 2 - 2.2f - e * 2.8f, .35f, .95f, .95f); }
+                // Lieferwagen rückwärts an der Rampe, kurz genug für die Gasse zum Labor
+                float v0 = z - ti / 2; for (int i = 0; i < 4; i++) { l.q(0xfff0c8, x - 7.2f + i * 4.8f, 3.75f, v0 - .3f, 2.2f, .16f, .4f); b.q(0xf0c020, x - 8.95f + i * 4.8f, .08f, v0 - 3.4f, .14f, .02f, 6).q(0xf0c020, x - 5.45f + i * 4.8f, .08f, v0 - 3.4f, .14f, .02f, 6).q(0x181a1c, x - 8.2f + i * 4.8f, .85f, v0 - .6f, .3f, .5f, .2f).q(0x181a1c, x - 6.2f + i * 4.8f, .85f, v0 - .6f, .3f, .5f, .2f); }
+                for (int i = 0; i < Math.min(3, (s + 1) / 2); i++) { float q = x - 7.2f + i * 4.8f, f = v0 - 6; b.q(c, q, 1.95f, v0 - 2.6f, 2.2f, 2.3f, 3.8f).q(0xf2f2ee, q, 2, v0 - 2.6f, 2.24f, .5f, 3.4f).q(dun, q, 3.13f, v0 - 2.6f, 2.24f, .1f, 3.84f).q(0x2a2e34, q, .66f, v0 - 3.2f, 1.7f, .3f, 5).q(0xf0f0ec, q, 1.3f, v0 - 5.25f, 2.1f, 1, 1.4f).q(0xf0f0ec, q, 2.1f, v0 - 5.1f, 2, .7f, 1.1f).q(c, q, .98f, v0 - 5.27f, 2.12f, .24f, 1.42f).q(glas, q, 2.1f, v0 - 5.67f, 1.8f, .56f, .08f).q(glas, q, 2.1f, v0 - 5.15f, 2.04f, .5f, .7f).q(0x20242a, q, .72f, f + .02f, 2.1f, .28f, .12f).q(0x20242a, q, 1.22f, f + .03f, 1, .3f, .06f); for (int m = -1; m <= 1; m += 2) { l.q(0xfff4d0, q + m * .78f, 1.2f, f + .02f, .36f, .22f, .08f); b.q(0x20242a, q + m * 1.16f, 2, v0 - 5.5f, .16f, .5f, .1f); for (float d : new float[]{v0 - 1.7f, v0 - 5}) for (int k2 = 0; k2 < 8; k2++) { float w0 = k2 * MathUtils.PI2 / 8, w1 = w0 + MathUtils.PI2 / 8, xo = q + m * 1.08f, y0 = .46f + MathUtils.sin(w0) * .46f, y1 = .46f + MathUtils.sin(w1) * .46f, z0 = d + MathUtils.cos(w0) * .46f, z1 = d + MathUtils.cos(w1) * .46f; b.farbe(0x181a1c).dreieck(xo, .46f, d, xo, m > 0 ? y0 : y1, m > 0 ? z0 : z1, xo, m > 0 ? y1 : y0, m > 0 ? z1 : z0).viereck(xo, y0, z0, xo - m * .3f, y0, z0, xo - m * .3f, y1, z1, xo, y1, z1).viereck(xo, y1, z1, xo - m * .3f, y1, z1, xo - m * .3f, y0, z0, xo, y0, z0).farbe(0xb8bec4).dreieck(xo + m * .02f, .46f, d, xo + m * .02f, .46f + ((m > 0 ? y0 : y1) - .46f) * .5f, d + ((m > 0 ? z0 : z1) - d) * .5f, xo + m * .02f, .46f + ((m > 0 ? y1 : y0) - .46f) * .5f, d + ((m > 0 ? z1 : z0) - d) * .5f); } } }
                 for (int i = 0; i < 5 + s * 2; i++) b.q(i % 3 == 0 ? 0xb08850 : i % 3 == 1 ? 0x9a7440 : 0x4a80a8, x + br / 2 + 1.4f + i % 3 * 1.3f, .6f + i / 6 * 1.1f, z - 3 + i / 3 % 3 * 1.6f, 1.1f, 1.05f, 1.1f);
             }
             case Firma.KANTINE -> {

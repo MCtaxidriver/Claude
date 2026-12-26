@@ -90,19 +90,30 @@ public final class Firma implements GameSystem {
     private float tag, minute = 60, sendeT, ereignisT = 150, auftragT = 90; private final Array<MenuPanel> fragen = new Array<>();
     private final GameWorld w; private final Preferences p;
     /** Firmen der anderen für ihre Bauten: Platz, Name, Farbe, Branche, Stufen. */
-    public static final class Fremd { public int nr, platz, farbe, sektor; public String name; public int[] bau = new int[BAUTEN]; public float alter; }
+    public static final class Fremd { public int nr, slot, platz, farbe, sektor; public String name; public int[] bau = new int[BAUTEN]; public float alter; }
     public final Array<Fremd> fremde = new Array<>();
 
-    public static Firma get(GameWorld w) { return w.system(Firma.class); }
-    public Firma(GameWorld w) {
+    /** Der Konzern: bis zu vier Firmen. Die erste steht im Spiel als System und rechnet die anderen mit. Apps und Gäste sehen die gewählte. */
+    public static final int PLAETZE = 4; public Firma[] konzern; public int gewaehlt; public final int nummer;
+    public static Firma erste(GameWorld w) { return w.system(Firma.class); }
+    public static Firma get(GameWorld w) { Firma e = erste(w); return e == null ? null : e.konzern[e.gewaehlt]; }
+    public void waehle(int i) { Firma e = erste(w); e.gewaehlt = MathUtils.clamp(i, 0, PLAETZE - 1); if (p != null) { p.putInteger("gewaehlt", e.gewaehlt); p.flush(); } }
+    /** Wie viele meiner Firmen laufen und was sie zusammen wert sind. */
+    public int meineFirmen() { int n = 0; for (Firma f : konzern) if (f.da) n++; return n; }
+    public double konzernWert() { double x = 0; for (Firma f : konzern) if (f.da) x += f.wert() * f.meinAnteil(); return x; }
+    public boolean platzFrei(int i, int anzahl) { for (Firma f : konzern) if (f.da && Math.floorMod(f.platz, anzahl) == Math.floorMod(i, anzahl)) return false; return true; }
+    private String fach() { return nummer == 0 ? "stand" : "stand" + nummer; }
+    public Firma(GameWorld w) { this(w, 0, null); konzern[0] = this; for (int i = 1; i < PLAETZE; i++) konzern[i] = new Firma(w, i, konzern); if (p != null) gewaehlt = MathUtils.clamp(p.getInteger("gewaehlt", 0), 0, PLAETZE - 1); }
+    private Firma(GameWorld w, int nummer, Firma[] alle) {
+        this.nummer = nummer; konzern = alle == null ? new Firma[PLAETZE] : alle;
         this.w = w; p = Gdx.app == null ? null : Gdx.app.getPreferences(ch.blockcity.Worlds.prefs(PREFS));
-        if (p != null) try { lesen(p.getString("stand", "")); } catch (RuntimeException e) { System.out.println("[FIRMA] Stand unlesbar: " + e); da = false; }
-        if (teilhaber.size > 1 && p != null && p.getInteger("gast", 0) != 0) da = false;
+        if (p != null) try { lesen(p.getString(fach(), "")); } catch (RuntimeException e) { System.out.println("[FIRMA] Stand unlesbar: " + e); da = false; }
+        if (nummer == 0 && teilhaber.size > 1 && p != null && p.getInteger("gast", 0) != 0) da = false;
     }
-    public void sichern() { if (p == null || gastgeber != 0 || ch.blockcity.debug.TestScenario.env() != null) return; p.putString("stand", da ? schreiben() : ""); p.flush(); }
+    public void sichern() { if (p == null || gastgeber != 0 || ch.blockcity.debug.TestScenario.env() != null) return; p.putString(fach(), da ? schreiben() : ""); p.flush(); }
 
     /** Schutz vor der Börsenaufsicht durch Anwalt und Rechtsabteilung. */
-    public static float schutz(GameWorld w) { Firma f = get(w); return f == null || !f.da ? 0 : Math.min(.75f, (f.chef[4] ? .4f : 0) + .12f * f.technik[9]); }
+    public static float schutz(GameWorld w) { Firma e = erste(w); float s = 0; if (e != null) for (Firma f : e.konzern) if (f.da) s = Math.max(s, Math.min(.75f, (f.chef[4] ? .4f : 0) + .12f * f.technik[9])); return s; }
 
     // ---------------------------------------------------------------- Fragen
     public static String chf(double d) {
@@ -159,7 +170,7 @@ public final class Firma implements GameSystem {
         bau[BUERO] = bau[WERK] = bau[LAGER] = 1; leute[0] = 4; leute[2] = 1; leute[3] = 1; Sparte s = new Sparte(); s.sektor = sektor; sparten.add(s);
         Teilhaber t = new Teilhaber(); t.name = meinName(); t.anteil = 1; teilhaber.add(t);
         w.toast(name + " ist gegründet. Eine Minute ist ein Monat.", 6, GOLD); AudioSystem.play(w, "erfolg", 1);
-        Markt.get(w).melden("NEU AM MARKT: " + name); ch.blockcity.missions.Achievements.gib(w, "Gründer"); sichern(); sendeT = 0;
+        Markt.get(w).melden("NEU AM MARKT: " + name); ch.blockcity.missions.Achievements.gib(w, "Gründer"); if (meineFirmen() >= 3) ch.blockcity.missions.Achievements.gib(w, "Konzernchef"); sichern(); sendeT = 0;
         return true;
     }
     private void leer() {
@@ -234,7 +245,7 @@ public final class Firma implements GameSystem {
         if (!da || gastgeber != 0) return;
         double g = Math.max(0, kasse + schwarzgeld - schuld + anlagen() * .55); for (String b : besitz) g += preisVon(b) * .7; for (int i = 0; i < Boerse.N; i++) g += beteiligung[i] * Boerse.get(w).wert(i) * .95;
         g *= 1 - frei; for (Teilhaber t : teilhaber) auszahlen(t, g * t.anteil, name + " aufgelöst");
-        Markt.get(w).melden(name + " SCHLIESST DIE TORE"); hausRechte(false); leer(); sichern(); sendeT = 0; if (Netz.zusammen()) Netz.inst.sende("$C|0|W");
+        Markt.get(w).melden(name + " SCHLIESST DIE TORE"); hausRechte(false); leer(); sichern(); sendeT = 0; if (nummer == 0 && Netz.zusammen()) Netz.inst.sende("$C|0|W");
     }
 
     // ---------------------------------------------------------------- Häuser und Läden der Firma
@@ -249,7 +260,7 @@ public final class Firma implements GameSystem {
     /** Kauft ein Haus oder einen Laden aus der Firmenkasse. Danach dürfen alle Teilhaber hinein. */
     public void kaufe(String id) { if (gastgeber != 0) { Netz.inst.sende("$C|" + gastgeber + "|K|KAUFE:" + id + "|0|0"); return; } String t = kaufeHier(id); w.toast(t, 3.5f, GOLD); }
     private String kaufeHier(String id) {
-        if (!da || besitz.contains(id, false)) return "Das gehört der Firma schon";
+        if (!da) return "Diese Firma gibt es nicht"; for (Firma f : konzern) if (f.da && f.besitz.contains(id, false)) return f == this ? "Das gehört der Firma schon" : "Das gehört schon deiner " + f.name;
         if (id.startsWith("g:")) { Grundbuch.Objekt o = Grundbuch.get(w).finde(id.substring(2)); if (o == null || Grundbuch.get(w).mein(o) || Grundbuch.get(w).besitzer(o) != null) return "Das ist nicht zu haben"; }
         else for (HomeSystem.Home h : HomeSystem.get(w).homes) if (h.id.equals(id.substring(2)) && h.owned) return "Das Haus gehört dir schon privat";
         double k = preisVon(id); if (k <= 0) return "Das ist nicht zu haben"; if (kasse < k) return "In der Firmenkasse fehlen " + chf(k - kasse);
@@ -258,14 +269,16 @@ public final class Firma implements GameSystem {
     private String besitzWeg(int i) { if (i < 0 || i >= besitz.size) return null; String id = besitz.get(i); hausRechte(false); besitz.removeIndex(i); hausRechte(true); double g = preisVon(id) * .7; kasse += g; return nameVon(id) + " verkauft, " + chf(g); }
     /** Schlüssel für alle Häuser der Firma verteilen oder einziehen. */
     private void hausRechte(boolean ja) {
-        for (HomeSystem.Home h : HomeSystem.get(w).homes) if (h.firma && (!ja || !besitz.contains("h:" + h.id, false))) { h.firma = false; h.owned = false; }
-        for (Grundbuch.Objekt o : Grundbuch.get(w).alle()) o.firma = ja && besitz.contains("g:" + o.id, false);
-        if (ja) for (HomeSystem.Home h : HomeSystem.get(w).homes) if (besitz.contains("h:" + h.id, false) && !h.owned) { h.owned = true; h.firma = true; }
+        Array<String> b = new Array<>(); for (Firma f : konzern) if (f != null && f.da && (f != this || ja)) b.addAll(f.besitz); // jede Firma des Konzerns zählt
+        for (HomeSystem.Home h : HomeSystem.get(w).homes) if (h.firma && !b.contains("h:" + h.id, false)) { h.firma = false; h.owned = false; }
+        for (Grundbuch.Objekt o : Grundbuch.get(w).alle()) o.firma = b.contains("g:" + o.id, false);
+        for (HomeSystem.Home h : HomeSystem.get(w).homes) if (b.contains("h:" + h.id, false) && !h.owned) { h.owned = true; h.firma = true; }
         HomeSystem.get(w).schilder();
     }
 
     // ---------------------------------------------------------------- Rechnen
     @Override public void update(GameWorld world, float dt) {
+        if (nummer == 0) for (int i = 1; i < PLAETZE; i++) konzern[i].update(world, dt);
         for (int i = fremde.size - 1; i >= 0; i--) if ((fremde.get(i).alter += dt) > 25) fremde.removeIndex(i);
         if (gastgeber != 0) { if ((gastT += dt) > 20 || !Netz.zusammen()) { hausRechte(false); leer(); gastgeber = 0; ladenEigene(); } fragenZeigen(); return; }
         if (!da) { fragenZeigen(); return; }
@@ -275,11 +288,11 @@ public final class Firma implements GameSystem {
         if ((minute -= dt) <= 0) { minute = 60; monatsende(); }
         if ((ereignisT -= dt) <= 0) { ereignisT = MathUtils.random(170, 300); if (monat >= 2) Ereignisse.zufall(this, w); }
         if ((auftragT -= dt) <= 0) { auftragT = MathUtils.random(130, 260); if (angebot == null && auftraege.size < 4) neuesAngebot(null, 1); }
-        if (Netz.zusammen() && (sendeT -= dt) <= 0) { sendeT = teilhaber.size > 1 ? 3 : 8; Netz.inst.sende("$C|0|S|" + schreiben()); for (Teilhaber t : teilhaber) if (t.guthaben >= 1 && t != teilhaber.first() && da(t) != null) auszahlen(t, 0, "Gewinnanteil von " + name); }
+        if (Netz.zusammen() && (sendeT -= dt) <= 0) { sendeT = teilhaber.size > 1 ? 3 : 8; Netz.inst.sende(nummer == 0 ? "$C|0|S|" + schreiben() : "$C|0|Z|" + nummer + "|" + schreiben()); for (Teilhaber t : teilhaber) if (t.guthaben >= 1 && t != teilhaber.first() && da(t) != null) auszahlen(t, 0, "Gewinnanteil von " + name); }
         fragenZeigen();
     }
     private boolean rechte;
-    private void ladenEigene() { if (p != null) try { lesen(p.getString("stand", "")); rechte = false; } catch (RuntimeException e) { da = false; } }
+    private void ladenEigene() { if (p != null) try { lesen(p.getString(fach(), "")); rechte = false; } catch (RuntimeException e) { da = false; } }
     void allen(String t, Color c) { w.toast(name + ": " + t, 4, c); if (teilhaber.size > 1 && Netz.zusammen()) for (Teilhaber q : teilhaber) { Mitspieler m = da(q); if (m != null) Netz.inst.sende("$C|" + m.nr + "|T|" + t.replace('|', ' ')); } }
 
     /** Ein Dreissigstel Monat: herstellen, verkaufen, forschen. */
@@ -290,7 +303,7 @@ public final class Firma implements GameSystem {
             Sparte s = sparten.get(i); float[] v = WERTE[s.sektor]; double sp = stueckpreis(s);
             float hier = Math.min(s.linien * 10, leute[0] * (float) s.linien / alleLinien);
             double neu = hier * proKopf(s) * dt, frei = Math.max(0, lagerPlatz() / sparten.size - s.lager * sp); neu = Math.min(neu, frei);
-            double mat = neu * v[1] * m.rohstoff * (1 - .08 * technik[2]); if (kasse < mat) { neu *= Math.max(0, kasse) / Math.max(1, mat); mat = Math.max(0, kasse); }
+            double mat = neu * v[1] * m.rohstoff * (1 - .08 * technik[2]) * (1 - .04 * (meineFirmen() - 1)); if (kasse < mat) { neu *= Math.max(0, kasse) / Math.max(1, mat); mat = Math.max(0, kasse); }
             s.lager += neu / sp; kasse -= mat; jetzt[2] -= mat;
             float zielQ = 34 + 13 * technik[0] + moral * .22f + (lohn - 1) * 18 + 2 * bau[LABOR]; s.qualitaet += (MathUtils.clamp(zielQ, 5, 100) - s.qualitaet) * .05f;
             // Aufträge zuerst
@@ -370,18 +383,19 @@ public final class Firma implements GameSystem {
         if (fragen.size == 0 || MenuUi.isOpen() || w.player.dead || w.wantedLevel > 0 || w.paused || w.player.vehicle != null && Math.abs(w.player.vehicle.speed) > 4 || ch.blockcity.missions.MissionSystem.get(w).active != null || ch.blockcity.minigames.Minigames.get(w).isBusy() || ch.blockcity.activities.PhoneHud.istOffen()) return;
         AudioSystem.play(w, "gong", .8f); MenuUi.open(fragen.removeIndex(0));
     }
-    public void einladen(Mitspieler m, int prozent, double preis) { if (da && gastgeber == 0 && Netz.zusammen()) { Netz.inst.sende("$C|" + m.nr + "|E|" + prozent + "|" + (long) preis + "|" + name); w.toast("Einladung an " + m.name + " geschickt", 3, BLAU); } }
+    public void einladen(Mitspieler m, int prozent, double preis) { if (nummer != 0) { w.toast("Teilhaber gibt es nur bei deiner ersten Firma.", 4, ROT); return; } if (da && gastgeber == 0 && Netz.zusammen()) { Netz.inst.sende("$C|" + m.nr + "|E|" + prozent + "|" + (long) preis + "|" + name); w.toast("Einladung an " + m.name + " geschickt", 3, BLAU); } }
 
     // ---------------------------------------------------------------- Netz
     public void lies(Mitspieler m, String[] q) {
         int an = Integer.parseInt(q[2]); if (an != 0 && an != Netz.inst.ich) return;
         switch (q[3]) {
             case "S" -> {
-                String roh = q[4]; bauten(m, roh);
+                String roh = q[4]; bauten(m, roh, 0);
                 boolean dabei = roh.contains("~" + meinName() + "^") && !roh.startsWith("0"); if (!dabei) { if (gastgeber == m.nr) { hausRechte(false); leer(); gastgeber = 0; ladenEigene(); w.toast("Du gehörst nicht mehr zur Firma", 3, ROT); } return; }
                 if (da && gastgeber == 0) return; // ich habe schon eine eigene
                 boolean neu = gastgeber != m.nr; gastgeber = m.nr; gastT = 0; String alt = String.join(",", besitz); lesen(roh); if (neu || !alt.equals(String.join(",", besitz))) hausRechte(true); if (neu) w.toast("Du bist Teilhaber von " + name, 4, GOLD);
             }
+            case "Z" -> bauten(m, q[5], MathUtils.clamp(i(q[4]), 1, PLAETZE - 1));
             case "K" -> { if (gastgeber != 0 || finde(m.name) == null) return; String t = q[4].startsWith("KAUFE:") ? kaufeHier(q[4].substring(6)) : befehl(q[4], Integer.parseInt(q[5]), Double.parseDouble(q[6]), m); if (t != null) Netz.inst.sende("$C|" + m.nr + "|T|" + t); sendeT = Math.min(sendeT, .3f); }
             case "T" -> { meldung = q[4]; meldungT = 3; w.toast(q[4], 3, BLAU); }
             case "G" -> w.addMoney((int) Math.max(0, Math.min(GameWorld.MAX_GELD, Long.parseLong(q[4]))), q[5]);
@@ -399,8 +413,8 @@ public final class Firma implements GameSystem {
             default -> { }
         }
     }
-    private void bauten(Mitspieler m, String roh) {
-        String[] t = roh.split(";", -1); if (t[0].equals("0")) return; Fremd f = null; for (Fremd q : fremde) if (q.nr == m.nr) f = q; if (f == null) { f = new Fremd(); f.nr = m.nr; fremde.add(f); }
+    private void bauten(Mitspieler m, String roh, int nr) {
+        String[] t = roh.split(";", -1); if (t[0].equals("0")) return; Fremd f = null; for (Fremd q : fremde) if (q.nr == m.nr && q.slot == nr) f = q; if (f == null) { f = new Fremd(); f.nr = m.nr; f.slot = nr; fremde.add(f); }
         f.alter = 0; f.name = stil(i(t[1]), i(t[2])); f.farbe = i(t[3]); f.platz = i(t[4]); String[] b = t[9].split(","); for (int k = 0; k < BAUTEN; k++) f.bau[k] = i(b[k]); f.sektor = i(t[16].split("/")[0].split(",")[0]);
     }
 
@@ -451,5 +465,6 @@ public final class Firma implements GameSystem {
     }
     public void debugFrage(int i) { Ereignisse.zeige(this, w, i); }
     public GameWorld welt() { return w; }
+    public void debugVoll() { java.util.Arrays.fill(bau, 5); }
     @Override public void render3d(GameWorld world, ch.blockcity.render.RenderContext ctx) { }
 }

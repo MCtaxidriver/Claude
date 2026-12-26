@@ -23,10 +23,12 @@ public final class FirmaApp extends PhoneApp {
 
     @Override public String title() { return "FIRMA"; }
     @Override public boolean gross() { return true; }
-    @Override public void onOpen() { super.onOpen(); sicher = false; }
+    @Override public void onOpen() { super.onOpen(); sicher = false; f = Firma.get(world); if (f != null) freierPlatz(); }
 
     @Override protected void draw(Hud hud, float x, float y, float w, float h, float m) {
         this.hud = hud; f = Firma.get(world); this.x = x + m; this.y = y + m * .8f; this.w = w - 2 * m; hh = h - m * 1.4f; this.m = m = Math.max(m, hud.textHeight(.7f) * 1.12f);
+        // Oben die Reiter für bis zu vier Firmen
+        Firma e = Firma.erste(world); float rh = m * 2, rw = this.w / Firma.PLAETZE; for (int i = 0; i < Firma.PLAETZE; i++) { Firma q = e.konzern[i]; boolean an = i == e.gewaehlt; int c0 = q.da ? Firma.FARBEN[q.farbe % 8] : 0x303848; float k0 = an ? 300f : 620f; btn(hud, this.x + i * rw, this.y + hh - rh, rw - m * .3f, rh, q.da ? q.name + "  " + Firma.chf(q.wert()) : "+ NEUE FIRMA", .72f, (c0 >> 16 & 255) / k0, (c0 >> 8 & 255) / k0, (c0 & 255) / k0, 900 + i); } hh -= rh + m * .5f;
         if (!f.da) { gruendung(); return; }
         float lw = this.w * .17f, th = hh / TAB.length;
         for (int i = 0; i < TAB.length; i++) { boolean an = i == tab, ruf = i == 1 && f.angebot != null; btn(hud, this.x, this.y + hh - (i + 1) * th + th * .06f, lw, th * .88f, TAB[i], .75f, an ? .75f : ruf ? .2f : .16f, an ? .5f : ruf ? .55f : .2f, an ? .12f : ruf ? .45f : .28f, T0 + i); }
@@ -195,6 +197,7 @@ public final class FirmaApp extends PhoneApp {
     // ---------------------------------------------------------------- Knöpfe
     @Override protected void press(int id) {
         f = Firma.get(world); ch.blockcity.audio.AudioSystem.play(world, "tippen", .5f);
+        if (id >= 900) { f.waehle(id - 900); f = Firma.get(world); tab = seite = 0; sicher = false; freierPlatz(); return; }
         if (!f.da) { gruende(id - NEU); return; }
         if (id < NEU) { tab = id; seite = 0; sicher = false; return; }
         int a = id - A;
@@ -217,7 +220,9 @@ public final class FirmaApp extends PhoneApp {
             default -> { }
         }
     }
+    /** Springt zum nächsten Standort, auf dem noch keine meiner Firmen steht. */
+    private void freierPlatz() { int n = Math.max(1, Campus.get(world).anzahl()); for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; }
     private void gruende(int a) {
-        if (a >= 0 && a < Markt.N) sektor = a; else if (a >= 30) farbe = a - 30; else switch (a) { case 11 -> v++; case 12 -> h++; case 13 -> platz = (platz + 1) % Math.max(1, Campus.get(world).anzahl()); case 14 -> kapital = (kapital + 1) % KAPITAL.length; case 15 -> { if (f.gruenden(v, h, farbe, sektor, platz, KAPITAL[kapital])) tab = 0; else say("Dafür fehlt dir Bargeld. Kredit gibt es in der App BANK", 3); } default -> { } }
+        if (a >= 0 && a < Markt.N) sektor = a; else if (a >= 30) farbe = a - 30; else switch (a) { case 11 -> v++; case 12 -> h++; case 13 -> { platz = (platz + 1) % Math.max(1, Campus.get(world).anzahl()); freierPlatz(); } case 14 -> kapital = (kapital + 1) % KAPITAL.length; case 15 -> { freierPlatz(); if (f.gruenden(v, h, farbe, sektor, platz, KAPITAL[kapital])) tab = 0; else say("Dafür fehlt dir Bargeld. Kredit gibt es in der App BANK", 3); } default -> { } }
     }
 }

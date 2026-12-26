@@ -13,7 +13,7 @@ public abstract class PhoneApp {
     protected GameWorld world;
     /** Schliesst das ganze Handy. */
     protected Runnable closePhone;
-    private static final int MAX = 72;
+    private static final int MAX = 96;
     private final float[] bx = new float[MAX], by = new float[MAX], bw = new float[MAX], bh = new float[MAX];
     private final int[] bid = new int[MAX];
     /** Fläche in einer Liste: Sie löst erst beim Loslassen aus, damit ich die Liste ziehen kann. */

@@ -87,7 +87,7 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
     protected void tick(float dt) { }
     /** Wenn ich selber am Steuer bin, gibt es keine Mitfahrt. */
     protected boolean gesperrt() { return false; }
-    protected static String schoen(String s) { return ch.blockcity.politik.Politik.klein(s); }
+    public static String schoen(String s) { return ch.blockcity.politik.Politik.klein(s); }
 
     // ---------------------------------------------------------------- Anzeige
     protected void anmelden(GameScreen s, String id) { bAnkommen = s.touch.addButton(id + "An", "ANKOMMEN", -.2f, .3f, .1f, TouchControls.FOOT); bSicht = s.touch.addButton(id + "Sicht", "SICHT", -.44f, .3f, .08f, TouchControls.FOOT); bAnkommen.visible = bSicht.visible = false; s.hud.overlays.add(this); }

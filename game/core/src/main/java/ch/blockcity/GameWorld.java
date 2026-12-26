@@ -149,6 +149,8 @@ public class GameWorld {
         systems.add(new ch.blockcity.verkehr.Metro(this));
         systems.add(new ch.blockcity.verkehr.Netzplan(this));
         systems.add(new ch.blockcity.fussball.Stadion(this));
+        systems.add(new ch.blockcity.betrieb.Restaurant(this));
+        systems.add(new ch.blockcity.betrieb.Bauernhof(this));
         systems.add(new ch.blockcity.anlass.Fasnacht(this));
         systems.add(new ch.blockcity.anlass.Katastrophe(this));
         systems.add(new ch.blockcity.verkehr.Taxi(this));
@@ -174,6 +176,8 @@ public class GameWorld {
         ch.blockcity.knast.Gefaengnis.get(this).aufstellen();
         ch.blockcity.verkehr.Metro.get(this).aufstellen();
         ch.blockcity.fussball.Stadion.get(this).aufstellen();
+        ch.blockcity.betrieb.Restaurant.get(this).aufstellen();
+        ch.blockcity.betrieb.Bauernhof.get(this).aufstellen();
         ch.blockcity.verkehr.Taxi.get(this).aufstellen();
         ch.blockcity.npc.Tiere.get(this).aufstellen(city);
         city.koerperNeu();
