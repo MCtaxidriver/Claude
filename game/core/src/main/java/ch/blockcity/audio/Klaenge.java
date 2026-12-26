@@ -72,7 +72,7 @@ final class Klaenge {
         // Umgebung
         for (String n : new String[]{"stadt", "meer", "wind", "regen_drin", "raum"}) kreis("gegend_" + n, Synth.HALB, s -> Welt.gegend(s, n));
         for (String n : new String[]{"wald", "feld", "grillen", "regen"}) kreis("gegend_" + n, Synth.SR, s -> Welt.gegend(s, n));
-        kreis("alarm", Synth.SR, s -> Welt.gegend(s, "alarm")); kreis("sirene", Synth.SR, Motoren::sirene);
+        kreis("gugge", Synth.HALB, s -> Welt.gegend(s, "gugge")); kreis("alarm", Synth.SR, s -> Welt.gegend(s, "alarm")); kreis("sirene", Synth.SR, Motoren::sirene);
         mehr("donner", 2, Welt::donner).wie(2, 1, 800, 0, 0.9f); eins("kirche", 1, Welt::kirche).wie(0, 3, 500, 0, 0.35f).fest(); mehr("platsch", 2, (s, v) -> Welt.platsch(s)).wie(2, 1, 400, 50, 0.9f);
         kreis("rotor", Synth.SR, Motoren::rotor); kreis("propeller", Synth.SR, Motoren::propeller); kreis("duese", Synth.SR, Motoren::duese);
         kreis("ufo", Synth.SR, Motoren::ufo); eins("laser", 1, Waffen::laser).wie(2, 3, 70, 60, 0.7f);

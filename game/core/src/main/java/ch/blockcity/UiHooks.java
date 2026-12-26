@@ -24,6 +24,9 @@ public final class UiHooks {
         ch.blockcity.verkehr.UBoot.install(s);
         ch.blockcity.verkehr.Metro.install(s);
         ch.blockcity.verkehr.Netzplan.install(s);
+        ch.blockcity.fussball.Stadion.install(s);
+        ch.blockcity.anlass.Fasnacht.install(s);
+        ch.blockcity.anlass.Katastrophe.install(s);
         ch.blockcity.knast.Gefaengnis.install(s);
         s.hud.overlays.add(ch.blockcity.netz.Raeuber.get(s.world));
         // [HOME]

@@ -11,6 +11,12 @@ final class Welt {
                 Synth.Filter a = s.new Filter(170, 0.6f), b = s.new Filter(520, 0.8f); int n = 6 * s.sr;
                 return s.rund(s.schleife(6, 1, (i, t) -> { float w = s.w(); return a.tief(w) * 1.8f + b.band(w) * (0.25f + 0.55f * hoch4(Synth.wiege(i, n, 1, 0.2f)) + 0.45f * hoch4(Synth.wiege(i, n, 2, 0.7f))); }), 0.12f);
             }
+            case "gugge" -> { // Pauke, Trommel und schräges Blech, sechzehn Schläge
+                float schlag = .46f; int n = (int) (schlag * 32 * s.sr); float[] o = new float[n]; int[] mel = {0, 4, 7, 4, 9, 9, 7, -99, 5, 9, 12, 9, 7, 4, 2, -99, 0, 4, 7, 4, 9, 12, 14, 12, 11, 7, 9, 11, 12, -99, 12, -99}, bass = {0, 7, 0, 7, 5, 0, 7, 7};
+                double[] p = new double[7]; for (int i = 0; i < n; i++) { float t = i / (float) s.sr, b = t / schlag; int k = (int) b % 32; float f = b - (int) b, e = Math.min(1, f * 14) * Math.min(1, (1 - f) * 5), y = 0; if (mel[k] > -50) for (int j = 0; j < 4; j++) { double hz = 349.2 * Math.pow(2, (mel[k] + (j == 2 ? -5 : j == 3 ? -12 : 0)) / 12.0) * (1 + (j - 1.4) * .0065 + .004 * Math.sin(t * 33 + j)); p[j] += hz / s.sr; double q = p[j] - Math.floor(p[j]); y += (float) (Math.tanh((2 * q - 1) * 1.6) * .17 * e); }
+                    double bz = 87.3 * Math.pow(2, bass[k / 4 % 8] / 12.0) * (k % 2 == 0 ? 1 : 1.498); p[5] += bz / s.sr; y += .32f * e * (Synth.sin(p[5]) + .4f * Synth.sin(p[5] * 2) + .25f * Synth.sin(p[5] * 3)); p[6] += (48 + 60 * Math.exp(-f * 16)) / s.sr; if (k % 2 == 0) y += .8f * (float) Math.exp(-f * 7) * Synth.sin(p[6]); float g = k % 2 == 1 ? f : k % 4 == 2 && f > .5f ? f - .5f : 9; if (g < 1) y += .34f * s.w() * (float) Math.exp(-g * 16); o[i] = y; }
+                return s.fertig(o, .8f);
+            }
             case "wald" -> { // Wind in den Blättern
                 Synth.Filter a = s.new Filter(1500, 0.6f), b = s.new Filter(3900, 0.6f); int n = 6 * s.sr;
                 return s.rund(s.schleife(6, 1, (i, t) -> { float w = s.w(), h = 0.35f + 0.65f * Synth.wiege(i, n, 1, 0) * (0.6f + 0.4f * Synth.wiege(i, n, 3, 0.4f)); return a.band(w) * h * 0.7f + b.band(w) * h * h; }), 0.075f);

@@ -244,6 +244,9 @@ public final class Netz {
             case "KN", "KF" -> ch.blockcity.knast.Gefaengnis.get(welt).vonNetz(m, p);
             case "VS", "VD", "AH", "C", "PI", "PO" -> mehr.lies(m, p);
             case "RS", "RB", "RF", "RN", "RX" -> Raeuber.get(welt).lies(m, p);
+            case "FS", "FM" -> ch.blockcity.anlass.Fasnacht.get(welt).vonNetz(m, p);
+            case "KS", "KR" -> ch.blockcity.anlass.Katastrophe.get(welt).vonNetz(m, p);
+            case "BA", "BJ", "BP", "BZ", "BK", "BT", "BE" -> ch.blockcity.fussball.Stadion.get(welt).vonNetz(m, p);
             case "HA", "HR" -> ch.blockcity.tier.Haustier.get(welt).vonNetz(m, p);
             case "GE" -> ch.blockcity.tier.Gesten.los(m, Integer.parseInt(p[2]));
             case "RA" -> m.raum = Integer.parseInt(p[2]);

@@ -38,7 +38,7 @@ public final class Worlds {
             ch.blockcity.economy.SaveSystem.PREFS, ch.blockcity.activities.Activities.PREFS,
             ch.blockcity.activities.Challenges.PREFS, ch.blockcity.missions.Achievements.PREFS,
             ch.blockcity.minigames.Minigames.PREFS, "blockcity_landmarks", ch.blockcity.activities.spiele.SpieleApp.PREFS,
-            ch.blockcity.story.StorySystem.PREFS, ch.blockcity.world.Gipfel.PREFS, ch.blockcity.world.Winter.PREFS, ch.blockcity.world.Tierpark.PREFS, ch.blockcity.world.Heimat.PREFS, ch.blockcity.tier.Haustier.PREFS, ch.blockcity.verkehr.UBoot.PREFS, ch.blockcity.economy.Markt.PREFS, ch.blockcity.firma.Firma.PREFS, ch.blockcity.politik.Politik.PREFS, ch.blockcity.missions.Berufe.PREFS, ch.blockcity.world.Ausstellung.PREFS, ch.blockcity.economy.Boerse.PREFS, ch.blockcity.world.Blitzer.PREFS};
+            ch.blockcity.story.StorySystem.PREFS, ch.blockcity.world.Gipfel.PREFS, ch.blockcity.world.Winter.PREFS, ch.blockcity.world.Tierpark.PREFS, ch.blockcity.world.Heimat.PREFS, ch.blockcity.tier.Haustier.PREFS, ch.blockcity.verkehr.UBoot.PREFS, ch.blockcity.fussball.Stadion.PREFS, ch.blockcity.anlass.Fasnacht.PREFS, ch.blockcity.anlass.Katastrophe.PREFS, ch.blockcity.economy.Markt.PREFS, ch.blockcity.firma.Firma.PREFS, ch.blockcity.politik.Politik.PREFS, ch.blockcity.missions.Berufe.PREFS, ch.blockcity.world.Ausstellung.PREFS, ch.blockcity.economy.Boerse.PREFS, ch.blockcity.world.Blitzer.PREFS};
 
     private static Preferences g() {
         try { return Gdx.app != null ? Gdx.app.getPreferences("blockcity-worlds") : null; } catch (Throwable t) { return null; }

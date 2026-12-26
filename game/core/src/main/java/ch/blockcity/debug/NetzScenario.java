@@ -288,6 +288,9 @@ final class NetzScenario {
             case "metro" -> System.out.println(ch.blockcity.verkehr.Metro.get(w).debug(b[1], b.length > 2 ? Float.parseFloat(b[2]) : 0));
             case "auge" -> { float[] f = new float[6]; for (int i = 0; i < 6; i++) f[i] = Float.parseFloat(b[i + 1]); w.camera.overridePos.set(f[0], f[1], f[2]); w.camera.overrideLook.set(f[3], f[4], f[5]); w.camera.overrideFov = 60; w.camera.override = true; w.player.pos.set(f[0], Math.max(0, w.groundHeight(f[0], f[2], 50)), f[2]); }
             case "oev" -> { ch.blockcity.activities.PhoneHud.debugOeffne("ÖV"); if (b.length > 2) ((ch.blockcity.activities.OevApp) ch.blockcity.activities.PhoneHud.debugNach("ÖV")).debugZiel(Float.parseFloat(b[1]), Float.parseFloat(b[2]), b.length > 3); }
+            case "fas" -> System.out.println(ch.blockcity.anlass.Fasnacht.get(w).debug(b[1]));
+            case "kat" -> System.out.println(ch.blockcity.anlass.Katastrophe.get(w).debug(b[1], b.length > 2 ? Integer.parseInt(b[2]) : 0));
+            case "fuss" -> System.out.println(ch.blockcity.fussball.Stadion.get(w).debug(b[1], b.length > 2 ? Integer.parseInt(b[2]) : 0));
             case "uboot" -> System.out.println(ch.blockcity.verkehr.UBoot.get(w).debug(b[1], b.length > 2 ? Float.parseFloat(b[2]) : 0, b.length > 3 ? Float.parseFloat(b[3]) : 0));
             case "platz" -> Platzsuche.suche(w, Integer.parseInt(b[1]), Integer.parseInt(b[2]), b[3].equals("w"));
             case "falke" -> { ch.blockcity.world.Falke.get(w).debugAn(); if (b.length > 1) { w.player.pos.y += 40; w.player.vel.set(8, 0, 20); w.controls.jump = true; } }

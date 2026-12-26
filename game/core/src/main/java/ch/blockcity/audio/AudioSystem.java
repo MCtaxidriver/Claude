@@ -438,6 +438,8 @@ public class AudioSystem implements GameSystem, GameListener {
     /** Alarmanlage: läuft, solange jemand sie jeden Frame ruft. */
     public static void alarm(Vector3 pos) { AudioSystem a = inst; if (a != null && a.enabled && a.ort(pos, 90)) a.schleife(ALARM, a.klang("alarm"), 0.4f * a.ortLaut, 1, a.ortPan); }
 
+    /** Guggenmusik der Fasnacht. */
+    public static void gugge(Vector3 pos) { AudioSystem a = inst; if (a != null && a.enabled && a.ort(pos, 110)) a.schleife(ALARM, a.klang("gugge"), .75f * a.ortLaut, 1, a.ortPan); }
     /** Triebwerk der Rakete, Klang des UFOs und seines Strahls. Jeden Frame rufen, solange sie laufen. */
     public static void triebwerk(float laut) { AudioSystem a = inst; if (a != null && a.enabled) a.schleife(SCHUB, a.klang("duese"), 0.8f * laut, 0.7f, 0); }
     public static void ufo(float tempo) { AudioSystem a = inst; if (a != null && a.enabled) a.schleife(SCHUB, a.klang("ufo"), 0.35f + 0.2f * tempo, 0.8f + 0.6f * tempo, 0); }
