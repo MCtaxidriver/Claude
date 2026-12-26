@@ -551,7 +551,7 @@ public class Minigames implements GameSystem, GameListener, Hud.Overlay {
 
     /** Grund, warum gerade kein Taxi kommt, sonst null: Fahndung, Bandenstreit oder Zombie-Apokalypse. */
     public static String taxiBlock(GameWorld w) {
-        if (w.wantedLevel > 0) return "Mit Fahndung fährt kein Taxi!";
+        if (w.wantedLevel > 0) return "Mit Fahndung fährt kein Taxi!"; String kn = ch.blockcity.knast.Gefaengnis.sperre(w); if (kn != null) return kn;
         ch.blockcity.activities.Activities a = ch.blockcity.activities.Activities.get(w);
         if (a != null && a.gangs.anyHostile()) return "Du hast Streit mit einer Bande, kein Taxi!";
         Minigames m = get(w);

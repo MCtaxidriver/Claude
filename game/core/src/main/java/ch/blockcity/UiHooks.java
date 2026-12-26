@@ -20,6 +20,7 @@ public final class UiHooks {
         ch.blockcity.vehicles.Autopilot.install(s);
         ch.blockcity.verkehr.Bahn.install(s);
         ch.blockcity.verkehr.Schiffe.install(s);
+        ch.blockcity.knast.Gefaengnis.install(s);
         // [HOME]
         ch.blockcity.home.HomeHud.install(s);
         ch.blockcity.weather.WeatherHud.install(s);

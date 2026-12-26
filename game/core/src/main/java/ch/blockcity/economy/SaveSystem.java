@@ -53,6 +53,7 @@ public class SaveSystem implements GameSystem {
     private void write() {
         Preferences p = prefs();
         if (p == null) return;
+        if (ch.blockcity.Worlds.weg) return;
         if (ch.blockcity.debug.TestScenario.env() == null && !ch.blockcity.Worlds.exists(ch.blockcity.Worlds.current)) return; // keine Welt gewählt
         GameWorld w = world;
         p.putInteger("version", 1);

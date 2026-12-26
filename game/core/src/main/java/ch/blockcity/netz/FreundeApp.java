@@ -7,7 +7,7 @@ import com.badlogic.gdx.Input;
 
 /** Handy-App FREUNDE: Stadt öffnen oder beitreten, Sprüche schicken, Fangis und Wettrennen starten. */
 public final class FreundeApp extends PhoneApp {
-    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, ADRESSE = 7, ROUTE = 8, SPRUCH0 = 10, SPIEL0 = 20, ZU0 = 30, MIT0 = 60, FOLGE0 = 90;
+    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, ADRESSE = 7, ROUTE = 8, WECHSELN = 9, SPRUCH0 = 10, SPIEL0 = 20, ZU0 = 30, MIT0 = 60, FOLGE0 = 90;
     private QrCode qr;
     private String qrFuer;
 
@@ -19,6 +19,7 @@ public final class FreundeApp extends PhoneApp {
         Leitung l = Netz.leitung;
         float th = hud.textHeight(1);
         if (l == null || n == null) { fit(hud, "AUF DIESEM GERÄT GIBT ES KEINEN MULTIPLAYER", x + w / 2, y + h / 2, w - 2 * m, 1, WHITE, 1); return; }
+        if (ServerApp.allein()) { for (int i = 0; i < 3; i++) fit(hud, ServerApp.ALLEIN[i], x + w / 2, y + h * .72f - i * th * 2.2f, w - 3 * m, i == 0 ? 1.1f : .85f, i == 0 ? GOLD : WHITE, 1); btn(hud, x + w * .22f, y + h * .16f, w * .56f, th * 3.4f, "ZUM MEHRSPIELER WECHSELN", 1, .15f, .42f, .65f, WECHSELN); return; }
         float oben = y + h - m;
         fit(hud, "DU BIST " + n.meinName(), x + m, oben - th * .2f, w * .55f, 1, GOLD, 0);
         btn(hud, x + w - m - w * .3f, oben - th * 1.9f, w * .3f, th * 2.3f, "NAME ÄNDERN", .8f, .25f, .3f, .4f, NAME);
@@ -96,9 +97,10 @@ public final class FreundeApp extends PhoneApp {
         Leitung l = Netz.leitung;
         if (n == null || l == null) return;
         switch (id) {
+            case WECHSELN -> { closePhone.run(); ServerApp.hinueber(); }
             case OEFFNEN -> l.oeffnen();
             case BEITRETEN -> l.beitreten(null);
-            case ENDE -> l.schliessen();
+            case ENDE -> { var ss = ch.blockcity.economy.SaveSystem.get(world); if (ss != null) ss.saveNow(); l.schliessen(); }
             case ROUTE -> n.truppe.teilen(!n.truppe.teilen);
             case ADRESSE -> Gdx.input.getTextInput(new Input.TextInputListener() {
                 @Override public void input(String text) {

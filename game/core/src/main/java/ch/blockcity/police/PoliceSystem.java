@@ -514,8 +514,7 @@ public class PoliceSystem implements GameSystem {
     private void arrest(GameWorld w) {
         Player p = w.player;
         if (p.vehicle != null) p.exitVehicle(w);
-        int fee = Math.min(5000, Math.max(50, (int) (w.money * 0.15f)));
-        if (fee > 0) w.spendMoney(fee, "Busse");
+        int sterne = w.wantedLevel;
         CityMap.PointOfInterest poi = w.city.nearestPoi("police", p.pos);
         if (poi != null) {
             p.pos.set(poi.pos.x, w.groundHeight(poi.pos.x, poi.pos.z, 0.5f), poi.pos.z + 3f);
@@ -533,7 +532,7 @@ public class PoliceSystem implements GameSystem {
             if (c.v.driver == null || c.v.driver == c.driver) c.v.removed = true;
         }
         cars.clear();
-        w.toast("Verhaftet! Busse bezahlt.", 4f, new Color(0.5f, 0.7f, 1f, 1f));
+        ch.blockcity.knast.Gefaengnis.get(w).verhaftet(sterne);
     }
 
     // ---------- Darstellung ----------

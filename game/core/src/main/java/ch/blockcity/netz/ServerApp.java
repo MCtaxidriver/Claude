@@ -13,7 +13,7 @@ import java.util.List;
  * Die App läuft im Handy und direkt im Hauptmenü.
  */
 public final class ServerApp extends PhoneApp {
-    private static final int T0 = 1, SUCHEN = 5, DAZU = 6, OEFFNEN = 7, VERLASSEN = 8, NAME = 9, FREUNDE = 10, VOR = 11, REIN = 100, WEG = 200, MIT = 300, SPIEL = 400;
+    private static final int T0 = 1, SUCHEN = 5, DAZU = 6, OEFFNEN = 7, VERLASSEN = 8, NAME = 9, FREUNDE = 10, VOR = 11, WECHSELN = 12, REIN = 100, WEG = 200, MIT = 300, SPIEL = 400;
     private static final int PRO = 5;
     /** Vom Hauptmenü gesetzt: vor dem Beitreten zuerst eine Welt starten. */
     public interface Start { void los(String ziel); }
@@ -61,11 +61,16 @@ public final class ServerApp extends PhoneApp {
         Netz.leitung.durchsuchen(liste); neu = 12;
     }
 
+    /** In einer Einzelspieler Welt gibt es kein Netz, nur den Weg hinüber. */
+    static boolean allein() { return !ch.blockcity.Worlds.netzErlaubt(); }
+    static final String[] ALLEIN = {"DAS IST EINE EINZELSPIELER WELT.", "HIER KOMMT NIEMAND HINEIN UND NICHTS DARAUS GEHT INS NETZ.", "IM MEHRSPIELER HAST DU EINEN EIGENEN SPIELSTAND."};
+    static void hinueber() { var g = ch.blockcity.GameScreen.current; if (g != null) g.menu.zumMehrspieler(); }
     @Override protected void draw(Hud hud, float x, float y, float w, float h, float m) {
         Netz n = Netz.inst; Leitung l = Netz.leitung;
         float th = hud.textHeight(1);
         if (l == null || n == null) { fit(hud, "AUF DIESEM GERÄT GIBT ES KEINEN MULTIPLAYER", x + w / 2, y + h / 2, w - 2 * m, 1, WHITE, 1); return; }
         float top = y + h - m * .5f, bh = th * 2.3f;
+        if (start == null && allein()) { for (int i = 0; i < 3; i++) fit(hud, ALLEIN[i], x + w / 2, y + h * .72f - i * th * 2.2f, w - 3 * m, i == 0 ? 1.1f : .85f, i == 0 ? GOLD : WHITE, 1); btn(hud, x + w * .22f, y + h * .16f, w * .56f, th * 3.4f, "ZUM MEHRSPIELER WECHSELN", 1, .15f, .42f, .65f, WECHSELN); return; }
         btn(hud, x + m, top - bh, w * .2f, bh, "SERVER", .9f, tab == 0 ? .25f : .15f, tab == 0 ? .5f : .2f, tab == 0 ? .4f : .25f, T0);
         btn(hud, x + m * 1.3f + w * .2f, top - bh, w * .26f, bh, "LAUFENDE SPIELE", .9f, tab == 1 ? .25f : .15f, tab == 1 ? .5f : .2f, tab == 1 ? .4f : .25f, T0 + 1);
         fit(hud, "DU BIST " + n.meinName(), x + w * .53f, top - bh / 2 + hud.textHeight(.85f) / 2, w * .2f, .85f, GOLD, 0);
@@ -148,11 +153,12 @@ public final class ServerApp extends PhoneApp {
         Netz n = Netz.inst; Leitung l = Netz.leitung;
         if (n == null || l == null) return;
         switch (id) {
+            case WECHSELN -> { closePhone.run(); hinueber(); return; }
             case T0, T0 + 1 -> { tab = id - T0; return; }
             case SUCHEN -> { if (!l.sucheLaeuft()) suchen(); return; }
             case VOR -> { seite++; if (seite * PRO >= liste.size()) seite = 0; return; }
             case OEFFNEN -> { if (start != null) start.los(AUF); else l.oeffnen(); return; }
-            case VERLASSEN -> { l.schliessen(); return; }
+            case VERLASSEN -> { var ss = ch.blockcity.economy.SaveSystem.get(world); if (ss != null) ss.saveNow(); l.schliessen(); return; }
             case FREUNDE -> { if (start == null) ch.blockcity.activities.PhoneHud.openApp("FREUNDE"); return; }
             case NAME -> { Gdx.input.getTextInput(new Input.TextInputListener() {
                 @Override public void input(String text) { Gdx.app.postRunnable(() -> n.nenne(text)); }

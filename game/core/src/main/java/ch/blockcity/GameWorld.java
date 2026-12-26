@@ -145,6 +145,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.verkehr.Bahn(this));
         systems.add(new ch.blockcity.verkehr.Traeger(this));
         systems.add(new ch.blockcity.verkehr.Schiffe(this));
+        systems.add(new ch.blockcity.knast.Gefaengnis(this));
         systems.add(new ch.blockcity.economy.Batzen(this));
         systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]
@@ -161,6 +162,7 @@ public class GameWorld {
         ch.blockcity.verkehr.Bahn.get(this).aufstellen();
         ch.blockcity.verkehr.Traeger.get(this).aufstellen();
         ch.blockcity.verkehr.Schiffe.get(this).aufstellen();
+        ch.blockcity.knast.Gefaengnis.get(this).aufstellen();
         ch.blockcity.npc.Tiere.get(this).aufstellen(city);
         city.koerperNeu();
     }
@@ -315,10 +317,11 @@ public class GameWorld {
         player.knockdownTimer = 0;
         int fee = Math.min(money, Math.min(3000, Math.max(100, money / 10)));
         money -= fee;
-        wantedLevel = 0;
+        int sterne = wantedLevel; wantedLevel = 0;
         toast(fee > 0 ? "Spital: -" + fee + " CHF Behandlungskosten" : "Spital: kostenlos behandelt", 4f, new Color(1f, 0.6f, 0.6f, 1));
         camera.snapTo(this);
         ch.blockcity.activities.Erbe.gestorben(this);
+        var auftrag = ch.blockcity.missions.MissionSystem.get(this); if (sterne >= 3 && (auftrag == null || auftrag.active == null) && ch.blockcity.debug.TestScenario.env() == null) ch.blockcity.knast.Gefaengnis.get(this).einsperren(sterne); // die Polizei wartet schon am Bett
         for (int li = 0; li < listeners.size; li++) listeners.get(li).onPlayerRespawn(this);
     }
 

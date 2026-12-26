@@ -14,9 +14,9 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 /** Titelbildschirm, Pausemenü, Einstellungen, Hilfe, Statistik. Touch-freundlich (grosse Knöpfe). */
 public class GameMenu implements Hud.Overlay {
     @Override public boolean zeigtImAll() { return true; }
-    public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6, WORLDS = 7, NEWWORLD = 8, SERVER = 9;
+    public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6, WORLDS = 7, NEWWORLD = 8, SERVER = 9, STAENDE = 10, NEUERSTAND = 11;
     private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_ZOMBIE = 10, B_SET0 = 20,
-            B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63, B_FOTO = 64, B_SERVER = 65;
+            B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63, B_FOTO = 64, B_SERVER = 65, B_STAND = 66, B_NEUM = 67, B_SAVE = 68, B_KOPIE0 = 70;
     private static final String[] QUALITY = {"NIEDRIG", "MITTEL", "HOCH"};
 
     public int screen = TITLE;
@@ -44,13 +44,17 @@ public class GameMenu implements Hud.Overlay {
     /** Serverliste, dieselbe Seite wie die App MEHRSPIELER im Handy. */
     private final ch.blockcity.netz.ServerApp server = new ch.blockcity.netz.ServerApp();
     /** Beitreten oder öffnen aus dem Hauptmenü: braucht zuerst eine Welt. Ohne eigene lege ich eine an. */
+    private String wartet;
     private void mitWelt(String ziel) {
-        int c = ch.blockcity.Worlds.current;
-        if (ch.blockcity.Worlds.exists(c)) { play(); ch.blockcity.netz.ServerApp.los(ziel); return; }
-        int w = 0; while (w < ch.blockcity.Worlds.N && !ch.blockcity.Worlds.exists(w)) w++;
-        if (w == ch.blockcity.Worlds.N) { w = 0; ch.blockcity.Worlds.create(0, false); }
-        ch.blockcity.netz.ServerApp.merkeZiel(ziel); ch.blockcity.Worlds.load(w);
+        int s = ch.blockcity.Worlds.mehrSlot();
+        if (s < 0) { wartet = ziel; newSlot = ch.blockcity.Worlds.MEHR; screen = NEUERSTAND; return; }
+        if (s == ch.blockcity.Worlds.current) { play(); ch.blockcity.netz.ServerApp.los(ziel); return; }
+        ch.blockcity.netz.ServerApp.merkeZiel(ziel); ch.blockcity.Worlds.load(s);
     }
+    private void standGewaehlt(int s) { ch.blockcity.Worlds.waehleMehr(s); if (wartet != null) { String z = wartet; wartet = null; mitWelt(z); } else screen = SERVER; }
+    /** Aus einer Einzelspieler Welt in den Mehrspieler wechseln: speichern, dann die Serverliste. */
+    public void zumMehrspieler() { ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(gs.world); if (ss != null) ss.saveNow(); openTitle(); action(B_SERVER, 1); }
+    private static String standName(int i) { return i < 0 ? "SPIELSTAND WÄHLEN" : "SPIELSTAND " + (i - ch.blockcity.Worlds.MEHR + 1); }
 
     public GameMenu(GameScreen gs) {
         this.gs = gs; this.touch = gs.touch;
@@ -93,6 +97,7 @@ public class GameMenu implements Hud.Overlay {
         else if (n.equals("ach")) { screen = ACH; backTo = PAUSE; }
         else if (n.equals("worlds")) { screen = WORLDS; }
         else if (n.equals("server")) { action(B_SERVER, 1); return; }
+        else if (n.equals("staende")) screen = STAENDE; else if (n.equals("neuerstand")) { newSlot = 5; screen = NEUERSTAND; }
         else if (n.equals("newworld")) { screen = NEWWORLD; newSlot = 1; }
         else if (n.equals("createworld")) { if (dbgCreated) return; dbgCreated = true; newSlot = 1; action(B_CREATE, 1); return; } // Test: Welt 2 ohne Cheats
         try { int pg = Integer.parseInt(System.getenv("BLOCKCITY_MENU_PAGE")); helpPage = Math.max(0, Math.min(HELP_PAGES.length - 1, pg)); achPage = Math.max(0, Math.min(ACH_PAGES - 1, pg)); } catch (RuntimeException ignored) { }
@@ -137,6 +142,8 @@ public class GameMenu implements Hud.Overlay {
             case HELP: case STATS: case ACH: click(); if (backTo == NONE) close(); else screen = backTo; break;
             case WORLDS: case SERVER: click(); screen = TITLE; break;
             case NEWWORLD: click(); screen = WORLDS; break;
+            case STAENDE: click(); wartet = null; screen = SERVER; break;
+            case NEUERSTAND: click(); screen = STAENDE; break;
             default: break;
         }
     }
@@ -171,8 +178,11 @@ public class GameMenu implements Hud.Overlay {
             case B_SERVER: screen = SERVER; server.start = this::mitWelt; server.oeffnen(gs.world); break;
             case B_CREATE: ch.blockcity.Worlds.create(newSlot, false); ch.blockcity.Worlds.load(newSlot); break;
             case B_CREATECHEAT: ch.blockcity.Worlds.create(newSlot, true); ch.blockcity.Worlds.load(newSlot); break;
+            case B_SAVE: { var ss = ch.blockcity.economy.SaveSystem.get(gs.world); if (ss != null) ss.saveNow(); break; }
+            case B_STAND: screen = STAENDE; delArm = -1; break;
+            case B_NEUM: ch.blockcity.Worlds.create(newSlot, false); standGewaehlt(newSlot); break;
             case B_MAINMENU: {
-                ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(gs.world); if (ss != null) ss.save();
+                ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(gs.world); if (ss != null) ss.saveNow();
                 openTitle();
                 break;
             }
@@ -189,22 +199,25 @@ public class GameMenu implements Hud.Overlay {
             case B_BACK: back(); break;
             case B_ZOMBIE: close(); { ch.blockcity.minigames.Minigames mg = ch.blockcity.minigames.Minigames.get(gs.world); if (mg != null) mg.routeToLab(); } break;
             default:
-                if (id >= B_WORLD0 && id < B_WORLD0 + ch.blockcity.Worlds.N) {
+                if (id >= B_KOPIE0 && id < B_KOPIE0 + ch.blockcity.Worlds.N) { ch.blockcity.Worlds.kopiere(id - B_KOPIE0, newSlot); standGewaehlt(newSlot); }
+                else if (id >= B_WORLD0 && id < B_WORLD0 + ch.blockcity.Worlds.ALLE) {
                     int i = id - B_WORLD0;
                     delArm = -1;
+                    if (ch.blockcity.Worlds.istMehr(i)) { if (ch.blockcity.Worlds.exists(i)) standGewaehlt(i); else { newSlot = i; screen = NEUERSTAND; } return; }
                     if (!ch.blockcity.Worlds.exists(i)) { newSlot = i; screen = NEWWORLD; }
                     else if (i == ch.blockcity.Worlds.current) play();
                     else ch.blockcity.Worlds.load(i);
-                } else if (id >= B_DEL0 && id < B_DEL0 + ch.blockcity.Worlds.N) {
+                } else if (id >= B_DEL0 && id < B_DEL0 + ch.blockcity.Worlds.ALLE) {
                     int i = id - B_DEL0;
-                    if (delArm == i) { ch.blockcity.Worlds.delete(i); delArm = -1; if (i == ch.blockcity.Worlds.current) started = true; }
+                    if (delArm == i && ch.blockcity.Worlds.istMehr(i)) { delArm = -1; ch.blockcity.Worlds.zuruecksetzen(i); }
+                    else if (delArm == i) { ch.blockcity.Worlds.delete(i); delArm = -1; if (i == ch.blockcity.Worlds.current) started = true; }
                     else delArm = i;
                 } else if (id >= B_SET0) { changeSetting(id - B_SET0, dir); setDirty = true; apply(); }
         }
     }
 
     /** Links Ton, Bild und Spiel, rechts alles zur Kamera und zum Gyroskop. */
-    private static final int[] SET_ORDNUNG = {0, 1, 4, 14, 7, 6, 5, 13, 2, 3, 10, 11, 12, 15, 8, 9};
+    private static final int[] SET_ORDNUNG = {0, 1, 4, 14, 7, 6, 5, 13, 16, 2, 3, 10, 11, 12, 15, 8, 9};
     private void changeSetting(int i, int d) {
         switch (i) {
             case 0: Settings.volume = Math.max(0f, Math.min(1f, Math.round((Settings.volume + d * 0.1f) * 10f) / 10f)); break;
@@ -450,15 +463,25 @@ public class GameMenu implements Hud.Overlay {
         switch (screen) {
             case TITLE: {
                 float h = H * 0.1f, g = H * 0.022f, w = H * 0.8f, y = H * 0.42f;
-                btn(B_PLAY, "SPIELEN", cx - w / 2, y, w, h, false);
+                btn(B_PLAY, "EINZELSPIELER", cx - w / 2, y, w, h, false);
                 btn(B_SERVER, "MEHRSPIELER", cx - w / 2, y - h - g, w, h, false);
                 btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - 2 * (h + g), w, h, false);
                 btn(B_HELP, "HILFE", cx - w / 2, y - 3 * (h + g), w, h, false);
                 break;
             }
-            case SERVER: btn(B_BACK, "ZURÜCK", W * .04f, H * .9f, H * .3f, H * .08f, false); break;
+            case SERVER: btn(B_BACK, "ZURÜCK", W * .04f, H * .9f, H * .3f, H * .08f, false); btn(B_STAND, standName(ch.blockcity.Worlds.mehrSlot()), W * .96f - H * .5f, H * .9f, H * .5f, H * .08f, false); break;
+            case STAENDE: {
+                float h = H * .11f, g = H * .03f, w = W * .44f, dw = W * .24f, gap = W * .02f, y = H * .6f, x = cx - (w + gap + dw) / 2;
+                for (int i = ch.blockcity.Worlds.MEHR; i < ch.blockcity.Worlds.ALLE; i++) { float yy = y - (i - ch.blockcity.Worlds.MEHR) * (h + g); boolean da = ch.blockcity.Worlds.exists(i); btn(B_WORLD0 + i, (i == ch.blockcity.Worlds.mehrSlot() ? "> " : "") + standName(i) + (da ? "   CHF " + ch.blockcity.Worlds.money(i) : ": NEU"), x, yy, w, h, false); if (da) btn(B_DEL0 + i, delArm == i ? "WIRKLICH?" : "ZURÜCKSETZEN", x + w + gap, yy, dw, h, false); }
+                btn(B_BACK, "ZURÜCK", cx - H * .3f, H * .06f, H * .6f, H * .1f, false); break;
+            }
+            case NEUERSTAND: {
+                float h = H * .085f, g = H * .018f, w = H * .95f, y = H * .6f; btn(B_NEUM, "NEU ANFANGEN", cx - w / 2, y, w, h, false); int k = 1;
+                for (int i = 0; i < ch.blockcity.Worlds.N; i++) if (ch.blockcity.Worlds.exists(i)) { btn(B_KOPIE0 + i, "KOPIE VON WELT " + (i + 1) + "   CHF " + ch.blockcity.Worlds.money(i), cx - w / 2, y - k * (h + g), w, h, false); k++; }
+                btn(B_BACK, "ZURÜCK", cx - w / 2, H * .03f, w, h * .9f, false); break;
+            }
             case WORLDS: {
-                float h = H * 0.1f, g = H * 0.022f, w = W * 0.5f, dw = W * 0.16f, gap = W * 0.02f, y = H * 0.74f;
+                float h = H * 0.1f, g = H * 0.022f, w = W * 0.5f, dw = W * 0.16f, gap = W * 0.02f, y = H * 0.71f;
                 float x = cx - (w + gap + dw) / 2;
                 for (int i = 0; i < ch.blockcity.Worlds.N; i++) {
                     float yy = y - i * (h + g);
@@ -479,25 +502,25 @@ public class GameMenu implements Hud.Overlay {
                 break;
             }
             case PAUSE: {
-                float h = H * 0.095f, g = H * 0.02f, w = H * 0.8f, y = H * 0.72f;
+                float h = H * 0.088f, g = H * 0.016f, w = H * 0.8f, y = H * 0.73f;
                 btn(B_RESUME, "WEITER", cx - w / 2, y, w, h, false);
-                btn(B_FOTO, "FOTOMODUS", cx - w / 2, y - (h + g), w, h, false);
+                btn(B_SAVE, "SPEICHERN", cx - w / 2, y - 5 * (h + g), w, h, false); btn(B_FOTO, "FOTOMODUS", cx - w / 2, y - (h + g), w, h, false);
                 btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - 2 * (h + g), w, h, false);
                 btn(B_HELP, "HILFE", cx - w / 2, y - 3 * (h + g), w, h, false);
                 btn(B_STATS, "STATISTIK", cx - w / 2, y - 4 * (h + g), w, h, false);
-                btn(B_MAINMENU, "HAUPTMENÜ (WELTEN)", cx - w / 2, y - 5 * (h + g), w, h, false);
+                btn(B_MAINMENU, "HAUPTMENÜ", cx - w / 2, y - 6 * (h + g), w, h, false);
                 break;
             }
             case SETTINGS: {
                 if (setDirty) buildSettingLabels();
-                float h = H * 0.07f, g = H * 0.011f, colW = W * 0.44f, gap = W * 0.03f;
+                float h = H * 0.064f, g = H * 0.01f, colW = W * 0.44f, gap = W * 0.03f;
                 float y0 = H * 0.82f - h;
-                for (int n = 0; n < 16; n++) {
-                    int i = SET_ORDNUNG[n], col = n < 8 ? 0 : 1, row = n % 8;
+                for (int n = 0; n < 17; n++) {
+                    int i = SET_ORDNUNG[n], col = n < 9 ? 0 : 1, row = n % 9;
                     float x = col == 0 ? cx - gap / 2 - colW : cx + gap / 2;
                     btn(B_SET0 + i, setLabels[i], x, y0 - row * (h + g), colW, h, i == 0 || i == 2 || i == 4 || i == 11);
                 }
-                btn(B_BACK, "ZURÜCK", cx - colW / 2, y0 - 8 * (h + g), colW, h, false);
+                btn(B_BACK, "ZURÜCK", cx - colW / 2, y0 - 9 * (h + g), colW, h, false);
                 break;
             }
             default: {
@@ -577,18 +600,20 @@ public class GameMenu implements Hud.Overlay {
                 break;
             }
             case SERVER:
-                hud.drawText("MEHRSPIELER", W / 2, H * 0.975f, 1.6f, tc.set(1, 1, 1, 1), 1);
+                hud.drawText("MEHRSPIELER", W / 2, H * 0.975f, 1.6f, tc.set(.4f, .8f, 1, 1), 1);
                 server.render(gs.world, hud, W * .04f, H * .03f, W * .92f, H * .85f, 8 * s);
                 break;
-            case WORLDS: hud.drawText("WELTEN", W / 2, H * 0.95f, 2f, tc.set(1, 1, 1, 1), 1); break;
+            case WORLDS: hud.drawText("EINZELSPIELER", W / 2, H * 0.97f, 1.9f, tc.set(1, .85f, .3f, 1), 1); hud.drawText("DEINE WELTEN. HIER BIST DU ALLEIN, NIEMAND KANN BEITRETEN", W / 2, H * .885f, .8f, tc.set(.85f, .88f, .95f, 1), 1); break;
+            case STAENDE: hud.drawText("MEHRSPIELER: DEIN SPIELSTAND", W / 2, H * .95f, 1.7f, tc.set(.4f, .8f, 1, 1), 1); hud.drawText("GELD, HÄUSER UND AUTOS FÜR DIE STÄDTE DEINER FREUNDE", W / 2, H * .82f, .8f, tc.set(.85f, .88f, .95f, 1), 1); break;
+            case NEUERSTAND: hud.drawText("MEHRSPIELER: " + standName(newSlot), W / 2, H * .95f, 1.7f, tc.set(.4f, .8f, 1, 1), 1); hud.drawText("WOMIT WILLST DU BEI DEINEN FREUNDEN STARTEN?", W / 2, H * .84f, .9f, tc.set(1, 1, 1, 1), 1); hud.drawText("EINE KOPIE NIMMT ALLES MIT. DANACH LAUFEN BEIDE GETRENNT WEITER", W / 2, H * .78f, .75f, tc.set(.8f, .85f, .95f, 1), 1); break;
             case NEWWORLD:
                 hud.drawText("NEUE WELT " + (newSlot + 1), W / 2, H * 0.92f, 2f, tc.set(1, 0.85f, 0.3f, 1), 1);
                 hud.drawText("DU STARTEST IN DEINEM ERSTEN HAUS MIT EINER GARAGE", W / 2, H * 0.78f, 0.9f, tc.set(0.9f, 0.9f, 0.9f, 1), 1);
                 hud.drawText("OHNE CHEATS: KEINE CHEAT-APP UND KEINE CODES. DAS LÄSST SICH SPÄTER NICHT ÄNDERN", W / 2, H * 0.72f, 0.9f, tc.set(0.75f, 0.8f, 0.9f, 1), 1);
                 break;
             case PAUSE:
-                hud.drawText("PAUSE", W / 2, H * 0.95f, 2.2f, tc.set(1, 1, 1, 1), 1);
-                hud.drawText(ch.blockcity.activities.SpeichernApp.status(gs.world) + (Settings.autosave ? ". AUTOSPEICHERN IST AN" : ". SPEICHERN: HANDY, APP SPEICHERN"), W / 2, H * 0.06f + hud.textHeight(0.7f), 0.7f, tc.set(1f, 0.85f, 0.4f, 1), 1);
+                hud.drawText("PAUSE", W / 2, H * 0.97f, 2f, tc.set(1, 1, 1, 1), 1); hud.drawText(ch.blockcity.Worlds.titel(ch.blockcity.Worlds.current), W / 2, H * .87f, .8f, ch.blockcity.Worlds.istMehr() ? tc.set(.4f, .8f, 1, 1) : tc.set(1, .85f, .3f, 1), 1);
+                hud.drawText(ch.blockcity.activities.SpeichernApp.status(gs.world) + (Settings.autosave ? ". AUTOSPEICHERN IST AN" : ". SPEICHERN: HANDY, APP SPEICHERN"), W / 2, H * 0.03f + hud.textHeight(0.7f), 0.7f, tc.set(1f, 0.85f, 0.4f, 1), 1);
                 break;
             case SETTINGS: hud.drawText("EINSTELLUNGEN", W / 2, H * 0.95f, 1.8f, tc.set(1, 1, 1, 1), 1); break;
             case HELP: {

@@ -27,7 +27,7 @@ public final class Schiffe extends Linie {
 
     public static Schiffe get(GameWorld w) { return w.system(Schiffe.class); }
     public Schiffe(GameWorld w) { super(w); tempo = 21; schub = 1.6f; steht = 10; anzahl = 2; }
-    @Override protected String was() { return "Fähre"; } @Override protected String nummer() { return "F 3"; } @Override protected float preisFaktor() { return .8f; } @Override protected String ton() { return "horn"; }
+    @Override protected String was() { return "Fähre"; } @Override protected String nummer() { return "F 3"; } @Override protected float preisFaktor() { return .8f; } @Override protected String ton() { return "schiffshorn"; }
     @Override protected String spruch(int i) { return new String[]{"BITTE DIE MÖWEN NICHT FÜTTERN. SIE FRAGEN NICHT.", "SCHWIMMWESTEN SIND UNTER DEM SITZ. DER SITZ IST AUSVERKAUFT.", "AN BORD GIBT ES EGLIFILET. ES WAR HEUTE NOCH IM SEE.", "WER SEEKRANK IST, BITTE NACH LEE SCHAUEN."}[i % 4]; }
     public void aufstellen() {
         CityMap m = w.city; st = new Strecke(MITTE); java.util.Arrays.fill(st.y, -.6f); Object[][] q = {{"SEEBURG", 4298f, 2093f}, {"FLUGZEUGTRÄGER", 3560f, 2367f}, {"TANNFELS", 4324f, 3024f}, {"EISENAU", 3910f, 3965f}};
@@ -45,7 +45,7 @@ public final class Schiffe extends Linie {
     public Vector3 suedFrachter() { return frachter.first().pos; }
 
     @Override protected void tick(float dt) {
-        zeit += dt; var p = w.player; for (Frachter f : frachter) { f.s = (f.s + f.v * dt) % f.st.laenge; f.st.punkt(f.s, f.pos); f.yaw = f.st.yaw(f.s); if ((f.horn -= dt) <= 0) { f.horn = MathUtils.random(45, 90); if (f.pos.dst2(p.pos) < 500 * 500) AudioSystem.playAt("horn", f.pos, 1, .8f + f.art * .12f); }
+        zeit += dt; var p = w.player; for (Frachter f : frachter) { f.s = (f.s + f.v * dt) % f.st.laenge; f.st.punkt(f.s, f.pos); f.yaw = f.st.yaw(f.s); if ((f.horn -= dt) <= 0) { f.horn = MathUtils.random(45, 90); if (f.pos.dst2(p.pos) < 500 * 500) AudioSystem.playAt("schiffshorn", f.pos, 1, .8f + f.art * .12f); }
             // Rumpf schiebt Boote und Schwimmer zur Seite
             Vector3 q = p.vehicle != null ? p.vehicle.pos : p.pos; if (q.y < 9 && (p.vehicle == null || p.vehicle instanceof Boat || p.vehicle instanceof ch.blockcity.entity.Wunderwagen)) weg(q, f.pos, f.yaw, LANG / 2, BREIT / 2 + 1.5f); }
         for (int i = 0; i < anzahl; i++) if (i != faehrt) { st.punkt(ort(i), v2); Vector3 q = p.vehicle != null ? p.vehicle.pos : p.pos; if (q.y < 6 && faehrt < 0) weg(q, v2, st.yaw(ort(i)), 23, 6.5f); }

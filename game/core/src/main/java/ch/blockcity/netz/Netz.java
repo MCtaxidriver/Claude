@@ -238,6 +238,7 @@ public final class Netz {
                 if (Integer.parseInt(p[2]) == ich) welt.reportCrime(p[3], v.set(f(p[4]), 0, f(p[5])), MathUtils.clamp(Integer.parseInt(p[6]), 0, 5));
             }
             case "VH" -> { if (Integer.parseInt(p[2]) == ich && welt.wantedLevel > 0) { ch.blockcity.police.PoliceSystem ps = welt.system(ch.blockcity.police.PoliceSystem.class); if (ps != null) ps.verhaften(welt); } }
+            case "KN", "KF" -> ch.blockcity.knast.Gefaengnis.get(welt).vonNetz(m, p);
             case "RA" -> m.raum = Integer.parseInt(p[2]);
             case "N", "A", "U", "Q", "Y", "J", "UE", "UN", "GI", "IM", "BD", "SP" -> umfeld.lies(m, p);
             case "$B", "$V", "$Z", "$G", "$A", "$N", "$K" -> ch.blockcity.economy.Grundbuch.get(welt).lies(m, p);

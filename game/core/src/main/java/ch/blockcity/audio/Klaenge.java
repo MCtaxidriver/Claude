@@ -78,7 +78,7 @@ final class Klaenge {
         kreis("ufo", Synth.SR, Motoren::ufo); eins("laser", 1, Waffen::laser).wie(2, 3, 70, 60, 0.7f);
         mehr("klack", 3, (s, v) -> Welt.spiel(s, "klack")).wie(1, 4, 25, 25, 0.8f); for (String n : new String[]{"versenkt", "dart", "gong", "peitsche"}) eins(n, 1, s -> Welt.spiel(s, n)).wie(2, 2, 60, 30, 0.9f);
         // Innenräume und Meldungen
-        for (String n : new String[]{"tuer_auf", "tuer_zu", "treppe", "zug_vorbei", "horn", "lift_tuer", "lift_fahrt", "lift_gong", "kasse", "geld", "tresor", "gitter", "schloss_ok", "schloss_falsch", "schloss_auf", "bohren", "schere", "rascheln", "essen", "heilen"})
+        for (String n : new String[]{"tuer_auf", "tuer_zu", "treppe", "zug_vorbei", "schiffshorn", "pfeife", "lift_tuer", "lift_fahrt", "lift_gong", "kasse", "geld", "tresor", "gitter", "schloss_ok", "schloss_falsch", "schloss_auf", "bohren", "schere", "rascheln", "essen", "heilen"})
             eins(n, 1, s -> Welt.ding(s, n)).wie(n.startsWith("ra") || n.equals("bohren") ? 1 : 2, 1, n.equals("kasse") || n.equals("geld") ? 350 : 140, 35, 0.8f);
         for (String n : new String[]{"nachricht", "foto", "pickup", "auftrag", "mission", "gescheitert", "erfolg", "fahndung"}) eins(n, 1, s -> Welt.zeichen(s, n)).wie(n.equals("pickup") ? 2 : 3, 1, n.equals("pickup") ? 90 : 600, 0, 0.85f).fest();
         return new Array<>(liste);
