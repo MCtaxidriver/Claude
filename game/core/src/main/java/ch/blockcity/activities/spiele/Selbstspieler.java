@@ -32,7 +32,8 @@ public final class Selbstspieler {
             return;
         }
         if ((warte -= dt) > 0 || s.aus) return;
-        if (s instanceof Tram a) tram(a);
+        if (s instanceof GrueziLauf a) gruezi(a);
+        else if (s instanceof Tram a) tram(a);
         else if (s instanceof Lagerhaus a) lager(a);
         else if (s instanceof Abriss a) abriss(a);
         else if (s instanceof Geldstapel a) geld(a);
@@ -43,6 +44,12 @@ public final class Selbstspieler {
         else if (s instanceof EggRace a) egg(a);
     }
 
+    private void gruezi(GrueziLauf a) {
+        warte = .05f; if (verlieren) return;
+        GrueziLauf.Ding v = a.vorMir();
+        if (v != null && v.d < 5 && a.gruss < .5f) { float[] r = v.art == GrueziLauf.GRUPPE ? a.knopfA : a.knopfE; tipp(r[0] + r[2] / 2, r[1] + r[3] / 2); return; }
+        for (GrueziLauf.Ding k : a.weg) if ((k.art == GrueziLauf.KUH || k.art == GrueziLauf.STEIN) && k.spur == a.spur && k.d > 0 && k.d < a.tempo * .32f && a.sprung < 0) { wisch(s.breite / 2, 40, 0, 14); return; }
+    }
     private void richte(int r) { wisch(s.breite / 2, 50, Tram.DX[r] * 12, Tram.DY[r] * 12); }
 
     /** Kürzester Weg zum Fahrgast mit Breitensuche, sonst irgendein freies Feld. */

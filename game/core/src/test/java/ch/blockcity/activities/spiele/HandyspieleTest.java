@@ -11,7 +11,7 @@ class HandyspieleTest {
     private static final float DT = 1 / 120f;
 
     static Spiel[] alle() {
-        return new Spiel[]{new Tram(), new Lagerhaus(), new Abriss(), new Geldstapel(), new Blindgaenger(), new Stadttaube(), new Hochhaus(), new Viererreihe(), new EggRace()};
+        return new Spiel[]{new Tram(), new Lagerhaus(), new Abriss(), new Geldstapel(), new Blindgaenger(), new Stadttaube(), new Hochhaus(), new Viererreihe(), new EggRace(), new GrueziLauf()};
     }
 
     static Selbstspieler spieler(Spiel s) {

@@ -20,7 +20,7 @@ public final class SpieleApp extends PhoneApp {
     /** Breite der Seitenleiste in Feldeinheiten. */
     private static final float LEISTE = 34;
 
-    private final Spiel[] spiele = {new Tram(), new Lagerhaus(), new Abriss(), new Geldstapel(), new Blindgaenger(), new Stadttaube(), new Hochhaus(), new Viererreihe(), new EggRace()};
+    private final Spiel[] spiele = {new Tram(), new Lagerhaus(), new Abriss(), new Geldstapel(), new Blindgaenger(), new Stadttaube(), new Hochhaus(), new Viererreihe(), new EggRace(), new GrueziLauf()};
     private final Bild<?>[] bilder = new Bild<?>[spiele.length];
     private final Stift stift = new Stift();
     private int aktiv = -1, lohnTag = -1;
@@ -213,7 +213,7 @@ public final class SpieleApp extends PhoneApp {
         p.setze(hud, x, y, k, b);
         p.text("SPIELE", 3, 97, 6, 60, 0xffe27a, 0);
         p.text(lohnFrei() ? "ERSTER REKORD HEUTE: CHF 40" : "BELOHNUNG HEUTE SCHON GEHOLT", b - 3, 96.4f, 4, b - 45, lohnFrei() ? 0x9fe8a8 : 0xa9b6c8, 2);
-        int sp = 3, ze = 3;
+        int sp = 4, ze = 3;
         float g = 2.5f, kw = (b - 2 * 3 - (sp - 1) * g) / sp, kh = (87 - (ze - 1) * g) / ze;
         // Schmale Kacheln (4:3) zeigen den Namen unter dem Bild, breite daneben
         boolean schmal = kw < 52;

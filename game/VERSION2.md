@@ -1,3 +1,23 @@
+# Block City 3 · Version 3.5: Über den Wolken
+
+[APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v35)
+
+![Glaslift zur Skybar](docs/version2/v35/skylift.jpg)
+
+Der Versionscode steigt auf 16, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 3.5.
+
+| Bereich | Inhalt |
+|---|---|
+| Motoren | 16 Bauarten vom Dreizylinder bis zum V10 und Elektro, jedes Modell eigene Stimmlage. Zündfolge und Auspuffrohr werden wirklich gerechnet, kein gefiltertes Rauschen mehr. |
+| Abseits der Strasse | Kies, Gras und Sand aus einzelnen Körnern, Löcher und Steinschlag nach gefahrenem Weg. |
+| Radio | Sechs Sender, Bedienfeld neben dem Tacho, Taste N am Computer. Die Wahl bleibt gespeichert. |
+| Kamera | Hält Abstand zu Wänden. Vorher schnitt sie Löcher in Fassaden, man sah ins leere Haus. |
+| Linienflug | Zwischen Stadtflughafen und Westfeld, 20 % billiger als das Taxi, mit Flugszene zum Überspringen. |
+| Skybar | Glaslift an der Südwand des Hochwil Tower, Bar, Tanzfläche, Fernrohr, Sprungbrett mit Fallschirm. |
+| Bank und Markt | Eigene Beträge, Kredite, Leitzins mit Entscheiden der Nationalbank, Konjunktur und Nachfrage in zehn Branchen. |
+| Börse | Elf Aktien. Tipps aus der Skybar stimmen wirklich, aber die Aufsicht zählt mit. |
+| Grüezi Lauf | Handyspiel auf dem Wanderweg. Die Idee stammt vom Spiel Grüezi Run von Fritz Menzer, Bild, Regeln und Code sind eigen. |
+
 # Block City 3 · Version 3.4: Hoch hinaus
 
 [APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v34)

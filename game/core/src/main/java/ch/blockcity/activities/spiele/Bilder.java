@@ -7,6 +7,7 @@ final class Bilder {
     private Bilder() { }
 
     static Bild<?> zu(Spiel s) {
+        if (s instanceof GrueziLauf a) return new GrueziBild(a);
         if (s instanceof Tram a) return new TramBild(a);
         if (s instanceof Lagerhaus a) return new LagerBild(a);
         if (s instanceof Abriss a) return new AbrissBild(a);
