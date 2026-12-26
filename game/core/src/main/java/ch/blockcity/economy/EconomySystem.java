@@ -556,8 +556,28 @@ public class EconomySystem implements GameSystem {
     }
     private int jetPreis = FESTPREIS + 1300000;
     /** Test: durch alle Runden kaufen. */
+    public void jetKaufen(CityMap.PointOfInterest shop) { festpreis(shop, 0); }
+    public static final int FLUGZEUGE = 6;
+    public ch.blockcity.entity.Vehicle flugzeug(int i) { ch.blockcity.entity.Vehicle v = myAc[i]; return v == null || v.removed || v.exploded ? null : v; }
+    /** Bringt ein gekauftes Flugzeug auf die nächste freie Fläche bei mir. */
+    public String flugzeugHolen(int kind) {
+        if (!hatFlugzeug(kind)) return "GEHÖRT DIR NOCH NICHT"; if (world.player.vehicle != null) return "STEIG ZUERST AUS"; if (world.city.fremd != null || world.city.innen != null && world.city.innen.drin(world.player.pos)) return "GEH ZUERST HINAUS"; if (world.player.pos.y > 6) return "HIER OBEN IST KEIN PLATZ";
+        if (!findFreeSpot(world.player.pos.x, world.player.pos.z, false, kind == 2 ? 26 : 18, spot)) return "KEIN PLATZ HIER. GEH ZU EINER WIESE ODER ZUM FLUGHAFEN"; if (myAc[kind] != null) myAc[kind].removed = true; hinstellen(kind); return ch.blockcity.politik.Politik.klein(flugzeugName(kind)).toUpperCase(java.util.Locale.ROOT) + " STEHT " + Math.round(spot.dst(world.player.pos)) + " M NEBEN DIR";
+    }
     public void debugJet() { festpreis(world.city.nearestPoi("plane_shop", world.player.pos), 0); }
 
+    private void hinstellen(int kind) {
+        float yaw = (float) Math.PI / 2f;
+        ch.blockcity.entity.Vehicle v;
+        switch (kind) {
+            case 0: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.PROP, spot.x, spot.z, yaw); break;
+            case 1: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.STUNT, spot.x, spot.z, yaw); break;
+            case 2: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.JET, spot.x, spot.z, yaw); break;
+            case 5: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.F35, spot.x, spot.z, yaw); break;
+            default: v = ch.blockcity.aircraft.Helicopter.create(world, kind == 4, spot.x, 0f, spot.z, yaw); break;
+        }
+        myAc[kind] = v; var g = ch.blockcity.nav.Navigator.get(world); if (g != null && spot.dst2(world.player.pos) > 100) g.setWaypoint(spot.x, spot.z, flugzeugName(kind)); // so finde ich es sofort
+    }
     private void buyAircraft(CityMap.PointOfInterest shop, int kind) {
         int price = kind == 5 ? jetPreis : AC_PRICE[kind];
         boolean own = (acMask & (1 << kind)) != 0;
@@ -573,16 +593,7 @@ public class EconomySystem implements GameSystem {
             ch.blockcity.economy.SaveSystem ss = ch.blockcity.economy.SaveSystem.get(world);
             if (ss != null) ss.save();
         }
-        float yaw = (float) Math.PI / 2f;
-        ch.blockcity.entity.Vehicle v;
-        switch (kind) {
-            case 0: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.PROP, spot.x, spot.z, yaw); break;
-            case 1: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.STUNT, spot.x, spot.z, yaw); break;
-            case 2: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.JET, spot.x, spot.z, yaw); break;
-            case 5: v = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.F35, spot.x, spot.z, yaw); break;
-            default: v = ch.blockcity.aircraft.Helicopter.create(world, kind == 4, spot.x, 0f, spot.z, yaw); break;
-        }
-        myAc[kind] = v;
+        hinstellen(kind);
         MenuUi.close();
         if (kind == 5) world.toast(own ? "Deine F-35 steht bereit. Das Software Update folgt später." : "Deine F-35 steht auf dem Vorfeld! Lärmschutz, Hangar und Software werden separat verrechnet.", 6f, new Color(0.5f, 1f, 0.6f, 1));
         else world.toast("Dein " + AC_NAMES[kind] + " steht auf dem Vorfeld!", 4f, new Color(0.5f, 1f, 0.6f, 1));

@@ -28,7 +28,7 @@ public class PhoneHud implements Hud.Overlay {
             {"7007", "HELIKOPTER"}, {"5150", "VOLLE GESUNDHEIT"}, {"1969", "MONDGRAVITATION"}, {"2400", "UHRZEIT +6 H"}};
     /** Reihenfolge der Startseite. Apps, die hier fehlen, hänge ich hinten an. */
     private static final String[] ORDNUNG = {"WEGWEISER", "AUFTRÄGE", "BERUFE", "STORY", "AGENT", "MEHRSPIELER", "FREUNDE", "IMMOBILIEN", "FÄHIGKEITEN", "SPIELE", "ERFOLGE", "STATISTIK", "SPEICHERN",
-            "AUTOS", "WAFFEN", "FIRMA", "POLITIK", "BÖRSE", "BATZEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI RUFEN", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
+            "AUTOS", "WAFFEN", "FIRMA", "POLITIK", "BÖRSE", "BATZEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI RUFEN", "FLUG", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
     private static final String[] SEITEN = {"ERFOLGE", "TAXI RUFEN", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
     private static final int[] SEITEN_ID = {B_ERFOLGE, B_TAXI, B_LAWYER, B_KEYPAD, B_STATS, B_CHEATS};
     private static final Color WHITE = new Color(1, 1, 1, 1), GREEN = new Color(0.4f, 1f, 0.5f, 1),
@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final GarageApp garageApp = new GarageApp();
     private final AuftraegeApp auftraege = new AuftraegeApp();
     private final ch.blockcity.activities.spiele.SpieleApp spiele = new ch.blockcity.activities.spiele.SpieleApp();
-    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new WegweiserApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new WegweiserApp(), new FlugApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -241,6 +241,13 @@ public class PhoneHud implements Hud.Overlay {
         if (n == null || !n.hasWp) return -1;
         float dx = n.wpX - world.player.pos.x, dz = n.wpZ - world.player.pos.z;
         return Math.max(TAXI_PER_100M, Math.round((float) Math.sqrt(dx * dx + dz * dz) / 100f * TAXI_PER_100M));
+    }
+
+    public static int taxiPreis(GameWorld w, com.badlogic.gdx.math.Vector3 v) { return Math.max(TAXI_PER_100M, Math.round(v.dst(w.player.pos) / 100f * TAXI_PER_100M)); }
+    /** Taxi direkt an einen Ort, zum Beispiel vor den Abflugschalter. Gibt den Grund zurück, wenn es nicht geht. */
+    public static String taxiNach(GameWorld w, com.badlogic.gdx.math.Vector3 v) {
+        String no = ch.blockcity.minigames.Minigames.taxiBlock(w); if (no != null) return no; if (last == null || !w.spendMoney(taxiPreis(w, v), "Taxi")) return "ZU WENIG GELD"; Challenges.bump(Challenges.TAXI);
+        last.fadeX = v.x; last.fadeZ = v.z; last.fadeTp = true; last.fade = 1; last.setOpen(false); return null;
     }
 
     private void doTaxi() {
@@ -495,6 +502,7 @@ public class PhoneHud implements Hud.Overlay {
             case "FÄHIGKEITEN": cr = 0.45f; cg = 0.25f; cb = 0.75f; break;
             case "BATZEN": cr = 0.95f; cg = 0.62f; cb = 0.12f; break;
             case "WEGWEISER": cr = .1f; cg = .45f; cb = .3f; break;
+            case "FLUG": cr = .95f; cg = .72f; cb = .08f; break;
             case "AGENT": cr = .12f; cg = .13f; cb = .17f; break;
             case "FIRMA": cr = .15f; cg = .35f; cb = .6f; break;
             case "POLITIK": cr = .7f; cg = .14f; cb = .18f; break;
