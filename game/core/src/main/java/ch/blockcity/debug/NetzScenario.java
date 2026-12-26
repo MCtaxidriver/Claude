@@ -65,6 +65,7 @@ final class NetzScenario {
     private static String halten = "";
     private static float arbeitT, tippT, torT, leben0, tempo0, ringLog; private static int pi = -1; private static final com.badlogic.gdx.math.Vector3 torO = new com.badlogic.gdx.math.Vector3();
     private static void ablauf(GameWorld w, Controls c, Netz n, float dt) {
+        if (hohl != null) hohlPruefen(w);
         if (plan == null) plan = ABLAUF.split(";");
         while (nr < plan.length && t >= Float.parseFloat(plan[nr].substring(0, plan[nr].indexOf(':')))) {
             String[] b = plan[nr].substring(plan[nr].indexOf(':') + 1).split(",");
@@ -115,6 +116,31 @@ final class NetzScenario {
         }
         for (var a : w.vehicles) if (a instanceof ch.blockcity.entity.Car car && !car.display) { if (a instanceof ch.blockcity.netz.Fremd) cf++; else ce++; }
         return "leute " + pe + "+" + pf + " autos " + ce + "+" + cf + " polizei " + oe + "+" + of + " andere +" + xf;
+    }
+    private static com.badlogic.gdx.utils.Array<ch.blockcity.city.CityMap.Building> hohl;
+    private static int hohlI, hohlT, hohlBild;
+    /** Fliegt alle ausgewählten Häuser von fünf Seiten an und zählt pinke Bildpunkte (Prüfansicht BLOCKCITY_HOHL). */
+    private static void hohlPruefen(GameWorld w) {
+        if (hohlI >= hohl.size * 5) { hohl = null; System.out.println("[HOHL] fertig"); return; }
+        var h = hohl.get(hohlI / 5); int seite = hohlI % 5; float z = ch.blockcity.city.CityMap.CELL;
+        float mx = (h.x0 + h.x1) * z / 2, mz = (h.z0 + h.z1) * z / 2, bx = (h.x1 - h.x0) * z / 2, bz = (h.z1 - h.z0) * z / 2, y = w.city.boden(mx, mz);
+        if (hohlT == 0) {
+            float d = 5 + Math.min(h.height, 14) * .5f, dx = seite == 0 ? 1 : seite == 1 ? -1 : seite == 4 ? .8f : 0.02f, dz = seite == 2 ? 1 : seite == 3 ? -1 : seite == 4 ? .7f : 0.02f;
+            w.player.pos.set(mx + bx + 3, w.groundHeight(mx + bx + 3, mz, 9), mz);
+            w.camera.override = true;
+            w.camera.overridePos.set(mx + dx * (bx + d), y + (seite == 4 ? h.height + 9 : Math.min(h.height * .7f, 5)), mz + dz * (bz + d));
+            if (seite < 4) { boolean zu = false; for (float f = 0.05f; f < 1; f += .15f) if (w.city.heightAt(ch.blockcity.city.CityMap.cellOf(mx + dx * (bx + d * f + .3f)), ch.blockcity.city.CityMap.cellOf(mz + dz * (bz + d * f + .3f))) > 0) zu = true; if (zu) { hohlI++; return; } }
+            w.camera.overrideLook.set(mx, y + (seite == 4 ? h.height * .8f : Math.min(h.height * .5f, 5)), mz);
+        }
+        if (++hohlT < (seite == 0 ? 5 : 3)) return;
+        int W = com.badlogic.gdx.Gdx.graphics.getBackBufferWidth(), H = com.badlogic.gdx.Gdx.graphics.getBackBufferHeight(), n = 0;
+        var px = com.badlogic.gdx.graphics.Pixmap.createFromFrameBuffer(0, 0, W, H); var bb = px.getPixels();
+        for (int i = 0; i < W * H; i++) if ((bb.get(i * 4) & 255) > 250 && (bb.get(i * 4 + 1) & 255) < 5 && (bb.get(i * 4 + 2) & 255) > 250) n++;
+        if (n > W * H / 900) {
+            System.out.printf("[HOHL] %.1f%% kind=%d name=%s bei %.0f,%.0f h=%.1f seite=%d bild=%d%n", n * 100f / W / H, h.kind, h.name, mx, mz, h.height, seite, hohlBild);
+            if (hohlBild < 80) com.badlogic.gdx.graphics.PixmapIO.writePNG(com.badlogic.gdx.Gdx.files.absolute("/tmp/hohl/" + hohlBild++ + ".png"), px, 1, true);
+        }
+        px.dispose(); hohlT = 0; hohlI++;
     }
     private static void zielen(GameWorld w, Controls c, Netz n) {
         ch.blockcity.entity.Character best = null; float bd = 3600;
@@ -236,6 +262,18 @@ final class NetzScenario {
                 l.setLength(0); for (var p : w.city.pois) l.append(p.type).append('|').append(p.name).append('|').append(ch.blockcity.city.CityMap.cellOf(p.pos.x)).append('|').append(ch.blockcity.city.CityMap.cellOf(p.pos.z)).append('\n');
                 com.badlogic.gdx.Gdx.files.absolute(b[1] + "/orte.txt").writeString(l.toString(), false);
             }
+            case "hohl" -> { hohl = new com.badlogic.gdx.utils.Array<>(); int je = Integer.parseInt(b[1]); int[] zahl = new int[256]; java.util.HashMap<String, Integer> namen = new java.util.HashMap<>();
+                for (int k0 = 0, i = 0; k0 < w.city.buildings.size; k0++) { i = (i + 7919) % w.city.buildings.size; var h = w.city.buildings.get(i); if (h.weg || h.height < 2) continue; String k = h.name == null || h.name.isEmpty() ? null : h.name.split(" ")[0]; if (k == null ? zahl[h.kind & 255]++ < je : namen.merge(k, 1, Integer::sum) <= 1) hohl.add(h); }
+                System.out.println("[HOHL] " + hohl.size + " von " + w.city.buildings.size); hohlI = 0; hohlT = 0; }
+            case "ecken" -> { // Schneidet die nahe Ebene in ein Haus? Ich prüfe viele Stellungen dicht an Wänden, ohne zu zeichnen
+                var z = new java.util.Random(4); int bild = 0, loch = 0, drin = 0; float C = ch.blockcity.city.CityMap.CELL; var e = new com.badlogic.gdx.math.Vector3(); boolean wagen = b.length > 1;
+                Vehicle v = null; if (wagen) { v = ch.blockcity.vehicles.VehicleFactory.create(w, "sedan", w.player.pos.x, w.player.pos.z, 0); w.player.enterVehicle(w, v); }
+                for (int k = 0; k < 1500; k++) { int cx = 480 + z.nextInt(120), cz = 480 + z.nextInt(120); if (w.city.heightAt(cx, cz) <= 0) { k--; continue; } int s = z.nextInt(4), nx = cx + (s == 0 ? 1 : s == 1 ? -1 : 0), nz = cz + (s == 2 ? 1 : s == 3 ? -1 : 0); if (w.city.heightAt(nx, nz) > 0) continue;
+                    var pos = wagen ? v.pos : w.player.pos; float ab = wagen ? 1.3f : .4f; pos.set((nx + .5f) * C - (nx - cx) * (C / 2 - ab), 0, (nz + .5f) * C - (nz - cz) * (C / 2 - ab)); if (wagen) { v.yaw = s < 2 ? 0 : MathUtils.HALF_PI; w.player.pos.set(pos); }
+                    w.player.yaw = z.nextFloat() * 6.28f; w.camera.snapTo(w); w.camera.pitch = .05f + z.nextFloat() * .4f; w.camera.update(w, 1); float dreh = z.nextFloat() * 4 - 2;
+                    for (int f = 0; f < 12; f++) { w.camera.yaw += dreh / 30; w.camera.update(w, 1 / 30f); var c = w.camera.cam; bild++; if (w.camera.schnitt) { drin++; continue; }
+                        boolean l = false; for (int q = 0; q < 4; q++) { e.set(c.frustum.planePoints[q]); e.y -= .5f; if (w.city.resolveCircle(e, .02f, null)) l = true; } if (l) loch++; } }
+                System.out.println("[ECKEN] " + (wagen ? "wagen" : "fuss") + " bilder=" + bild + " loecher=" + loch + " hinterWand=" + drin); }
             case "leben" -> w.player.health = Float.parseFloat(b[1]);
             case "ende" -> com.badlogic.gdx.Gdx.app.exit();
             default -> System.out.println("[NETZ] unbekannt: " + b[0]);

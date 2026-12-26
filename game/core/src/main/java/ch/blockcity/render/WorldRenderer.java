@@ -17,6 +17,8 @@ import com.badlogic.gdx.utils.Disposable;
 
 /** Zeichnet die 3D-Welt: Stadt, Fahrzeuge, Figuren, dann die render3d-Teile der Systeme. */
 public class WorldRenderer implements Disposable {
+    /** Debug (BLOCKCITY_HOHL=1), siehe NetzScenario "hohl". */
+    public static final boolean HOHL = System.getenv("BLOCKCITY_HOHL") != null;
     public final ModelBatch batch = new ModelBatch(new com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider(lowLightConfig()), new ShaderSorter());
     /** Nur 1 Richtungslicht, keine Punkt-/Spotlichter/Bones: schlankerer Shader. */
     private static com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config lowLightConfig() {
@@ -39,6 +41,11 @@ public class WorldRenderer implements Disposable {
                 .replace("#endif //shadowMapFlag\n\n#if defined(ambientFlag) && defined(separateAmbientFlag)", "float getShadow() { vec2 r = abs(v_shadowMapUv.xy - 0.5); return mix(schatten(), 1.0, smoothstep(0.4, 0.49, max(r.x, r.y))); }\n#endif //shadowMapFlag\n\n#if defined(ambientFlag) && defined(separateAmbientFlag)")
                 .replace("u_fogColor.rgb, v_fog)", "u_fogColor.rgb, min(v_fog, 1.0 - u_fogColor.a * v_hoch))");
         c.fragmentShader = Glanz.punkte(c.fragmentShader);
+        if (HOHL) { // Prüfansicht: Was ich von hinten sehe, wird pink. So finde ich Löcher in Wänden und Dächern
+            c.defaultCullFace = 0;
+            int e = c.fragmentShader.lastIndexOf('}');
+            c.fragmentShader = c.fragmentShader.substring(0, e) + "if (!gl_FrontFacing) gl_FragColor = vec4(1.0, 0.0, 1.0, 1.0);\n}\n";
+        }
         return c;
     }
     private Fernsicht fern;
@@ -196,7 +203,7 @@ public class WorldRenderer implements Disposable {
         ctx.cam.far = ctx.viewDistance + 40f;
         float vorher=ctx.cam.near;
         // Ich erhöhe im Flug die Tiefengenauigkeit für Wasser und Pistenmarkierungen.
-        ctx.cam.near=ch.blockcity.innen.InnenSystem.kameraDrin || w.city.keller != null || w.city.etage != null || w.camera.schnitt ? vorher : luftbild ? ctx.cam.position.y*.62f : Math.max(vorher, Math.min(4f, (ctx.cam.position.y-45f)*.025f));
+        ctx.cam.near=ch.blockcity.innen.InnenSystem.kameraDrin || w.city.keller != null || w.city.etage != null || w.camera.schnitt ? vorher : luftbild ? ctx.cam.position.y*.62f : !w.camera.freiFlug(w) ? vorher : Math.max(vorher, Math.min(4f, (ctx.cam.position.y-45f)*.025f));
         ctx.cam.update();
         ch.blockcity.innen.InnenSystem innen = ch.blockcity.innen.InnenSystem.get(w);
         innen.kamera(ctx);

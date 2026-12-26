@@ -204,7 +204,8 @@ public class CameraController {
         float k = dt >= 1f || ch.blockcity.world.Falke.fliegt() ? 1f : Math.min(1f, 18f * dt);
         cam.position.lerp(desired, k);
         if (!drin && w.city.keller == null) cam.position.y = Math.max(cam.position.y, w.city.boden(cam.position.x, cam.position.z) + 0.3f);
-        schnitt = false;
+        schnitt = false; wandnah = false;
+        if (!drin && w.city.keller == null && w.city.etage == null && w.city.fremd == null) freistellen(w, v);
         if (v == null) { // was zwischen Kamera und Figur liegt, schneide ich weg
             dir.set(cam.position).sub(target);
             float weg = dir.len();
@@ -227,6 +228,36 @@ public class CameraController {
 
         applyShake(Math.min(dt, 0.1f));
         cam.update();
+    }
+
+    /** Eine Wand steht so nah, dass ich die nahe Schnittebene klein halten muss. */
+    public boolean wandnah;
+    private final Vector3 probe = new Vector3();
+    /**
+     * Hält die Kamera eine Handbreite von allen Wänden weg. Streift sie einer Fassade entlang oder rutscht beim Schwenken
+     * durch eine Hausecke, schneidet die nahe Ebene sonst ein Loch in die Wand und man sieht ins leere Haus.
+     */
+    private void freistellen(GameWorld w, Vehicle v) {
+        final float r = 0.55f;
+        for (int i = 0; i < 2; i++) {
+            probe.set(cam.position.x, cam.position.y - 0.6f, cam.position.z);
+            if (!w.city.resolveCircle(probe, r, null)) return;
+            wandnah = true; cam.near = 0.1f;
+            float weg = Vector3.dst(probe.x, 0, probe.z, cam.position.x, 0, cam.position.z);
+            if (weg > 0.9f && i == 0) { cam.position.set(desired); continue; } // mitten im Haus: sofort dorthin, wo ich hingehöre
+            if (weg <= 0.9f && Vector3.dst(probe.x, cam.position.y, probe.z, target.x, target.y, target.z) > (v != null ? 1.2f : NAH * 0.75f)) { cam.position.x = probe.x; cam.position.z = probe.z; }
+            return;
+        }
+    }
+
+    /** Fliege ich frei, ohne Haus in der Nähe? Nur dann darf die nahe Ebene für mehr Tiefengenauigkeit nach vorn rücken. */
+    public boolean freiFlug(GameWorld w) {
+        if (override) return cam.position.y > 500;
+        if (w.player.vehicle == null ? !ch.blockcity.world.Falke.fliegt() : !w.player.vehicle.isAircraft()) return false;
+        int cx = ch.blockcity.city.CityMap.cellOf(cam.position.x), cz = ch.blockcity.city.CityMap.cellOf(cam.position.z);
+        for (int z = cz - 4; z <= cz + 4; z++) for (int x = cx - 4; x <= cx + 4; x++)
+            if (ch.blockcity.city.CityMap.inside(x, z) && w.city.heightAt(x, z) > 0 && w.city.heightAt(x, z) + (w.city.gelaende == null ? 0 : w.city.gelaende.mitte(x, z)) > cam.position.y - 8) return false;
+        return true;
     }
 
     /** Ego-Perspektive aktiv (nicht im Orbit, nicht bei fester Minigame-Kamera, nicht tot). */
