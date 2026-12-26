@@ -342,7 +342,7 @@ public final class Falke implements GameSystem {
     }
     /** Anzeige im Visier: Höhe über Boden, Tempo und was die beiden Kreise bedeuten. */
     private void visier(ch.blockcity.ui.Hud hud) {
-        if (!an || w.player.dead || w.paused || hud.hideHud || w.player.vehicle != null || ch.blockcity.activities.PhoneHud.istOffen() || bNitro == null || !bNitro.visible) return; float W = hud.W(), H = hud.H(), s = hud.scale; Vector3 p = w.player.pos, g = w.player.vel; float boden = Math.max(0, p.y - w.city.boden(p.x, p.z)); int kmh = Math.round((float) Math.sqrt(g.x * g.x + g.y * g.y + g.z * g.z) * 3.6f);
+        if (!an || ch.blockcity.GameScreen.current.touch.fahrt || w.player.dead || w.paused || hud.hideHud || w.player.vehicle != null || ch.blockcity.activities.PhoneHud.istOffen() || bNitro == null || !bNitro.visible) return; float W = hud.W(), H = hud.H(), s = hud.scale; Vector3 p = w.player.pos, g = w.player.vel; float boden = Math.max(0, p.y - w.city.boden(p.x, p.z)); int kmh = Math.round((float) Math.sqrt(g.x * g.x + g.y * g.y + g.z * g.z) * 3.6f);
         hud.box(W * .5f - 92 * s, H * .045f, 184 * s, 26 * s, .03f, .12f, .15f, .7f); hud.drawText("HÖHE " + Math.round(boden) + " M", W * .5f - 84 * s, H * .045f + 17 * s, .85f, TUERKIS, 0); hud.drawText(kmh + " KM/H", W * .5f + 84 * s, H * .045f + 17 * s, .85f, TUERKIS, 2);
         String z = !fliegt() ? "SPRUNG HALTEN ZUM ABHEBEN" : stoss > 0 || raketen > 0 ? "LÄDT AUF" : "WELLE UND RAKETE BEREIT"; hud.drawText(z, W * .5f, H * .045f + 38 * s, .6f, com.badlogic.gdx.graphics.Color.WHITE, 1);
     }

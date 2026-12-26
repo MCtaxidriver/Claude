@@ -1,3 +1,21 @@
+# Block City 3 · Version 4.1: Alles fährt
+
+[APK](dist/BlockCity3.apk)
+
+Der Versionscode steigt auf 18, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 4.1.
+
+| Bereich | Inhalt |
+|---|---|
+| Blockbahn | 17,5 km Viadukt rund um die Karte, acht Bahnhöfe mit Lift und Perron, drei Personenzüge und ein Güterzug nach Fahrplan. Billett, Mitfahrt mit drei Ansichten, Kontrolle bei Schwarzfahrern. |
+| Schiffe | Fähre mit vier Halten zum Mitfahren, vier Containerfrachter, die Boote zur Seite schieben. |
+| Flugzeugträger | Die Helvetia im Binnensee: Fangseil, Katapult, Leihjet, eigene F-35 aufs Deck. |
+| Einsätze | Dreizehn Missionen in drei Reihen, eigene Figuren, gemeinsames Finale. |
+| Berufe | Lokführer, Flugtaxi und Seerettung. |
+| Linienflug | Sichtbarer Schalter mit Wegweisung, Einsteigen über die Treppe, App FLUG in drei Schritten. |
+| Klarheit | Balken für Leben, Weste und Fahrzeug sind beschriftet. Der Fluganzug zeigt Höhe und Tempo. |
+
+Der Fahrplan läuft nach der Uhr. Wer ein Billett löst, bei dem springt er vor, darum können zwei Mitspieler die Züge an verschiedenen Orten sehen.
+
 # Block City 3 · Version 4.0: Chefsache
 
 [APK](dist/BlockCity3.apk)
