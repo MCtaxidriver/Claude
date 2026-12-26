@@ -37,7 +37,7 @@ public class AircraftHud implements Hud.Overlay {
         if (a == null) return;
         float W = hud.W(), s = hud.scale;
         boolean heli = mode == 2;
-        float by = 70f * s, bw = 150f * s, bx = W * 0.5f - bw * 0.5f;
+        float by = 70f * s, bw = 150f * s, bx = W * .385f - bw / 2;
 
         ShapeRenderer sh = hud.shapes;
         sh.begin(ShapeRenderer.ShapeType.Filled);
@@ -52,8 +52,8 @@ public class AircraftHud implements Hud.Overlay {
         sb.append("HÖHE ").append(Math.round(a.altAgl)).append(" m   TEMPO ").append(Math.round(Math.abs(a.kmh()))).append(" KM/H");
         if (!heli) sb.append("   GAS ").append(Math.round(f * 100f)).append('%');
         if (!letzter.contentEquals(sb)) letzter = sb.toString();
-        hud.drawText(letzter, W * 0.5f, by + 30f * s, 0.8f, Color.WHITE, 1);
-        if (fl != null && fl.lotse >= 0) hud.drawText("LOTSE LANDET: " + Fluglotse.NAMEN[fl.lotse], W * .5f, by + 48 * s, .8f, GRUEN, 1); else if (fl != null && fl.grounded && ch.blockcity.ui.Settings.flughilfe && fl.speed < 8) hud.drawText("GAS+ HALTEN, ES HEBT VON SELBST AB", W * .5f, by + 48 * s, .8f, GRUEN, 1);
+        hud.drawText(letzter, W * .385f, by + 28f * s, .72f, Color.WHITE, 1);
+        if (fl != null && fl.lotse >= 0) hud.drawText("LOTSE LANDET: " + Fluglotse.NAMEN[fl.lotse], W * .385f, by + 45 * s, .72f, GRUEN, 1); else if (fl != null && fl.grounded && ch.blockcity.ui.Settings.flughilfe && fl.speed < 8) hud.drawText("GAS+ HALTEN, ES HEBT VON SELBST AB", W * .385f, by + 45 * s, .72f, GRUEN, 1);
         if (a.stalled && ((int) (w.time * 5f) & 1) == 0) hud.drawText("STRÖMUNGSABRISS", W * 0.5f, hud.H() * 0.62f, 1.1f, ROT, 1);
     }
 }

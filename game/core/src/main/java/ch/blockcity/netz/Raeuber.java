@@ -40,7 +40,7 @@ public final class Raeuber implements GameSystem, Hud.Overlay {
     }
     public void stoppen() { if (!laeuft) return; Netz.inst.sende("RX"); fertig(true); }
     private void rundeStarten() {
-        zeit = ZEIT; start = 5; halten = 0; sperre = 0; java.util.Arrays.fill(wer, 0); laeuft = true; schluss = null; Player p = w.player; boolean r = binRaeuber(); ch.blockcity.police.WantedSystem.clear(w); w.toast(r ? "RUNDE " + (runde + 1) + ": DU BIST RÄUBER. Hol die Beute und bring sie ins Versteck." : "RUNDE " + (runde + 1) + ": DU BIST POLIZEI. Fahr hin, halte sie auf.", 6, r ? ROT : BLAU); AudioSystem.play("gong", .8f, 1.1f);
+        ruhe.clear(); zeit = ZEIT; start = 5; halten = 0; sperre = 0; java.util.Arrays.fill(wer, 0); laeuft = true; schluss = null; Player p = w.player; boolean r = binRaeuber(); ch.blockcity.police.WantedSystem.clear(w); w.toast(r ? "RUNDE " + (runde + 1) + ": DU BIST RÄUBER. Hol die Beute und bring sie ins Versteck." : "RUNDE " + (runde + 1) + ": DU BIST POLIZEI. Fahr hin, halte sie auf.", 6, r ? ROT : BLAU); AudioSystem.play("gong", .8f, 1.1f);
         if (p.vehicle == null || p.vehicle == auto) { if (p.vehicle != null) p.exitVehicle(w); if (auto != null) auto.removed = true; v.set(r ? versteck : beute[MathUtils.random(BEUTEN - 1)]); Places.nearestRoad(w.city, v.x + MathUtils.random(-30, 30), v.z + MathUtils.random(-30, 30), v); p.pos.set(v.x, w.groundHeight(v.x, v.z, 9), v.z); auto = VehicleSpawner.spawnCar(w, r ? "sports" : "police", v.x, v.z, Places.roadYaw(w.city, v.x, v.z), null); if (auto != null) { auto.dienst = true; p.enterVehicle(w, auto); } w.camera.snapTo(w); } letzte = -99;
     }
     private void fertig(boolean abbruch) {
@@ -69,7 +69,10 @@ public final class Raeuber implements GameSystem, Hud.Overlay {
     private void setze(int i, int n, int von) {
         if (i < 0 || i >= BEUTEN || wer[i] == n) return; wer[i] = n; String name = von == ich() ? "Du" : Netz.inst.nameVon(von); if (n == -1) { punkte[gruppe.getOrDefault(von, 0)]++; w.toast(name + (von == ich() ? " hast" : " hat") + " eine Beute ins Versteck gebracht!", 4, ROT); AudioSystem.play("kasse", .9f, 1); } else if (n > 0) { w.toast(name + (von == ich() ? " hast" : " hat") + " geplündert: " + was[i], 4, GOLD); AudioSystem.play("fahndung", .5f, 1); } letzte = -99;
     }
+    /** Bis wann ein Gefasster Ruhe hat: acht Sekunden Zelle und acht Sekunden Vorsprung. */
+    private final java.util.HashMap<Integer, Float> ruhe = new java.util.HashMap<>();
     private void gefasst(int nr, int von) {
+        if (w.time < ruhe.getOrDefault(nr, -1f)) return; ruhe.put(nr, w.time + 16);
         punkte[gruppe.getOrDefault(von, 1)]++; for (int i = 0; i < BEUTEN; i++) if (wer[i] == nr) wer[i] = 0; letzte = -99; w.toast((von == ich() ? "Du hast " : Netz.inst.nameVon(von) + " hat ") + (nr == ich() ? "dich" : Netz.inst.nameVon(nr)) + " gefasst!", 4, BLAU); AudioSystem.play("pfeife", .8f, 1);
         if (nr == ich()) { sperre = 8; Player p = w.player; if (p.vehicle != null) p.exitVehicle(w); Places.nearestRoad(w.city, versteck.x + 40, versteck.z, v); p.pos.set(v.x, w.groundHeight(v.x, v.z, 9), v.z); p.vel.setZero(); w.camera.snapTo(w); }
     }
@@ -83,7 +86,7 @@ public final class Raeuber implements GameSystem, Hud.Overlay {
             int hab = 0; for (int n : wer) if (n == ich()) hab++; boolean an = false; if (hab < 2) for (int i = 0; i < BEUTEN; i++) if (wer[i] == 0 && nah(beute[i], 5) && p.vehicle == null) { an = true; if ((halten += dt / 4) >= 1) { halten = 0; sende("RB|" + i + "|" + ich()); } break; } if (!an) halten = Math.max(0, halten - dt);
             if (hab > 0 && nah(versteck, 9)) for (int i = 0; i < BEUTEN; i++) if (wer[i] == ich()) { sende("RB|" + i + "|-1"); break; }
         } else {
-            boolean an = false; for (Mitspieler m : Netz.inst.leute) { if (!gruppe.containsKey(m.nr) || !raeuber(m.nr) || m.dead) continue; float r = (p.vehicle != null ? p.vehicle.length * .5f : .5f) + (m.geist != null ? m.geist.length * .5f : .5f) + 2.2f; if (m.pos.dst2(p.pos) < r * r) { an = true; if ((halten += dt / 1.4f) >= 1) { halten = 0; sende("RF|" + m.nr); } break; } } if (!an) halten = Math.max(0, halten - dt * .7f);
+            boolean an = false; for (Mitspieler m : Netz.inst.leute) { if (!gruppe.containsKey(m.nr) || !raeuber(m.nr) || m.dead || w.time < ruhe.getOrDefault(m.nr, -1f)) continue; float r = (p.vehicle != null ? p.vehicle.length * .5f : .5f) + (m.geist != null ? m.geist.length * .5f : .5f) + 2.2f; if (m.pos.dst2(p.pos) < r * r) { an = true; if ((halten += dt / 1.4f) >= 1) { halten = 0; sende("RF|" + m.nr); } break; } } if (!an) halten = Math.max(0, halten - dt * .7f);
         }
         if ((zeigen -= dt) <= 0) { zeigen = 2; ziel(); }
     }

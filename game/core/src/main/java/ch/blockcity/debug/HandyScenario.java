@@ -97,7 +97,7 @@ final class HandyScenario {
         return s.zustand == Spiel.ENDE || spielzeit >= bis;
     }
 
-    private static final String[] ALLE = {"AUFTRÄGE", "SPIELE", "STATISTIK", "SPEICHERN", "AUTOS", "WAFFEN", "IMMOBILIEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI RUFEN", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
+    private static final String[] ALLE = {"AUFTRÄGE", "SPIELE", "STATISTIK", "SPEICHERN", "AUTOS", "WAFFEN", "IMMOBILIEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
     private static int app;
     /** Name der App, dann die Kennungen, die ich der Reihe nach antippe. -1 ist ZURÜCK in der Kopfzeile. */
     private static final Object[][] UNTEN = {{"AUTOS", 100, 7, -1, -1, 3}, {"IMMOBILIEN", 101, 102}, {"CASINO", 1, 60, 2, 60, 3, 60, 4}};

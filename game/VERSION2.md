@@ -1,3 +1,26 @@
+# Block City 3 · Version 4.2: Stadt mit Leben
+
+[APK](dist/BlockCity3.apk)
+
+Der Versionscode steigt auf 19, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 4.2.
+
+| Bereich | Inhalt |
+|---|---|
+| ÖV | App mit Netzkarte (Zug, Metro, Fähre, Flug, Taxipunkte), Verbindungssuche schnell oder günstig, Führung von Halt zu Halt. |
+| Metro | Ring mit acht Stationen unter Block City, für alle derselbe Fahrplan. Unten verliert man Fahndungssterne. |
+| Taxi | Zehn Firmen, jede fährt nur auf ihrer Insel. Auf die Nachbarinsel geht es bis zum Taxipunkt. Grundtaxe, Nacht, Regen und Andrang. |
+| Schiffe | Rumpf neu gerechnet (die Bordwand war nach innen gedreht). Fähre, Frachter und Flugzeugträger neu gebaut. Die Fähre legt jetzt wirklich in Eisenau an. |
+| U-Boot | Vom Träger aus: drei Wracks, Truhen, Minen, Roboterhaie, Basis TIEFE 7 mit Ausbau. |
+| Gefängnis | Insel Sturmfels: absitzen, bestechen, Tunnel, Wäschewagen, Besuch, Freunde befreien. |
+| Fussball | Drei gegen drei mit Goalies, Liga mit acht Clubs, eigener Club mit Farbe und Training. Mitspieler übernehmen Plätze. |
+| Betriebe | Restaurant mit Kochspiel, Personal und Kritiker. Bauernhof mit Traktor, Kühen, Käserei. Käse verkauft man am Bahnhof, je weiter weg, desto teurer. |
+| Anlässe | Fasnacht alle 90 Minuten: Umzug, Mitspielen im Takt, Masken schützen vor der Polizei. Erdbeben, Überschwemmung, Lawine mit acht Leuten zum Retten. |
+| Firma | Bis zu vier Firmen gleichzeitig. Jede weitere macht das Material 4 % billiger. Teilhaber gibt es nur bei der ersten. |
+| Tiere und Gesten | Sechs Haustiere mit Tricks, neun Gesten, auch bei Mitspielern sichtbar. |
+| Mehrspieler | Getrennte Spielstände für Einzelspieler und Mehrspieler mit Speichern, Kopieren, Zurücksetzen. Räuber und Polizei mit Rangliste, Autoschaden bei allen gleich, Aufhelfen, Chat, automatisches Wiederverbinden. |
+| Fliegen | Einfaches Fliegen und Knopf LANDEN, in den Einstellungen abschaltbar. |
+| Handy | Apps nach Alltag und Freizeit geordnet, neue Symbole, Name des Spielstands unten. |
+
 # Block City 3 · Version 4.1: Alles fährt
 
 [APK](dist/BlockCity3.apk)
