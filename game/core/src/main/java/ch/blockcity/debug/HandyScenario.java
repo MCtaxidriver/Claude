@@ -99,17 +99,17 @@ final class HandyScenario {
 
     /** Jede Kachel, jeder Reiter und alles unter MEHR, der Reihe nach angetippt. */
     private static final String[] ALLE = {"AUFGABEN", "AUFTRÄGE", "ZURÜCK", "FREIZEIT", "SPIELE", "FUSSBALL", "ANLÄSSE", "HAUSTIER", "ZURÜCK", "FREUNDE", "GESTEN", "ZURÜCK", "BANK", "BATZEN", "BÖRSE", "ZURÜCK", "FIRMA", "ZURÜCK", "AUTOS", "FLUGZEUGE", "ZURÜCK", "HÄUSER", "ZURÜCK", "WAFFEN", "ZURÜCK", "KAMERA", "ZURÜCK", "SPEICHERN", "ZURÜCK",
-            "MEHR", "STATISTIK", "ZURÜCK", "SCHATZSUCHE", "ZURÜCK", "CASINO", "ZURÜCK", "WETTER", "ZURÜCK", "ANWALT", "ZURÜCK", "TASTATUR", "ZURÜCK", "CHEATS", "ZURÜCK"};
+            "MEHR", "STATISTIK", "ZURÜCK", "SCHATZSUCHE", "ZURÜCK", "WETTER", "ZURÜCK", "ANWALT", "ZURÜCK", "TASTATUR", "ZURÜCK", "CHEATS", "ZURÜCK"};
     private static int app;
     /** Name der App, dann die Kennungen, die ich der Reihe nach antippe. -1 ist ZURÜCK in der Kopfzeile. */
     private static final Object[][] UNTEN = {{"AUTOS", 100, 7, -1, -1, 3}, {"HÄUSER", 101, 102}, {"CASINO", 1, 60, 2, 60, 3, 60, 4}};
-    private static int tief;
+    private static int tief, gang;
     private static void garage(GameWorld w) {
         if (zeit < 0.35f) return;
         zeit = 0;
         if (schritt == 2) {
             if (app >= UNTEN.length) { ende(); return; }
-            if (UNTEN[app][0].equals("CASINO") && tippHandy("MEHR")) return;
+            if (UNTEN[app][0].equals("CASINO")) { if (gang < 2) { pruef("Weg " + gang, tippHandy(gang == 0 ? "FREIZEIT" : "SPIELE")); gang++; return; } pruef("CASINO", tippApp(PhoneHud.debugNach("SPIELE"), SpieleApp.D_CASINO)); tief = 1; schritt = 3; return; }
             if (app == 0) ch.blockcity.home.HomeSystem.get(w).addCar("sedan", 0x3060c0ff, null);
             pruef((String) UNTEN[app][0], tippHandy((String) UNTEN[app][0])); tief = 1; schritt = 3; return;
         }

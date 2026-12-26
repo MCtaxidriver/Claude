@@ -204,8 +204,10 @@ public class Navigator implements GameSystem {
     // ---------- Zeichnen auf Karten ----------
 
     /** Route als dicke Linie (Shapes muessen im Filled-Modus laufen). width in Pixeln. */
+    /** Wer im Zug sitzt, braucht keinen Pfeil und keinen Fussweg. */
+    private static boolean faehrt() { GameScreen g = GameScreen.current; return g != null && ch.blockcity.verkehr.Netzplan.get(g.world).unterwegs(); }
     public void drawRoute(ShapeRenderer sh, MapXf xf, float width) {
-        if (!active || rn < 2) return;
+        if (!active || rn < 2 || faehrt()) return;
         float ax = 0, ay = 0;
         for (int pass = 0; pass < 2; pass++) {
             if (pass == 0) sh.setColor(0.1f, 0.05f, 0f, 0.75f);
@@ -273,7 +275,7 @@ public class Navigator implements GameSystem {
             float gy = w.groundHeight(wpX, wpZ, 0f);
             MarkerRenderer.get().pillar(ctx, wpX, gy, wpZ, 1.2f, 80f, wpColor);
         }
-        if (w.player.dead || direct < (ch.blockcity.verkehr.Netzplan.get(w).bei >= 0 ? 7 : ARRIVE)) return;
+        if (w.player.dead || faehrt() || direct < (ch.blockcity.verkehr.Netzplan.get(w).bei >= 0 ? 7 : ARRIVE)) return;
         if (arrowInst == null) buildArrow();
         float px = w.player.pos.x, pz = w.player.pos.z;
         float want = MathUtils.atan2(aimX - px, aimZ - pz);

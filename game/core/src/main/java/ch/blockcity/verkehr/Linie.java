@@ -25,6 +25,7 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
     protected Linie(GameWorld w) { this.w = w; }
     protected abstract String was(); protected abstract String nummer(); protected abstract void sitz(int fz, Vector3 aus); protected abstract void blick(int fz, float dt); protected abstract float preisFaktor(); protected abstract String spruch(int i); protected abstract String ton();
 
+    Halt halt(String name) { for (Halt h : halte) if (h.name.equals(name)) return h; return null; }
     // ---------------------------------------------------------------- Fahrplan
     protected void fahrplan() {
         halte.sort((a, b) -> Float.compare(a.s, b.s)); float t = 0; for (int i = 0; i < halte.size; i++) { Halt h = halte.get(i), n = halte.get((i + 1) % halte.size); h.an = t; h.ab = t + steht; t = h.ab + zeit(strecke(h, n)); } runde = t; uhr = (System.currentTimeMillis() / 1000.0 % runde) < 0 ? 0 : (float) (System.currentTimeMillis() / 1000.0 % runde);
@@ -35,7 +36,8 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
     private float strecke(Halt a, Halt b) { float d = b.s - a.s; return d <= 0 ? d + st.laenge : d; }
     private float zeit(float d) { float r = tempo * tempo / schub; return d > r ? d / tempo + tempo / schub : 2 * (float) Math.sqrt(d / schub); }
     private float weg(float d, float t) { float r = tempo * tempo / schub, g = zeit(d), ta = d > r ? tempo / schub : g / 2; if (t < ta) return .5f * schub * t * t; if (t > g - ta) { float q = g - t; return d - .5f * schub * q * q; } return .5f * schub * ta * ta + tempo * (t - ta); }
-    protected float zeitVon(int fz) { float t = (uhr + fz * runde / anzahl) % runde; return t < 0 ? t + runde : t; }
+    /** Zusammen läuft die Uhr für alle gleich. Kürze ich ab, ist nur mein Fahrzeug weiter vorn. */
+    private float versatz, dabei; protected float zeitVon(int fz) { float t = (uhr + (fz == faehrt ? versatz : 0) + fz * runde / anzahl) % runde; return t < 0 ? t + runde : t; }
     /** Wo Fahrzeug fz auf der Strecke ist. */
     protected float ort(int fz) { float t = zeitVon(fz); for (int i = 0; i < halte.size; i++) { Halt h = halte.get(i), n = halte.get((i + 1) % halte.size); float e = i + 1 < halte.size ? n.an : runde; if (t < h.ab) return h.s; if (t < e) return h.s + weg(strecke(h, n), t - h.ab); } return halte.first().s; }
     protected int stehtBei(int fz) { float t = zeitVon(fz); for (int i = 0; i < halte.size; i++) if (t >= halte.get(i).an && t < halte.get(i).ab) return i; return -1; }
@@ -57,8 +59,14 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
     void knoepfeVon(Linie l) { bAnkommen = l.bAnkommen; bSicht = l.bSicht; }
     /** Teil einer geplanten Reise: Billett ist bezahlt, am Ziel geht es von selbst weiter. */
     private boolean gefuehrt; void fahre(int von, int nach) { kaufen(von, nach, false); gefuehrt = true; }
+    /** Setzt mich kurz vor dem Halt ins Fahrzeug, damit ich die Ankunft erlebe. */
+    void ankunft(int nach) { int f = naechstes(nach); float d = (stehtBei(f) == nach ? 0 : bis(f, nach)) - 6.5f; if (alle()) versatz = d; else uhr = (uhr + d + runde) % runde; faehrt = f; wartet = -1; ziel = nach; gefuehrt = true; schwarz = false; kontrolle = -1; sicht = 0; dunkel = 1; dabei = 99; }
+    /** Die Punkte von einem Halt zum anderen, auf Wunsch ab dem Fahrzeug, in dem ich sitze. */
+    float[] stueck(int von, int nach, boolean jetzt) { float a = jetzt && faehrt >= 0 ? ort(faehrt) : halte.get(von).s, b = halte.get(nach).s; int i = (int) (a / Strecke.SCHRITT), n = Math.max(1, Math.floorMod((int) (b / Strecke.SCHRITT) - i, st.n)); float[] o = new float[n * 2 + 2]; for (int k = 0; k <= n; k++) { int q = Math.floorMod(i + k, st.n); o[k * 2] = st.x[q]; o[k * 2 + 1] = st.z[q]; } return o; }
+    /** Nächster Halt und Tempo als kurze Zeile. */
+    String anzeige() { int na = stehtBei(faehrt); return na >= 0 ? "HALT " + halte.get(na).name : "NÄCHSTER HALT " + halte.get(naechster(faehrt)).name + "     " + Math.round(schnell(faehrt) * 3.6f) + " KM/H"; }
     /** Bricht die Mitfahrt ab, ohne mich irgendwo abzusetzen. */
-    void abbruch(int ziel) { faehrt = this.ziel = wartet = -1; gefuehrt = false; w.camera.override = false; dunkel = 1; if (ziel >= 0) angekommen(ziel); }
+    void abbruch(int ziel) { versatz = 0; faehrt = this.ziel = wartet = -1; gefuehrt = false; w.camera.override = false; dunkel = 1; if (ziel >= 0) angekommen(ziel); }
     /** Steigt am nächsten Halt aus. */
     void raus() { if (faehrt >= 0) { gefuehrt = false; ende(naechster(faehrt)); } wartet = -1; }
 
@@ -84,9 +92,9 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
     }
     /** Ich warte nicht lange: Die Uhr springt vor, bis das nächste Fahrzeug gleich da ist. */
     public void kaufen(int h, int z, boolean ohne) { gefuehrt = false; ziel = z; schwarz = ohne; wartet = h; dunkel = 1; Halt a = halte.get(h); w.player.pos.set(a.platz); w.player.vel.setZero(); w.camera.yaw = a.yaw; w.camera.snapTo(w); int f = naechstes(h); float d = bis(f, h); if (alle()) { if (stehtBei(f) != h && d > 12) { w.toast("Zusammen läuft der Fahrplan für alle gleich. Du steigst unterwegs zu.", 4, BLAU); einsteigen(f); return; } } else if (stehtBei(f) != h && d > 3.5f) uhr = (uhr + d - 3.5f) % runde; AudioSystem.play(w, "cash", .7f); }
-    private void einsteigen(int f) { faehrt = f; wartet = -1; int hier = stehtBei(f); float weg = zeitVon(f), ab = hier < 0 ? 0 : halte.get(hier).ab; if (!alle() && ab - weg > 2.5f) uhr = (uhr + ab - weg - 2.5f) % runde; sicht = 0; kontrolle = schwarz ? 14 : -1; dunkel = .9f; AudioSystem.play(w, ton(), .7f); w.player.vel.setZero(); }
+    private void einsteigen(int f) { versatz = dabei = 0; faehrt = f; wartet = -1; int hier = stehtBei(f); float weg = zeitVon(f), ab = hier < 0 ? 0 : halte.get(hier).ab; if (!alle() && ab - weg > 2.5f) uhr = (uhr + ab - weg - 2.5f) % runde; sicht = 0; kontrolle = schwarz ? 14 : -1; dunkel = .9f; AudioSystem.play(w, ton(), .7f); w.player.vel.setZero(); }
     private void mitfahren(float dt) {
-        var p = w.player; if (p.dead) { ende(-1); return; } sitz(faehrt, p.pos); p.vel.setZero(); p.onGround = true; var c = w.controls; c.moveX = c.moveY = 0; c.jump = c.fire = false; blick(faehrt, dt);
+        var p = w.player; dabei += dt; if (p.dead) { ende(-1); return; } sitz(faehrt, p.pos); p.vel.setZero(); p.onGround = true; var c = w.controls; c.moveX = c.moveY = 0; c.jump = c.fire = false; blick(faehrt, dt);
         if (bSicht != null && bSicht.getippt || c.camPressed) sicht = (sicht + 1) % 3; int da = stehtBei(faehrt);
         if (kontrolle > 0 && da < 0 && (kontrolle -= dt) <= 0) { if (MathUtils.random() < .55f) { int b = 90; w.toast("Billettkontrolle! Keines dabei? Das macht " + MenuUi.chf(Math.min(b, Math.max(0, (int) w.money))) + ".", 5, ROT); if (w.money >= b) w.spendMoney(b, "Schwarzfahren"); else w.reportCrime("theft", p.pos, 1); } else w.toast("Der Kontrolleur schläft in Wagen drei. Glück gehabt.", 4, GOLD); }
         if (ziel >= 0 && da == ziel && dunkel <= 0) { ende(da); return; }
@@ -96,7 +104,7 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
     public void debugSicht() { sicht = (sicht + 1) % 3; }
     public void debugAnkommen() { if (faehrt >= 0) { int z = ziel >= 0 ? ziel : naechster(faehrt); if (alle()) { ende(z); return; } uhr = (uhr + bis(faehrt, z) + .2f) % runde; ziel = z; } }
     private void ende(int h) {
-        faehrt = -1; ziel = -1; w.camera.override = false; dunkel = 1; if (h < 0) return; Halt a = halte.get(h); w.player.pos.set(gefuehrt ? a.tief : a.platz); w.player.vel.setZero(); w.player.yaw = w.camera.yaw = a.yaw; w.camera.snapTo(w); if (gefuehrt || still()) { gefuehrt = false; angekommen(h); return; } w.toast(schoen(a.name) + (a.hoch ? ". Der Lift am Ende vom Perron bringt dich hinunter." : ". Bitte alle Ausstiegswilligen aussteigen."), 5, GOLD); angekommen(h);
+        versatz = 0; faehrt = -1; ziel = -1; w.camera.override = false; dunkel = 1; if (h < 0) return; Halt a = halte.get(h); w.player.pos.set(gefuehrt ? a.tief : a.platz); w.player.vel.setZero(); w.player.yaw = w.camera.yaw = a.yaw + (still() ? MathUtils.HALF_PI : 0); w.camera.snapTo(w); if (gefuehrt || still()) { gefuehrt = false; angekommen(h); return; } w.toast(schoen(a.name) + (a.hoch ? ". Der Lift am Ende vom Perron bringt dich hinunter." : ". Bitte alle Ausstiegswilligen aussteigen."), 5, GOLD); angekommen(h);
     }
     /** Für Aufträge: an welchem Halt ich zuletzt ausgestiegen bin. */
     public int zuletzt = -1; private void angekommen(int h) { zuletzt = h; }
@@ -108,7 +116,7 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
     // ---------------------------------------------------------------- Anzeige
     protected void anmelden(GameScreen s, String id) { bAnkommen = s.touch.addButton(id + "An", "ANKOMMEN", -.2f, .3f, .1f, TouchControls.FOOT); bSicht = s.touch.addButton(id + "Sicht", "SICHT", -.44f, .3f, .08f, TouchControls.FOOT); bAnkommen.visible = bSicht.visible = false; s.hud.overlays.add(this); }
     @Override public void draw(GameWorld world, Hud hud) {
-        if (st == null) return; boolean f = faehrt >= 0; if (gesperrt()) { if (dunkel > 0) dunkel = 0; return; } bAnkommen.visible = bSicht.visible = f; bAnkommen.label = gefuehrt ? "ANS ZIEL" : "ANKOMMEN"; if (f || war) GameScreen.current.touch.fahrt = f; war = f; float W = hud.W(), H = hud.H(), s = hud.scale; boolean frei = !w.paused && !hud.hideHud && !PhoneHud.istOffen();
+        if (st == null) return; boolean f = faehrt >= 0; if (gesperrt()) { if (dunkel > 0) dunkel = 0; return; } bSicht.visible = f; bAnkommen.visible = f && (!gefuehrt || dabei > 6 && dabei < 90 && (ziel < 0 || bis(faehrt, ziel) > 9 || !Netzplan.get(w).letzte())); bAnkommen.label = gefuehrt ? "SCHNELLER" : "ANKOMMEN"; if (f || war) GameScreen.current.touch.fahrt = f; war = f; float W = hud.W(), H = hud.H(), s = hud.scale; boolean frei = !w.paused && !hud.hideHud && !PhoneHud.istOffen();
         if (hinweis != null && frei && !f && Netzplan.get(w).bei < 0) { float tw = hud.textWidth(hinweis, .85f) + 16 * s, ty = H * .69f; hud.box(W / 2 - tw / 2, ty - 13 * s, tw, 18 * s, .1f, .3f, .55f, .92f); hud.drawText(hinweis, W / 2, ty, .85f, Color.WHITE, 1); }
         if (f && frei && !gefuehrt) {
             int na = stehtBei(faehrt), k = na >= 0 ? na : naechster(faehrt); float bw = W * .5f, bx = W * .5f - bw / 2, by = H * .15f, d = 3 * s, t = zeitVon(faehrt) / runde; hud.box(bx - 14 * s, by - 22 * s, bw + 28 * s, 40 * s, .05f, .08f, .13f, .85f); hud.box(bx, by - d / 2, bw, d, .4f, .46f, .55f, 1);

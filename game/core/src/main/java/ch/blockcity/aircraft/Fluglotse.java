@@ -20,8 +20,8 @@ public final class Fluglotse {
     /** Rechnet die Eingabe um. Gibt den gewünschten Anstellwinkel zurück, oder NaN für die normale Steuerung. */
     static float winkel(GameWorld w, Airplane a, float my, float dt) {
         float v = a.speed, st = a.spec.vStall; if (a.grounded) return v > a.spec.vTake * 1.05f && a.throttle > .5f ? .2f : Float.NaN;
-        boolean landen = a.throttle < .3f && gepflastert(w, a); if (!landen && a.speed < st * 1.25f) a.speed += 14 * dt; if (!landen) a.throttle = Math.max(a.throttle, .45f);
-        float soll = my * .5f; if (landen) return a.altAgl > 6 ? Math.min(soll, -.12f) : .02f; if (a.altAgl < 28 && a.throttle > .5f && my > -.2f) soll = Math.max(soll, .16f);
+        boolean leer = a.throttle < .3f, landen = leer && gepflastert(w, a); if (!landen && a.speed < st * (leer ? 1.08f : 1.25f)) a.speed += 16 * dt; // der Schub gehört dem Piloten, ohne Schub gleitet das Flugzeug langsam und sinkt sanft
+        float soll = my * .5f; if (landen) return a.altAgl > 6 ? Math.min(soll, -.12f) : .02f; if (leer) soll = Math.min(soll, -.07f); if (a.altAgl < 28 && a.throttle > .5f && my > -.2f) soll = Math.max(soll, .16f);
         float hoch = voraus(w, a, 60 + v * 2.2f) + 14, rand = a.pos.y - a.gearH - hoch; if (rand < 0) soll = Math.max(soll, MathUtils.clamp(-rand * .03f, .06f, .55f)); else if (soll < 0) soll = Math.max(soll, -rand * .02f); return soll;
     }
     static boolean gepflastert(GameWorld w, Airplane a) { for (float d = 0; d < 90; d += 15) { byte t = w.city.tileAt(a.pos.x + a.forwardX() * d, a.pos.z + a.forwardZ() * d); if (t != CityMap.RUNWAY && t != CityMap.ROLLWEG && t != CityMap.VORFELD) return Traeger.get(w).anDeck(a.pos); } return true; }

@@ -178,8 +178,10 @@ public class Sprungschanzen implements GameSystem {
         if (c.districtAt(CityMap.cellCenter(cx), CityMap.cellCenter(cz)) == CityMap.D_AIRPORT) return false;
         float px = CityMap.cellCenter(cx), pz = CityMap.cellCenter(cz);
         for (int i = 0; i < n; i++) { float dx = rx[i] - px, dz = rz[i] - pz; if (dx * dx + dz * dz < 120f * 120f) return false; }
+        if (c.roads != null && c.roads.andereFahrbahn(-1, px, pz, 5)) return false; // auch nicht auf den schrägen Strassen
         for (int i = 0; i < c.pois.size; i++) { CityMap.PointOfInterest p = c.pois.get(i); float dx = p.pos.x - px, dz = p.pos.z - pz; if (dx * dx + dz * dz < 30f * 30f) return false; }
         rx[n] = px; rz[n] = pz; rs[n] = DX[d]; rc[n] = DZ[d]; n++;
+        c.plaetze.reserviere(ch.blockcity.city.Plaetze.platz("Schanze", px, pz, MathUtils.atan2(DX[d], DZ[d]), 0, 0, 3, 5));
         c.pois.add(new CityMap.PointOfInterest("ramp", "Sprungschanze", px, pz));
         return true;
     }

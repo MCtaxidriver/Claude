@@ -3,6 +3,7 @@ package ch.blockcity.verkehr;
 import ch.blockcity.GameScreen;
 import ch.blockcity.GameWorld;
 import ch.blockcity.city.CityMap;
+import ch.blockcity.city.Plaetze;
 import ch.blockcity.city.RoadNetwork;
 import ch.blockcity.entity.Car;
 import ch.blockcity.input.TouchControls;
@@ -14,12 +15,12 @@ import ch.blockcity.vehicles.VehicleFactory;
 import ch.blockcity.vehicles.VehicleType;
 import ch.blockcity.weltraum.Bau;
 import ch.blockcity.world.Lichter;
+import ch.blockcity.world.Statist;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
-import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.IntArray;
 
 /** Das Busnetz: siebzehn Linien auf den richtigen Strassen, hin und auf der anderen Strassenseite zurück. Die Haltestellen haben Dach, Bank und Schild. */
@@ -47,7 +48,7 @@ public final class Bus implements GameSystem, Hud.Overlay {
     public static final int N = NETZ.length, FARBE = 0x28a050; private static final Color GRUEN = new Color(.16f, .63f, .31f, .94f);
     private final GameWorld w; public final Array<BusLinie> linien = new Array<>(); private final Array<Haus> haeuser = new Array<>(); private TouchControls.TouchButton bAn, bSicht; private final Vector3 v = new Vector3(), v2 = new Vector3(); private String tafel;
     /** Eine Haltestelle in der Welt. Mehrere Linien teilen sie sich. */
-    private static final class Haus { String name; final Vector3 pos = new Vector3(); float yaw; final Array<ModelInstance> bild = new Array<>(); boolean fertig; final IntArray linie = new IntArray(), halt = new IntArray(); }
+    private static final class Haus { String name; final Vector3 pos = new Vector3(); float yaw; final Array<ModelInstance> bild = new Array<>(); boolean fertig; final IntArray linie = new IntArray(), halt = new IntArray(); final Array<Statist> leute = new Array<>(); float leer, steigt; }
 
     public static Bus get(GameWorld w) { return w.system(Bus.class); }
     public Bus(GameWorld w) { this.w = w; for (int i = 0; i < N; i++) linien.add(new BusLinie(w, i)); }
@@ -55,7 +56,9 @@ public final class Bus implements GameSystem, Hud.Overlay {
     /** Nach dem Gelände: Wege suchen, Halte setzen, Fahrpläne rechnen. */
     public void aufstellen() { long t0 = System.nanoTime(); for (BusLinie l : linien) l.legen(); if (System.getenv("BLOCKCITY_SCENARIO") != null) System.out.println("[BUS] gelegt in " + (System.nanoTime() - t0) / 1000000 + " ms, " + haeuser.size + " Haltestellen"); if (System.getenv("BLOCKCITY_SCENARIO") != null) schreiben(); }
     private void schreiben() { for (BusLinie l : linien) System.out.println("[BUS] " + (l.nr + 1) + " Runde " + Math.round(l.runde) + " s, " + l.halte.size + " Halte, " + l.anzahl + " Busse, " + Math.round(l.meter) + " m"); }
-    private Haus haus(String name, Vector3 p, float yaw) { for (Haus h : haeuser) if (h.name.equals(name) && h.pos.dst2(p) < 16 * 16 && Math.abs(MathUtils.sin((h.yaw - yaw) / 2)) < .5f) return h; Haus h = new Haus(); h.name = name; h.pos.set(p); h.yaw = yaw; haeuser.add(h); return h; }
+    private Haus haus(String name, Vector3 p, float yaw) { for (Haus h : haeuser) if (h.name.equals(name) && h.pos.dst2(p) < 16 * 16 && Math.abs(MathUtils.sin((h.yaw - yaw) / 2)) < .5f) return h; Haus h = new Haus(); h.name = name; h.pos.set(p); h.yaw = yaw; haeuser.add(h); w.city.plaetze.reserviere(flaeche(name, p.x, p.z, yaw)); return h; }
+    /** Dach, Schild und Bank. */
+    private static Plaetze.Platz flaeche(String name, float x, float z, float yaw) { return Plaetze.platz("Bus " + name, x, z, yaw + MathUtils.PI, .85f, -.1f, 3.3f, 1.3f); }
 
     /** Steht als Auto in der Welt, damit der Verkehr dahinter wartet und niemand hindurchläuft. Fahren kann ihn nur der Fahrplan. */
     private static final class Wagen extends Car {
@@ -67,7 +70,7 @@ public final class Bus implements GameSystem, Hud.Overlay {
     /** Eine Linie. */
     public static final class BusLinie extends Linie {
         public final int nr; float meter; private Wagen[] wagen; private ModelInstance[] nummer; private Array<ModelInstance> ziffer; private final Vector3 a = new Vector3(), b = new Vector3();
-        BusLinie(GameWorld w, int nr) { super(w); this.nr = nr; tempo = 24; schub = 4; steht = 6; }
+        BusLinie(GameWorld w, int nr) { super(w); this.nr = nr; tempo = 20; schub = 3.4f; steht = 6; }
         @Override protected String was() { return "Bus"; } @Override protected String nummer() { return "" + (nr + 1); } @Override protected float preisFaktor() { return .3f; } @Override protected String ton() { return "autotuer_pkw"; }
         @Override protected float reichweite() { return 6.5f; } @Override protected boolean still() { return true; }
         @Override protected String spruch(int i) { return new String[]{"BITTE HINTEN DURCHRÜCKEN. HINTEN IST ES AUCH SCHÖN.", "DER CHAUFFEUR SPRICHT NICHT WÄHREND DER FAHRT. DANACH AUCH NICHT.", "ZUM HALTEN DRÜCKEN. NICHT NOCHMALS. ES REICHT.", "HUNDE ZAHLEN HALB. KATZEN LAUFEN."}[i % 4]; }
@@ -76,8 +79,8 @@ public final class Bus implements GameSystem, Hud.Overlay {
         private void legen() {
             ringAuf = nr == RING; Object[] q = NETZ[nr]; int k = q.length / 3; RoadNetwork r = w.city.roads; IntArray ziel = new IntArray(); for (int i = 0; i < k; i++) ziel.add(knoten(r, zahl(q[i * 3 + 1]), zahl(q[i * 3 + 2]))); for (int i = k - 2; i > 0; i--) ziel.add(ziel.get(i));
             IntArray kante = new IntArray(), weg = new IntArray(); weg.add(ziel.first()); int letzte = -1; for (int i = 1; i <= ziel.size; i++) { int von = weg.peek(), bis = ziel.get(i % ziel.size); if (von == bis) continue; letzte = suche(r, von, bis, letzte, weg, kante); }
-            linieZiehen(r, weg, kante); FloatArray nx = new FloatArray(); for (int i = 0; i < st.n; i++) nx.add(0);
-            for (int i = 0; i < k; i++) { if (q[i * 3] == null) continue; halte((String) q[i * 3], r.nx[ziel.get(i)], r.nz[ziel.get(i)]); }
+            linieZiehen(r, weg, kante);
+            for (int i = 0; i < k; i++) { if (q[i * 3] == null) continue; Vector3 zu = anschluss((String) q[i * 3]); if (zu != null) { if (umsteigeort((String) q[i * 3], zu)) continue; } halte((String) q[i * 3], r.nx[ziel.get(i)], r.nz[ziel.get(i)]); }
             anzahl = 1; fahrplan(); anzahl = MathUtils.clamp(Math.round(runde / 110), 2, 6); wagen = new Wagen[anzahl]; Bus bus = get(w); for (int i = 0; i < halte.size; i++) { Halt h = halte.get(i); Haus hs = bus.haus(h.name, h.platz, h.yaw); h.platz.set(hs.pos); h.tief.set(hs.pos); hs.linie.add(nr); hs.halt.add(i); }
         }
         private static float zahl(Object o) { return ((Number) o).floatValue(); }
@@ -88,39 +91,37 @@ public final class Bus implements GameSystem, Hud.Overlay {
             // Zustand ist die Kante, über die ich gekommen bin, samt Richtung. So kann ich das Wenden verbieten.
             int n = r.edgeCount * 2; float[] g = new float[n]; int[] kam = new int[n]; java.util.Arrays.fill(g, 1e9f); java.util.Arrays.fill(kam, -2); java.util.PriorityQueue<float[]> p = new java.util.PriorityQueue<>((a, b) -> Float.compare(a[0], b[0]));
             for (int k = 0; k < r.degree(von); k++) { int e = r.edgeAt(von, k); if (gesperrt(r, e)) continue; int s = e * 2 + (r.eFrom[e] == von ? 0 : 1); g[s] = r.eLen[e] + (e == letzte ? 500 : 0); kam[s] = -1; p.add(new float[]{g[s], s}); }
-            int ende = -1; while (!p.isEmpty()) { float[] c = p.poll(); int s = (int) c[1], e = s / 2, hier = s % 2 == 0 ? r.eTo[e] : r.eFrom[e]; if (c[0] > g[s]) continue; if (hier == bis) { ende = s; break; } for (int k = 0; k < r.degree(hier); k++) { int f = r.edgeAt(hier, k); if (gesperrt(r, f)) continue; int t = f * 2 + (r.eFrom[f] == hier ? 0 : 1); float d = g[s] + r.eLen[f] + (f == e ? 500 : dreh(r, s, t)) + 6; if (d < g[t]) { g[t] = d; kam[t] = s; p.add(new float[]{d, t}); } } }
+            int ende = -1; while (!p.isEmpty()) { float[] c = p.poll(); int s = (int) c[1], e = s / 2, hier = s % 2 == 0 ? r.eTo[e] : r.eFrom[e]; if (c[0] > g[s]) continue; if (hier == bis) { ende = s; break; } for (int k = 0; k < r.degree(hier); k++) { int f = r.edgeAt(hier, k); if (gesperrt(r, f)) continue; int t = f * 2 + (r.eFrom[f] == hier ? 0 : 1); float d = g[s] + r.eLen[f] + (f == e ? 500 : Fahrweg.dreh(r, s, t)) + 6; if (d < g[t]) { g[t] = d; kam[t] = s; p.add(new float[]{d, t}); } } }
             if (ende < 0) return letzte; IntArray l = new IntArray(); for (int s = ende; s >= 0; s = kam[s]) l.insert(0, s); for (int i = 0; i < l.size; i++) { int s = l.get(i), e = s / 2; kante.add(s); weg.add(s % 2 == 0 ? r.eTo[e] : r.eFrom[e]); } return ende / 2;
         }
-        /** Was Abbiegen kostet. So fährt der Bus lieber geradeaus und nie eine Spitzkehre. */
-        private static float dreh(RoadNetwork r, int s, int t) { r.sample(s / 2, s % 2, r.eLen[s / 2], ha); r.sample(t / 2, t % 2, 0, hb); float p = ha.tx * hb.tx + ha.tz * hb.tz; return p < -.2f ? 450 : p < .7f ? 45 : 0; }
-        private static final RoadNetwork.Hit ha = new RoadNetwork.Hit(), hb = new RoadNetwork.Hit();
-        /** Rechte Spur, runde Ecken. In Kurven liegen die Punkte dichter, darum fährt der Bus dort von selbst langsamer. */
-        private void linieZiehen(RoadNetwork r, IntArray weg, IntArray kante) {
-            FloatArray d = new FloatArray(); RoadNetwork.Hit h = new RoadNetwork.Hit(), h2 = new RoadNetwork.Hit(); int m = kante.size; float spur = RoadNetwork.LANE;
-            for (int i = 0; i < m; i++) {
-                int e = kante.get(i) / 2, dir = kante.get(i) % 2, e2 = kante.get((i + 1) % m) / 2, dir2 = kante.get((i + 1) % m) % 2, e0 = kante.get((i + m - 1) % m) / 2, dir0 = kante.get((i + m - 1) % m) % 2; float len = r.eLen[e]; r.sample(e, dir, len, h); r.sample(e2, dir2, 0, h2); float kreuz = h.tx * h2.tz - h.tz * h2.tx, punkt = h.tx * h2.tx + h.tz * h2.tz; float ab = eck(punkt, len, r.eLen[e2]); r.sample(e0, dir0, r.eLen[e0], h2); float hx = h2.tx, hz = h2.tz; r.sample(e, dir, 0, h2); float an = eck(hx * h2.tx + hz * h2.tz, r.eLen[e0], len);
-                for (float s = an; s <= len - ab + .01f; s += 1) { r.sample(e, dir, s, h); d.add(h.x - h.tz * spur, h.z + h.tx * spur); }
-                if (ab > 0) { r.sample(e, dir, len - ab, h); float x0 = h.x - h.tz * spur, z0 = h.z + h.tx * spur, tx = h.tx, tz = h.tz; r.sample(e2, dir2, eck(punkt, len, r.eLen[e2]), h2); float x1 = h2.x - h2.tz * spur, z1 = h2.z + h2.tx * spur; float zug = punkt < -.7f ? 9 : (float) Math.hypot(x1 - x0, z1 - z0) * .38f; int n = Math.max(6, Math.round((float) Math.hypot(x1 - x0, z1 - z0) * 1.2f) + (punkt < -.7f ? 10 : 0));
-                    for (int k = 1; k < n; k++) { float t = k / (float) n, u = 1 - t, b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t; d.add(x0 * b0 + (x0 + tx * zug) * b1 + (x1 - h2.tx * zug) * b2 + x1 * b3, z0 * b0 + (z0 + tz * zug) * b1 + (z1 - h2.tz * zug) * b2 + z1 * b3); } }
-            }
-            int n = d.size / 2; float[] ab = new float[n]; meter = 0; for (int i = 0; i < n; i++) { int a = Math.floorMod(i - 5, n), c = (i + 5) % n; float ax = d.get(i * 2) - d.get(a * 2), az = d.get(i * 2 + 1) - d.get(a * 2 + 1), bx = d.get(c * 2) - d.get(i * 2), bz = d.get(c * 2 + 1) - d.get(i * 2 + 1); float w0 = Math.abs(MathUtils.atan2(ax * bz - az * bx, ax * bx + az * bz)); ab[i] = MathUtils.clamp(6 - w0 * 6.5f, 1.7f, 6); }
-            for (int rund = 0; rund < 2; rund++) { for (int i = 1; i < n * 2; i++) ab[i % n] = Math.min(ab[i % n], ab[(i - 1) % n] + .13f); for (int i = n * 2 - 1; i > 0; i--) ab[(i - 1) % n] = Math.min(ab[(i - 1) % n], ab[i % n] + .13f); }
-            FloatArray o = new FloatArray(); float rest = 0; for (int i = 0; i < n; i++) { int c = (i + 1) % n; float l = (float) Math.hypot(d.get(c * 2) - d.get(i * 2), d.get(c * 2 + 1) - d.get(i * 2 + 1)); meter += l; rest += l / ab[i]; while (rest >= 1) { rest -= 1; float t = l < .001f ? 0 : 1 - rest * ab[i] / l; t = MathUtils.clamp(t, 0, 1); o.add(MathUtils.lerp(d.get(i * 2), d.get(c * 2), t), MathUtils.lerp(d.get(i * 2 + 1), d.get(c * 2 + 1), t)); } }
-            st = new Strecke(o.toArray(), true); for (int i = 0; i < st.n; i++) st.y[i] = w.groundHeight(st.x[i], st.z[i], w.city.boden(st.x[i], st.z[i]) + 1); st.glatt(3);
-        }
-        private static float eck(float punkt, float a, float b) { return punkt > .96f ? 0 : Math.min(punkt < -.7f ? 2 : 11, Math.min(a, b) * .42f); }
+        private void linieZiehen(RoadNetwork r, IntArray weg, IntArray kante) { Fahrweg f = Fahrweg.ziehen(r, kante, true, 0, 0); meter = f.meter; st = new Strecke(f.flach(), true); for (int i = 0; i < st.n; i++) st.y[i] = w.groundHeight(st.x[i], st.z[i], w.city.boden(st.x[i], st.z[i]) + 1); st.glatt(3); }
         /** Setzt den Halt in jede Richtung einmal, ein Stück neben der Kreuzung und auf dem Trottoir. */
         private void halte(String name, float x, float z) {
             int n = st.n; boolean drin = false; int best = -1; float bd = 1e9f; IntArray wo = new IntArray(); int start = 0; while (start < n && nah(start, x, z) < 40) start++;
             for (int j = 0; j <= n; j++) { int i = (start + j) % n; float d = nah(i, x, z); if (d < 40 && j < n) { drin = true; if (d < bd) { bd = d; best = i; } } else if (drin) { wo.add(best); drin = false; bd = 1e9f; } }
-            Array<Halt> da = new Array<>(); for (int k = 0; k < wo.size; k++) { int i = gerade(wo.get(k)); float yaw = st.yaw(i * Strecke.SCHRITT); boolean doppelt = false; for (Halt h : da) doppelt |= MathUtils.cos(h.yaw + MathUtils.HALF_PI - yaw) > .3f; if (doppelt) continue;
-                float sn = MathUtils.sin(yaw), cs = MathUtils.cos(yaw), rx = -cs, rz = sn; Halt h = new Halt(); h.name = name; h.s = i * Strecke.SCHRITT; h.yaw = yaw - MathUtils.HALF_PI; boolean ok = false; for (float q = 3; q < 14 && !ok; q += .5f) { float px = st.x[i] + rx * q, pz = st.z[i] + rz * q; byte t = w.city.tileAt(px, pz); if (t == CityMap.WATER || t == CityMap.BUILDING || CityMap.roadTile(t)) continue; h.platz.set(st.x[i] + rx * (q + 1.3f), 0, st.z[i] + rz * (q + 1.3f)); t = w.city.tileAt(h.platz.x, h.platz.z); if (t == CityMap.BUILDING || t == CityMap.WATER || t == CityMap.TREE) h.platz.set(px, 0, pz); ok = true; }
-                if (!ok) Places.nearestWalkable(w.city, st.x[i] + rx * 5, st.z[i] + rz * 5, h.platz); h.platz.y = w.groundHeight(h.platz.x, h.platz.z, w.city.boden(h.platz.x, h.platz.z) + 1); h.tief.set(h.platz); da.add(h); halte.add(h); }
+            Array<Halt> da = new Array<>(); for (int k = 0; k < wo.size; k++) { int i = wo.get(k); float yaw = st.yaw(i * Strecke.SCHRITT); boolean doppelt = false; for (Halt h : da) doppelt |= MathUtils.cos(h.yaw + MathUtils.HALF_PI - yaw) > .3f; if (doppelt) continue;
+                Halt h = new Halt(); h.name = name; Bus bus = get(w); Haus alt = null; int bei = -1; for (Haus q : bus.haeuser) if (q.name.equals(name) && Math.abs(MathUtils.sin((q.yaw + MathUtils.HALF_PI - yaw) / 2)) < .5f && nah(i, q.pos.x, q.pos.z) < 75) { float nd = 12; for (int e = -14; e <= 14; e++) { int o = Math.floorMod(i + e, n); float d = nah(o, q.pos.x, q.pos.z), sy = st.yaw(o * Strecke.SCHRITT); if (d < nd && (q.pos.x - st.x[o]) * -MathUtils.cos(sy) + (q.pos.z - st.z[o]) * MathUtils.sin(sy) > 0) { nd = d; bei = o; alt = q; } } }
+                if (alt != null) { h.s = bei * Strecke.SCHRITT; h.yaw = alt.yaw; h.platz.set(alt.pos); } else if (!platzSuchen(h, i, name)) continue; bus.haus(name, h.platz, h.yaw); h.tief.set(h.platz); da.add(h); halte.add(h); }
         }
+        /** Wo man an diesem Halt umsteigen kann. */
+        private Vector3 anschluss(String n) {
+            Bahn b = Bahn.get(w); String z = n.equals("HAUPTBAHNHOF") ? "BLOCK CITY HB" : n.equals("BAHNHOF OST") ? "BLOCK CITY OST" : n.startsWith("BAHNHOF ") ? n.substring(8) : null; if (z != null && b.halt(z) != null) return b.halt(z).tief; if (n.startsWith("FÄHRE ")) { Halt h = Schiffe.get(w).halt(n.substring(6)); return h == null ? null : h.platz; }
+            if (n.startsWith("FLUGHAFEN")) return ch.blockcity.aircraft.Linienflug.get(w).schalter(n.equals("FLUGHAFEN") ? 0 : 1); String m = n.equals("VERGNÜGUNGSPARK") ? "ZOLLHAUS" : n; for (int i = 0; i < Metro.NAME.length; i++) if (Metro.NAME[i].equals(m)) return new Vector3(Metro.EIN[i][0], 0, Metro.EIN[i][1] + 5); return null;
+        }
+        /** Setzt den Halt in beide Richtungen so nahe wie möglich an Bahnhof, Steg, Metro oder Schalter. */
+        private boolean umsteigeort(String name, Vector3 zu) {
+            Bus bus = get(w); Array<Halt> da = new Array<>(); Array<float[]> wahl = new Array<>(); for (int i = 0; i < st.n; i++) { if (nah(i, zu.x, zu.z) > 280 || krumm(i)) continue; float yaw = st.yaw(i * Strecke.SCHRITT); for (float q = 3.6f; q < 11; q += 1.2f) { float x = st.x[i] - MathUtils.cos(yaw) * q, z = st.z[i] + MathUtils.sin(yaw) * q; wahl.add(new float[]{(float) Math.hypot(x - zu.x, z - zu.z) + q, i, x, z, yaw - MathUtils.HALF_PI}); } } wahl.sort((a, b) -> Float.compare(a[0], b[0]));
+            for (int lauf = 0; lauf < 2; lauf++) for (float[] a : wahl) { if (da.size > 1) break; /* zuerst ein Wartehaus teilen, das schon steht */ boolean doppelt = false; for (Halt h : da) doppelt |= MathUtils.cos(h.yaw - a[4]) > .3f; if (doppelt) continue; Haus alt = null; for (Haus h : bus.haeuser) if (h.name.equals(name) && Math.hypot(h.pos.x - a[2], h.pos.z - a[3]) < 9 && Math.abs(MathUtils.sin((h.yaw - a[4]) / 2)) < .5f) alt = h; if (alt == null && lauf == 0) continue; if (alt == null && w.city.plaetze.stoert(flaeche(name, a[2], a[3], a[4]), null) != null) continue; Halt h = new Halt(); h.name = name; h.s = a[1] * Strecke.SCHRITT; h.yaw = a[4]; if (alt != null) h.platz.set(alt.pos); else h.platz.set(a[2], w.groundHeight(a[2], a[3], w.city.boden(a[2], a[3]) + 1), a[3]); bus.haus(name, h.platz, h.yaw); h.tief.set(h.platz); da.add(h); halte.add(h); }
+            return da.size > 0;
+        }
+        /** Geht die Strasse auf und ab, bis das Wartehaus wirklich frei steht. */
+        private boolean platzSuchen(Halt h, int i, String name) {
+            CityMap m = w.city; int n = st.n; for (int streng = 0; streng < 3; streng++) for (int k = 0; k < 60; k++) for (int s = 1; s >= -1; s -= 2) { if (k == 0 && s < 0) continue; int o = Math.floorMod(i + s * k, n); if (streng == 0 && krumm(o)) continue; float yaw = st.yaw(o * Strecke.SCHRITT) + (streng == 2 ? MathUtils.PI : 0), rx = -MathUtils.cos(yaw), rz = MathUtils.sin(yaw); /* nur im Notfall auf der anderen Seite */ for (float q = streng == 2 ? 6.6f : 3.6f; q < 13; q += .6f) { float x = st.x[o] + rx * q, z = st.z[o] + rz * q; if (m.plaetze.stoert(flaeche(name, x, z, yaw - MathUtils.HALF_PI), null) != null) continue; h.s = o * Strecke.SCHRITT; h.yaw = yaw - MathUtils.HALF_PI; h.platz.set(x, w.groundHeight(x, z, m.boden(x, z) + 1), z); return true; } }
+            for (Haus q : get(w).haeuser) if (q.name.equals(name)) return false; // hier ist es zu eng, der Halt auf der anderen Seite genügt
+            float yaw = st.yaw(i * Strecke.SCHRITT); h.s = i * Strecke.SCHRITT; h.yaw = yaw - MathUtils.HALF_PI; Places.nearestWalkable(m, st.x[i] - MathUtils.cos(yaw) * 5, st.z[i] + MathUtils.sin(yaw) * 5, h.platz); h.platz.y = w.groundHeight(h.platz.x, h.platz.z, m.boden(h.platz.x, h.platz.z) + 1); if (System.getenv("BLOCKCITY_SCENARIO") != null) System.out.println("[PLATZ] Bus " + (nr + 1) + " " + name + " bei " + Math.round(h.platz.x) + "," + Math.round(h.platz.z) + " findet nichts Freies, dort steht " + m.plaetze.stoert(flaeche(name, h.platz.x, h.platz.z, h.yaw), null)); return true;
+        }
+        private boolean krumm(int j) { float a = 0; for (int q = -3; q < 3; q++) a = Math.max(a, 6.2f - abstand(j + q)); return a >= .9f; }
         private float nah(int i, float x, float z) { return (float) Math.hypot(st.x[i] - x, st.z[i] - z); }
-        /** Nächste Stelle mit geradem Weg davor und dahinter, damit der Bus nicht in der Kreuzung steht. */
-        private int gerade(int i) { for (int k = 0; k < 14; k++) for (int s = 1; s >= -1; s -= 2) { int j = Math.floorMod(i + s * k, st.n); float a = 0; for (int q = -3; q < 3; q++) a = Math.max(a, 6.2f - abstand(j + q)); if (a < .9f && seitlich(j)) return j; } return i; }
-        private boolean seitlich(int i) { float yaw = st.yaw(i * Strecke.SCHRITT), rx = -MathUtils.cos(yaw), rz = MathUtils.sin(yaw), sn = MathUtils.sin(yaw), cs = MathUtils.cos(yaw); for (int k = -6; k <= 6; k += 6) { boolean frei = false; for (float q = 4; q < 9; q += 1) { byte t = w.city.tileAt(st.x[i] + rx * q + sn * k, st.z[i] + rz * q + cs * k); if (t == CityMap.WATER || t == CityMap.BUILDING) break; if (!CityMap.roadTile(t)) { frei = true; break; } } if (!frei) return false; } return true; }
         private float abstand(int i) { int a = Math.floorMod(i, st.n), b = (a + 1) % st.n; return (float) Math.hypot(st.x[b] - st.x[a], st.z[b] - st.z[a]); }
 
         // ------------------------------------------------------------ Fahrt
@@ -143,18 +144,30 @@ public final class Bus implements GameSystem, Hud.Overlay {
             for (int i = 0; i < anzahl; i++) { Wagen q = wagen == null ? null : wagen[i]; if (q == null || i == faehrt && sicht == 1 || q.pos.dst2(ctx.cam.position) > 150 * 150 || !ctx.cam.frustum.sphereInFrustum(q.pos, 8)) continue; if (ziffer == null) { Bau t = new Bau(); Lichter l = new Lichter(); String s = "BUS " + (nr + 1); float g = .09f, b0 = s.length() * 4 * g + .3f; t.q(0x101418, 0, 0, 0, b0, .68f, .12f); l.schrift(s, 0, -.22f, 0, g, 0xffd040); ziffer = new Array<>(); ziffer.add(new ModelInstance(t.modell(Bau.matt()))); ziffer.addAll(l.fertig()); } for (int k = -1; k <= 1; k += 2) for (ModelInstance m : ziffer) { m.transform.setToTranslation(q.pos.x + MathUtils.sin(q.yaw) * 5.62f * k, q.pos.y + HOCH, q.pos.z + MathUtils.cos(q.yaw) * 5.62f * k).rotateRad(Vector3.Y, q.yaw); ctx.batch.render(m, ctx.env); } }
         }
         private static final float HOCH = 2.62f;
+        /** Der Bus, der gerade an diesem Halt steht. */
+        Wagen da(int halt) { if (wagen != null) for (int i = 0; i < anzahl; i++) if (wagen[i] != null && stehtBei(i) == halt) return wagen[i]; return null; }
         void ende() { if (wagen != null) for (Wagen q : wagen) if (q != null) q.removed = true; }
     }
 
     // ---------------------------------------------------------------- Ablauf
     @Override public void update(GameWorld world, float dt) {
-        tafel = null; for (BusLinie l : linien) l.update(world, dt); var p = w.player; if (p.dead || p.vehicle != null || w.city.fremd != null || w.city.keller != null || Netzplan.get(w).bei >= 0) return; for (BusLinie l : linien) if (l.unterwegs() || l.wartend()) return; Haus b = null; float bd = 11 * 11; for (Haus h : haeuser) { float d = h.pos.dst2(p.pos); if (d < bd) { bd = d; b = h; } } if (b == null) return;
+        tafel = null; for (BusLinie l : linien) l.update(world, dt); for (Haus h : haeuser) warten(h, Math.min(dt, .1f)); var p = w.player; if (p.dead || p.verreist || p.vehicle != null || w.city.fremd != null || w.city.keller != null || Netzplan.get(w).bei >= 0) return; for (BusLinie l : linien) if (l.unterwegs() || l.wartend()) return; Haus b = null; float bd = 11 * 11; for (Haus h : haeuser) { float d = h.pos.dst2(p.pos); if (d < bd) { bd = d; b = h; } } if (b == null) return;
         StringBuilder t = new StringBuilder(b.name); for (int i = 0; i < b.linie.size; i++) { BusLinie l = linien.get(b.linie.get(i)); int h = b.halt.get(i); float s = l.naechste(h); t.append("   BUS ").append(l.nr + 1).append(s < 1 ? " JETZT" : " IN " + MathUtils.ceil(s) + " S"); } tafel = t.toString();
+    }
+    // ---------------------------------------------------------------- Leute am Halt
+    private static final String[] REDEN = {"Der Bus kommt gleich. Er weiss es nur noch nicht.", "Ich warte seit Montag. Es ist schön hier.", "Haben Sie Kleingeld? Ich auch nicht.", "Bitte hinten einsteigen. Oder vorne. Einfach einsteigen.", "Mein Enkel sagt, es gibt eine App. Ich habe eine Bank.", "Mit dem Bus sieht man mehr von der Stadt.", "Nach mir. Nein, nach Ihnen. Nein, nach mir.", "Früher kam er pünktlich. Heute auch. Schrecklich.", "Ich fahre bis zur Endstation und wieder zurück. Wegen der Aussicht.", "Der Chauffeur hat heute gute Laune. Er hat gehupt."}; private static final float[][] WO = {{-1, -.5f}, {.5f, -.5f}, {1.7f, .25f}, {4.1f, -.2f}};
+    /** Am Halt wartet jemand, redet ein wenig und steigt ein, wenn der Bus da ist. */
+    private void warten(Haus h, float dt) {
+        float d = h.pos.dst2(w.player.pos); boolean nah = d < 75 * 75 && w.city.fremd == null && w.city.keller == null; if (h.leer > 0) h.leer -= dt; if (!nah) { if (h.leute.size > 0 && d > 90 * 90 || w.city.fremd != null) { for (Statist s : h.leute) s.removed = true; h.leute.clear(); } return; } float y = h.yaw + MathUtils.PI, sn = MathUtils.sin(y), cs = MathUtils.cos(y);
+        if (h.leute.size == 0) { if (h.leer > 0 || d < 28 * 28 && h.leer != 0) return; h.leer = .01f; int nr = haeuser.indexOf(h, true); java.util.Random r = new java.util.Random(nr * 71L + (long) w.dayTime); int n = w.dayTime < 5.5f || w.dayTime > 23 ? r.nextInt(2) : 1 + r.nextInt(3), ab = r.nextInt(2); int[] hemd = {0x3a5a8a, 0xb0453a, 0x4a7a5a, 0xc89a40, 0x6a5a8a, 0xd8d0c0, 0x2f8a90}; for (int k = 0; k < n; k++) { int i = (ab + k) % 4; boolean sitzt = i < 2; float[] o = WO[i]; Statist s = new Statist(w, "halt" + nr + "_" + i, hemd[r.nextInt(7)], hemd[r.nextInt(5)], new int[]{0xf0c8a0, 0x8a5a3c, 0xd8a880}[r.nextInt(3)], new int[]{0x2a1c14, 0x9a6a3a, 0x8a8a88, 0xd8b060}[r.nextInt(4)], new int[]{ch.blockcity.entity.HumanLook.CAP, ch.blockcity.entity.HumanLook.SHORT, ch.blockcity.entity.HumanLook.DUTT}[r.nextInt(3)], r.nextInt(4) == 0, r.nextInt(3) == 0, r.nextBoolean(), h.pos.x + cs * o[0] + sn * o[1], h.pos.y + (sitzt ? .12f : 0), h.pos.z - sn * o[0] + cs * o[1], y, sitzt ? Statist.SITZT : Statist.STEHT); s.sagt(REDEN[r.nextInt(REDEN.length)], REDEN[r.nextInt(REDEN.length)]); w.npcs.add(s); h.leute.add(s); } if (n == 0) h.leer = 40; }
+        Wagen bus = null; for (int i = 0; i < h.linie.size && bus == null; i++) bus = linien.get(h.linie.get(i)).da(h.halt.get(i)); h.steigt = bus == null ? 0 : h.steigt + dt;
+        for (int i = h.leute.size - 1; i >= 0; i--) { Statist s = h.leute.get(i); s.lauf(w, dt); if (h.steigt < .7f + i * .5f) continue; float dx = bus.pos.x - s.pos.x, dz = bus.pos.z - s.pos.z, l = (float) Math.sqrt(dx * dx + dz * dz); if (l < 1.9f || h.steigt > 5) { s.removed = true; h.leute.removeIndex(i); h.leer = 45; continue; } s.art = Statist.REDET; s.sitPose = false; s.pos.y = h.pos.y; s.vel.set(dx / l * 2.6f, 0, dz / l * 2.6f); s.pos.mulAdd(s.vel, dt); s.yaw = s.ruhe = MathUtils.atan2(dx, dz); }
     }
     private void bauen(Haus h) {
         h.fertig = true; Bau b = new Bau(), g = new Bau(); Lichter l = new Lichter(); int gr = FARBE, st = 0x8a929a; // z zeigt zur Strasse
         b.q(st, -2.1f, 1.25f, -.9f, .12f, 2.5f, .12f).q(st, 2.1f, 1.25f, -.9f, .12f, 2.5f, .12f).q(st, -2.1f, 1.25f, .5f, .12f, 2.5f, .12f).q(st, 2.1f, 1.25f, .5f, .12f, 2.5f, .12f).q(gr, 0, 2.6f, -.15f, 4.8f, .16f, 2).q(0xf0f2f0, 0, 2.7f, -.15f, 4.5f, .06f, 1.7f).q(0x8a6440, 0, .5f, -.6f, 3, .1f, .5f).q(st, -1.2f, .25f, -.6f, .1f, .5f, .4f).q(st, 1.2f, .25f, -.6f, .1f, .5f, .4f);
         b.q(st, 3.2f, 1.7f, .6f, .12f, 3.4f, .12f).q(gr, 3.2f, 3.5f, .6f, 1.5f, 1.1f, .16f); l.schrift("BUS", 3.2f, 3.27f, .6f, .1f, 0xffffff); float gn = Math.min(.09f, 4.2f / (h.name.length() * 4)); b.q(0xf4f4f0, 0, 2.95f, .84f, h.name.length() * 4 * gn + .4f, gn * 5 + .22f, .1f); l.schrift(h.name, 0, 2.95f - gn * 2.5f, .84f, gn, 0x103818); g.q(0x9ad0e8, 0, 1.4f, -.9f, 4.1f, 1.7f, .05f).q(0x9ad0e8, -2.1f, 1.4f, -.2f, .05f, 1.7f, 1.3f);
+        b.q(0xf4f4f0, -1.75f, 1.55f, -.8f, .62f, .95f, .06f).q(gr, -1.75f, 1.95f, -.76f, .56f, .16f, .04f); for (int i = 0; i < 5; i++) b.q(0x8a929a, -1.75f, 1.78f - i * .13f, -.76f, .46f, .04f, .03f); b.rohr(0x3a4a44, 2.75f, 0, -.7f, .24f, .85f, .27f, 10).rohr(gr, 2.75f, .85f, -.7f, .3f, .95f, .3f, 10); b.q(0x8a6440, 3.55f, .24f, -.75f, .9f, .48f, .5f).q(0x4a3a2a, 3.55f, .47f, -.75f, .78f, .06f, .38f); int[] bl = {0xe04858, 0xf0c040, 0xd870c0, 0xffffff}; for (int i = 0; i < 6; i++) b.q(0x3c8a44, 3.24f + i * .125f, .58f, -.75f + (i % 2) * .12f - .06f, .1f, .2f, .1f).q(bl[(i + h.name.length()) % 4], 3.24f + i * .125f, .72f, -.75f + (i % 2) * .12f - .06f, .13f, .12f, .13f); l.q(0xfff0c8, 0, 2.5f, -.15f, 3.4f, .05f, .16f);
         h.bild.add(new ModelInstance(b.modell(Bau.matt()))); h.bild.addAll(l.fertig()); h.bild.add(new ModelInstance(g.modell(Bau.glas(.3f)))); float hy = h.pos.y; for (ModelInstance m : h.bild) m.transform.setToTranslation(h.pos.x, hy, h.pos.z).rotateRad(Vector3.Y, h.yaw + MathUtils.PI);
     }
     @Override public void render3d(GameWorld world, RenderContext ctx) {

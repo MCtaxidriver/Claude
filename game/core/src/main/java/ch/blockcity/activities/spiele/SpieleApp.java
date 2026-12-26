@@ -16,7 +16,7 @@ public final class SpieleApp extends PhoneApp {
     public static final String PREFS = "blockcity-spiele";
     /** So viel gibt es für den ersten neuen Rekord am Spieltag. */
     public static final int LOHN = 40;
-    private static final int PAUSE = 1, WEITER = 2, NEU = 3, LISTE = 4, SPIEL0 = 100;
+    private static final int PAUSE = 1, WEITER = 2, NEU = 3, LISTE = 4, CASINO = 5, SPIEL0 = 100;
     /** Breite der Seitenleiste in Feldeinheiten. */
     private static final float LEISTE = 34;
 
@@ -84,7 +84,7 @@ public final class SpieleApp extends PhoneApp {
 
     @Override protected void press(int id) {
         if (id >= SPIEL0 && id < SPIEL0 + spiele.length) { AudioSystem.play(world, "click", 0.5f); oeffne(id - SPIEL0); return; }
-        if (aktiv < 0) return;
+        if (aktiv < 0) { if (id == CASINO) { AudioSystem.play(world, "click", 0.5f); ch.blockcity.activities.PhoneHud.oeffneAus("CASINO", "SPIELE"); } return; }
         Spiel s = spiele[aktiv];
         AudioSystem.play(world, "click", 0.5f);
         switch (id) {
@@ -228,7 +228,13 @@ public final class SpieleApp extends PhoneApp {
             p.text(pause ? "PAUSIERT" : rekordText[i], tx, schmal ? ky + 5 : ky + kh - 13.5f, 3.2f, tb, pause ? 0x7dff9a : spiele[i].rekord > 0 ? 0xffe27a : 0xa9b6c8, al);
             region(x + kx * k, y + ky * k, kw * k, kh * k, SPIEL0 + i);
         }
+        // Die zwei letzten Felder gehören dem Online Casino
+        float cx = 3 + 2 * (kw + g), cy = 89 - 3 * kh - 2 * g, cb = 2 * kw + g, ck = Math.min(kh, cb * .4f);
+        p.kiste(cx, cy, cb, kh, 1.4f, 0x14502c); p.r(cx + 1.4f, cy + kh - 1.2f, cb - 2.8f, 1.2f, 0xffc34b);
+        p.text("ONLINE CASINO", cx + ck + 2, cy + kh - 4.5f, 5.4f, cb - ck - 4, 0xffe27a, 0); p.text("BLACKJACK, ROULETTE", cx + ck + 2, cy + kh - 13, 3.4f, cb - ck - 4, 0xffffff, 0); p.text("AUTOMAT, MÜNZWURF", cx + ck + 2, cy + kh - 19, 3.4f, cb - ck - 4, 0xffffff, 0);
+        region(x + cx * k, y + cy * k, cb * k, kh * k, CASINO);
         Icons.start(hud);
+        Icons.draw(hud.shapes, Icons.CASINO, x + (cx + ck / 2 + 1) * k, y + (cy + kh / 2) * k, ck * .8f * k);
         for (int i = 0; i < spiele.length; i++) {
             float kx = 3 + i % sp * (kw + g), ky = 89 - (i / sp + 1) * kh - i / sp * g;
             Icons.draw(hud.shapes, Icons.SPIEL + i, x + (kx + bildB / 2) * k, y + (schmal ? ky + 11 + (kh - 11) / 2 : ky + kh / 2) * k, s * k);
@@ -244,5 +250,5 @@ public final class SpieleApp extends PhoneApp {
     /** Feldeinheiten in Bildschirmpunkte (y nach oben). */
     public void debugPunkt(float x, float y, float[] xy) { xy[0] = fx + x * fk; xy[1] = fy + y * fk; }
     public static int debugId(int spiel) { return SPIEL0 + spiel; }
-    public static final int D_PAUSE = PAUSE, D_WEITER = WEITER, D_NEU = NEU, D_LISTE = LISTE;
+    public static final int D_PAUSE = PAUSE, D_WEITER = WEITER, D_NEU = NEU, D_LISTE = LISTE, D_CASINO = CASINO;
 }

@@ -55,7 +55,7 @@ public final class Linienflug implements GameSystem, Hud.Overlay {
             if (bc) { h.stand.set(3306, 0, 523); h.blick = 1; h.jet.set(3348, 0, 476); h.yaw = -MathUtils.HALF_PI; h.seite = 1; h.linie = new float[]{3306, 515, 3330, 505, 3336.1f, 498, 3336.1f, 485.4f}; }
             else { h.stand.set(1206, 0, 4907); h.blick = -1; h.jet.set(1238, 0, 4812); h.yaw = 0; h.seite = -1; h.linie = new float[]{1206, 4915, 1222, 4915, 1234, 4904, 1234, 4846, 1228.6f, 4834, 1228.6f, 4824}; }
             h.tuer.set(aussen(h, 1.9f)); h.tuer.y = 2.35f; h.fuss.set(aussen(h, 8.4f)); h.schalter.set(h.stand.x, 0, h.stand.z - h.blick * 5.5f); p.pos.set(h.schalter); p.name = poi + ", Linienflug nach " + (bc ? "Westfeld" : "Block City");
-            float s = h.stand.x, q = h.stand.z; w.city.fest(s - 10.6f, 0, Math.min(q + h.blick * 2.8f, q + h.blick * 3.2f), s + 10.6f, 5, Math.max(q + h.blick * 2.8f, q + h.blick * 3.2f)); w.city.fest(s - 4, 0, q - .5f, s + 4, 1.1f, q + .5f);
+            w.city.plaetze.reserviere(ch.blockcity.city.Plaetze.platz("Abflug " + kurz, h.stand.x, h.stand.z, 0, 0, -h.blick * 1.5f, 11.6f, 6)); float s = h.stand.x, q = h.stand.z; w.city.fest(s - 10.6f, 0, Math.min(q + h.blick * 2.8f, q + h.blick * 3.2f), s + 10.6f, 5, Math.max(q + h.blick * 2.8f, q + h.blick * 3.2f)); w.city.fest(s - 4, 0, q - .5f, s + 4, 1.1f, q + .5f);
             for (int k = -1; k <= 1; k += 2) w.city.fest(s + k * 10.4f - .2f, 0, q - h.blick * 3.4f - .2f, s + k * 10.4f + .2f, 5, q - h.blick * 3.4f + .2f);
             float sn = MathUtils.sin(h.yaw), cs = MathUtils.cos(h.yaw), ax = Math.abs(sn) * 15.5f + Math.abs(cs) * 1.7f, az = Math.abs(cs) * 15.5f + Math.abs(sn) * 1.7f; w.city.fest(h.jet.x - ax, 1, h.jet.z - az, h.jet.x + ax, 5, h.jet.z + az);
             Vector3 a1 = aussen(h, 2).cpy(), a2 = aussen(h, 7.6f); w.city.fest(Math.min(a1.x, a2.x) - .9f, 0, Math.min(a1.z, a2.z) - .9f, Math.max(a1.x, a2.x) + .9f, 1.6f, Math.max(a1.z, a2.z) + .9f); return h;
@@ -98,7 +98,7 @@ public final class Linienflug implements GameSystem, Hud.Overlay {
     private void schalter(Hafen h, Hafen z) {
         int p = preis(), taxi = Math.round(p / RABATT);
         MenuPanel m = new MenuPanel(h.name + ": Abflug");
-        m.text = "Flug nach " + z.stadt + ", Abflug sofort. Du steigst hier ein und in " + z.stadt + " wieder aus. Der Flug dauert 45 Sekunden, Tippen überspringt ihn. Das Taxi kostet " + MenuUi.chf(taxi) + ".";
+        m.text = "Flug nach " + z.stadt + ", Abflug sofort. Du steigst hier ein und in " + z.stadt + " wieder aus. Der Flug dauert 45 Sekunden, Tippen bringt dich zur Landung. Das Taxi kostet " + MenuUi.chf(taxi) + ".";
         if (w.wantedLevel > 0) { m.text = "Die Passkontrolle schaut dich lange an. Mit Sternen fliegt hier niemand."; m.add("Unauffällig weggehen", null, pp -> MenuUi.close()); MenuUi.open(m); return; }
         MenuUi.priceTag(m.add("Ticket nach " + z.stadt, MenuUi.chf(p), pp -> buchen(h, z, p, false)), w.money, p);
         MenuUi.priceTag(m.add("Erste Klasse, mit Fondue", MenuUi.chf(p * 5), pp -> buchen(h, z, p * 5, true)), w.money, p * 5);
@@ -169,9 +169,12 @@ public final class Linienflug implements GameSystem, Hud.Overlay {
         if (w.player.dead || w.player.vehicle != jet) { schluss(); return; }
         setzen(dt); kamera();
         if (dunkel > 0 && ende < 0) dunkel -= dt * 1.1f;
-        if (ende < 0 && (t > zeit[zeit.length - 1] - 1.2f || t > 2.5f && Gdx.input.justTouched())) ende = 0;
+        if (ende < 0 && (t > zeit[zeit.length - 1] - 1.2f || t > LANDUNG + 3 && Gdx.input.justTouched())) ende = 0; else if (ende < 0 && t > 5 && t < LANDUNG - 1 && Gdx.input.justTouched()) landen();
         if (ende >= 0) { ende += dt * 1.6f; dunkel = Math.min(1, ende); if (ende > 1.15f) schluss(); }
     }
+    private static final float LANDUNG = 31; private void landen() { t = LANDUNG; dunkel = 1.1f; setzen(0); if (!ch.blockcity.netz.Netz.zusammen()) w.zeitVor(.3f); }
+    /** Sitzt im Flugzeug ab i, die Landung beginnt gerade. */
+    public void ankunft(int i) { starten(hafen[i], hafen[1 - i]); landen(); }
     private void kamera() {
         var k = w.camera; k.override = true; k.overrideFov = 62;
         float s = MathUtils.sin(jet.yaw), c = MathUtils.cos(jet.yaw); Vector3 p = jet.pos;
@@ -204,7 +207,7 @@ public final class Linienflug implements GameSystem, Hud.Overlay {
             hud.drawText(MathUtils.round(Math.max(0, jet.pos.y - Airplane.LINIE.gear) * 45) + " M   " + Math.round(Math.min(870, jet.speed * 3.6f)) + " KM/H", W * .96f, H - b0 * .28f, .9f, GOLD, 2);
             String s = t < 2 ? "BITTE ANSCHNALLEN" : t < 9 ? "START" : t < 14 ? "BITTE NICHT AUF DEM FLÜGEL SITZEN" : t < 20 ? "LINKS SEHEN SIE DIE ALPEN. RECHTS AUCH." : t < 28 ? "TOMATENSAFT ODER KRÄUTERLIMO?" : t < 37 ? "WIR LANDEN" : "BITTE SITZEN BLEIBEN. NIEMAND BLEIBT SITZEN.";
             hud.drawText(s, W * .04f, b0 * .7f, .8f, Color.LIGHT_GRAY, 0);
-            if (t > 2.5f) hud.drawText("TIPPEN: DIREKT ANKOMMEN", W * .96f, b0 * .7f, .85f, GOLD, 2);
+            if (t > 5 && t < LANDUNG - 1 || t > LANDUNG + 3) hud.drawText(t > LANDUNG ? "TIPPEN: AUSSTEIGEN" : "TIPPEN: ZUR LANDUNG", W * .96f, b0 * .7f, .85f, GOLD, 2);
             if (!lief) hud.batch.end();
             // Streckenbalken: wo bin ich gerade?
             float g = MathUtils.clamp(t / zeit[zeit.length - 1], 0, 1), bw = W * .4f, bx = W / 2 - bw / 2, by = b0 + H * .05f, d = H * .008f, k = H * .018f; hud.box(bx, by - d / 2, bw, d, .25f, .3f, .38f, .9f); hud.box(bx, by - d / 2, bw * g, d, 1, .85f, .3f, 1); hud.box(bx - k / 2, by - k / 2, k, k, 1, .85f, .3f, 1); hud.box(bx + bw - k / 2, by - k / 2, k, k, 1, 1, 1, 1); hud.box(bx + bw * g - k, by - k * .3f, k * 2, k * .6f, 1, 1, 1, 1); hud.box(bx + bw * g - k * .3f, by - k, k * .6f, k * 2, 1, 1, 1, 1);

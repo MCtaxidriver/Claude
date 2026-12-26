@@ -129,6 +129,19 @@ Der Versionscode steigt auf 15, alte Spielstände laufen weiter. Alle, die zusam
 | F-35 | Beim Flugzeughändler zum Festpreis. Also fast. Nachbrenner, Kanone, Suchraketen. |
 | Schweizer Dorfplatz | Miniatur Schweiz mit Zug, Schwingen bis zum König, Apfelschuss, Steinstossen, Alphorn, Fondue, Feuerwerk ab halb zehn. |
 
+## 4.5: Reisen
+
+- Taxi: Ich stelle mich an die Strasse, das Taxi fährt wirklich vor, wartet 25 Sekunden, ich steige selber ein. Es fährt den ganzen Weg auf der Strasse, bremst im Verkehr, der Chauffeur redet, und es hält am Strassenrand vor dem Ziel. Unter 300 Metern fährt keines.
+- ÖV: SCHNELLER zeigt den Rest der Reise auf der Karte (4 bis 8 Sekunden), mit kleinem Fahrzeug, Wolken, Ortsnamen und Uhr. Die letzten Sekunden sitze ich wieder im Fahrzeug und komme an.
+- Ansagen, wartende Leute am Halt, die einsteigen, Fahrplan, Abfallkübel und Blumen an jeder Haltestelle, Lichterketten auf der Fähre.
+- Grosser Ortsname, sobald ich in einen Ort komme. Minikarte und Karte zeigen einen kleineren Ausschnitt.
+- Nichts steht mehr ineinander: `city/Plaetze` reserviert den Boden für Haltestellen, Taxipunkte, Eingänge, Stege und Schanzen, Möbel weichen aus. Die alten Zier-Haltestellen sind weg.
+- Fähre: legt am Steg an, ich stehe an der Reling statt im Sonnendach, kein Pfeil und kein Fussweg während der Fahrt.
+- Umsteigen: Bus, Zug, Metro und Fähre liegen nahe beieinander. Metro Hauptbahnhof und Bahnhof Ost gleich neben dem Bahnhof, Fähre Seeburg 100 Meter vom Bahnhof. Gleiche Haltestellen teilen sich mehrere Linien.
+- Handy geht jetzt auch in der Metro. Was einen Ort in der Stadt braucht, wartet bis oben.
+- F-35 und Flugzeuge: Der Schub geht bis 0. Ohne Schub gleitet das Flugzeug langsam und sinkt sanft.
+- Online Casino unter FREIZEIT, SPIELE.
+
 ## Was ich an Version 3.4 getestet habe
 
 - Alle Unit-Tests und alle 21 Story-Missionen laufen durch.

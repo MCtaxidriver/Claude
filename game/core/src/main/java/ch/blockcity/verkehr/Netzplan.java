@@ -28,6 +28,9 @@ public final class Netzplan implements GameSystem, Hud.Overlay {
     /** Laufende Reise. */
     public final Array<Schritt> reise = new Array<>(); public int bei = -1; public String zielName = ""; private final Vector3 ziel = new Vector3(); private boolean begonnen, lief, bezahlt; private float dunkel, warnung, umsteigen = -1; private int versuche;
 
+    /** Zeigt den Rest der Reise als Weg über die Karte. */
+    public final Reisekarte karte = new Reisekarte(); private String umText = "";
+
     public static Netzplan get(GameWorld w) { return w.system(Netzplan.class); }
     public Netzplan(GameWorld w) { this.w = w; }
     private void ort(int art, int linie, int nr, String name, Vector3 p) { Ort o = new Ort(); o.art = art; o.linie = linie; o.nr = nr; o.name = name; o.pos.set(p); o.deck = Traeger.get(w).anDeck(p); o.insel = Taxi.get(w).land(p.x, p.z); orte.add(o); }
@@ -74,31 +77,41 @@ public final class Netzplan implements GameSystem, Hud.Overlay {
         if (faehrt()) aussteigen(); reise.clear(); reise.addAll(s); zielName = name; ziel.set(s.peek().ziel); bei = -1; bezahlt = false; versuche = 0; warnung = 0; umsteigen = -1; weiter();
     }
     /** Bin ich in einem Verkehrsmittel, am Einsteigen oder am Umsteigen? Dann läuft die Welt auch bei offenem Handy weiter. */
-    public boolean unterwegs() { return faehrt() || bei >= 0 && (umsteigen > 0 || begonnen); }
+    public boolean unterwegs() { return karte.laeuft() || Taxi.get(w).faehrt() || faehrt() || bei >= 0 && (umsteigen > 0 || begonnen); }
     /** Steigt aus, bevor etwas anderes beginnt. */
-    public static void frei(GameWorld w) { Netzplan n = get(w); if (n != null && n.unterwegs()) n.beenden(); }
+    public static void frei(GameWorld w) { Netzplan n = get(w); if (n != null && n.unterwegs()) n.beenden(); Metro m = Metro.get(w); if (m.unten()) { int i = m.station(); m.abbruch(); n.stelle(new Vector3(Metro.EIN[i][0], 0, Metro.EIN[i][1] + 6.4f)); } }
     public void halt() { bei = -1; reise.clear(); umsteigen = -1; }
     /** Beendet die Reise. Wer gerade fährt, steigt am nächsten Halt aus. */
-    public void beenden() { if (faehrt()) aussteigen(); halt(); }
+    public void beenden() { Taxi.get(w).raus(); ruhe(); if (faehrt()) aussteigen(); halt(); }
     private void aussteigen() { Schritt s = bei >= 0 ? reise.get(bei) : null; if (Metro.get(w).faehrt()) { int i = s == null ? 0 : s.nach; Metro.get(w).abbruch(); stelle(v.set(Metro.EIN[i][0], 0, Metro.EIN[i][1] + 6.4f)); } Bahn.get(w).raus(); Schiffe.get(w).raus(); for (Bus.BusLinie l : Bus.get(w).linien) l.raus(); }
+    private void ruhe() { if (!karte.laeuft()) return; karte.abbruch(); sichtbar(true); }
+    private void sichtbar(boolean ja) { w.player.verreist = !ja; if (GameScreen.current != null) GameScreen.current.hud.hideHud = !ja; }
     private boolean faehrt() { if (Bahn.get(w).unterwegs() || Schiffe.get(w).unterwegs() || Metro.get(w).faehrt()) return true; for (Bus.BusLinie l : Bus.get(w).linien) if (l.unterwegs()) return true; return false; }
     private boolean faehrt(Schritt s) { return switch (s.art) { case METRO -> Metro.get(w).unten() || Metro.get(w).wechselt(); case FLUG -> Linienflug.get(w).unterwegs(); case FUSS, TAXI -> false; default -> linieVon(s.art, s.linie).unterwegs(); }; }
     private boolean wartet(Schritt s) { return (s.art == BUS || s.art == ZUG || s.art == FAEHRE) && linieVon(s.art, s.linie).wartend(); }
     private void stelle(Vector3 q) { Player p = w.player; p.pos.set(q.x, w.groundHeight(q.x, q.z, q.y > 4 ? q.y + 1 : w.city.boden(q.x, q.z) + 1), q.z); p.vel.setZero(); p.onGround = true; w.camera.override = false; w.camera.snapTo(w); }
     private void weiter() {
-        bei++; begonnen = lief = false; umsteigen = -1; if (bei >= reise.size) { angekommen(); return; } Schritt s = reise.get(bei); Navigator n = Navigator.get(w); if (n == null || s.art != FUSS) return; boolean letzte = bei == reise.size - 1; if (!letzte && (bei > 0 || w.player.vehicle == null && w.city.fremd == null && w.city.keller == null && w.city.etage == null && weit(w.player.pos, s.ziel) < 45 && Math.abs(w.player.pos.y - s.ziel.y) < 4)) { umsteigen = .9f; return; } // zwischen zwei Fahrten läuft niemand
+        bei++; begonnen = lief = false; umsteigen = -1; if (bei >= reise.size) { angekommen(); return; } Schritt s = reise.get(bei); Navigator n = Navigator.get(w); if (n == null || s.art != FUSS) return; boolean letzte = bei == reise.size - 1; if (!letzte && (bei > 0 || w.player.vehicle == null && w.city.fremd == null && w.city.keller == null && w.city.etage == null && weit(w.player.pos, s.ziel) < 45 && Math.abs(w.player.pos.y - s.ziel.y) < 4)) { umsteigen = bei > 0 ? 2.4f : .9f; umText = reise.get(bei + 1).kurz() + " NACH " + reise.get(bei + 1).name; return; } // zwischen zwei Fahrten läuft niemand
         n.setWaypoint(s.ziel.x, s.ziel.z, letzte ? zielName : LANG[reise.get(bei + 1).art] + " " + s.name); n.refresh(w);
     }
     private void angekommen() { String z = zielName; halt(); AudioSystem.play(w, "erfolg", .7f); Navigator n = Navigator.get(w); if (n != null) { n.clearWaypoint(); n.refresh(w); } w.toast("Angekommen: " + Linie.schoen(z), 3, GRUEN); }
-    /** Überspringt alles, was noch fährt, und setzt mich am letzten Halt ab. */
+    /** Den Rest der Reise zeigt die Karte. Die letzten Sekunden vor dem Ziel sitze ich wieder im Fahrzeug und komme an. */
     public void ueberspringen() {
-        if (bei < 0) return; int k = -1; for (int i = bei; i < reise.size; i++) if (reise.get(i).art != FUSS) k = i; if (k < 0) return; Schritt l = reise.get(k); if (Metro.get(w).unten()) Metro.get(w).abbruch(); Schritt s = reise.get(bei); if (s.art == BUS || s.art == ZUG || s.art == FAEHRE) linieVon(s.art, s.linie).abbruch(-1); if (l.art == BUS || l.art == ZUG || l.art == FAEHRE) linieVon(l.art, l.linie).abbruch(l.nach);
-        dunkel = 1.2f; stelle(l.ziel); AudioSystem.play(w, "lift_gong", .6f); bei = k; weiter();
+        if (bei < 0 || karte.laeuft()) return; int k = -1; for (int i = bei; i < reise.size; i++) if (reise.get(i).art != FUSS) k = i; if (k < 0) return; Schritt l = reise.get(k), s = reise.get(bei); karte.neu(); for (int i = bei; i <= k; i++) { Schritt q = reise.get(i); if (q.art != FUSS) karte.stueck(q.art, FARBE[q.art], q.kurz(), weg(q, i == bei)); }
+        if (Metro.get(w).unten()) Metro.get(w).abbruch(); if (fahrplan(s)) linieVon(s.art, s.linie).abbruch(-1); stelle(l.ziel); sichtbar(false); AudioSystem.play(w, "lift_gong", .6f); bei = k; begonnen = lief = true; umsteigen = -1; dunkel = 0;
+        karte.los(zielName, () -> { sichtbar(true); dunkel = 1; begonnen = true; lief = false; switch (l.art) { case METRO -> { if (!Metro.get(w).ankunft(l.nach)) { stelle(l.ziel); weiter(); } } case FLUG -> Linienflug.get(w).ankunft(l.von); default -> linieVon(l.art, l.linie).ankunft(l.nach); } });
+    }
+    /** Fährt nach diesem Schritt nichts mehr? */
+    boolean letzte() { for (int i = bei + 1; i < reise.size; i++) if (reise.get(i).art != FUSS) return false; return true; }
+    private static boolean fahrplan(Schritt s) { return s.art == BUS || s.art == ZUG || s.art == FAEHRE; }
+    /** Der Weg eines Schritts auf der Karte, beim laufenden ab dem Ort, wo ich gerade bin. */
+    private float[] weg(Schritt q, boolean jetzt) {
+        if (fahrplan(q)) return linieVon(q.art, q.linie).stueck(q.von, q.nach, jetzt); if (q.art == METRO) { int d = Math.floorMod(q.nach - q.von, 8), r = d <= 4 ? 1 : -1, n = Math.min(d, 8 - d); float[] o = new float[n * 2 + 2]; for (int i = 0; i <= n; i++) { int m = Math.floorMod(q.von + i * r, 8); o[i * 2] = Metro.EIN[m][0]; o[i * 2 + 1] = Metro.EIN[m][1]; } return o; } return new float[]{q.start.x, q.start.z, q.ziel.x, q.ziel.z};
     }
     @Override public boolean auchImAll() { return true; }
     @Override public void update(GameWorld world, float dt) {
-        if (dunkel > 0) dunkel -= dt * 1.6f; if (warnung > 0) warnung -= dt; if (probe >= 0) proben(dt); if (bei < 0) return; Player p = w.player; if (p.dead) { halt(); return; } Schritt s = reise.get(bei);
-        if (umsteigen > 0) { float vor = umsteigen; umsteigen -= dt; if (vor > .45f && umsteigen <= .45f) stelle(s.ziel); dunkel = MathUtils.clamp(umsteigen > .45f ? (.9f - umsteigen) / .3f : 1, 0, 1); if (umsteigen <= 0) weiter(); return; }
+        if (dunkel > 0) dunkel -= dt * 1.6f; if (warnung > 0) warnung -= dt; if (probe >= 0) proben(dt); if (karte.laeuft()) { if (w.player.dead) { ruhe(); halt(); return; } karte.update(w, dt); return; } if (bei < 0) return; Player p = w.player; if (p.dead) { halt(); return; } Schritt s = reise.get(bei);
+        if (umsteigen > 0) { float vor = umsteigen; umsteigen -= dt; if (vor > .45f && umsteigen <= .45f) stelle(s.ziel); dunkel = MathUtils.clamp(umsteigen > .45f ? ((bei > 0 ? 2.4f : .9f) - umsteigen) / .3f : 1, 0, 1); if (umsteigen <= 0) weiter(); return; }
         if (s.art == FUSS) {
             if (w.city.fremd != null || w.city.keller != null) return; boolean letzte = bei == reise.size - 1; float d = weit(p.pos, s.ziel); Navigator n = Navigator.get(w); if (n != null && !n.hasWp && d > 45) { halt(); w.toast("Reise beendet", 2); return; }
             if (d > (letzte ? 14 : reise.get(bei + 1).art == FLUG ? 16 : 9)) return; if (p.vehicle != null) { if (letzte) weiter(); else if (Math.abs(p.vehicle.speed) < 3) p.exitVehicle(w); return; } weiter(); return;
@@ -116,13 +129,15 @@ public final class Netzplan implements GameSystem, Hud.Overlay {
     private int probe = -1, probeAlt = -2; private float probeT, probeZeit; private final java.util.Random zufall = new java.util.Random(9); private String probeWohin = ""; private static final float[][] FEST = {{3306, 518}, {1206, 4900}, {3720, 2375}, {4468, 2988}, {1360, 1990}, {182, 2777}, {6420, 6640}, {5510, 440}, {6620, 1330}, {4604, 6340}, {2404, 2780}, {1960, 1940}};
     private void proben(float dt) {
         probeT += dt; probeZeit += dt; if (bei < 0) { if (probe > 0) System.out.println("[TOUR] " + probe + " " + probeWohin + " angekommen, " + Math.round(weit(w.player.pos, ziel)) + " m daneben, y " + Math.round(w.player.pos.y) + ", " + Math.round(probeZeit) + " s, fahrzeug " + (w.player.vehicle != null) + " fremd " + (w.city.fremd != null) + " kamera " + w.camera.override); if (probe >= 26) { probe = -1; System.out.println("[TOUR] fertig"); return; } w.money = 90000; w.wantedLevel = 0; float x, z; if (probe < FEST.length) { x = FEST[probe][0]; z = FEST[probe][1]; } else { var q = w.city.pois.get(zufall.nextInt(w.city.pois.size)).pos; x = q.x; z = q.z; } probe++; v.set(x, w.city.boden(x, z), z); if (Traeger.get(w).anDeck(new Vector3(x, 20, z))) v.y = 20; Array<Schritt> l = suche(w.player.pos, v.cpy(), "TOUR"); probeWohin = Math.round(x) + "," + Math.round(z); for (Schritt s : l) probeWohin += " > " + s.kurz() + " " + s.name; probeT = probeZeit = 0; probeAlt = -2; if (l.size == 0) { System.out.println("[TOUR] kein Weg nach " + probeWohin); return; } los(l, "TOUR"); return; }
-        if (bei != probeAlt) { probeAlt = bei; probeT = 0; } if (probeT > 75) { System.out.println("[TOUR] HÄNGT bei " + bei + " " + jetzt() + " | " + probeWohin); halt(); probeAlt = -2; return; } Schritt s = reise.get(bei); if (s.art == FUSS && umsteigen <= 0 && probeT > .5f) stelle(s.ziel); if ((s.art == BUS || s.art == ZUG || s.art == FAEHRE) && probeT > 6 && linieVon(s.art, s.linie).unterwegs()) linieVon(s.art, s.linie).debugAnkommen(); if (s.art == METRO && probeT > 70) ueberspringen();
+        if (bei != probeAlt) { probeAlt = bei; probeT = 0; } if (probeT > 75) { System.out.println("[TOUR] HÄNGT bei " + bei + " " + jetzt() + " | " + probeWohin); halt(); probeAlt = -2; return; } Schritt s = reise.get(bei); if (s.art == FUSS && umsteigen <= 0 && probeT > .5f) stelle(s.ziel); if (probe % 2 == 0 && probeT > 7 && probeT < 20 && s.art != FLUG && !karte.laeuft() && faehrt(s) && lief) { ueberspringen(); probeT = 20; return; } if ((s.art == BUS || s.art == ZUG || s.art == FAEHRE) && probeT > 6 && probe % 2 == 1 && linieVon(s.art, s.linie).unterwegs()) linieVon(s.art, s.linie).debugAnkommen(); if (s.art == METRO && probeT > 70) ueberspringen();
     }
+    /** Nur für Tests: wie weit es an jedem Bahnhof, Steg und Metroeingang bis zum nächsten anderen Verkehrsmittel ist. */
+    public void debugUmsteigen() { sammeln(); for (Ort a : orte) { if (a.art == BUS) continue; StringBuilder s = new StringBuilder("[UM] " + KURZ[a.art] + " " + a.name + " " + Math.round(a.pos.x) + "," + Math.round(a.pos.z) + ":"); for (int k = 1; k <= BUS; k++) { if (k == a.art) continue; Ort b = null; for (Ort o : orte) if (o.art == k && (b == null || weit(o.pos, a.pos) < weit(b.pos, a.pos))) b = o; if (b != null && weit(a.pos, b.pos) < 900) s.append(" ").append(KURZ[k]).append(" ").append(b.name).append(" ").append(Math.round(weit(a.pos, b.pos))).append("m"); } System.out.println(s); } }
     /** Nur für Tests: los,x,z sucht und startet. hin stellt mich an den nächsten Halt. */
     public String debug(String a, float x, float z) { switch (a) { case "tour" -> probe = (int) x; case "los" -> { Array<Schritt> l = suche(w.player.pos, v.set(x, w.city.boden(x, z), z).cpy(), "TEST"); if (l.size > 0) los(l, "TEST"); } case "hin" -> { if (bei >= 0 && reise.get(bei).art == FUSS) stelle(reise.get(bei).ziel); } case "ans" -> ueberspringen(); default -> { } } StringBuilder t = new StringBuilder("[REISE] " + a + " bei " + bei + " von " + reise.size + " geld " + w.money + " | " + jetzt() + " |"); for (Schritt s : reise) t.append(" ").append(s.kurz()).append(" ").append(s.name).append(" ").append(Math.round(s.zeit)).append("s ;"); return t.toString(); }
     /** Was ich jetzt tun soll. */
     public String jetzt() {
-        if (bei < 0) return ""; Schritt s = reise.get(bei); boolean letzte = bei == reise.size - 1; if (umsteigen > 0) return bei == 0 ? "ZUM HALT " + s.name : "UMSTEIGEN"; if (s.art == FUSS) { float d = weit(w.player.pos, s.ziel); return (letzte ? "GEH ZUM ZIEL: " + zielName : "GEH ZUM HALT " + s.name) + ", " + Math.round(d) + " M"; }
+        if (Taxi.get(w).faehrt()) return Taxi.get(w).jetzt(); if (bei < 0) return ""; Schritt s = reise.get(bei); boolean letzte = bei == reise.size - 1; if (umsteigen > 0) return bei == 0 ? "ZUM HALT " + s.name : "UMSTEIGEN"; if (s.art == FUSS) { float d = weit(w.player.pos, s.ziel); return (letzte ? "GEH ZUM ZIEL: " + zielName : "GEH ZUM HALT " + s.name) + ", " + Math.round(d) + " M"; }
         if (!begonnen) return w.wantedLevel > 1 ? "HÄNG ZUERST DIE POLIZEI AB" : "GLEICH GEHT ES LOS"; if (wartet(s)) { Linie l = linieVon(s.art, s.linie); return s.kurz() + " KOMMT IN " + MathUtils.ceil(l.naechste(s.von)) + " S"; } if (s.art == BUS || s.art == ZUG || s.art == FAEHRE) { Linie l = linieVon(s.art, s.linie); return "BIS " + s.name + (l.unterwegs() ? ", NOCH " + MathUtils.ceil(l.bis(l.faehrt, s.nach)) + " S" : ""); } return "BIS " + s.name;
     }
     @Override public boolean zeigtImAll() { return true; }
@@ -134,11 +149,12 @@ public final class Netzplan implements GameSystem, Hud.Overlay {
         String z = "ZIEL"; float b = hud.textWidth(z, g) + 10 * q; hud.box(x, y, b, h, .85f, .2f, .2f, 1); hud.drawText(z, x + b / 2, y + h / 2 + hud.textHeight(g) / 2, g, Color.WHITE, 1); return summe;
     }
     private static float breite(Hud hud, Array<Schritt> l, float g) { float q = hud.scale, s = hud.textWidth("ZIEL", g) + 10 * q; for (int i = 0; i < l.size; i++) { if (l.get(i).art == FUSS && i > 0 && i < l.size - 1) continue; s += hud.textWidth(l.get(i).kurz(), g) + 20 * q; } return s; }
-    private float fahrzeit;
+    private float fahrzeit; private int gong = -1;
+    private boolean letzteSekunden(Schritt s) { if (!fahrplan(s) || !letzte()) return false; Linie l = linieVon(s.art, s.linie); return l.unterwegs() && l.bis(l.faehrt, s.nach) < 9; }
     @Override public void draw(GameWorld world, Hud hud) {
-        boolean u = unterwegs(); if (GameScreen.current != null) GameScreen.current.touch.handy = u; fahrzeit = u ? fahrzeit + com.badlogic.gdx.Gdx.graphics.getDeltaTime() : 0;
-        float W = hud.W(), H = hud.H(), q = hud.scale; if (dunkel > 0) hud.box(0, 0, W, H, 0, 0, 0, Math.min(1, dunkel)); if (bei < 0 || w.paused || hud.hideHud || ch.blockcity.activities.PhoneHud.istOffen()) return; Schritt s = reise.get(bei); if (s.art == FLUG && faehrt(s)) return;
+        boolean u = unterwegs(); if (GameScreen.current != null) GameScreen.current.touch.handy = u || Metro.get(w).unten(); fahrzeit = u ? fahrzeit + com.badlogic.gdx.Gdx.graphics.getDeltaTime() : 0;
+        float W = hud.W(), H = hud.H(), q = hud.scale; if (karte.laeuft()) { karte.draw(w, hud); return; } if (dunkel > 0) hud.box(0, 0, W, H, 0, 0, 0, Math.min(1, dunkel)); if (bei > 0 && umsteigen > 0 && dunkel >= 1) { hud.drawText("UMSTEIGEN", W / 2, H * .62f, 1.7f, GOLD, 1); hud.drawText(umText, W / 2, H * .5f, 1, Color.WHITE, 1); } if (bei < 0 || w.paused || hud.hideHud || ch.blockcity.activities.PhoneHud.istOffen()) return; Schritt s = reise.get(bei); if (s.art == FLUG && faehrt(s)) return;
         String t = jetzt(); float g = .95f, max = W * .44f; while (g > .55f && hud.textWidth(t, g) > max) g -= .05f; float b = Math.max(hud.textWidth(t, g), Math.min(max, breite(hud, reise, .62f))) + 18 * q, y = H * .025f; hud.box(W / 2 - b / 2, y, b, 44 * q, .04f, .06f, .1f, .88f); hud.drawText(t, W / 2, y + 38 * q, g, GOLD, 1); kette(hud, reise, bei, W / 2, y + 5 * q, 15 * q, b - 14 * q);
-        if (fahrzeit > 2.5f && faehrt(s)) { String tip = "ANS ZIEL ÜBERSPRINGT DIE FAHRT. DAS HANDY GEHT AUCH UNTERWEGS"; float tb = hud.textWidth(tip, .55f) + 12 * q; hud.box(W / 2 - tb / 2, y + 47 * q, tb, 14 * q, .04f, .06f, .1f, .7f); hud.drawText(tip, W / 2, y + 54 * q + hud.textHeight(.55f) / 2, .55f, Color.WHITE, 1); }
+        if (fahrzeit > 1.5f && faehrt(s)) { String tip = null; if (fahrplan(s)) { Linie l = linieVon(s.art, s.linie); if (l.unterwegs()) { int na = l.naechster(l.faehrt); if (na != gong) { if (fahrzeit > 3) AudioSystem.play(w, "lift_gong", .45f); gong = na; } tip = fahrzeit < 5 ? "GRÜEZI IM " + (s.art == BUS ? "BUS " + (s.linie + 1) : s.art == ZUG ? "IC 7" : "SCHIFF SEEPERLE") + ". SCHÖN, SIND SIE DA" : (int) (fahrzeit / 6) % 3 == 1 ? l.spruch((int) (fahrzeit / 18) + reise.size + s.nach) : l.anzeige(); } } if (tip == null || fahrzeit > 9 && fahrzeit < 14 && !letzteSekunden(s)) tip = "SCHNELLER ZEIGT DEN REST AUF DER KARTE. DAS HANDY GEHT AUCH UNTERWEGS"; float tb = hud.textWidth(tip, .6f) + 12 * q; hud.box(W / 2 - tb / 2, y + 47 * q, tb, 14 * q, .04f, .06f, .1f, .7f); hud.drawText(tip, W / 2, y + 54 * q + hud.textHeight(.6f) / 2, .6f, Color.WHITE, 1); }
     }
 }

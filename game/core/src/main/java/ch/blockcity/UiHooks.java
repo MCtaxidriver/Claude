@@ -24,6 +24,7 @@ public final class UiHooks {
         ch.blockcity.verkehr.UBoot.install(s);
         ch.blockcity.verkehr.Metro.install(s);
         ch.blockcity.verkehr.Bus.install(s);
+        ch.blockcity.verkehr.Ortstafel.install(s);
         ch.blockcity.verkehr.Netzplan.install(s);
         ch.blockcity.fussball.Stadion.install(s);
         ch.blockcity.betrieb.Bauernhof.install(s);

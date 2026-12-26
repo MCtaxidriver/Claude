@@ -419,7 +419,7 @@ public class Casino extends PhoneApp {
         if (popupT > 0) popupT -= dt;
         float hh = hud.textHeight(0.8f) + m * 0.8f;
         float ty = y + h - hh;
-        if (game == LOBBY) hud.drawText("CASINO", x + m, y + h - m * 0.3f, 1f, GOLD, 0);
+        if (game == LOBBY) hud.drawText(vorOrt ? "CASINO" : "ONLINE CASINO", x + m, y + h - m * 0.3f, 1f, GOLD, 0);
         else {
             float bw = hud.textWidth("LOBBY", 0.8f) + m * 3f;
             if (!busy()) button(hud, x + m, ty, bw, hh, "LOBBY", 0.3f, 0.3f, 0.45f, B_LOBBY, true, 0.8f);

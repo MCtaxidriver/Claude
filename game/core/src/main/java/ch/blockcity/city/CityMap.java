@@ -71,6 +71,8 @@ public class CityMap {
     /** Index in buildings pro Zelle, -1 wenn keins. */
     public final int[] buildingId = new int[SIZE * SIZE];
     public final Array<Building> buildings = new Array<>();
+    /** Wo schon etwas steht, das kein Haus ist. */
+    public final Plaetze plaetze = new Plaetze(this);
     /** Interessante Orte (Shops, Spawn, Spital, Flughafen ...), von Generator und Systemen genutzt. */
     public final Array<PointOfInterest> pois = new Array<>();
     public final Vector3 playerSpawn = new Vector3();

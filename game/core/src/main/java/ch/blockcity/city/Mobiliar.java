@@ -33,7 +33,7 @@ public final class Mobiliar {
             if (quer) dz = lz == 0 ? -1 : 1; else dx = lx == 0 ? -1 : 1;
             if (k == 2 || k == 5) art = LATERNE;
             else if (k == 3) art = hash(x, z, quer ? 3 : 4) > .55f ? BANK : kleinkram(x, z);
-            else if (k == 4 && quer) { float h = hash(x, z, 72); art = h < .86f ? kleinkram(x, z) : h < .94f ? HALTESTELLE : KIOSK; }
+            else if (k == 4 && quer) { float h = hash(x, z, 72); art = h < .94f ? kleinkram(x, z) : KIOSK; } // Haltestellen gibt es nur noch echte
             else art = kleinkram(x, z);
         } else {
             if (m.fusswege == null || m.fusswege.dichte(x, z) == 0) return NICHTS;
@@ -42,7 +42,7 @@ public final class Mobiliar {
             else return NICHTS;
             if (m.roads.schraegeNaehe(x, z, 2.6f)) return NICHTS;
             float h = hash(x, z, 3);
-            art = h > .86f ? BANK : h > .84f ? HALTESTELLE : h > .825f ? KIOSK : h > .7f ? KUEBEL : NICHTS;
+            art = h > .84f ? BANK : h > .825f ? KIOSK : h > .7f ? KUEBEL : NICHTS;
             if (dx != 0 && (art == HALTESTELLE || art == KIOSK)) art = NICHTS;
         }
         if (art == NICHTS || m.tile(x + dx, z + dz) != ROAD) return NICHTS;
@@ -60,7 +60,7 @@ public final class Mobiliar {
 
     /** Kein Hindernis vor einer Tür, in einer Mauer oder auf einer Fahrbahn. */
     public static boolean frei(CityMap m, float x, float z, float r) {
-        if (vorTuer(m, x, z, r)) return false;
+        if (vorTuer(m, x, z, r) || m.plaetze.belegt(x, z, r + .3f)) return false;
         float[] b = m.extraBoxes.items;
         for (int i = 0; i < m.extraBoxes.size; i += 5)
             if (x > b[i] - r && x < b[i + 2] + r && z > b[i + 1] - r && z < b[i + 3] + r) return false;

@@ -216,7 +216,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         nDown = 0; for (int i = 0; i < dn.length; i++) dn[i] = false;
         uiConsumed = false; pd = -1f;
         rX = -1; cx = w.player.pos.x / CityMap.CELL; cz = w.player.pos.z / CityMap.CELL;
-        zoom = Math.max(minZoom(), hud.H() / 130f);
+        zoom = Math.max(minZoom(), hud.H() / 100f);
         gs.controls.mapPressed = false;
         if (wunsch != null) { filter = 4; sel = wunsch; cx = wunsch.pos.x / CityMap.CELL; cz = wunsch.pos.z / CityMap.CELL; clampCenter(); wunsch = null; }
     }

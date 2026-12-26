@@ -34,7 +34,7 @@ public class PhoneHud implements Hud.Overlay {
     /** Wie ein Reiter heisst, wenn der App Name nicht passt. */
     private static String reiter(String n) { return switch (n) { case "BATZEN" -> "SENDEN"; case "AUFGABEN" -> "GESCHICHTE, JOBS"; case "AKTIVITÄTEN" -> "SPORT, SPASS"; case "IMMOBILIEN" -> "HÄUSER"; default -> n; }; }
     /** Reihenfolge unter MEHR. */
-    private static final String[] ORDNUNG = {"ERFOLGE", "STATISTIK", "SCHATZSUCHE", "CASINO", "WETTER", "ANWALT", "TASTATUR", "CHEATS"};
+    private static final String[] ORDNUNG = {"ERFOLGE", "STATISTIK", "SCHATZSUCHE", "WETTER", "ANWALT", "TASTATUR", "CHEATS"};
     private static final String[] SEITEN = {"ERFOLGE", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
     private static final int[] SEITEN_ID = {B_ERFOLGE, B_LAWYER, B_KEYPAD, B_STATS, B_CHEATS};
     private static final Color WHITE = new Color(1, 1, 1, 1), GREEN = new Color(0.4f, 1f, 0.5f, 1),
@@ -209,9 +209,12 @@ public class PhoneHud implements Hud.Overlay {
         return true;
     }
 
+    /** Was unter der Erde nicht geht, weil es einen Ort in der Stadt braucht. */
+    private static final String OBEN = ",KARTE,AUTOS,FLUGZEUGE,HÄUSER,IMMOBILIEN,RESTAURANT,HAUSTIER,SCHATZSUCHE,TASTATUR,CHEATS,MEHRSPIELER,SPEICHERN,";
     private void press(int id) {
         if (id != B_CLOSE) ch.blockcity.audio.AudioSystem.play(world, id >= B_APP0 && id < B_APP0 + apps.length ? "app_auf" : id == B_BACK ? "app_zu" : "tippen", 0.8f);
-        if (id >= B_APP0 && id < B_APP0 + apps.length) { gruppe = GRUPPE.length - 1; for (int i = 1; i < GRUPPE.length; i++) for (int k = 2; k < GRUPPE[i].length; k++) if (GRUPPE[i][k].equals(apps[id - B_APP0].title())) gruppe = i; screen = APP0 + (id - B_APP0); apps[id - B_APP0].world = world; apps[id - B_APP0].onOpen(); return; }
+        if (world.city.fremd != null) { String z = id >= B_APP0 && id < B_APP0 + apps.length ? apps[id - B_APP0].title() : id >= B_GRUPPE0 && id < B_GRUPPE0 + GRUPPE.length ? GRUPPE[id - B_GRUPPE0][0] : id >= B_REITER0 && id < B_REITER0 + 8 ? GRUPPE[gruppe][id - B_REITER0 + 2] : id == B_KEYPAD ? "TASTATUR" : id == B_CHEATS ? "CHEATS" : ""; if (OBEN.contains("," + z + ",")) { msg = z + ": DAS GEHT ERST WIEDER OBEN"; msgTime = 2.5f; return; } }
+        if (id >= B_APP0 && id < B_APP0 + apps.length) { gruppe = GRUPPE.length - 1; for (int i = 1; i < GRUPPE.length; i++) for (int k = 2; k < GRUPPE[i].length; k++) if (GRUPPE[i][k].equals(apps[id - B_APP0].title())) gruppe = i; if (apps[id - B_APP0] == casino) gruppe = 2; screen = APP0 + (id - B_APP0); apps[id - B_APP0].world = world; apps[id - B_APP0].onOpen(); return; }
         if (id >= B_GRUPPE0 && id < B_GRUPPE0 + GRUPPE.length) { gruppe = id - B_GRUPPE0; eltern = null; if (gruppe == 0) { setOpen(false); hud0().showBigMap = true; } else if (gruppe == GRUPPE.length - 1) screen = MEHR; else oeffne(GRUPPE[gruppe][2]); return; }
         if (id >= B_REITER0 && id < B_REITER0 + 8) { if (screen >= APP0) apps[screen - APP0].onClose(); oeffne(GRUPPE[gruppe][id - B_REITER0 + 2]); return; }
         if (id == B_PREVPAGE) { homePage = Math.max(0, homePage - 1); return; }
@@ -367,6 +370,8 @@ public class PhoneHud implements Hud.Overlay {
         Helicopter.create(w, false, x, w.groundHeight(x, z, p.pos.y + 1f), z, p.yaw);
     }
 
+    /** Auch unter der Erde, sonst ist es offen und niemand sieht es. */
+    @Override public boolean zeigtImAll() { return true; }
     @Override
     public void draw(GameWorld w, Hud hud) {
         world = w;
@@ -376,7 +381,7 @@ public class PhoneHud implements Hud.Overlay {
         wasHeld = held;
         if (Gdx.input != null && Gdx.input.isKeyJustPressed(Input.Keys.K)) toggle = true;
         if (toggle && !w.player.dead && (open || !w.paused)) setOpen(!open);
-        if (b != null) b.visible = !open && !hud.hideHud;
+        if (b != null) b.visible = !open && !hud.hideHud && (w.city.fremd == null || touch.handy);
         if (fade > 0f) {
             fade -= Gdx.graphics.getDeltaTime();
             if (fadeTp && fade < 0.8f) {
@@ -390,6 +395,7 @@ public class PhoneHud implements Hud.Overlay {
             hud.box(0, 0, hud.W(), hud.H(), 0f, 0f, 0f, Math.max(0f, Math.min(1f, a)));
         }
         if (!open) {
+            if (w.city.fremd != null) return;
             if (Cheats.any() && !hud.hideHud) hud.drawText("CHEAT", hud.W() - 8f * hud.scale, hud.H() * 0.5f, 0.6f, RED, 2);
             act.events.drawHud(w, hud);
             return;
@@ -466,6 +472,7 @@ public class PhoneHud implements Hud.Overlay {
         else if (screen == TAXI || screen == LAWYER) drawService(hud, cx, cy, cw, chh, m);
         else if (screen == CHEATS) drawCheats(hud, cx, cy, cw, chh, m);
         else drawStats(hud, cx, cy, cw, chh, m);
+        if (msgTime > 0 && (screen == HOME || screen == MEHR)) { msgTime -= Gdx.graphics.getDeltaTime(); float tb = hud.textWidth(msg, .8f) + 20 * s; hud.box(W / 2 - tb / 2, py + 14 * s, tb, 22 * s, .6f, .16f, .14f, .96f); hud.drawText(msg, W / 2, py + 25 * s + hud.textHeight(.8f) / 2, .8f, WHITE, 1); }
         if (msgTime > 0 && screen == KEYPAD) { msgTime -= Gdx.graphics.getDeltaTime(); }
         if (!lief) hud.batch.end();
     }
