@@ -242,6 +242,8 @@ public final class Netz {
             case "N", "A", "U", "Q", "Y", "J", "UE", "UN", "GI", "IM", "BD", "SP" -> umfeld.lies(m, p);
             case "$B", "$V", "$Z", "$G", "$A", "$N", "$K" -> ch.blockcity.economy.Grundbuch.get(welt).lies(m, p);
             case "$X", "$Q", "$F", "$W" -> ch.blockcity.economy.Batzen.get(welt).lies(m, p);
+            case "$M" -> ch.blockcity.economy.Markt.get(welt).lies(m, p);
+            case "$C" -> ch.blockcity.firma.Firma.get(welt).lies(m, p);
             case "$R" -> ch.blockcity.world.Blitzer.vonNetz(welt, m, p);
             case "F" -> fangenSetzen(Integer.parseInt(p[2]), MathUtils.clamp(f(p[3]), 0, FANG_ZEIT));
             case "G" -> rennenSetzen(f(p[2]), f(p[3]), p[4], 5, m.name);

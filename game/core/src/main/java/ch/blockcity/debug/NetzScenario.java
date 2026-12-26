@@ -262,6 +262,9 @@ final class NetzScenario {
                 l.setLength(0); for (var p : w.city.pois) l.append(p.type).append('|').append(p.name).append('|').append(ch.blockcity.city.CityMap.cellOf(p.pos.x)).append('|').append(ch.blockcity.city.CityMap.cellOf(p.pos.z)).append('\n');
                 com.badlogic.gdx.Gdx.files.absolute(b[1] + "/orte.txt").writeString(l.toString(), false);
             }
+            case "linie" -> ch.blockcity.aircraft.Linienflug.get(w).debugFlug(b[1].equals("hin"));
+            case "skybar" -> { var s = ch.blockcity.world.Skybar.get(w); var q = s.platz(Integer.parseInt(b[1])); w.player.pos.set(q); w.player.vel.setZero(); w.camera.snapTo(w); }
+            case "skylift" -> ch.blockcity.world.Skybar.get(w).losfahren(b[1].equals("hinauf"));
             case "hohl" -> { hohl = new com.badlogic.gdx.utils.Array<>(); int je = Integer.parseInt(b[1]); int[] zahl = new int[256]; java.util.HashMap<String, Integer> namen = new java.util.HashMap<>();
                 for (int k0 = 0, i = 0; k0 < w.city.buildings.size; k0++) { i = (i + 7919) % w.city.buildings.size; var h = w.city.buildings.get(i); if (h.weg || h.height < 2) continue; String k = h.name == null || h.name.isEmpty() ? null : h.name.split(" ")[0]; if (k == null ? zahl[h.kind & 255]++ < je : namen.merge(k, 1, Integer::sum) <= 1) hohl.add(h); }
                 System.out.println("[HOHL] " + hohl.size + " von " + w.city.buildings.size); hohlI = 0; hohlT = 0; }

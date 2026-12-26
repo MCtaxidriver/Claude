@@ -30,10 +30,13 @@ public class Airplane extends Aircraft {
     /** Tarnkappenjet mit Nachbrenner, Kanone und Suchraketen. */
     public static final Spec F35 = new Spec("ac_f35", "F-35", 190f, 38f, 28f, 1.7f, 1.3f, 1.5f, 1.4f, 1.75f, 14.6f, 10.8f, 3.2f, 16f, 6000000);
 
+    /** Passagierjet für {@link Linienflug}. */
+    static final Spec LINIE = new Spec("ac_linie", "Linienjet", 250f, 60f, 45f, .5f, .5f, .6f, .5f, 3.05f, 33f, 30f, 4.5f, 10f, 0);
+
     public final Spec spec;
     /** Nachbrenner an, nur bei der F-35. */
     public boolean brenner;
-    public boolean duese() { return spec == JET || spec == F35; }
+    public boolean duese() { return spec == JET || spec == F35 || spec == LINIE; }
     private com.badlogic.gdx.graphics.g3d.model.Node flamme;
     @Override public void syncInstance() {
         if (spec == F35) {

@@ -384,8 +384,13 @@ public class AudioSystem implements GameSystem, GameListener {
     private void ansage() { if (rw <= 0) world.toast(sender == 0 ? "Radio aus" : "Radio: " + Musik.SENDER[sender - 1], 2f); }
     private static boolean hatRadio(Vehicle v) { return v instanceof Car && ((Car) v).type != null && ((Car) v).type.style != ch.blockcity.vehicles.VehicleType.STYLE_BIKE; }
 
+    /** Musik an einem Ort, zum Beispiel in einer Bar. Jeden Frame rufen, solange sie laufen soll. */
+    public static void ortsmusik(int sender) { orts = sender; ortsT = .3f; }
+    private static int orts; private static float ortsT;
+
     private void musik(GameWorld w, float dt) {
-        int soll = !Settings.music || Settings.volume < 0.01f ? -1 : hatRadio(w.player.vehicle) ? sender == 0 ? -1 : sender : 0;
+        ortsT -= dt;
+        int soll = ortsT > 0 && Settings.music && Settings.volume >= 0.01f ? orts : !Settings.music || Settings.volume < 0.01f ? -1 : hatRadio(w.player.vehicle) ? sender == 0 ? -1 : sender : 0;
         float pegel = soll > 0 ? 0.42f : 0.26f;
         if (w.paused) pegel *= 0.7f;
         for (int i = 0; i < musik.length; i++) {

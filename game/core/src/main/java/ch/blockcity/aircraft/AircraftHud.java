@@ -24,7 +24,7 @@ public class AircraftHud implements Hud.Overlay {
     @Override
     public void draw(GameWorld w, Hud hud) {
         Vehicle v = w.player.vehicle;
-        Aircraft a = v instanceof Aircraft && !w.player.dead ? (Aircraft) v : null;
+        Aircraft a = v instanceof Aircraft && !w.player.dead && !Linienflug.get(w).unterwegs() ? (Aircraft) v : null;
         int mode = a == null ? 0 : (a instanceof Helicopter ? 2 : 1);
         TouchControls.TouchButton up = touch.get("up"), dn = touch.get("down");
         if (mode != lastMode) {

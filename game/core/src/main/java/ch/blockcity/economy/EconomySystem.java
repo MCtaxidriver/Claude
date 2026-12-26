@@ -295,9 +295,9 @@ public class EconomySystem implements GameSystem {
             int inc = income();
             if (inc > 0) { w.addMoney(inc, "Einnahmen deiner Immobilien"); ch.blockcity.activities.Faehigkeiten.lerne(ch.blockcity.activities.Faehigkeiten.VERMIETER, 6 + (float) Math.sqrt(inc) * .4f); }
             if (bank > 0) {
-                int zins = Math.min(250, Math.max(1, bank / 2000)); // 0.05 % pro Minute, höchstens CHF 250
+                int zins = (int) Math.min(25000, bank * Markt.get(w).sparzins() / 1200); // ein Monat, höchstens CHF 25000
                 bank = (int) Math.min(GameWorld.MAX_GELD, (long) bank + zins);
-                w.toast("Bankzins: +" + zins + " CHF auf dem Konto", 2.5f, new Color(0.5f, 0.8f, 1f, 1));
+                if (zins > 0) w.toast("Bankzins: +" + zins + " CHF auf dem Konto", 2.5f, new Color(0.5f, 0.8f, 1f, 1));
             }
         }
         hint = null;
@@ -720,7 +720,7 @@ public class EconomySystem implements GameSystem {
     // ---------- Bank ----------
     private void openBank(CityMap.PointOfInterest shop) {
         MenuPanel m = new MenuPanel(shop.name);
-        m.text = "Guthaben auf dem Konto: " + MenuUi.chf(bank) + ". Zins: 1% pro Minute (der Banker lächelt dünn).";
+        m.text = "Guthaben auf dem Konto: " + MenuUi.chf(bank) + ". Zins: " + Markt.prozent(Markt.get(world).sparzins()) + " im Jahr, eine Minute ist ein Monat. Eigene Beträge und Kredite: Handy, App BANK.";
         MenuUi.priceTag(m.add("1'000 CHF einzahlen", null, pp -> { if (world.money >= 1000) { world.money -= 1000; bank += 1000; openBank(shop); } }), world.money, 1000);
         MenuUi.priceTag(m.add("10'000 CHF einzahlen", null, pp -> { if (world.money >= 10000) { world.money -= 10000; bank += 10000; openBank(shop); } }), world.money, 10000);
         m.add("Alles einzahlen", null, pp -> { int g = (int) Math.min(world.money, (long) GameWorld.MAX_GELD - bank); bank += g; world.money -= g; openBank(shop); });

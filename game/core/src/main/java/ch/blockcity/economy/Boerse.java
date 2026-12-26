@@ -7,23 +7,27 @@ import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 
-/** Börse mit sechs erfundenen Firmen, Lotto mit täglicher Ziehung und das Tagesgeschenk für jeden Tag, an dem ich spiele. */
+/** Börse mit elf erfundenen Firmen, Lotto mit täglicher Ziehung und das Tagesgeschenk für jeden Tag, an dem ich spiele. */
 public final class Boerse implements GameSystem {
     public static final String PREFS = "blockcity-boerse";
-    public static final String[] FIRMA = {"BRÜNIG MOTOREN", "KÄSE UNION", "ALPENBAHN", "FALKE AEROSPACE", "SEEBURG BANK", "NEBEL ENERGIE"};
-    private static final float[] BASIS = {120, 48, 85, 420, 210, 18}, UNRUHE = {.012f, .006f, .008f, .026f, .01f, .04f};
+    public static final String[] FIRMA = {"BRÜNIG MOTOREN", "KÄSE UNION", "ALPENBAHN", "FALKE AEROSPACE", "SEEBURG BANK", "NEBEL ENERGIE", "SILIZIA CHIPS", "MORGARTEN WEHR", "RHYTAL PHARMA", "ZIFFERWERK UHREN", "EIGER SOFTWARE"};
+    private static final float[] BASIS = {120, 48, 85, 420, 210, 18, 310, 95, 260, 540, 64}, UNRUHE = {.012f, .006f, .008f, .026f, .01f, .04f, .022f, .014f, .01f, .012f, .02f};
     /** Dividende pro Spieltag, Anteil vom Kurs. */
-    public static final float[] DIVIDENDE = {.01f, .02f, .015f, 0, .018f, 0};
-    public static final int N = 6, VERLAUF = 60;
+    public static final float[] DIVIDENDE = {.01f, .02f, .015f, 0, .018f, 0, .004f, .02f, .016f, .012f, 0};
+    /** Branche nach {@link Markt}, -1 ist die Bank. */
+    public static final int[] SEKTOR = {Markt.AUTOS, Markt.ESSEN, Markt.BAU, Markt.RAUMFAHRT, -1, Markt.ENERGIE, Markt.CHIPS, Markt.RUESTUNG, Markt.PHARMA, Markt.UHREN, Markt.SOFTWARE};
+    public static final int N = 11, VERLAUF = 60;
     private static final Color GOLD = new Color(1f, .85f, .25f, 1), GRUEN = new Color(.4f, 1f, .5f, 1);
     public final float[] kurs = BASIS.clone(), trend = new float[N];
     public final float[][] verlauf = new float[N][VERLAUF];
     public final int[] stueck = new int[N]; public final float[] einstand = new float[N];
+    /** Stücke, die ich mit einem Tipp gekauft habe, und zu welchem Kurs. */
+    private final int[] heiss = new int[N]; private final float[] heissPreis = new float[N];
     /** Lose für die nächste Ziehung und der Jackpot. */
     public int lose, jackpot = 50000; public String ziehung = "NOCH KEINE ZIEHUNG";
     public int serie; private int letzterTag;
     public String nachricht = "DIE BÖRSE IST OFFEN";
-    private float takt, news = 40, tag = 1200, saveT;
+    private float takt, tag = 1200, saveT;
     private final Preferences p;
     private final GameWorld w;
     public static Boerse get(GameWorld w) { return w.system(Boerse.class); }
@@ -51,6 +55,7 @@ public final class Boerse implements GameSystem {
         n = Math.min(n, 1000000 - stueck[i]);
         if (n <= 0 || w.money < preis(i, n)) return false;
         w.money -= preis(i, n);
+        if (Markt.get(w).insider(i)) { heissPreis[i] = (heissPreis[i] * heiss[i] + kurs[i] * n) / (heiss[i] + n); heiss[i] += n; }
         einstand[i] = (einstand[i] * stueck[i] + kurs[i] * n) / (stueck[i] + n); stueck[i] += n; sichern();
         return true;
     }
@@ -61,6 +66,9 @@ public final class Boerse implements GameSystem {
         int g = (int) Math.min(GameWorld.MAX_GELD, (double) kurs[i] * n * .995); // halbes Prozent Gebühr
         stueck[i] -= n; w.addMoney(g, FIRMA[i] + " verkauft");
         if (g - einstand[i] * n > 50000) ch.blockcity.missions.Achievements.gib(w, "Börsenfuchs");
+        int h = Math.min(n, heiss[i]);
+        if (h > 0) { heiss[i] -= h; Markt.get(w).insiderGewinn((long) ((kurs[i] - heissPreis[i]) * h), ch.blockcity.firma.Firma.schutz(w)); }
+        if (Markt.get(w).insider(i) && stoesse[i] < 0) Markt.get(w).insiderGewinn((long) (kurs[i] * n * .12f), ch.blockcity.firma.Firma.schutz(w)); // vor schlechten Nachrichten abgestossen
         if (stueck[i] == 0) einstand[i] = 0;
         sichern();
         return g;
@@ -68,23 +76,32 @@ public final class Boerse implements GameSystem {
     public static final int LOSPREIS = 100;
     public boolean los(int n) { if (!w.spendMoney(LOSPREIS * n, "Lotto")) return false; lose += n; jackpot = Math.min(50000000, jackpot + 60 * n); sichern(); return true; }
 
-    private static final String[][] NEWS = {{"%s: REKORDGEWINN", ".09"}, {"%s STELLT NEUES MODELL VOR", ".06"}, {"GROSSAUFTRAG FÜR %s", ".08"}, {"%s: CHEF TRITT ZURÜCK", "-.07"}, {"RÜCKRUF BEI %s", "-.09"}, {"STREIK BEI %s", "-.06"}, {"GERÜCHTE UM %s", ".04"}, {"%s ENTTÄUSCHT DIE ANLEGER", "-.05"}};
+    /** Was von einer bekannten Meldung zu erwarten ist, für die Aufsicht. */
+    private final float[] stoesse = new float[N];
+    /** Kurssprung durch eine Meldung. */
+    public void stoss(int i, float staerke) { trend[i] += staerke * (.25f + UNRUHE[i] * 8); schreiben(i, 1 + staerke * .5f); }
+    /** Alle Firmen einer Branche. */
+    public void branche(int sektor, float staerke) { for (int i = 0; i < N; i++) if (SEKTOR[i] == sektor) stoss(i, staerke); }
+    /** Zinsschritt: Banken freuen sich über hohe Zinsen, alle anderen nicht. */
+    public void zins(float um) { for (int i = 0; i < N; i++) trend[i] += SEKTOR[i] < 0 ? um * .05f : -um * .03f; }
+    private void schreiben(int i, float mal) { kurs[i] = MathUtils.clamp(kurs[i] * mal, BASIS[i] * .08f, BASIS[i] * 12); }
+    /** Fairer Wert: Grundwert mal Nachfrage der Branche. */
+    private float fair(int i) { Markt m = Markt.get(w); return m == null ? BASIS[i] : BASIS[i] * (SEKTOR[i] < 0 ? .8f + m.leitzins * .12f : (float) Math.pow(m.nachfrage[SEKTOR[i]], .8)); }
+    /** Börsenwert einer Firma, für Übernahmen. */
+    public long wert(int i) { return (long) (kurs[i] * AKTIEN); }
+    public static final int AKTIEN = 400000;
     @Override public void update(GameWorld world, float dt) {
         if ((takt -= dt) <= 0) {
             takt = 5;
             for (int i = 0; i < N; i++) {
-                float zug = (float) Math.log(BASIS[i] / kurs[i]) * .004f; // auf lange Sicht zurück zum fairen Wert
-                kurs[i] = MathUtils.clamp(kurs[i] * (1 + trend[i] + zug + (MathUtils.random() - .5f) * 2 * UNRUHE[i]), BASIS[i] * .12f, BASIS[i] * 9);
+                float zug = (float) Math.log(fair(i) / kurs[i]) * .008f; // auf lange Sicht zurück zum fairen Wert
+                schreiben(i, 1 + trend[i] + zug + (MathUtils.random() - .5f) * 2 * UNRUHE[i]);
                 trend[i] *= .8f;
                 System.arraycopy(verlauf[i], 1, verlauf[i], 0, VERLAUF - 1); verlauf[i][VERLAUF - 1] = kurs[i];
             }
         }
-        if ((news -= dt) <= 0) {
-            news = MathUtils.random(60, 130);
-            int i = MathUtils.random(N - 1); String[] n = NEWS[MathUtils.random(NEWS.length - 1)];
-            trend[i] += Float.parseFloat(n[1]) * (.25f + UNRUHE[i] * 8); nachricht = n[0].replace("%s", FIRMA[i]);
-            if (stueck[i] > 0) w.toast("BÖRSE: " + nachricht, 3, GOLD);
-        }
+        java.util.Arrays.fill(stoesse, 0);
+        for (Markt.Meldung q : Markt.get(w).kommt) if (q.bekannt && q.firma >= 0) stoesse[q.firma] = q.staerke;
         if ((tag -= dt) <= 0) { tag = 1200; feierabend(); }
         if ((saveT += dt) > 45) { saveT = 0; sichern(); }
         geschenk();

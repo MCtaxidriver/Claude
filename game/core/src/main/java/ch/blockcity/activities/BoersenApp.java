@@ -4,11 +4,11 @@ import ch.blockcity.economy.Boerse;
 import ch.blockcity.economy.MenuUi;
 import ch.blockcity.ui.Hud;
 
-/** Handy-App BÖRSE: sechs Aktien mit Verlauf, dazu Lotto. */
+/** Handy-App BÖRSE: elf Aktien mit Verlauf, dazu Lotto. */
 public final class BoersenApp extends PhoneApp {
-    private static final int KAUF = 0, VERKAUF = 20, MENGE = 40, LOS = 50;
+    private static final int KAUF = 0, VERKAUF = 20, MENGE = 40, LOS = 50, BLATT = 60;
     private static final int[] STUFE = {1, 10, 100, 1000, 0};
-    private int menge = 1;
+    private int menge = 1, blatt;
     @Override public String title() { return "BÖRSE"; }
 
     @Override protected void draw(Hud hud, float x, float y, float w, float h, float m) {
@@ -17,8 +17,8 @@ public final class BoersenApp extends PhoneApp {
         fit(hud, "DEPOT CHF " + b.depot(), x + w - m, y + h - m * .5f, w * .3f, .8f, GREEN, 2);
         fit(hud, b.nachricht, x + w * .2f, y + h - m * .5f, w * .48f, .7f, GRAY, 0);
         float oben = y + h - m * .5f - hud.textHeight(.9f) - m * .5f, unten = y + m * 6.2f, gap = m * .25f, rh = (oben - unten - gap * 5) / 6, kw = w * .13f;
-        for (int i = 0; i < Boerse.N; i++) {
-            float ry = oben - (i + 1) * rh - i * gap;
+        for (int i = blatt * 6; i < Math.min(Boerse.N, blatt * 6 + 6); i++) {
+            int k0 = i - blatt * 6; float ry = oben - (k0 + 1) * rh - k0 * gap;
             box(hud, x + m, ry, w - 2 * m, rh, .16f, .2f, .28f, 1);
             float vor = b.verlauf[i][0], pro = (b.kurs[i] / vor - 1) * 100;
             fit(hud, Boerse.FIRMA[i], x + m * 1.5f, ry + rh * .86f, w * .24f, .8f, WHITE, 0);
@@ -34,6 +34,8 @@ public final class BoersenApp extends PhoneApp {
         float bh = m * 2.4f, bw = w * .11f, by = y + m * 3.3f;
         fit(hud, "MENGE", x + m, by + bh / 2 + hud.textHeight(.8f) / 2, w * .1f, .8f, WHITE, 0);
         for (int i = 0; i < STUFE.length; i++) btn(hud, x + w * .13f + i * (bw + m * .3f), by, bw, bh, STUFE[i] == 0 ? "ALLES" : String.valueOf(STUFE[i]), .8f, menge == i ? .25f : .16f, menge == i ? .5f : .2f, menge == i ? .4f : .27f, MENGE + i);
+        btn(hud, x + w - m - w * .2f, by, w * .2f, bh, "WEITERE AKTIEN " + (blatt + 1) + "/2", .7f, .22f, .32f, .5f, BLATT);
+        ch.blockcity.economy.Markt mk = ch.blockcity.economy.Markt.get(world); if (mk.verdacht > 5) fit(hud, "VERDACHT " + Math.round(mk.verdacht) + " / 100", x + w * .7f, by + bh * .75f, w * .1f, .6f, mk.verdacht > 60 ? RED : GOLD, 0);
         by = y + m * .5f;
         fit(hud, "LOTTO: JACKPOT " + MenuUi.chf(b.jackpot) + ", ZIEHUNG IN " + b.bisZiehung() + " MIN, DEINE LOSE: " + b.lose, x + m, by + bh * .92f, w * .58f, .75f, GOLD, 0);
         fit(hud, "LETZTE ZIEHUNG: " + b.ziehung, x + m, by + bh * .4f, w * .58f, .65f, GRAY, 0);
@@ -42,6 +44,7 @@ public final class BoersenApp extends PhoneApp {
 
     @Override protected void press(int id) {
         Boerse b = Boerse.get(world);
+        if (id == BLATT) { blatt = 1 - blatt; return; }
         if (id >= LOS) { say(b.los(id == LOS ? 1 : 20) ? "Viel Glück!" : "Zu wenig Geld", 2); return; }
         if (id >= MENGE) { menge = id - MENGE; return; }
         if (id >= VERKAUF) { int g = b.verkaufen(id - VERKAUF, STUFE[menge]); say(g > 0 ? "Verkauft für CHF " + g : "Davon hast du keine", 2); return; }

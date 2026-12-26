@@ -130,7 +130,11 @@ public class GameWorld {
         systems.add(new ch.blockcity.economy.Grundbuch(this));
         systems.add(new ch.blockcity.activities.Faehigkeiten(this));
         systems.add(new ch.blockcity.world.Falke(this));
+        systems.add(new ch.blockcity.aircraft.Linienflug(this));
+        systems.add(new ch.blockcity.world.Skybar(this));
         systems.add(new ch.blockcity.economy.Boerse(this));
+        systems.add(new ch.blockcity.economy.Markt(this));
+        systems.add(new ch.blockcity.firma.Firma(this));
         systems.add(new ch.blockcity.economy.Batzen(this));
         systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]

@@ -34,6 +34,7 @@ public final class AircraftModels {
         models.register("ac_stunt", stuntPlane(mb));
         models.register("ac_jet", cargoJet(mb));
         models.register("ac_f35", tarnkappe());
+        models.register("ac_linie", linienjet());
         models.register("ac_heli", heliSmall(mb));
         models.register("ac_heli_big", heliBig(mb));
         models.register("ac_chute", parachute(mb));
@@ -136,6 +137,35 @@ public final class AircraftModels {
         box(mb, "w4", dark, -1.6f, -1.85f, -1.3f, 0.5f, 0.7f, 0.7f);
         box(mb, "wn", dark, 0, -1.85f, 5.6f, 0.4f, 0.7f, 0.7f);
         box(mb, "sn", metal, 0, -1.5f, 5.6f, 0.15f, 0.3f, 0.15f);
+        return mb.end();
+    }
+
+    /** Passagierjet: achteckiger Rumpf, gepfeilte Flügel, zwei Triebwerke. Rot und weiss mit eigenem Bergzeichen am Leitwerk. */
+    private static Model linienjet() {
+        ch.blockcity.weltraum.Bau b = new ch.blockcity.weltraum.Bau();
+        int we = 0xf4f5f7, ro = 0xd22a24, gr = 0xb8bec6, du = 0x1c222a;
+        // Rumpf: z, Radius, Mitte y
+        float[][] r = {{16.4f, .25f, -.5f}, {15.6f, .85f, -.4f}, {14, 1.5f, -.15f}, {12, 1.95f, 0}, {-8, 1.95f, 0}, {-12.5f, 1.45f, .4f}, {-16.4f, .4f, 1.1f}};
+        for (int i = 0; i < r.length - 1; i++) for (int k = 0; k < 12; k++) {
+            float a0 = k * com.badlogic.gdx.math.MathUtils.PI2 / 12, a1 = (k + 1) * com.badlogic.gdx.math.MathUtils.PI2 / 12; float[] p = r[i], q = r[i + 1];
+            float s0 = com.badlogic.gdx.math.MathUtils.sin(a0), c0 = com.badlogic.gdx.math.MathUtils.cos(a0), s1 = com.badlogic.gdx.math.MathUtils.sin(a1), c1 = com.badlogic.gdx.math.MathUtils.cos(a1);
+            b.farbe(i >= 4 && k > 0 && k < 11 ? ro : c0 + c1 < -1.1f ? gr : we);
+            b.viereck(s0 * p[1], p[2] + c0 * p[1], p[0], s1 * p[1], p[2] + c1 * p[1], p[0], s1 * q[1], q[2] + c1 * q[1], q[0], s0 * q[1], q[2] + c0 * q[1], q[0]);
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            for (int i = 0; i < 22; i++) b.q(du, s * 1.9f, .55f, 11 - i * .92f, .1f, .5f, .4f);
+            b.q(ro, s * 1.94f, -.15f, 2, .06f, .22f, 20); b.q(gr, s * 1.9f, .15f, 11.9f, .12f, 1.7f, .85f);
+            platte(b, gr, 1.5f * s, -.9f, 4.6f, 14.6f * s, .1f, -3.6f, 14.6f * s, .1f, -5.2f, 1.5f * s, -.9f, -2.2f, .34f); // Flügel
+            platte(b, ro, 14.5f * s, .1f, -3.6f, 15.2f * s, 1.7f, -4.7f, 15.2f * s, 1.7f, -5.5f, 14.5f * s, .1f, -5.2f, .16f);
+            platte(b, gr, .5f * s, 1.1f, -12.2f, 5.6f * s, 1.5f, -15.4f, 5.6f * s, 1.5f, -16.6f, .5f * s, 1.1f, -15.4f, .2f);
+            b.q(we, 5.2f * s, -1.75f, 2.6f, 1.7f, 1.7f, 3.6f); b.q(du, 5.2f * s, -1.75f, 4.42f, 1.4f, 1.4f, .08f); b.q(gr, 5.2f * s, -1.75f, 4.48f, .5f, .5f, .1f); b.q(du, 5.2f * s, -1.75f, .7f, 1.1f, 1.1f, .3f); b.q(gr, 5.2f * s, -.9f, 1.9f, .3f, .7f, 2.2f);
+            b.q(du, 2.3f * s, -2.5f, -1.4f, .6f, 1.1f, 1.1f); b.q(du, 2.3f * s, -2.5f, -2.6f, .6f, 1.1f, 1.1f); b.q(gr, 2.1f * s, -1.6f, -2, .3f, 1.4f, .3f);
+            b.q(du, .85f * s, .55f, 13.35f, .9f, .55f, .9f);
+            b.q(we, .14f * s, 4.1f, -15.1f, .06f, .9f, .5f); b.q(we, .14f * s, 3.7f, -15.1f, .06f, .5f, 1.4f); // Berg
+        }
+        platte(b, ro, 0, 1.4f, -11.4f, 0, 5.9f, -14.6f, 0, 5.9f, -16.6f, 0, 1.4f, -16, .26f);
+        b.q(du, 0, -2.6f, 11.4f, .5f, .9f, .9f); b.q(gr, 0, -1.9f, 11.4f, .25f, 1, .25f);
+        ModelBuilder mb = new ModelBuilder(); mb.begin(); Material m = ch.blockcity.weltraum.Bau.matt(); m.id = "rumpf"; mb.node().id = "body"; b.teil(mb, "f", m);
         return mb.end();
     }
 

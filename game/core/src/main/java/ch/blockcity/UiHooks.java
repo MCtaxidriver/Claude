@@ -28,6 +28,7 @@ public final class UiHooks {
         // [MINIGAMES]
         ch.blockcity.minigames.Minigames.install(s);
         { ch.blockcity.world.Heimat h = ch.blockcity.world.Heimat.get(s.world); if (h != null) s.hud.overlays.add(h); }
+        s.hud.overlays.add(ch.blockcity.aircraft.Linienflug.get(s.world));
         // [NAV]
         ch.blockcity.nav.MapScreen.install(s);
         { ch.blockcity.weltraum.Weltraum a = ch.blockcity.weltraum.Weltraum.get(s.world); if (a != null) s.hud.overlays.insert(1, a); }
