@@ -40,7 +40,7 @@ public class HomeSystem implements GameSystem {
         /** Gehört der Firma: Ich darf hinein, verkaufen kann nur die Firma. */
         public boolean firma;
         public CityMap.PointOfInterest poi;
-        final Vector3 garage = new Vector3();
+        public final Vector3 garage = new Vector3();
         float garageYaw;
         // Autos dieses Hauses: in der Garage (gLive == null) oder unterwegs (gLive = Auto in der Welt)
         public final String[] gType = new String[MAXCAP];
@@ -345,7 +345,7 @@ public class HomeSystem implements GameSystem {
                 if (h.tief()) { float[] p = Villen.hallenplatz(h.spec, k); x = p[0]; z = p[1]; yaw = p[2]; y = h.oy - Villen.TIEFE; }
                 else { x = h.spec.platzX(k); z = h.spec.platzZ(k); }
                 Color col = new Color(); Color.rgba8888ToColor(col, h.gPaint[k]);
-                c = VehicleFactory.create(w, h.gType[k], h.ox + x, h.oz + z, yaw, col);
+                c = VehicleFactory.create(w, h.gType[k], h.ox + x, h.oz + z, yaw, col); c.police = false;
                 c.pos.set(h.ox + x, y, h.oz + z);
                 c.trafficOwned = false; c.health = Math.min(c.maxHealth, h.gHp[k]);
                 ch.blockcity.economy.TuningShop ts = ch.blockcity.economy.TuningShop.get(w);
@@ -703,15 +703,16 @@ public class HomeSystem implements GameSystem {
     /** Ein gestohlenes Auto in die Garage nehmen: nur frisch lackiert und nur, wenn ich das Modell noch nicht habe. */
     private boolean behalten(Home h, Car c) {
         Color rot = new Color(1f, 0.6f, 0.4f, 1);
-        if (!klaubar(c)) { world.toast("Dieses Fahrzeug nimmt keine Garage. Zu auffällig.", 3f, rot); return false; }
-        if (!c.umlackiert) { world.toast("Das Auto ist gestohlen. Lass es zuerst im Spritzwerk umlackieren, dann kannst du es behalten.", 4f, rot); return false; }
+        boolean armee = c.panzer() || c.type != null && c.type.id.equals("armee"); if (armee && world.wantedLevel > 0) { world.toast("Zuerst die Verfolger abschütteln, dann nimmt die Garage auch einen " + c.type.displayName + ".", 4f, rot); return false; }
+        if (!armee && !klaubar(c)) { world.toast("Dieses Fahrzeug nimmt keine Garage. Zu auffällig.", 3f, rot); return false; }
+        if (!armee && !c.umlackiert) { world.toast("Das Auto ist gestohlen. Lass es zuerst im Spritzwerk umlackieren, dann kannst du es behalten.", 4f, rot); return false; }
         if (habe(c.type)) { world.toast("Einen " + c.type.displayName + " hast du schon. Die Autoverwertung zahlt noch etwas dafür.", 4f, rot); return false; }
         if (h.count >= h.cap) { world.toast("Garage voll (" + h.count + "/" + h.cap + ")", 2.5f, rot); return false; }
         int k = h.count++;
         h.gType[k] = c.type.id; h.gPaint[k] = Color.rgba8888(c.lack()); h.gHp[k] = Math.max(1, c.health); h.gTune[k] = null; h.gLive[k] = c; h.gHeiss[k] = true;
         EconomySystem es = EconomySystem.get(world);
         if (es != null && !es.isMine(c)) es.registerCar(c, c.lack());
-        world.toast("Neue Farbe, neue Papiere: Der " + c.type.displayName + " gehört jetzt dir!", 4f, new Color(0.5f, 1f, 0.6f, 1));
+        if (armee) { c.police = false; c.umlackiert = true; if (c.panzer()) ch.blockcity.missions.Achievements.gib(world, "Hausarmee"); world.toast(c.panzer() ? "Der Kampfpanzer steht jetzt in deiner Garage. Der Nachbar grüsst ab heute zuerst." : "Der " + c.type.displayName + " gehört jetzt dir. Tarnung inbegriffen.", 5f, new Color(0.5f, 1f, 0.6f, 1)); } else world.toast("Neue Farbe, neue Papiere: Der " + c.type.displayName + " gehört jetzt dir!", 4f, new Color(0.5f, 1f, 0.6f, 1));
         SaveSystem s = SaveSystem.get(world);
         if (s != null) s.save();
         return true;
