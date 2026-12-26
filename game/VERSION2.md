@@ -15,6 +15,7 @@ Der Versionscode steigt auf 19, alte Spielstände laufen weiter. Alle, die zusam
 | Fussball | Drei gegen drei mit Goalies, Liga mit acht Clubs, eigener Club mit Farbe und Training. Mitspieler übernehmen Plätze. |
 | Betriebe | Restaurant mit Kochspiel, Personal und Kritiker. Bauernhof mit Traktor, Kühen, Käserei. Käse verkauft man am Bahnhof, je weiter weg, desto teurer. |
 | Anlässe | Fasnacht alle 90 Minuten: Umzug, Mitspielen im Takt, Masken schützen vor der Polizei. Erdbeben, Überschwemmung, Lawine mit acht Leuten zum Retten. |
+| Garage | Auch Kampfpanzer und Armeewagen lassen sich in der eigenen Garage parkieren, sobald keine Fahndung läuft. |
 | Firma | Bis zu vier Firmen gleichzeitig. Jede weitere macht das Material 4 % billiger. Teilhaber gibt es nur bei der ersten. |
 | Tiere und Gesten | Sechs Haustiere mit Tricks, neun Gesten, auch bei Mitspielern sichtbar. |
 | Mehrspieler | Getrennte Spielstände für Einzelspieler und Mehrspieler mit Speichern, Kopieren, Zurücksetzen. Räuber und Polizei mit Rangliste, Autoschaden bei allen gleich, Aufhelfen, Chat, automatisches Wiederverbinden. |
