@@ -163,7 +163,7 @@ public final class ServerApp extends PhoneApp {
             case SUCHEN -> { if (!l.sucheLaeuft()) suchen(); return; }
             case VOR -> { seite++; if (seite * PRO >= liste.size()) seite = 0; return; }
             case OEFFNEN -> { if (start != null) start.los(AUF); else l.oeffnen(); return; }
-            case VERLASSEN -> { var ss = ch.blockcity.economy.SaveSystem.get(world); if (ss != null) ss.saveNow(); l.schliessen(); return; }
+            case VERLASSEN -> { var ss = ch.blockcity.economy.SaveSystem.get(world); if (ss != null) ss.saveNow(); n.mehr.trennen(); return; }
             case FREUNDE -> { if (start == null) ch.blockcity.activities.PhoneHud.openApp("FREUNDE"); return; }
             case NAME -> { Gdx.input.getTextInput(new Input.TextInputListener() {
                 @Override public void input(String text) { Gdx.app.postRunnable(() -> n.nenne(text)); }

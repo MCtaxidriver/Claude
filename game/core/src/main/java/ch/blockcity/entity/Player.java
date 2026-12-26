@@ -126,6 +126,8 @@ public class Player extends Character {
         if (hoehe > STURZ_FREI) world.camera.shake(Math.min(0.7f, hoehe * 0.04f));
     }
 
+    /** Ein Freund ist nah genug, um mir aufzuhelfen. */
+    public boolean wartetAufHilfe;
     @Override
     protected void onDeath(Actor source) {
         respawnTimer = 4f;

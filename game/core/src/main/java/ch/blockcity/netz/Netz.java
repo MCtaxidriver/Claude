@@ -36,6 +36,7 @@ public final class Netz {
     final GameWorld welt;
     public final Umfeld umfeld;
     public final Truppe truppe;
+    public final Gemeinsam mehr;
     public final Array<Mitspieler> leute = new Array<>();
     /** Meine Nummer, 0 solange ich allein bin. */
     public int ich;
@@ -61,6 +62,7 @@ public final class Netz {
     public Netz(GameWorld w) {
         welt = w; inst = this;
         umfeld = new Umfeld(w, this); truppe = new Truppe(w, this);
+        mehr = new Gemeinsam(w, this);
         name = saeubern(prefs() == null ? "" : prefs().getString("name", ""));
         // Nach dem Wechsel in eine andere Welt steht die Leitung noch, dann behalte ich meine Nummer
         if (leitung != null && leitung.lage() == Leitung.OFFEN) ich = nummer;
@@ -93,6 +95,7 @@ public final class Netz {
         int lage = leitung.lage();
         for (String z; (z = leitung.holen()) != null; ) try { lies(z); } catch (RuntimeException e) { if (System.getenv("BLOCKCITY_NETZ") != null) e.printStackTrace(System.out); }
         if (lage != alteLage) { if (alteLage == Leitung.OFFEN) { alleWeg(); welt.toast("Du spielst wieder allein", 3); } alteLage = lage; }
+        mehr.leitung(dt);
         ch.blockcity.activities.Cheats.sperren(dabei(), welt);
         if (!dabei()) { gast(false); return; }
         String hier = wo();
@@ -106,12 +109,12 @@ public final class Netz {
         gemeinsamGesucht();
         umfeld.update(dt);
         truppe.update(dt);
-        spiele(dt);
+        spiele(dt); mehr.schritt(dt);
         seitVorher += dt; meinSpruch -= dt; uhr -= dt; gruss -= dt; takt -= dt; schadenTakt -= dt;
         schreck -= dt; drohTakt -= dt; raumTakt -= dt;
         if (raumTakt <= 0) { raumTakt = 2; sende("RA|" + meinRaum); }
         if (gruss <= 0) { gruss = 3; vorstellen(); infoSchreiben(); }
-        if (takt <= 0) { takt = TAKT; ichBin(hier); }
+        if (takt <= 0) { float nah = 1e9f; for (Mitspieler m : leute) nah = Math.min(nah, m.pos.dst2(welt.player.pos)); takt = nah < 90 * 90 ? 1 / 22f : nah < 300 * 300 ? TAKT : 1 / 9f; ichBin(hier); }
         if (schadenTakt <= 0) {
             schadenTakt = .1f;
             for (int i = 0; i < schaden.length; i++) {
@@ -214,7 +217,7 @@ public final class Netz {
             case "D" -> {
                 if (Integer.parseInt(p[2]) != ich || welt.player.dead || !m.welt.equals(wo())) return;
                 int leute = p.length > 4 ? Integer.parseInt(p[4]) : -1;
-                if (leute < 0 && truppe.beiMir(m)) return; // wer beim gleichen Auftrag mitmacht, verletzt mich nicht
+                if (leute < 0 && (truppe.beiMir(m) || Gemeinsam.frieden())) return; // wer beim gleichen Auftrag mitmacht, verletzt mich nicht
                 ch.blockcity.entity.Actor wer = leute < 0 ? m : umfeld.figur(von, leute);
                 welt.player.damage(MathUtils.clamp(f(p[3]), 0, 250), wer);
                 WeaponSystem ws = WeaponSystem.get(welt);
@@ -239,6 +242,7 @@ public final class Netz {
             }
             case "VH" -> { if (Integer.parseInt(p[2]) == ich && welt.wantedLevel > 0) { ch.blockcity.police.PoliceSystem ps = welt.system(ch.blockcity.police.PoliceSystem.class); if (ps != null) ps.verhaften(welt); } }
             case "KN", "KF" -> ch.blockcity.knast.Gefaengnis.get(welt).vonNetz(m, p);
+            case "VS", "VD", "AH", "C", "PI", "PO" -> mehr.lies(m, p);
             case "RS", "RB", "RF", "RN", "RX" -> Raeuber.get(welt).lies(m, p);
             case "HA", "HR" -> ch.blockcity.tier.Haustier.get(welt).vonNetz(m, p);
             case "GE" -> ch.blockcity.tier.Gesten.los(m, Integer.parseInt(p[2]));

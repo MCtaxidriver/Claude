@@ -223,7 +223,7 @@ final class NetzScenario {
             case "zu" -> ch.blockcity.activities.PhoneHud.debugClose();
             case "wetter" -> ch.blockcity.weather.WeatherSystem.get(w).force(Integer.parseInt(b[1]));
             case "cheat" -> ch.blockcity.activities.PhoneHud.debugCode(b[1]);
-            case "schlag" -> { for (var a : w.npcs) if (a instanceof ch.blockcity.netz.Fremd && !a.dead && a.pos.dst(w.player.pos) < 60) { System.out.println("[NETZ] schlage " + a.getClass().getSimpleName()); a.damage(500, w.player); break; } }
+            case "treff" -> { for (var a : w.npcs) if (a instanceof ch.blockcity.netz.Fremd && !a.dead && a.pos.dst(w.player.pos) < 60) { System.out.println("[NETZ] schlage " + a.getClass().getSimpleName()); a.damage(500, w.player); break; } }
             case "liste" -> {
                 // Alle Figuren und Autos in der Nähe mit Besitzer und Nummer, zum Vergleichen der beiden Geräte
                 StringBuilder l = new StringBuilder();
@@ -277,6 +277,13 @@ final class NetzScenario {
             case "rp" -> System.out.println(ch.blockcity.netz.Raeuber.get(w).debug(b[1]));
             case "tier" -> { ch.blockcity.tier.Haustier.get(w).waehle(Integer.parseInt(b[1])); }
             case "geste" -> { ch.blockcity.tier.Gesten.los(w.player, Integer.parseInt(b[1])); if (ch.blockcity.netz.Netz.zusammen()) n.sende("GE|" + b[1]); }
+            case "autoweh" -> { if (w.player.vehicle != null) w.player.vehicle.damage(Float.parseFloat(b[1]), null); }
+            case "mpschlag" -> { for (var m : n.leute) if (m.geist != null) m.geist.damage(Float.parseFloat(b[1]), w.player); }
+            case "sterben" -> w.player.damage(9999, null);
+            case "plauder" -> n.mehr.sage(b[1]);
+            case "daneben" -> { for (var m : n.leute) { if (w.player.vehicle != null) w.player.exitVehicle(w); w.player.pos.set(m.pos).add(2, 0, 0); } }
+            case "lagebericht" -> { for (var m : n.leute) System.out.println("[STAND] " + m.name + " leben " + m.health + " tot " + m.dead + " auto " + m.autoLeben + " merker " + m.autoMerker + " ping " + m.ping); System.out.println("[STAND] ich leben " + w.player.health + " tot " + w.player.dead + " auto " + (w.player.vehicle == null ? -1 : w.player.vehicle.health / w.player.vehicle.maxHealth)); }
+            case "akt" -> w.controls.actionPressed = true;
             case "platz" -> Platzsuche.suche(w, Integer.parseInt(b[1]), Integer.parseInt(b[2]), b[3].equals("w"));
             case "falke" -> { ch.blockcity.world.Falke.get(w).debugAn(); if (b.length > 1) { w.player.pos.y += 40; w.player.vel.set(8, 0, 20); w.controls.jump = true; } }
             case "frachter" -> { var o = ch.blockcity.verkehr.Schiffe.get(w).suedFrachter(); w.player.pos.set(o.x + 60, 0, o.z + 30); }

@@ -47,6 +47,7 @@ public final class Geist extends ch.blockcity.entity.Vehicle {
         Material m = instance.getMaterial("paint");
         if (m != null) m.set(ColorAttribute.createDiffuse(new Color(farbe)));
         for (int i = 0; i < 4; i++) rad[i] = instance.getNode("wheel" + i);
+        for (int i = 0; i < 3; i++) rauch[i] = instance.getNode("smoke" + i); flamme[0] = instance.getNode("flame0"); flamme[1] = instance.getNode("flame1"); barR = instance.getNode("barR"); barB = instance.getNode("barB"); lack = m; grund.set(farbe); hinten = instance.getMaterial("tail");
         for (String n : new String[]{"smoke0", "smoke1", "smoke2", "flame0", "flame1", "cone", "wheelsFar"}) {
             Node k = instance.getNode(n);
             if (k != null) k.scale.set(.001f, .001f, .001f);
@@ -67,6 +68,7 @@ public final class Geist extends ch.blockcity.entity.Vehicle {
         ist.transform(richtung.set(0, 0, 1));
         yaw = MathUtils.atan2(richtung.x, richtung.z);
         dreh = (dreh + speed * dt * 150) % 360;
+        schaden(dt);
         for (Node n : rad) if (n != null) n.rotation.set(Vector3.X, dreh);
         float r = (float) (com.badlogic.gdx.utils.TimeUtils.millis() % 3600L) * 1.7f;
         if (rotor != null) rotor.rotation.set(Vector3.Y, r);
@@ -79,7 +81,18 @@ public final class Geist extends ch.blockcity.entity.Vehicle {
     @Override public void syncInstance() { instance.transform.set(pos, ist); }
     @Override public void updateDriven(GameWorld w, Controls c, float dt) { }
     @Override public void updateIdle(GameWorld w, float dt) { }
-    @Override public void damage(float menge, Actor quelle) { wer.damage(menge * .3f, quelle); }
+    /** Das Auto rechnet sein Fahrer. Ich melde ihm, was ich getroffen habe. */
+    @Override public void damage(float menge, Actor quelle) { if (menge <= 0 || quelle == null || quelle instanceof Fremd || quelle instanceof Mitspieler || Netz.inst == null) return; boolean ich = quelle == Netz.inst.welt.player || quelle instanceof ch.blockcity.entity.Vehicle v && v.driver == Netz.inst.welt.player; if (ich || !(quelle instanceof ch.blockcity.entity.Vehicle)) Netz.inst.mehr.autoTreffer(wer, menge); }
+    private final Node[] rauch = new Node[3], flamme = new Node[2]; private Node barR, barB; private Material lack, hinten; private final Color grund = new Color(); private float letztLeben = 1, zeit, hupe; private boolean knall;
+    /** Rauch, Feuer, matter Lack, Blaulicht und Bremslicht wie beim Fahrer selbst. */
+    private void schaden(float dt) {
+        zeit += dt; float hp = wer.autoLeben; boolean wrack = (wer.autoMerker & 1) != 0, qualm = !wrack && hp < .4f && hp > 0; health = maxHealth * hp; exploded = wrack; if (wrack && !knall) knall = true; if (!wrack) knall = false;
+        for (int i = 0; i < 3; i++) { Node n = rauch[i]; if (n == null) continue; if (qualm || wrack) { float ph = (zeit * (wrack ? 1.1f : .8f) + i / 3f) % 1, s = (wrack ? .6f : .25f) + ph * (wrack ? 1.3f : .7f); n.translation.set((i - 1) * .35f, .9f + ph * (wrack ? 3.5f : 2.2f), length * .28f - i * (wrack ? .9f : .2f)); n.scale.set(s, s, s); } else n.scale.set(.001f, .001f, .001f); }
+        for (int i = 0; i < 2; i++) { Node n = flamme[i]; if (n == null) continue; if (wrack) { float f = .5f + .5f * MathUtils.sin(zeit * (14 + i * 5) + i * 2), s = .5f + f * .6f; n.translation.set(i == 0 ? -.3f : .3f, 1 + f * .3f, length * (i == 0 ? .14f : -.14f)); n.scale.set(s, s * (1 + f), s); } else n.scale.set(.001f, .001f, .001f); }
+        if (barR != null && barB != null) { boolean an = (wer.autoMerker & 2) != 0 && !wrack, ph = ((int) (zeit * 6) & 1) == 0; float a = !an || ph ? 1 : .001f, b = !an || !ph ? 1 : .001f; barR.scale.set(a, a, a); barB.scale.set(b, b, b); }
+        float g = wrack ? 0 : Math.round(hp * 8) / 8f; if (lack != null && g != letztLeben) { letztLeben = g; float k = wrack ? .12f : .5f + .5f * g, rost = Math.max(0, .75f - g) * (wrack ? 0 : .9f); ((ColorAttribute) lack.get(ColorAttribute.Diffuse)).color.set(grund.r * k, grund.g * k, grund.b * k, 1).lerp(.22f, .17f, .13f, 1, rost); }
+        if (hinten != null && hinten.get(ColorAttribute.Emissive) instanceof ColorAttribute e) e.color.set((wer.autoMerker & 8) != 0 && !wrack ? 1 : 0, 0, 0, 1); if (hupe > 0) hupe -= dt; if ((wer.autoMerker & 4) != 0 && hupe <= 0) { hupe = .6f; ch.blockcity.audio.AudioSystem.playAt("hupe_limo", pos, .9f, 1); }
+    }
     @Override public float cameraDistance() { return Math.max(9, length * 1.9f); }
     @Override public float cameraHeight() { return Math.max(3.5f, length * .6f); }
 }

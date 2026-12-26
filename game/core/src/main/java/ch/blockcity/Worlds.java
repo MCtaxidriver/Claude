@@ -104,7 +104,7 @@ public final class Worlds {
 
     /** Welt laden: merken, direkt ins Spiel starten lassen und neu starten. */
     public static void load(int slot) {
-        Preferences p = g(); if (!istMehr(slot) && ch.blockcity.netz.Netz.leitung != null) ch.blockcity.netz.Netz.leitung.schliessen(); if (istMehr(slot)) waehleMehr(slot);
+        Preferences p = g(); if (!istMehr(slot) && ch.blockcity.netz.Netz.leitung != null) { if (ch.blockcity.netz.Netz.inst != null) ch.blockcity.netz.Netz.inst.mehr.trennen(); else ch.blockcity.netz.Netz.leitung.schliessen(); } if (istMehr(slot)) waehleMehr(slot);
         if (p != null) { p.putInteger("current", slot); p.putBoolean("autostart", true); p.flush(); }
         if (restarter != null) { restarter.run(); return; }
         Gdx.app.postRunnable(() -> {
@@ -117,7 +117,7 @@ public final class Worlds {
 
     /** Mehrspieler Spielstand auf Anfang. Ist er gerade geladen, starte ich neu ins Hauptmenü, sonst speichert die alte Stadt wieder darüber. */
     public static void zuruecksetzen(int slot) {
-        boolean mitCheats = cheats(slot); if (slot != current) { create(slot, mitCheats); return; } if (ch.blockcity.netz.Netz.leitung != null) ch.blockcity.netz.Netz.leitung.schliessen(); weg = true; create(slot, mitCheats); if (restarter != null) { restarter.run(); return; }
+        boolean mitCheats = cheats(slot); if (slot != current) { create(slot, mitCheats); return; } if (ch.blockcity.netz.Netz.leitung != null) { if (ch.blockcity.netz.Netz.inst != null) ch.blockcity.netz.Netz.inst.mehr.trennen(); else ch.blockcity.netz.Netz.leitung.schliessen(); } weg = true; create(slot, mitCheats); if (restarter != null) { restarter.run(); return; }
         Gdx.app.postRunnable(() -> { GameScreen old = GameScreen.current; weg = false; old.game.setScreen(new GameScreen(old.game)); old.dispose(); });
     }
     /** Der geladene Stand ist gelöscht, nichts mehr speichern. */

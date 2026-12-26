@@ -49,6 +49,8 @@ public final class Mitspieler extends Character {
     public boolean hatZiel, teilt;
     public float zielX, zielZ;
     public String zielName = "";
+    /** Zustand seines Autos: Leben 0 bis 1, Merker 1 Wrack, 2 Sirene, 4 Hupe, 8 bremst. Antwortzeit in ms, -1 unbekannt. */
+    public float autoLeben = 1; public int autoMerker, ping = -1;
     /** Hat ein Menü offen. */
     public boolean pausiert;
     private boolean zielt, neu = true;
@@ -90,7 +92,7 @@ public final class Mitspieler extends Character {
         health = zahl(p[11]);
         welt = p[12]; beifahrerVon = Integer.parseInt(p[13]);
         if (p.length >= 22) {
-            if (geist == null || !geist.art.equals(p[14])) { geistWeg(w); geist = new Geist(w, this, p[14], Integer.parseInt(p[15]), zahl(p[16]), zahl(p[17])); }
+            if (geist == null || !geist.art.equals(p[14])) { geistWeg(w); autoLeben = 1; autoMerker = 0; geist = new Geist(w, this, p[14], Integer.parseInt(p[15]), zahl(p[16]), zahl(p[17])); }
             geist.ziel.set(ziel); geist.zielVel.set(zielVel);
             geist.lage.set(zahl(p[18]), zahl(p[19]), zahl(p[20]), zahl(p[21])).nor();
             geist.sitz = p.length >= 26;

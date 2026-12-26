@@ -7,7 +7,7 @@ import com.badlogic.gdx.Input;
 
 /** Handy-App FREUNDE: Stadt öffnen oder beitreten, Sprüche schicken, Fangis und Wettrennen starten. */
 public final class FreundeApp extends PhoneApp {
-    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, ADRESSE = 7, ROUTE = 8, WECHSELN = 9, SPRUCH0 = 10, SPIEL0 = 20, ZU0 = 30, MIT0 = 60, FOLGE0 = 90;
+    private static final int OEFFNEN = 1, BEITRETEN = 2, ENDE = 3, NAME = 4, ADRESSE = 7, ROUTE = 8, WECHSELN = 9, FRIEDE = 5, LEIHE = 6, CHAT = 55, SPRUCH0 = 10, SPIEL0 = 20, ZU0 = 30, MIT0 = 60, FOLGE0 = 90;
     private QrCode qr;
     private String qrFuer;
 
@@ -77,7 +77,7 @@ public final class FreundeApp extends PhoneApp {
             float nx = zx + kb * 2.25f + m * .8f, rest = zx + sw - nx - m * .3f;
             Truppe.Angebot a = n.truppe.von(p.nr);
             if (a != null && !zwei) { btn(hud, zx + sw - rw * .24f, yy, rw * .24f, th * 1.8f, "MITMACHEN", .75f, .75f, .5f, .1f, MIT0 + p.nr); rest -= rw * .26f; }
-            fit(hud, p.name + "  " + (p.hier(world) ? Math.round(p.pos.dst(world.player.pos)) + " M" : "WEG") + (a != null ? "  " + a.name.toUpperCase(java.util.Locale.ROOT) : ""), nx, ty, rest, .85f, p.farbe, 0);
+            fit(hud, p.name + "  " + (p.hier(world) ? Math.round(p.pos.dst(world.player.pos)) + " M" : "WEG") + (p.ping >= 0 ? "  " + p.ping + " MS" : "") + (a != null ? "  " + a.name.toUpperCase(java.util.Locale.ROOT) : ""), nx, ty, rest, .85f, p.farbe, 0);
             if (!zwei || i % 2 == 1) ty -= th * 2.1f;
         }
         float bh = Math.min(th * 2.6f, h * .16f), l2 = m * .6f, by = y + m;
@@ -87,7 +87,8 @@ public final class FreundeApp extends PhoneApp {
         for (int i = 0; i < was.length; i++) btn(hud, rx + i * (rw + l2) / 5, by, (rw - 4 * l2) / 5, bh, was[i], .75f, geht ? i < 2 ? .75f : .5f : .3f, geht ? i == 0 ? .3f : i == 1 ? .5f : .25f : .3f, geht ? i < 2 ? .15f : .6f : .32f, SPIEL0 + i);
         by += bh + l2;
         boolean teilt = n.truppe.teilen;
-        btn(hud, rx, by, rw, bh * .85f, teilt ? "ROUTE TEILEN: EIN" : "ROUTE TEILEN: AUS", .85f, teilt ? .15f : .25f, teilt ? .5f : .3f, teilt ? .3f : .4f, ROUTE);
+        float b4 = (rw - 3 * l2) / 4; btn(hud, rx + b4 + l2, by, b4, bh * .85f, Gemeinsam.frieden() ? "FRIEDEN: EIN" : "FRIEDEN: AUS", .75f, Gemeinsam.frieden() ? .15f : .25f, Gemeinsam.frieden() ? .5f : .3f, .35f, FRIEDE); btn(hud, rx + 2 * (b4 + l2), by, b4, bh * .85f, Gemeinsam.leihen() ? "AUTOS LEIHEN: EIN" : "AUTOS LEIHEN: AUS", .75f, Gemeinsam.leihen() ? .15f : .25f, Gemeinsam.leihen() ? .5f : .3f, .35f, LEIHE); btn(hud, rx + 3 * (b4 + l2), by, b4, bh * .85f, "SCHREIBEN", .8f, .2f, .42f, .65f, CHAT);
+        btn(hud, rx, by, b4, bh * .85f, teilt ? "ROUTE TEILEN: EIN" : "ROUTE TEILEN: AUS", .85f, teilt ? .15f : .25f, teilt ? .5f : .3f, teilt ? .3f : .4f, ROUTE);
         by += bh * .85f + l2;
         for (int i = 0; i < Netz.SPRUECHE.length; i++) btn(hud, rx + (i % 3) * (rw + l2) / 3, by + (1 - i / 3) * (bh + l2), (rw - 2 * l2) / 3, bh, Netz.SPRUECHE[i], .85f, .2f, .35f, .55f, SPRUCH0 + i);
     }
@@ -100,7 +101,10 @@ public final class FreundeApp extends PhoneApp {
             case WECHSELN -> { closePhone.run(); ServerApp.hinueber(); }
             case OEFFNEN -> l.oeffnen();
             case BEITRETEN -> l.beitreten(null);
-            case ENDE -> { var ss = ch.blockcity.economy.SaveSystem.get(world); if (ss != null) ss.saveNow(); l.schliessen(); }
+            case ENDE -> { var ss = ch.blockcity.economy.SaveSystem.get(world); if (ss != null) ss.saveNow(); n.mehr.trennen(); }
+            case FRIEDE -> { Gemeinsam.frieden(!Gemeinsam.frieden()); say(Gemeinsam.frieden() ? "FREUNDE KÖNNEN DIR NICHT MEHR WEHTUN" : "FREUNDE KÖNNEN DICH TREFFEN", 2.5f); }
+            case LEIHE -> { Gemeinsam.leihen(!Gemeinsam.leihen()); say(Gemeinsam.leihen() ? "FREUNDE DÜRFEN DEINE AUTOS FAHREN" : "NUR DU FÄHRST DEINE AUTOS", 2.5f); }
+            case CHAT -> { closePhone.run(); n.mehr.schreiben(); }
             case ROUTE -> n.truppe.teilen(!n.truppe.teilen);
             case ADRESSE -> Gdx.input.getTextInput(new Input.TextInputListener() {
                 @Override public void input(String text) {

@@ -22,7 +22,7 @@ public final class FreundeHud implements Hud.Overlay {
     public FreundeHud(Netz n, TouchControls t) {
         this.n = n; touch = t;
         ja = t.addButton("mit", "", .9f, .66f, .06f, TouchControls.ALWAYS); ja.hw = .15f; ja.hh = .05f; ja.icon = TouchControls.ICON_PANEL; ja.visible = false;
-        nein = t.addButton("mitNein", "X", 1.1f, .66f, .045f, TouchControls.ALWAYS); nein.visible = false;
+        nein = t.addButton("mitNein", "X", 1.1f, .66f, .045f, TouchControls.ALWAYS); nein.visible = false; n.mehr.knopf(t);
     }
 
     private String was(Truppe.Angebot a) {
@@ -65,6 +65,7 @@ public final class FreundeHud implements Hud.Overlay {
     @Override public boolean zeigtImAll() { return true; }
 
     @Override public void draw(GameWorld w, Hud hud) {
+        n.mehr.zeichne(hud);
         if (!n.dabei()) { ja.visible = nein.visible = false; return; }
         stand(hud);
         if (hud.hideHud || w.paused) { ja.visible = nein.visible = false; return; }
@@ -80,6 +81,7 @@ public final class FreundeHud implements Hud.Overlay {
             float gr = MathUtils.clamp(14f / Math.max(8, weit) + .35f, .5f, 1.1f), h = hud.textHeight(gr);
             String text = weit > 60 ? m.name + "  " + Math.round(weit) + " M" : m.name;
             schild(hud, text, v.x, v.y + h * 1.6f, gr, n.faenger == m.nr ? ROT : m.farbe);
+            if (weit < 70) Gemeinsam.leben(hud, m, v.x, v.y - h * .1f, gr); if (m.dead) schild(hud, "BRAUCHT HILFE", v.x, v.y + h * 3.6f, gr, ROT); else if (m.seit > 1.5f) schild(hud, "SCHLECHTE VERBINDUNG", v.x, v.y + h * 3.6f, gr * .8f, ROT);
             if (m.spruchZeit > 0) schild(hud, m.spruch, v.x, v.y + h * 3.6f, gr * 1.15f, Color.WHITE);
         }
         // Was mir jemand auf der Karte zeigt, sehe ich auch in der Stadt

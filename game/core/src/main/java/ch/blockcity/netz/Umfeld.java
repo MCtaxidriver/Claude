@@ -213,7 +213,7 @@ public final class Umfeld {
     private boolean meins(Vehicle v) {
         ch.blockcity.economy.EconomySystem e = ch.blockcity.economy.EconomySystem.get(w);
         ch.blockcity.missions.MissionSystem ms = ch.blockcity.missions.MissionSystem.get(w);
-        return v.dienst || v instanceof Car c && c.umlackiert || e != null && e.isMine(v) || ms != null && ms.active != null && ms.active.gehoert(v);
+        return v.dienst || v instanceof Car c && c.umlackiert || e != null && e.isMine(v) && !Gemeinsam.leihen() || ms != null && ms.active != null && ms.active.gehoert(v);
     }
 
     /** Treffer an fremden Figuren melden. */
