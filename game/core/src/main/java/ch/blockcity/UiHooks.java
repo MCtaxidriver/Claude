@@ -18,6 +18,8 @@ public final class UiHooks {
         ch.blockcity.story.StoryHud.install(s);
         ch.blockcity.agent.Agentur.install(s);
         ch.blockcity.vehicles.Autopilot.install(s);
+        ch.blockcity.verkehr.Bahn.install(s);
+        ch.blockcity.verkehr.Schiffe.install(s);
         // [HOME]
         ch.blockcity.home.HomeHud.install(s);
         ch.blockcity.weather.WeatherHud.install(s);

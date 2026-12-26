@@ -110,7 +110,7 @@ public class Airplane extends Aircraft {
         speed += (thrust - 9.8f * MathUtils.sin(pitch) * 0.6f) * dt;
         if (grounded) {
             byte t = w.city.tileAt(pos.x, pos.z);
-            boolean paved = t == CityMap.RUNWAY || t==CityMap.ROLLWEG || t==CityMap.VORFELD || t == CityMap.PLAZA || CityMap.roadTile(t);
+            boolean paved = t == CityMap.RUNWAY || t==CityMap.ROLLWEG || t==CityMap.VORFELD || t == CityMap.PLAZA || CityMap.roadTile(t) || pos.y > 6 && t == CityMap.WATER; // Deck vom Flugzeugträger
             speed -= (paved ? 0.8f : 3.5f) * dt;
             if (down && speed > 0) speed -= 14f * dt;
         }

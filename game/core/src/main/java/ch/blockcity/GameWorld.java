@@ -142,6 +142,9 @@ public class GameWorld {
         systems.add(new ch.blockcity.vehicles.Autopilot(this));
         systems.add(new ch.blockcity.npc.Finanztyp(this));
         systems.add(new ch.blockcity.aircraft.Ausstellung(this));
+        systems.add(new ch.blockcity.verkehr.Bahn(this));
+        systems.add(new ch.blockcity.verkehr.Traeger(this));
+        systems.add(new ch.blockcity.verkehr.Schiffe(this));
         systems.add(new ch.blockcity.economy.Batzen(this));
         systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]
@@ -155,6 +158,9 @@ public class GameWorld {
         ch.blockcity.city.Gelaende.anwenden(city);
         ch.blockcity.world.Gipfel.get(this).aufstellen(this);
         ch.blockcity.politik.Weltapero.get(this).aufstellen();
+        ch.blockcity.verkehr.Bahn.get(this).aufstellen();
+        ch.blockcity.verkehr.Traeger.get(this).aufstellen();
+        ch.blockcity.verkehr.Schiffe.get(this).aufstellen();
         ch.blockcity.npc.Tiere.get(this).aufstellen(city);
         city.koerperNeu();
     }

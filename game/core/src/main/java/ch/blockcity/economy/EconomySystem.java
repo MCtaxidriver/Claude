@@ -564,6 +564,8 @@ public class EconomySystem implements GameSystem {
         if (!hatFlugzeug(kind)) return "GEHÖRT DIR NOCH NICHT"; if (world.player.vehicle != null) return "STEIG ZUERST AUS"; if (world.city.fremd != null || world.city.innen != null && world.city.innen.drin(world.player.pos)) return "GEH ZUERST HINAUS"; if (world.player.pos.y > 6) return "HIER OBEN IST KEIN PLATZ";
         if (!findFreeSpot(world.player.pos.x, world.player.pos.z, false, kind == 2 ? 26 : 18, spot)) return "KEIN PLATZ HIER. GEH ZU EINER WIESE ODER ZUM FLUGHAFEN"; if (myAc[kind] != null) myAc[kind].removed = true; hinstellen(kind); return ch.blockcity.politik.Politik.klein(flugzeugName(kind)).toUpperCase(java.util.Locale.ROOT) + " STEHT " + Math.round(spot.dst(world.player.pos)) + " M NEBEN DIR";
     }
+    /** Stellt meine F-35 an einen festen Ort, zum Beispiel aufs Trägerdeck. */
+    public void jetHier(float x, float y, float z) { if (myAc[5] != null) myAc[5].removed = true; var a = ch.blockcity.aircraft.Airplane.create(world, ch.blockcity.aircraft.Airplane.F35, x, z, (float) Math.PI / 2); a.pos.y = y + a.gearH; myAc[5] = a; }
     public void debugJet() { festpreis(world.city.nearestPoi("plane_shop", world.player.pos), 0); }
 
     private void hinstellen(int kind) {

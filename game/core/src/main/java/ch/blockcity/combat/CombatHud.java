@@ -78,7 +78,7 @@ public class CombatHud implements Hud.Overlay {
         WeaponSystem ws = WeaponSystem.get(w);
         if (ws == null) return;
         sc = hud.scale;
-        lastWs = ws;
+        lastWs = ws; if (touch.fahrt && ws.shopOpen == null) return; // im Zug und auf der Fähre brauche ich keine Waffenanzeige
         float W = hud.W(), H = hud.H(), s = hud.scale;
         if (ws.shopOpen != null) {
             touch.menuHandler = handler;
