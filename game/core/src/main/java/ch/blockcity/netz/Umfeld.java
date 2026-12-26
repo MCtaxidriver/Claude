@@ -133,7 +133,7 @@ public final class Umfeld {
         float jetzt = runde * .1f;
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
-            if (c instanceof Fremd || c instanceof Mitspieler || c.removed || c.instance == null || c.vehicle != null) continue;
+            if (c instanceof Fremd || c instanceof Mitspieler || c instanceof ch.blockcity.world.Statist || c.removed || c.instance == null || c.vehicle != null) continue;
             if (naechster(c.pos.x, c.pos.z, weit) == null || weit[0] > WEIT_LEUTE * WEIT_LEUTE) continue;
             boolean neu = anmelden(c);
             float tempo = Math.abs(c.vel.x) + Math.abs(c.vel.z), alle = weit[0] > 90 * 90 ? .5f : weit[0] > 45 * 45 ? .2f : tempo < .2f && !c.dead && c.punchTimer <= 0 ? .3f : 0;
