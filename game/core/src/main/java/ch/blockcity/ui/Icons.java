@@ -61,7 +61,7 @@ public final class Icons {
             case "BANK": return BANK;
             case "WETTER": return WETTER;
             case "KAMERA": return KAMERA;
-            case "TAXI RUFEN": return TAXI;
+            case "TAXI": return TAXI;
             case "ANWALT": return ANWALT;
             case "CHEATS": return CHEATS;
             case "TASTATUR": return TASTATUR;

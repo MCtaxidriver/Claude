@@ -20,6 +20,7 @@ public final class UiHooks {
         ch.blockcity.vehicles.Autopilot.install(s);
         ch.blockcity.verkehr.Bahn.install(s);
         ch.blockcity.verkehr.Schiffe.install(s);
+        s.hud.overlays.add(ch.blockcity.verkehr.Taxi.get(s.world));
         ch.blockcity.knast.Gefaengnis.install(s);
         s.hud.overlays.add(ch.blockcity.netz.Raeuber.get(s.world));
         // [HOME]

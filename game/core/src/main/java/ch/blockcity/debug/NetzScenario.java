@@ -284,6 +284,7 @@ final class NetzScenario {
             case "daneben" -> { for (var m : n.leute) { if (w.player.vehicle != null) w.player.exitVehicle(w); w.player.pos.set(m.pos).add(2, 0, 0); } }
             case "lagebericht" -> { for (var m : n.leute) System.out.println("[STAND] " + m.name + " leben " + m.health + " tot " + m.dead + " auto " + m.autoLeben + " merker " + m.autoMerker + " ping " + m.ping); System.out.println("[STAND] ich leben " + w.player.health + " tot " + w.player.dead + " auto " + (w.player.vehicle == null ? -1 : w.player.vehicle.health / w.player.vehicle.maxHealth)); }
             case "akt" -> w.controls.actionPressed = true;
+            case "taxi" -> { var tx = ch.blockcity.verkehr.Taxi.get(w); if (b[1].equals("ziel")) { ch.blockcity.nav.Navigator.get(w).setWaypoint(Float.parseFloat(b[2]), Float.parseFloat(b[3]), "Testziel"); } else System.out.println("[TAXI] " + tx.nach(new com.badlogic.gdx.math.Vector3(Float.parseFloat(b[1]), 0, Float.parseFloat(b[2])), "Test") + " wartet " + tx.wartet); }
             case "platz" -> Platzsuche.suche(w, Integer.parseInt(b[1]), Integer.parseInt(b[2]), b[3].equals("w"));
             case "falke" -> { ch.blockcity.world.Falke.get(w).debugAn(); if (b.length > 1) { w.player.pos.y += 40; w.player.vel.set(8, 0, 20); w.controls.jump = true; } }
             case "frachter" -> { var o = ch.blockcity.verkehr.Schiffe.get(w).suedFrachter(); w.player.pos.set(o.x + 60, 0, o.z + 30); }

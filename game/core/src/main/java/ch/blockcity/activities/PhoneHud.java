@@ -28,9 +28,9 @@ public class PhoneHud implements Hud.Overlay {
             {"7007", "HELIKOPTER"}, {"5150", "VOLLE GESUNDHEIT"}, {"1969", "MONDGRAVITATION"}, {"2400", "UHRZEIT +6 H"}};
     /** Reihenfolge der Startseite. Apps, die hier fehlen, hänge ich hinten an. */
     private static final String[] ORDNUNG = {"WEGWEISER", "AUFTRÄGE", "BERUFE", "STORY", "AGENT", "EINSÄTZE", "MEHRSPIELER", "FREUNDE", "IMMOBILIEN", "FÄHIGKEITEN", "SPIELE", "ERFOLGE", "STATISTIK", "SPEICHERN",
-            "AUTOS", "WAFFEN", "FIRMA", "POLITIK", "BÖRSE", "BATZEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI RUFEN", "FLUG", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
-    private static final String[] SEITEN = {"ERFOLGE", "TAXI RUFEN", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
-    private static final int[] SEITEN_ID = {B_ERFOLGE, B_TAXI, B_LAWYER, B_KEYPAD, B_STATS, B_CHEATS};
+            "AUTOS", "WAFFEN", "FIRMA", "POLITIK", "BÖRSE", "BATZEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI", "FLUG", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
+    private static final String[] SEITEN = {"ERFOLGE", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
+    private static final int[] SEITEN_ID = {B_ERFOLGE, B_LAWYER, B_KEYPAD, B_STATS, B_CHEATS};
     private static final Color WHITE = new Color(1, 1, 1, 1), GREEN = new Color(0.4f, 1f, 0.5f, 1),
             GOLD = new Color(1f, 0.85f, 0.25f, 1), GRAY = new Color(0.75f, 0.78f, 0.85f, 1),
             RED = new Color(1f, 0.45f, 0.4f, 1);
@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final GarageApp garageApp = new GarageApp();
     private final AuftraegeApp auftraege = new AuftraegeApp();
     private final ch.blockcity.activities.spiele.SpieleApp spiele = new ch.blockcity.activities.spiele.SpieleApp();
-    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WegweiserApp(), new FlugApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new TaxiApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WegweiserApp(), new FlugApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -243,12 +243,9 @@ public class PhoneHud implements Hud.Overlay {
         return Math.max(TAXI_PER_100M, Math.round((float) Math.sqrt(dx * dx + dz * dz) / 100f * TAXI_PER_100M));
     }
 
-    public static int taxiPreis(GameWorld w, com.badlogic.gdx.math.Vector3 v) { return Math.max(TAXI_PER_100M, Math.round(v.dst(w.player.pos) / 100f * TAXI_PER_100M)); }
-    /** Taxi direkt an einen Ort, zum Beispiel vor den Abflugschalter. Gibt den Grund zurück, wenn es nicht geht. */
-    public static String taxiNach(GameWorld w, com.badlogic.gdx.math.Vector3 v) {
-        String no = ch.blockcity.minigames.Minigames.taxiBlock(w); if (no != null) return no; if (last == null || !w.spendMoney(taxiPreis(w, v), "Taxi")) return "ZU WENIG GELD"; Challenges.bump(Challenges.TAXI);
-        last.fadeX = v.x; last.fadeZ = v.z; last.fadeTp = true; last.fade = 1; last.setOpen(false); return null;
-    }
+    public static int taxiPreis(GameWorld w, com.badlogic.gdx.math.Vector3 v) { return ch.blockcity.verkehr.Taxi.get(w).preisBis(v); }
+    /** Taxi Richtung v, höchstens bis zur Nachbarinsel. Gibt den Grund zurück, wenn es nicht geht. */
+    public static String taxiNach(GameWorld w, com.badlogic.gdx.math.Vector3 v) { String s = ch.blockcity.verkehr.Taxi.get(w).nach(v, "Ziel"); if (s == null && last != null) last.setOpen(false); return s; }
 
     private void doTaxi() {
         int cost = taxiCost();
@@ -511,7 +508,7 @@ public class PhoneHud implements Hud.Overlay {
             case "FREUNDE": cr = 0.2f; cg = 0.4f; cb = 0.85f; break;
             case "SPIELE": cr = 0.05f; cg = 0.5f; cb = 0.6f; break;
             case "AUTOS": cr = 0.85f; cg = 0.45f; cb = 0.15f; break;
-            case "TAXI RUFEN": cr = 0.9f; cg = 0.75f; cb = 0.1f; break;
+            case "TAXI": cr = 0.9f; cg = 0.75f; cb = 0.1f; break;
             case "ANWALT": cr = 0.4f; cg = 0.3f; cb = 0.6f; break;
             case "AUFTRÄGE": cr = 0.85f; cg = 0.55f; cb = 0.1f; break;
             case "SPEICHERN": cr = 0.2f; cg = 0.55f; cb = 0.3f; break;
