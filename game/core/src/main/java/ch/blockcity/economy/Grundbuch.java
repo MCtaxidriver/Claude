@@ -25,8 +25,6 @@ public final class Grundbuch implements GameSystem {
         public String id, name; public int art, preis, ertrag, strasse, stufe; public CityMap.PointOfInterest ort;
         /** Nummer in den älteren Listen (Geschäfte, Mietobjekte) oder -1. */
         int prop = -1, miete = -1; boolean mein;
-        /** Gehört meiner Firma, der Ertrag geht in die Firmenkasse. */
-        public boolean firma;
     }
     /** Branchen für den Filter in der App. */
     public static final String[] ART = {"ALLE", "ESSEN", "LÄDEN", "AUTOS", "FREIZEIT", "GROSSE GESCHÄFTE", "MIETE"};
@@ -135,7 +133,6 @@ public final class Grundbuch implements GameSystem {
     // ---------- Handeln ----------
     public boolean kaufen(Objekt o) {
         if (mein(o)) return false;
-        if (o.firma) { w.toast("Das gehört schon deiner Firma", 3, GOLD); return false; }
         Mitspieler m = besitzer(o);
         if (m != null) { w.toast(o.name + " gehört " + m.name + ". Frag nach einem Angebot.", 3, m.farbe); return false; }
         if (!w.spendMoney(o.preis, o.name + " gekauft")) return false;
@@ -143,6 +140,8 @@ public final class Grundbuch implements GameSystem {
         gekauft(o.name, o.preis);
         return true;
     }
+    /** Geht ohne Bezahlung an mich über. */
+    public void uebernehmen(Objekt o) { if (!mein(o)) setzen(o, true); }
     private void setzen(Objekt o, boolean ja) {
         if (o.prop >= 0) EconomySystem.get(w).setProp(o.prop, ja);
         else if (o.miete >= 0) { Immobilien im = Immobilien.get(w); im.setMask(ja ? im.mask() | 1 << o.miete : im.mask() & ~(1 << o.miete)); }

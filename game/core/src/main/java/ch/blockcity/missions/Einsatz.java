@@ -41,10 +41,16 @@ public final class Einsatz extends Mission {
     }
     private String wagenArt() { return switch (beruf) { case Berufe.STREIFE -> "police"; case Berufe.ABSCHLEPP -> "pickup"; case Berufe.STRASSE -> "truck"; case Berufe.STADTRUNDFAHRT -> "bus"; default -> null; }; }
 
-    /** Stellt einen Dienstwagen in die Nähe an die Strasse. */
-    static Car dienstwagen(Mission m, String art, Color farbe) {
-        Vector3 p = Places.nearestRoad(m.w.city, m.w.player.pos.x, m.w.player.pos.z, new Vector3());
-        Car c = VehicleSpawner.spawnCar(m.w, art, p.x, p.z, Places.roadYaw(m.w.city, p.x, p.z), farbe);
+    /** Stellt einen Dienstwagen in die Nähe auf die rechte Spur, aber nie in ein anderes Auto oder auf mich. */
+    public static Car dienstwagen(Mission m, String art, Color farbe) {
+        var w = m.w; Vector3 ich = w.player.pos, p = new Vector3(); float yaw = 0; boolean frei = false; ch.blockcity.city.RoadNetwork.Hit h = new ch.blockcity.city.RoadNetwork.Hit();
+        for (int i = 0; i < 25 && !frei && w.city.roads != null; i++) { // zuerst gleich hier, dann in Ringen darum herum
+            float r = (i + 7) / 8 * 14f, a = i * com.badlogic.gdx.math.MathUtils.PI / 4; if (!w.city.roads.nearestEdgePoint(ich.x + com.badlogic.gdx.math.MathUtils.cos(a) * r, ich.z + com.badlogic.gdx.math.MathUtils.sin(a) * r, 120, h)) continue;
+            p.set(h.x - h.tz * 1.6f, 0, h.z + h.tx * 1.6f); p.y = w.city.boden(p.x, p.z); yaw = com.badlogic.gdx.math.MathUtils.atan2(h.tx, h.tz); frei = Places.dist2d(ich, p.x, p.z) > 6;
+            for (var v : w.vehicles) if (v != w.player.vehicle && Places.dist2d(v.pos, p.x, p.z) < 9) frei = false; if (w.player.vehicle != null && Places.dist2d(w.player.vehicle.pos, p.x, p.z) < 10) frei = false;
+        }
+        if (!frei) { Places.nearestRoad(w.city, ich.x, ich.z, p); yaw = Places.roadYaw(w.city, p.x, p.z); }
+        Car c = VehicleSpawner.spawnCar(w, art, p.x, p.z, yaw, farbe);
         c.dienst = true; m.ownVehicles.add(c);
         return c;
     }

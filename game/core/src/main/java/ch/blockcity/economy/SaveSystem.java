@@ -46,6 +46,8 @@ public class SaveSystem implements GameSystem {
         write();
         ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
         if (hs != null) hs.writePrefs();
+        ch.blockcity.firma.Firma f = ch.blockcity.firma.Firma.erste(world);
+        if (f != null && !ch.blockcity.Worlds.weg) f.schreibePrefs();
         lastSaved = world.time;
         return true;
     }

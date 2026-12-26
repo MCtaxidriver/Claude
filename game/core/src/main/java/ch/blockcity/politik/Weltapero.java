@@ -88,7 +88,7 @@ public final class Weltapero implements GameSystem {
         m.text = ausweis() ? "Dein Ausweis hängt schief, aber er gilt." : "Fräulein Badge: Ohne Ausweis kommen Sie nur bis zu den Brötchen. Welche Sorte Mensch sind Sie?";
         if (!ausweis()) {
             MenuPanel.Item i = m.add("Teilnehmer", MenuUi.chf(5000), q -> { if (w.spendMoney(5000, "Ausweis")) gib(12, "Teilnehmer"); MenuUi.close(); }); i.sub = "12 Monate, mit Mäppchen und Kugelschreiber"; MenuUi.priceTag(i, w.money, 5000);
-            if (f.da && f.wert() > 2000000) m.add("Wirtschaftskapitän", "GRATIS", q -> { gib(24, f.name); MenuUi.close(); }).sub = "Für Firmen ab 2 Millionen Wert";
+            if (f.da && f.stufe >= 7) m.add("Wirtschaftskapitän", "GRATIS", q -> { gib(24, f.name); MenuUi.close(); }).sub = "Für Firmen ab Stufe 7";
             m.add("Aushilfe im Service", "GRATIS", q -> { MenuUi.close(); if (MathUtils.random() < .7f) gib(1, "Service"); else { w.toast("Fräulein Badge: Mit diesen Schuhen? Nein. Versuchen Sie es gleich nochmals.", 4, ROT); } }).sub = "1 Monat. Klappt meistens";
         }
         m.add("Wer ist alles da?", null, q -> { MenuUi.close(); StringBuilder b = new StringBuilder(); for (Gaeste.Gast g : Gaeste.ALLE) if (!g.gekannt) b.append(b.length() > 0 ? ", " : "").append(g.name); w.toast(b.length() == 0 ? "Du kennst schon alle." : "Noch nicht begrüsst: " + b, 7, BLAU); }); m.add("Gehen", null, q -> MenuUi.close()); MenuUi.open(m);
@@ -103,7 +103,7 @@ public final class Weltapero implements GameSystem {
     private void rednerpult() {
         if (ruhe > 0) { w.toast("Der Saal braucht eine Pause von dir.", 3, ROT); return; } MenuPanel m = new MenuPanel("Rednerpult"); m.text = "Vierhundert Kameras. Ein Glas Wasser. Alle schauen auf ihr Handy. Worüber sprichst du?";
         String[][] t = {{"Mehr Käse für die Welt", "5"}, {"Raketen für alle", "8"}, {"Schluss mit Apps", "-6"}, {"Bauen, bauen, bauen", "9"}, {"Uhren sind Kunst", "3"}, {"Weniger Autos", "-2"}};
-        for (String[] s : t) { int k = Math.abs(Integer.parseInt(s[1])); boolean gut = s[1].charAt(0) != '-'; m.add(s[0], null, q -> { MenuUi.close(); ruhe = 120; boolean an = MathUtils.random() < .5f + Politik.get(w).einfluss() * .5f; if (an) { Markt.get(w).ereignis("REDE AM GIPFEL: " + s[0].toUpperCase(java.util.Locale.ROOT), k, gut ? .8f : -.7f); Politik.get(w).beliebter(5); Firma.get(w).ruf = Math.min(100, Firma.get(w).ruf + 4); w.toast("Applaus! Sogar die Dolmetscher weinen.", 5, GOLD); } else { Politik.get(w).beliebter(-2); w.toast("Höfliches Husten. Das Mikrofon war aus.", 5, ROT); } for (Statist l : leute) if (MathUtils.random() < .3f) Sprechblasen.sag(w, l, an ? "Bravo!" : "Äh, bitte?", true); }).sub = "Bewegt: " + Politik.klein(Markt.BRANCHE[k]); }
+        for (String[] s : t) { int k = Math.abs(Integer.parseInt(s[1])); boolean gut = s[1].charAt(0) != '-'; m.add(s[0], null, q -> { MenuUi.close(); ruhe = 120; boolean an = MathUtils.random() < .5f + Politik.get(w).einfluss() * .5f; if (an) { Markt.get(w).ereignis("REDE AM GIPFEL: " + s[0].toUpperCase(java.util.Locale.ROOT), k, gut ? .8f : -.7f); Politik.get(w).beliebter(5); w.toast("Applaus! Sogar die Dolmetscher weinen.", 5, GOLD); } else { Politik.get(w).beliebter(-2); w.toast("Höfliches Husten. Das Mikrofon war aus.", 5, ROT); } for (Statist l : leute) if (MathUtils.random() < .3f) Sprechblasen.sag(w, l, an ? "Bravo!" : "Äh, bitte?", true); }).sub = "Bewegt: " + Politik.klein(Markt.BRANCHE[k]); }
         MenuUi.open(m);
     }
     /** Nach einem Streich: Manchmal hat es die Wache gesehen. */

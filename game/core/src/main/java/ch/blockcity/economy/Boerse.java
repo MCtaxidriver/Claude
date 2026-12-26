@@ -67,8 +67,8 @@ public final class Boerse implements GameSystem {
         stueck[i] -= n; w.addMoney(g, FIRMA[i] + " verkauft");
         if (g - einstand[i] * n > 50000) ch.blockcity.missions.Achievements.gib(w, "Börsenfuchs");
         int h = Math.min(n, heiss[i]);
-        if (h > 0) { heiss[i] -= h; Markt.get(w).insiderGewinn((long) ((kurs[i] - heissPreis[i]) * h), ch.blockcity.firma.Firma.schutz(w)); }
-        if (Markt.get(w).insider(i) && stoesse[i] < 0) Markt.get(w).insiderGewinn((long) (kurs[i] * n * .12f), ch.blockcity.firma.Firma.schutz(w)); // vor schlechten Nachrichten abgestossen
+        if (h > 0) { heiss[i] -= h; Markt.get(w).insiderGewinn((long) ((kurs[i] - heissPreis[i]) * h), 0); }
+        if (Markt.get(w).insider(i) && stoesse[i] < 0) Markt.get(w).insiderGewinn((long) (kurs[i] * n * .12f), 0); // vor schlechten Nachrichten abgestossen
         if (stueck[i] == 0) einstand[i] = 0;
         sichern();
         return g;

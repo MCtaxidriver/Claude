@@ -1,3 +1,12 @@
+# Block City 3 · Version 4.7: Die Firma, viel einfacher
+
+- Eine Seite statt neun. Die Firma hat eine Stufe von 1 bis 10 und zahlt jede Minute einen festen Betrag aus, ab der Gründung CHF 300. Kein Verlust, kein Konkurs, keine Löhne, Preise, Kredite oder Forschung mehr.
+- AUSBAUEN: Ein Knopf, zwanzig Sekunden Bauzeit. Jede Stufe bringt mehr Geld, ein neues Produkt und ein grösseres Gelände.
+- WARE AUSLIEFERN: Freiwillig. Der Lastwagen in Firmenfarbe steht in der Nähe, drei Kunden zahlen sofort. Wer mithilft, bekommt gleich viel.
+- Teilen: Einladung ohne Preis, alle bekommen gleich viel, alle dürfen ausbauen und ausliefern. Bis zu vier Firmen.
+- Alte Firmen werden umgerechnet: passende Stufe, der Rest vom Wert wird ausbezahlt, Häuser und Läden der Firma gehören jetzt dir.
+- Dienstwagen für Jobs stehen auf der rechten Spur und nie mehr in einem anderen Auto.
+
 # Block City 3 · Version 4.6: Schönere Autos
 
 Der Versionscode steigt auf 23, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 4.6.

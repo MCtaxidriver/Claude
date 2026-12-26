@@ -293,7 +293,7 @@ public class GameMenu implements Hud.Overlay {
                     "FREIZEIT: SPORT, SPIELE, FUSSBALL, FESTE, HAUSTIER",
                     "FREUNDE: ZUSAMMEN SPIELEN",
                     "BANK: KONTO, GELD SENDEN, AKTIEN",
-                    "FIRMA: GRÜNDEN, SIE FÜHRT SICH SELBER",
+                    "FIRMA: ZAHLT JEDE MINUTE, AUSBAUEN, WARE LIEFERN",
                     "AUTOS, HÄUSER, WAFFEN: KAUFEN UND HOLEN",
                     "MEHR: ERFOLGE, SCHATZSUCHE, WETTER, ANWALT"},
             {"BUS, ZUG, METRO, FÄHRE",

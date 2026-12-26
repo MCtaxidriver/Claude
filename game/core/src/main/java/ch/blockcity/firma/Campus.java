@@ -54,8 +54,8 @@ public final class Campus implements GameSystem {
         for (int i = 0; i < plaetze.size; i++) {
             Platz p = plaetze.get(i); Firma f = erste; for (Firma k : erste.konzern) if (k.da && Math.floorMod(k.platz, plaetze.size) == i) f = k; p.mein = f.da && Math.floorMod(f.platz, plaetze.size) == i; Firma.Fremd g = null; if (!p.mein) for (Firma.Fremd q : erste.fremde) if (Math.floorMod(q.platz, plaetze.size) == i) g = q;
             p.belegt = p.mein || g != null; p.imBau = -1;
-            if (p.mein) { p.firma = f.name; p.farbe = Firma.FARBEN[f.farbe % 8]; p.sektor = f.sparten.first().sektor; System.arraycopy(f.bau, 0, p.bau, 0, p.bau.length); for (int k = 0; k < Firma.BAUTEN; k++) if (f.baut[k] > 0) { p.imBau = k; p.bauT = 1 - f.baut[k] / f.bauzeit(k); } }
-            else if (g != null) { p.firma = g.name; p.farbe = Firma.FARBEN[g.farbe % 8]; p.sektor = g.sektor; System.arraycopy(g.bau, 0, p.bau, 0, p.bau.length); }
+            if (p.mein) { p.firma = f.name; p.farbe = Firma.FARBEN[f.farbe % 8]; p.sektor = f.sektor; System.arraycopy(Firma.gelaende(f.stufe), 0, p.bau, 0, p.bau.length); if (f.baut > 0) { p.imBau = f.bauGebaeude(); p.bauT = f.bauFortschritt(); } }
+            else if (g != null) { p.firma = g.name; p.farbe = Firma.FARBEN[g.farbe % 8]; p.sektor = g.sektor; System.arraycopy(Firma.gelaende(g.stufe), 0, p.bau, 0, p.bau.length); }
             else { p.firma = ""; java.util.Arrays.fill(p.bau, 0); }
             StringBuilder s = new StringBuilder(p.firma).append(p.farbe).append(p.sektor); for (int b : p.bau) s.append(b); if (!s.toString().equals(p.stand)) { p.stand = s.toString(); boxen(p); p.haus = null; }
             float dx = w.player.pos.x - p.ort.x, dz = w.player.pos.z - p.ort.z, d2 = dx * dx + dz * dz; leute(p, d2 < 90 * 90 && p.belegt, dt, f);
@@ -63,7 +63,7 @@ public final class Campus implements GameSystem {
             if (Math.abs(dx) < 4 && dz < -22 && dz > -31) {
                 w.player.claimAction(p.mein ? "FIRMA" : p.belegt ? "EMPFANG" : "BAULAND"); if (!w.controls.actionPressed) continue; w.controls.actionPressed = false;
                 if (p.belegt && !p.mein) w.toast(p.firma + ": Bitte einen Besucherausweis tragen. Kaffee gibt es links.", 4); else if (p.mein) { f.waehle(f.nummer); ch.blockcity.activities.PhoneHud.debugOeffne("FIRMA"); } else { for (Firma k : erste.konzern) if (!k.da) { k.waehle(k.nummer); ch.blockcity.activities.PhoneHud.debugOeffne("FIRMA"); break; } }
-            } else if (p.mein && ruhe <= 0) for (Statist l : p.leute) if (l.pos.dst2(w.player.pos) < 3.2f) { w.player.claimAction("LOBEN"); if (w.controls.actionPressed) { w.controls.actionPressed = false; ruhe = 20; if (f.gastgeber == 0) f.moral = Math.min(100, f.moral + 1.5f); Sprechblasen.sag(w, l, new String[]{"Merci, Chef!", "Das hört man selten.", "Gibt es dafür auch Geld?", "Ich mache nur meinen Job. Aber gut."}[MathUtils.random(3)], true); AudioSystem.play(w, "tippen", .6f); } break; }
+            } else if (p.mein && ruhe <= 0) for (Statist l : p.leute) if (l.pos.dst2(w.player.pos) < 3.2f) { w.player.claimAction("LOBEN"); if (w.controls.actionPressed) { w.controls.actionPressed = false; ruhe = 20; Sprechblasen.sag(w, l, new String[]{"Merci, Chef!", "Das hört man selten.", "Gibt es dafür auch Geld?", "Ich mache nur meinen Job. Aber gut."}[MathUtils.random(3)], true); AudioSystem.play(w, "tippen", .6f); } break; }
         }
     }
     // ---------------------------------------------------------------- Feste Körper
