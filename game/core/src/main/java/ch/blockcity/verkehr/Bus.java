@@ -54,9 +54,7 @@ public final class Bus implements GameSystem, Hud.Overlay {
 
     /** Nach dem Gelände: Wege suchen, Halte setzen, Fahrpläne rechnen. */
     public void aufstellen() { long t0 = System.nanoTime(); for (BusLinie l : linien) l.legen(); if (System.getenv("BLOCKCITY_SCENARIO") != null) System.out.println("[BUS] gelegt in " + (System.nanoTime() - t0) / 1000000 + " ms, " + haeuser.size + " Haltestellen"); if (System.getenv("BLOCKCITY_SCENARIO") != null) schreiben(); }
-    private void schreiben() {
-        try (var o = new java.io.PrintWriter("/tmp/linien.txt")) { for (BusLinie l : linien) { o.print("BUS " + (l.nr + 1) + "|"); for (int i = 0; i < l.st.n; i += 2) o.print(Math.round(l.st.x[i]) + " " + Math.round(l.st.z[i]) + " "); o.print("|"); for (Linie.Halt h : l.halte) o.print(Math.round(h.platz.x) + "," + Math.round(h.platz.z) + "," + h.name + ";"); o.println(); System.out.println("[BUS] " + (l.nr + 1) + " Runde " + Math.round(l.runde) + " s, " + l.halte.size + " Halte, " + l.anzahl + " Busse, " + Math.round(l.meter) + " m"); } } catch (java.io.IOException e) { System.out.println("[BUS] " + e); }
-    }
+    private void schreiben() { for (BusLinie l : linien) System.out.println("[BUS] " + (l.nr + 1) + " Runde " + Math.round(l.runde) + " s, " + l.halte.size + " Halte, " + l.anzahl + " Busse, " + Math.round(l.meter) + " m"); }
     private Haus haus(String name, Vector3 p, float yaw) { for (Haus h : haeuser) if (h.name.equals(name) && h.pos.dst2(p) < 16 * 16 && Math.abs(MathUtils.sin((h.yaw - yaw) / 2)) < .5f) return h; Haus h = new Haus(); h.name = name; h.pos.set(p); h.yaw = yaw; haeuser.add(h); return h; }
 
     /** Steht als Auto in der Welt, damit der Verkehr dahinter wartet und niemand hindurchläuft. Fahren kann ihn nur der Fahrplan. */
