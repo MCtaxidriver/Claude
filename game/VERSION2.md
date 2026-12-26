@@ -1,3 +1,31 @@
+# Block City 3 · Version 3.4: Hoch hinaus
+
+[APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v34)
+
+![Labor unter dem Falkenhorst](docs/version2/v34/labor.jpg)
+
+Der Versionscode steigt auf 15, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 3.4.
+
+| Bereich | Inhalt |
+|---|---|
+| Villen von innen | Lift neben der Haustür: Obergeschosse mit Möbeln und Blick auf die echte Stadt, Turmzimmer, offene Turmspitzen, Dachterrassen, Rittersaal im Schlössli. |
+| Falkenhorst | Schiebetor statt geschlossener Hofmauer, Kommandobrücke, Labor im Felsen mit Fluganzug und Startschacht. |
+| Superauto | Föhn Tornado X in den Tiefgaragen der grossen Villen: 420 km/h, hält 95 % vom Schaden ab, klebt auf der Strasse. |
+| Gestohlene Autos | Klauen, im Spritzwerk umlackieren, in die eigene Garage fahren: gehört mir, wenn ich das Modell noch nicht habe. Autos von Mitspielern sind geschützt. |
+| App AUTOS | Bringen und reparieren in einem, CHF 200 plus Reparatur. |
+| App BATZEN | Geld an Mitspieler senden und anfordern, mit Verlauf. Kommt es nicht an, gibt es das Geld zurück. |
+| F-35 | Beim Flugzeughändler zum Festpreis. Also fast. Nachbrenner, Kanone, Suchraketen. |
+| Schweizer Dorfplatz | Miniatur Schweiz mit Zug, Schwingen bis zum König, Apfelschuss, Steinstossen, Alphorn, Fondue, Feuerwerk ab halb zehn. |
+
+## Was ich an Version 3.4 getestet habe
+
+- Alle Unit-Tests und alle 21 Story-Missionen laufen durch.
+- Von jedem Parkplatz und jeder Tiefgarage aller 24 Häuser kommt ein Auto auf die Strasse. Vorher war der Falkenhorst zu.
+- Jede Etage angeschaut, Lift, Startschacht, Kauf und Fahrt vom Superauto, gestohlene Autos, Reparatur und alle Spiele auf dem Dorfplatz durchgespielt.
+- Batzen zu zweit: senden, anfordern, zahlen.
+
+Noch nicht geprüft: echte Handys und die neuen Etagen, während ein Mitspieler zuschaut.
+
 # Block City 3 · Version 3.3: Einmal rundherum
 
 [APK](dist/BlockCity3.apk) · [Bilder](docs/version2/v33)
