@@ -306,6 +306,9 @@ public class Hud implements Disposable {
             if (!imAll) drawMinimap(w); else { float g = 95 * s; touch.mapHitS = 0; if (!all.imFlug()) all.radar(this, Math.max(10 * s, touch.safeX), H - 30 * s - g, g); }
 
             batch.begin();
+            { // Balken beschriften, damit klar ist, was was ist
+                float th2 = textHeight(.5f), my = by + bh / 2 + th2 / 2; drawText("LEBEN", bx + 3 * s, my, .5f, tmpC.set(1, 1, 1, .95f), 0); if (arm) drawText("WESTE", bx + 68 * s, my, .5f, tmpC.set(1, 1, 1, .95f), 0); Vehicle v = w.player.vehicle; if (v != null && !v.isAircraft()) drawText("FAHRZEUG", bx + 3 * s, my - bh - 6 * s, .5f, tmpC.set(1, 1, 1, .95f), 0);
+            }
             drawText(moneyStr, moneyX(), H - 8 * s, 1.25f, tmpC.set(0.4f, 1f, 0.45f, 1f), 2);
             for (int i = 0; i < touch.buttons.size; i++) {
                 TouchControls.TouchButton b = touch.buttons.get(i);

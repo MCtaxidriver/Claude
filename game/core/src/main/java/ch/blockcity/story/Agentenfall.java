@@ -49,19 +49,19 @@ final class Agentenfall {
         Ringe(Supplier<Array<Vector3>> wo, String text, float frist, boolean nebel) { this.wo = wo; this.text = text; this.frist = frist; this.nebel = nebel; }
         @Override void start() { p = wo.get(); alle = p.size; m.timer = frist; m.targetPillar = false; m.targetColor.set(nebel ? NEBELGRAU : TUERKIS); }
         @Override boolean lauf(float dt) {
-            if (m.wagen == null || m.wagen.dead || m.wagen.removed) { m.scheitern("Der Dienstwagen ist hin. Kubus weint."); return false; }
-            if (w.player.vehicle != m.wagen) { m.objective = "Zurück in den Wagen"; m.ziel(m.wagen.pos.x, m.wagen.pos.y, m.wagen.pos.z, 3); return false; }
+            if (m.wagen == null || m.wagen.dead || m.wagen.removed) { m.scheitern(m.wagen instanceof Wunderwagen ? "Der Dienstwagen ist hin. Kubus weint." : "Der Jet ist hin. Die Marine seufzt."); return false; }
+            if (w.player.vehicle != m.wagen) { m.objective = m.wagen instanceof Wunderwagen ? "Zurück in den Wagen" : "Zurück in den Jet"; m.ziel(m.wagen.pos.x, m.wagen.pos.y, m.wagen.pos.z, 3); return false; }
             if (p.size == 0) return true; Vector3 q = p.first(); for (Vector3 k : p) if (nebel && k.dst2(m.wagen.pos) < q.dst2(m.wagen.pos)) q = k; m.ziel(q.x, q.y, q.z, 1);
             m.objective = text + " (" + (alle - p.size) + " / " + alle + ")"; m.info = "Zielhöhe " + Math.round(q.y) + " m, du " + Math.round(m.wagen.pos.y) + " m"; m.progress = (alle - p.size) / (float) alle; m.extra.clear(); for (Vector3 k : p) m.extra.add(k);
-            if (m.wagen.pos.dst2(q.x, q.y, q.z) > (nebel ? 10 * 10 : 12 * 12)) return false; p.removeValue(q, true); AudioSystem.play(w, nebel ? "explosion_fern" : "pickup", .8f); if (nebel) w.camera.shake(.12f); return p.size == 0;
+            if (m.wagen.pos.dst2(q.x, q.y, q.z) > (m.wagen instanceof Wunderwagen ? nebel ? 10 * 10 : 12 * 12 : 24 * 24)) return false; p.removeValue(q, true); AudioSystem.play(w, nebel ? "explosion_fern" : "pickup", .8f); if (nebel) w.camera.shake(.12f); return p.size == 0;
         }
         @Override void ende() { m.extra.clear(); m.progress = m.timer = -1; m.info = null; }
         @Override void zeichne(RenderContext ctx, MarkerRenderer mr) {
-            for (int i = 0; i < p.size; i++) { Vector3 q = p.get(i); if (!nebel) { if (i < 3) { Vector3 v = i == 0 ? w.player.pos : p.get(i - 1); mr.ring(ctx, q.x, q.y, q.z, MathUtils.atan2(q.x - v.x, q.z - v.z), i == 0 ? 9 : 7, m.targetColor); } continue; }
-                float a = t * .6f + i; mr.box(ctx, q.x, q.y, q.z, a, 3, 3, 3, NEBELGRAU); for (int k = 0; k < 5; k++) { float g = a + k * 1.2566f, s = 2.2f + .7f * MathUtils.sin(t * 2 + k); mr.box(ctx, q.x + MathUtils.sin(g) * 3.6f, q.y + MathUtils.sin(t + k * 2) * 1.6f, q.z + MathUtils.cos(g) * 3.6f, -a, s, s, s, WEISS); } }
+            for (int i = 0; i < p.size; i++) { Vector3 q = p.get(i); if (!nebel) { if (i < 3) { Vector3 v = i == 0 ? w.player.pos : p.get(i - 1); mr.ring(ctx, q.x, q.y, q.z, MathUtils.atan2(q.x - v.x, q.z - v.z), (i == 0 ? 9 : 7) * (m.wagen instanceof Wunderwagen ? 1 : 2), m.targetColor); } continue; }
+                float a = t * .6f + i; if (!(m.wagen instanceof Wunderwagen)) { mr.box(ctx, q.x, q.y + 7, q.z, a, 9, 10, 9, BALLON); mr.box(ctx, q.x, q.y + 7, q.z, a + .785f, 9, 8, 9, WEISS); mr.box(ctx, q.x, q.y - 2, q.z, a, 3, 2.4f, 3, KORB); continue; } mr.box(ctx, q.x, q.y, q.z, a, 3, 3, 3, NEBELGRAU); for (int k = 0; k < 5; k++) { float g = a + k * 1.2566f, s = 2.2f + .7f * MathUtils.sin(t * 2 + k); mr.box(ctx, q.x + MathUtils.sin(g) * 3.6f, q.y + MathUtils.sin(t + k * 2) * 1.6f, q.z + MathUtils.cos(g) * 3.6f, -a, s, s, s, WEISS); } }
         }
-        private static final Color WEISS = new Color(.93f, .94f, .97f, 1);
-        @Override void probe(Controls c, float dt) { if (w.player.vehicle != m.wagen) { w.player.enterVehicle(w, m.wagen); return; } if (t % 1 < dt && t > 2 && p.size > 0) { ((Wunderwagen) m.wagen).inDieLuft(p.first().y); Schritte.hin(w, p.first().x, p.first().y, p.first().z); } }
+        private static final Color BALLON = new Color(.55f, .4f, .75f, 1), KORB = new Color(.5f, .34f, .2f, 1); private static final Color WEISS = new Color(.93f, .94f, .97f, 1);
+        @Override void probe(Controls c, float dt) { if (w.player.vehicle != m.wagen) { w.player.enterVehicle(w, m.wagen); return; } if (t % 1 < dt && t > 2 && p.size > 0) { if (m.wagen instanceof Wunderwagen g) g.inDieLuft(p.first().y); Schritte.hin(w, p.first().x, p.first().y, p.first().z); if (m.wagen instanceof ch.blockcity.aircraft.Airplane g) { g.speed = 70; g.pitch = g.roll = 0; g.throttle = .8f; } } }
     }
 
     private static Supplier<Vehicle> wagen(StoryMission m, Supplier<Vector3> wo, boolean fliegt) { return () -> { Vector3 q = wo.get(); Vehicle v = VehicleSpawner.spawnCar(m.welt(), Wunderwagen.TYP, q.x, q.z, Places.roadYaw(m.welt().city, q.x, q.z), null); ((Wunderwagen) v).flugFrei = fliegt; return v; }; }

@@ -290,7 +290,7 @@ final class Schritte {
         private void neueWelle() {
             welle++; leute.clear();
             if (haus != null) z = InnenSystem.get(w).punkt(0.75f, new Vector3());
-            leute.addAll(Activities.get(w).gangs.spawnWar(w, bande, z.x, z.z, anzahl));
+            leute.addAll(Activities.get(w).gangs.spawnWar(w, bande, z.x, z.z, anzahl)); if (haus == null && z.y > 5) for (Gangster g : leute) g.pos.set(z.x + MathUtils.random(-5f, 5f), z.y, z.z + MathUtils.random(-5f, 5f)); // auf dem Trägerdeck
             if (haus == null) return;
             InnenSystem in = InnenSystem.get(w);
             for (int i = 0; i < leute.size; i++) in.punkt(0.95f - 0.5f * i / Math.max(1, leute.size - 1), leute.get(i).pos);
@@ -588,7 +588,7 @@ final class Schritte {
     }
 
     /** Warten, bis eine eigene Bedingung stimmt. */
-    static final class Bis extends Schritt {
+    static class Bis extends Schritt {
         private final String text; private final BooleanSupplier ok; private final Runnable hilfe;
         Bis(String text, BooleanSupplier ok, Runnable hilfe) { this.text = text; this.ok = ok; this.hilfe = hilfe; }
         @Override boolean lauf(float dt) { m.objective = text; return ok.getAsBoolean(); }

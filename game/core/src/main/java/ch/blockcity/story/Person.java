@@ -15,7 +15,11 @@ public enum Person {
     ZWICKY("Direktorin Zwicky", 0x30343c, 0x24262c, 0xf0c8a0, 0xd8d8dc, HumanLook.DUTT, false, true, true, 0xb8c8e0),
     KUBUS("Tüftler Kubus", 0xf2f2ee, 0x3a4a5a, 0xf0c8a0, 0xc87830, HumanLook.LONG, true, true, false, 0x60e0d0),
     NEBEL("Baron von Nebel", 0xc8ccd4, 0xc8ccd4, 0xf4dcc8, 0x181818, HumanLook.BALD, true, false, false, 0xc0c0d8),
-    KURIER("Der Kurier", 0x14161a, 0x14161a, 0xc89068, 0x101010, HumanLook.CAP, false, true, false, 0xa0a0b0);
+    KURIER("Der Kurier", 0x14161a, 0x14161a, 0xc89068, 0x101010, HumanLook.CAP, false, true, false, 0xa0a0b0),
+    GERBER("Zugchefin Gerber", 0xb02028, 0x20242c, 0xf0c8a0, 0xa04a28, HumanLook.CAP, false, false, true, 0xff9080),
+    MOSER("Kapitän Moser", 0x1c2c4c, 0xe8e8e4, 0xa87048, 0xe8e8e8, HumanLook.CAP, true, false, false, 0x80b8ff),
+    BRUN("Offizierin Brun", 0x4a5a4a, 0x3a4a3a, 0x8a5a3c, 0x181414, HumanLook.DUTT, false, false, true, 0xb0e090),
+    HEIRI("Pöstler Heiri", 0xf0c020, 0x2a2e38, 0xf4d4b8, 0x8a5a30, HumanLook.SHORT, true, true, false, 0xffe070);
 
     public final String name;
     public final int haarart;

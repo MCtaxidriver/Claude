@@ -11,7 +11,7 @@ public final class Icons {
             PHONE = 15, BULLET = 16, AIM = 17, JUMP = 18, CARDOOR = 19, BRAKEDISC = 20, MISSION = 21, EGG = 22, PIZZA = 23, STORY = 24, SPIELE = 25, AUFTRAG = 26, DISKETTE = 27;
     /** Kartentyp t (MapScreen-Index) -> Icon-Id MAP + t */
     public static final int MAP = 32;
-    public static final int FREUNDE = 200, BERUFE = 201, SERVER = 202, KOENNEN = 203, BOERSE = 204, BATZEN = 205, FIRMA = 206, POLITIK = 207, AGENT = 208, WEGWEISER = 209, FLUG = 210;
+    public static final int FREUNDE = 200, BERUFE = 201, SERVER = 202, KOENNEN = 203, BOERSE = 204, BATZEN = 205, FIRMA = 206, POLITIK = 207, AGENT = 208, WEGWEISER = 209, FLUG = 210, EINSATZ = 211;
 
     /** Handyspiele in der Reihenfolge der App SPIELE. */
     public static final int SPIEL = 80;
@@ -52,6 +52,7 @@ public final class Icons {
             case "FIRMA": return FIRMA;
             case "POLITIK": return POLITIK;
             case "AGENT": return AGENT;
+            case "EINSÄTZE": return EINSATZ;
             case "FLUG": return FLUG;
             case "WEGWEISER": return WEGWEISER;
             case "BATZEN": return BATZEN;
@@ -175,6 +176,8 @@ public final class Icons {
                 r(.43f, .5f, .14f, .38f, 1, 1, 1); r(.31f, .62f, .38f, .14f, 1, 1, 1); r(.18f, .14f, .64f, .26f, 1, .85f, .4f); r(.36f, .34f, .28f, .05f, .3f, .1f, .1f); break;
             case FLUG: // Flugzeug von oben
                 r(.44f, .12f, .12f, .76f, .08f, .13f, .25f); r(.12f, .44f, .76f, .14f, .08f, .13f, .25f); r(.3f, .16f, .4f, .1f, .08f, .13f, .25f); break;
+            case EINSATZ: // Zug über den Wellen
+                r(.2f, .44f, .6f, .34f, .95f, .96f, .98f); r(.28f, .58f, .18f, .12f, .15f, .3f, .45f); r(.54f, .58f, .18f, .12f, .15f, .3f, .45f); r(.2f, .44f, .6f, .07f, .9f, .2f, .18f); for (int i = 0; i < 4; i++) r(.14f + i * .19f, .2f + i % 2 * .07f, .15f, .06f, .5f, .85f, 1f); break;
             case AGENT: // Hut, Brille und Fliege
                 r(.18f, .62f, .64f, .08f, .8f, .84f, .9f); r(.3f, .7f, .4f, .16f, .8f, .84f, .9f); r(.24f, .44f, .22f, .12f, .4f, .95f, .85f); r(.54f, .44f, .22f, .12f, .4f, .95f, .85f); r(.44f, .49f, .12f, .03f, .4f, .95f, .85f); r(.3f, .16f, .16f, .16f, .9f, .25f, .25f); r(.54f, .16f, .16f, .16f, .9f, .25f, .25f); r(.45f, .2f, .1f, .08f, 1, 1, 1); break;
             case WEGWEISER: // Baum aus Kästchen

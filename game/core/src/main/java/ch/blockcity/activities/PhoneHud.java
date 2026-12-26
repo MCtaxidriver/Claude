@@ -27,7 +27,7 @@ public class PhoneHud implements Hud.Overlay {
             {"1337", "GELD +10'000"}, {"4711", "ALLE WAFFEN"}, {"0800", "FAHNDUNG LÖSCHEN"}, {"8888", "SUPERCAR"},
             {"7007", "HELIKOPTER"}, {"5150", "VOLLE GESUNDHEIT"}, {"1969", "MONDGRAVITATION"}, {"2400", "UHRZEIT +6 H"}};
     /** Reihenfolge der Startseite. Apps, die hier fehlen, hänge ich hinten an. */
-    private static final String[] ORDNUNG = {"WEGWEISER", "AUFTRÄGE", "BERUFE", "STORY", "AGENT", "MEHRSPIELER", "FREUNDE", "IMMOBILIEN", "FÄHIGKEITEN", "SPIELE", "ERFOLGE", "STATISTIK", "SPEICHERN",
+    private static final String[] ORDNUNG = {"WEGWEISER", "AUFTRÄGE", "BERUFE", "STORY", "AGENT", "EINSÄTZE", "MEHRSPIELER", "FREUNDE", "IMMOBILIEN", "FÄHIGKEITEN", "SPIELE", "ERFOLGE", "STATISTIK", "SPEICHERN",
             "AUTOS", "WAFFEN", "FIRMA", "POLITIK", "BÖRSE", "BATZEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI RUFEN", "FLUG", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
     private static final String[] SEITEN = {"ERFOLGE", "TAXI RUFEN", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
     private static final int[] SEITEN_ID = {B_ERFOLGE, B_TAXI, B_LAWYER, B_KEYPAD, B_STATS, B_CHEATS};
@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final GarageApp garageApp = new GarageApp();
     private final AuftraegeApp auftraege = new AuftraegeApp();
     private final ch.blockcity.activities.spiele.SpieleApp spiele = new ch.blockcity.activities.spiele.SpieleApp();
-    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new WegweiserApp(), new FlugApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new WegweiserApp(), new FlugApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -503,6 +503,7 @@ public class PhoneHud implements Hud.Overlay {
             case "BATZEN": cr = 0.95f; cg = 0.62f; cb = 0.12f; break;
             case "WEGWEISER": cr = .1f; cg = .45f; cb = .3f; break;
             case "FLUG": cr = .95f; cg = .72f; cb = .08f; break;
+            case "EINSÄTZE": cr = .1f; cg = .36f; cb = .46f; break;
             case "AGENT": cr = .12f; cg = .13f; cb = .17f; break;
             case "FIRMA": cr = .15f; cg = .35f; cb = .6f; break;
             case "POLITIK": cr = .7f; cg = .14f; cb = .18f; break;
