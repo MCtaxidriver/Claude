@@ -45,7 +45,7 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
 
     // ---------------------------------------------------------------- Ablauf
     @Override public void update(GameWorld world, float dt) {
-        if (st == null) return; uhr = (uhr + Math.min(dt, .1f)) % runde; if (dunkel > 0) dunkel -= dt * 1.3f; hinweis = null; tick(dt); var p = w.player; if (w.city.fremd != null) return;
+        if (st == null) return; uhr = (uhr + Math.min(dt, .1f)) % runde; if (dunkel > 0) dunkel -= dt * 1.3f; hinweis = null; tick(dt); var p = w.player; if (w.city.fremd != null || gesperrt()) return;
         if (faehrt >= 0) { mitfahren(dt); return; }
         if (wartet >= 0) { Halt h = halte.get(wartet); if (p.dead || p.vehicle != null || p.pos.dst2(h.platz) > 40 * 40) { wartet = -1; if (ziel >= 0) w.toast("Billett verfallen. " + was() + " nicht erwischt", 3, ROT); ziel = -1; } else { for (int i = 0; i < anzahl; i++) if (stehtBei(i) == wartet) { einsteigen(i); return; } int f = naechstes(wartet); hinweis = was().toUpperCase(java.util.Locale.ROOT) + " NACH " + (ziel < 0 ? "?" : halte.get(ziel).name) + " IN " + MathUtils.ceil(bis(f, wartet)) + " S"; } }
         if (p.dead || MenuUi.isOpen()) return;
@@ -82,12 +82,14 @@ public abstract class Linie implements GameSystem, Hud.Overlay {
     /** Für Aufträge: an welchem Halt ich zuletzt ausgestiegen bin. */
     public int zuletzt = -1; private void angekommen(int h) { zuletzt = h; }
     protected void tick(float dt) { }
+    /** Wenn ich selber am Steuer bin, gibt es keine Mitfahrt. */
+    protected boolean gesperrt() { return false; }
     protected static String schoen(String s) { return ch.blockcity.politik.Politik.klein(s); }
 
     // ---------------------------------------------------------------- Anzeige
     protected void anmelden(GameScreen s, String id) { bAnkommen = s.touch.addButton(id + "An", "ANKOMMEN", -.2f, .3f, .1f, TouchControls.FOOT); bSicht = s.touch.addButton(id + "Sicht", "SICHT", -.44f, .3f, .08f, TouchControls.FOOT); bAnkommen.visible = bSicht.visible = false; s.hud.overlays.add(this); }
     @Override public void draw(GameWorld world, Hud hud) {
-        if (st == null) return; boolean f = faehrt >= 0; bAnkommen.visible = bSicht.visible = f; if (f || war) GameScreen.current.touch.fahrt = f; war = f; float W = hud.W(), H = hud.H(), s = hud.scale; boolean frei = !w.paused && !hud.hideHud && !PhoneHud.istOffen();
+        if (st == null) return; boolean f = faehrt >= 0; if (gesperrt()) { if (dunkel > 0) dunkel = 0; return; } bAnkommen.visible = bSicht.visible = f; if (f || war) GameScreen.current.touch.fahrt = f; war = f; float W = hud.W(), H = hud.H(), s = hud.scale; boolean frei = !w.paused && !hud.hideHud && !PhoneHud.istOffen();
         if (hinweis != null && frei && !f) { float tw = hud.textWidth(hinweis, .85f) + 16 * s, ty = H * .69f; hud.box(W / 2 - tw / 2, ty - 13 * s, tw, 18 * s, .1f, .3f, .55f, .92f); hud.drawText(hinweis, W / 2, ty, .85f, Color.WHITE, 1); }
         if (f && frei) {
             int na = stehtBei(faehrt), k = na >= 0 ? na : naechster(faehrt); float bw = W * .5f, bx = W * .5f - bw / 2, by = H * .15f, d = 3 * s, t = zeitVon(faehrt) / runde; hud.box(bx - 14 * s, by - 22 * s, bw + 28 * s, 40 * s, .05f, .08f, .13f, .85f); hud.box(bx, by - d / 2, bw, d, .4f, .46f, .55f, 1);

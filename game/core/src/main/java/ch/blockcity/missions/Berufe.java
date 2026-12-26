@@ -12,9 +12,9 @@ import com.badlogic.gdx.graphics.Color;
 public final class Berufe {
     private Berufe() { }
     public static final String PREFS = "blockcity-berufe";
-    public static final int FEUER = 0, BUS = 1, MUELL = 2, STREIFE = 3, AMBULANZ = 4, ABSCHLEPP = 5, STRASSE = 6, STADTRUNDFAHRT = 7, GAERTNER = 8, PAKET = 9, TAXI = 10, PIZZA = 11, N = 12;
-    public static final String[] ID = {"j_feuerwehr", "j_bus", "j_muell", "j_streife", "j_ambulanz", "j_abschlepp", "j_strasse", "j_rundfahrt", "j_gaertner", "j_paket", "j_taxi", "pizza"};
-    public static final String[] NAME = {"Feuerwehr", "Buslinie", "Müllabfuhr", "Polizeistreife", "Ambulanz", "Abschleppdienst", "Strassendienst", "Stadtrundfahrt", "Stadtgärtnerei", "Paketdienst", "Taxi", "Pizza-Kurier"};
+    public static final int FEUER = 0, BUS = 1, MUELL = 2, STREIFE = 3, AMBULANZ = 4, ABSCHLEPP = 5, STRASSE = 6, STADTRUNDFAHRT = 7, GAERTNER = 8, PAKET = 9, TAXI = 10, PIZZA = 11, LOK = 12, HELI = 13, SEE = 14, N = 15;
+    public static final String[] ID = {"j_feuerwehr", "j_bus", "j_muell", "j_streife", "j_ambulanz", "j_abschlepp", "j_strasse", "j_rundfahrt", "j_gaertner", "j_paket", "j_taxi", "pizza", "j_lok", "j_heli", "j_see"};
+    public static final String[] NAME = {"Feuerwehr", "Buslinie", "Müllabfuhr", "Polizeistreife", "Ambulanz", "Abschleppdienst", "Strassendienst", "Stadtrundfahrt", "Stadtgärtnerei", "Paketdienst", "Taxi", "Pizza-Kurier", "Lokführer", "Flugtaxi", "Seerettung"};
     public static final String[] TEXT = {
             "Vier Brände löschen. Nah ans Feuer fahren und stehen bleiben, der Wagen spritzt von selbst.",
             "Sieben Haltestellen anfahren und warten, bis alle eingestiegen sind.",
@@ -27,10 +27,13 @@ public final class Berufe {
             "Zehn Beete im Stadtpark giessen. Das geht zu Fuss.",
             "Fünf Pakete mit dem Lieferwagen ausliefern.",
             "Fahrgäste abholen und zum Ziel bringen. Je schneller, desto mehr Trinkgeld.",
-            "Fünf Pizzen mit Zeitlimit ausliefern. Den Roller bekommst du dazu."};
-    public static final String[] LOHN = {"CHF 1020", "CHF 1000", "CHF 640", "CHF 1200", "CHF 150 PRO FAHRT", "CHF 1100", "CHF 900", "CHF 950", "CHF 450", "CHF 1000", "CHF 100 BIS 400", "BIS CHF 500"};
-    public static final int[] ICON = {Icons.MISSION, Icons.TAXI, Icons.SCHATZ, Icons.MAP + 3, Icons.MAP + 2, Icons.AUTO, Icons.WETTER, Icons.KAMERA, Icons.MAP + 35, Icons.AUFTRAG, Icons.TAXI, Icons.PIZZA};
-    public static final int[] FARBE = {0xc02a1c, 0x2a5ab0, 0xc4681c, 0x2a3f9c, 0xb8362f, 0xb5651f, 0x4a7a9a, 0x7a3a8a, 0x2f8a4c, 0x7a5a34, 0xc9a51c, 0xb8472a};
+            "Fünf Pizzen mit Zeitlimit ausliefern. Den Roller bekommst du dazu.",
+            "Den IC 7 selber fahren: GAS halten, rechtzeitig BREMSE, genau am Perron stehen bleiben. Drei Bahnhöfe.",
+            "Mit dem Heli drei Fahrgäste abholen und absetzen. Sanft landen gibt Trinkgeld.",
+            "Fünf Leute mit dem Boot aus dem Wasser holen, bevor ihnen kalt wird."};
+    public static final String[] LOHN = {"CHF 1020", "CHF 1000", "CHF 640", "CHF 1200", "CHF 150 PRO FAHRT", "CHF 1100", "CHF 900", "CHF 950", "CHF 450", "CHF 1000", "CHF 100 BIS 400", "BIS CHF 500", "BIS CHF 1800", "BIS CHF 2100", "CHF 1500"};
+    public static final int[] ICON = {Icons.MISSION, Icons.TAXI, Icons.SCHATZ, Icons.MAP + 3, Icons.MAP + 2, Icons.AUTO, Icons.WETTER, Icons.KAMERA, Icons.MAP + 35, Icons.AUFTRAG, Icons.TAXI, Icons.PIZZA, Icons.EINSATZ, Icons.FLUG, Icons.MAP + 2};
+    public static final int[] FARBE = {0xc02a1c, 0x2a5ab0, 0xc4681c, 0x2a3f9c, 0xb8362f, 0xb5651f, 0x4a7a9a, 0x7a3a8a, 0x2f8a4c, 0x7a5a34, 0xc9a51c, 0xb8472a, 0xa81c26, 0x3a78b0, 0x1c6a8a};
 
     public static final String[] STUFE = {"LEHRLING", "ANGESTELLT", "FACHKRAFT", "MEISTER", "CHEF", "LEGENDE"};
     private static final int[] AB = {0, 8, 25, 60, 120, 250};
@@ -82,6 +85,7 @@ public final class Berufe {
             case AMBULANZ -> Jobs.ambulance();
             case PAKET -> Jobs.parcel();
             case TAXI -> Jobs.taxi();
+            case LOK, HELI, SEE -> new ch.blockcity.verkehr.Weitdienst(b);
             default -> new Einsatz(b);
         });
     }

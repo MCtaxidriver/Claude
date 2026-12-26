@@ -5,6 +5,7 @@ import ch.blockcity.GameWorld;
 import ch.blockcity.audio.AudioSystem;
 import ch.blockcity.city.CityMap;
 import ch.blockcity.entity.HumanLook;
+import ch.blockcity.input.TouchControls;
 import ch.blockcity.render.RenderContext;
 import ch.blockcity.weltraum.Bau;
 import ch.blockcity.world.Lichter;
@@ -26,8 +27,31 @@ public final class Bahn extends Linie {
     public Bahn(GameWorld w) { super(w); tempo = 58; schub = 6; steht = 9; anzahl = 4; }
     @Override protected String was() { return "Zug"; } @Override protected String nummer() { return "IC 7"; } @Override protected float preisFaktor() { return .55f; } @Override protected String ton() { return "lift_tuer"; }
     @Override protected String spruch(int i) { return new String[]{"GESCHÄTZTE FAHRGÄSTE, WIR SIND PÜNKTLICH. WIR BITTEN UM ENTSCHULDIGUNG.", "DER SPEISEWAGEN IST OFFEN. DAS GIPFELI IST VON GESTERN.", "BITTE FÜSSE VOM SITZ. JA, AUCH SIE.", "WEGEN EINER KUH AUF DEM GLEIS FAHREN WIR HEUTE OHNE GRUND SCHNELLER.", "RUHEWAGEN: DENKEN SIE BITTE LEISE."}[i % 5]; }
+    // ---------------------------------------------------------------- Selber fahren, für den Beruf Lokführer
+    public boolean fuehrer; float fs, fv; private TouchControls.TouchButton bGas, bBremse, bBlick; private boolean gasProbe, bremsProbe;
+    @Override protected boolean gesperrt() { return fuehrer; }
+    @Override protected float ort(int fz) { return fuehrer && fz == 0 ? fs : super.ort(fz); }
+    @Override protected float schnell(int fz) { return fuehrer && fz == 0 ? fv : super.schnell(fz); }
+    void fuehrerAn(int h) { if (faehrt >= 0) debugAnkommen(); fuehrer = true; fs = halte.get(h).s; fv = 0; sicht = 2; if (w.player.vehicle != null) w.player.exitVehicle(w); GameScreen g = GameScreen.current; if (g != null) { g.touch.fahrt = true; if (bGas == null || g.touch.get("lokGasAn") != bGas) { bGas = g.touch.addButton("lokGasAn", "GAS", -.2f, .42f, .11f, TouchControls.FOOT); bBremse = g.touch.addButton("lokBremseAn", "BREMSE", -.2f, .16f, .11f, TouchControls.FOOT); bBlick = g.touch.addButton("lokSicht", "SICHT", -.46f, .16f, .07f, TouchControls.FOOT); } bGas.visible = bBremse.visible = bBlick.visible = true; } }
+    void fuehrerAus() { if (!fuehrer) return; fuehrer = false; w.camera.override = false; int b = 0; float bd = 1e9f; for (int i = 0; i < halte.size; i++) { float d = Math.abs(bisHalt(i)); if (d < bd) { bd = d; b = i; } } w.player.pos.set(halte.get(b).platz); w.player.vel.setZero(); w.camera.snapTo(w); if (GameScreen.current != null) GameScreen.current.touch.fahrt = false; if (bGas != null) bGas.visible = bBremse.visible = bBlick.visible = false; }
+    /** Meter bis zum Haltepunkt, negativ heisst vorbeigefahren. */
+    float bisHalt(int h) { float d = (halte.get(h).s - fs) % st.laenge; if (d < -st.laenge / 2) d += st.laenge; if (d > st.laenge / 2) d -= st.laenge; return d; }
+    int haltNach(int h) { return (h + 1) % halte.size; }
+    void fuehrerSchritt(float dt, boolean darf) {
+        var c = w.controls; boolean gas = darf && (bGas != null && bGas.held || c.moveY > .3f || gasProbe), br = !darf || bBremse != null && bBremse.held || c.moveY < -.3f || bremsProbe; if (bBlick != null && bBlick.getippt || c.camPressed) sicht = (sicht + 1) % 3; c.moveX = c.moveY = 0; c.fire = c.jump = false;
+        fv = MathUtils.clamp(fv + (br ? -7.5f : gas ? 5.5f * (1 - fv / 75) : -.35f) * dt, 0, 62); fs = (fs + fv * dt) % st.laenge; sitz(0, w.player.pos); w.player.vel.setZero(); w.player.onGround = true; blick(0, dt);
+    }
+    private float zD, zB; void zeige(float d, float brems) { zD = d; zB = brems; }
+    /** Tacho im Führerstand: Tempo, Weg bis zum Halt und dahinter rot der Bremsweg. */
+    @Override public void draw(GameWorld world, ch.blockcity.ui.Hud hud) {
+        super.draw(world, hud); if (!fuehrer || w.paused || hud.hideHud) return; float W = hud.W(), H = hud.H(), s = hud.scale, bw = W * .36f, bx = W * .5f - bw / 2, by = H * .06f, m = 900; hud.box(bx - 12 * s, by - 12 * s, bw + 24 * s, 62 * s, .04f, .07f, .11f, .85f); hud.box(bx, by, bw, 8 * s, .3f, .36f, .44f, 1);
+        float x = MathUtils.clamp(1 - zD / m, 0, 1), y = Math.min(1 - x, zB / m); boolean br = zD < zB * 1.12f + 8 && fv > 2; hud.box(bx, by, bw * x, 8 * s, .3f, .8f, .45f, 1); hud.box(bx + bw * x, by, bw * y, 8 * s, 1, .35f, .2f, 1); hud.box(bx + bw - 2 * s, by - 4 * s, 4 * s, 16 * s, 1, .85f, .3f, 1);
+        hud.drawText(Math.round(fv * 3.6f) + " KM/H", bx, by + 42 * s, 1.3f, com.badlogic.gdx.graphics.Color.WHITE, 0); hud.drawText(br ? "BREMSEN!" : "HALT IN " + Math.max(0, Math.round(zD)) + " M", bx + bw, by + 40 * s, 1, br ? com.badlogic.gdx.graphics.Color.ORANGE : com.badlogic.gdx.graphics.Color.WHITE, 2);
+    }
+    void probe(boolean gas, boolean br) { gasProbe = gas; bremsProbe = br; }
+
     /** Güterzug hält nie für Leute. */
-    @Override protected int stehtBei(int fz) { return fz == 3 ? -1 : super.stehtBei(fz); }
+    @Override protected int stehtBei(int fz) { return fz == 3 || fuehrer && fz == 0 ? -1 : super.stehtBei(fz); }
     @Override protected int naechstes(int h) { int b = 0; float bd = 1e9f; for (int i = 0; i < 3; i++) { float d = stehtBei(i) == h ? 0 : bis(i, h); if (d < bd) { bd = d; b = i; } } return b; }
 
     /** Verschiebt den Bahnhof ein Stück, bis der Lift neben der Strasse auf trockenem Boden steht. */
@@ -106,7 +130,7 @@ public final class Bahn extends Linie {
         if (st == null || w.city.fremd != null) return; float weit = ctx.viewDistance + 80, w2 = weit * weit; Vector3 c = ctx.cam.position;
         for (int k = 0; k < stueck.length; k++) { int i = Math.min(st.n - 1, k * 20 + 10); float dx = st.x[i] - c.x, dz = st.z[i] - c.z; if (dx * dx + dz * dz > w2 || k * 20 >= st.n) continue; v.set(st.x[i], st.y[i], st.z[i]); if (!ctx.cam.frustum.sphereInFrustum(v, 66)) continue; if (stueck[k] == null) baueStueck(k); ctx.batch.render(stueck[k], ctx.env); }
         for (Bahnhof b : bhf) { if (b.mitte.dst2(c) > w2 || !ctx.cam.frustum.sphereInFrustum(b.mitte, 45)) continue; if (b.bau == null) baueBahnhof(b); ctx.batch.render(b.bau, ctx.env); for (ModelInstance m : b.licht) ctx.batch.render(m, ctx.env); ctx.batch.render(b.glas, ctx.env); }
-        if (lok == null) zuegeBauen(); for (int f = 0; f < 4; f++) { float s = ort(f); for (int i = 0; i < LAENGE[f]; i++) { float q = s - i * WAGEN; st.punkt(q, v); if (v.dst2(c) > w2 || !ctx.cam.frustum.sphereInFrustum(v, 14)) continue; if (f == faehrt && sicht == 2 && i == 0 || f == faehrt && sicht == 0 && i == 2) continue; float x = v.x, y = v.y, z = v.z; st.punkt(q + 6, v2); st.punkt(q - 6, v); float yaw = MathUtils.atan2(v2.x - v.x, v2.z - v.z), neig = MathUtils.atan2(v2.y - v.y, 12); ModelInstance m = i == 0 ? lok : f == 3 ? gueter[(i - 1) % 4] : i == LAENGE[f] - 1 ? ende : wagen; m.transform.setToTranslation((v.x + v2.x) / 2, (v.y + v2.y) / 2 + .1f, (v.z + v2.z) / 2).rotateRad(Vector3.Y, yaw).rotateRad(Vector3.X, -neig); ctx.batch.render(m, ctx.env); } }
+        if (lok == null) zuegeBauen(); int ich = fuehrer ? 0 : faehrt; for (int f = 0; f < (fuehrer ? 1 : 4); f++) { float s = ort(f); for (int i = 0; i < LAENGE[f]; i++) { float q = s - i * WAGEN; st.punkt(q, v); if (v.dst2(c) > w2 || !ctx.cam.frustum.sphereInFrustum(v, 14)) continue; if (f == ich && sicht == 2 && i == 0 || f == ich && sicht == 0 && i == 2) continue; float x = v.x, y = v.y, z = v.z; st.punkt(q + 6, v2); st.punkt(q - 6, v); float yaw = MathUtils.atan2(v2.x - v.x, v2.z - v.z), neig = MathUtils.atan2(v2.y - v.y, 12); ModelInstance m = i == 0 ? lok : f == 3 ? gueter[(i - 1) % 4] : i == LAENGE[f] - 1 ? ende : wagen; m.transform.setToTranslation((v.x + v2.x) / 2, (v.y + v2.y) / 2 + .1f, (v.z + v2.z) / 2).rotateRad(Vector3.Y, yaw).rotateRad(Vector3.X, -neig); ctx.batch.render(m, ctx.env); } }
     }
     public static void install(GameScreen s) { get(s.world).anmelden(s, "bahn"); }
 }

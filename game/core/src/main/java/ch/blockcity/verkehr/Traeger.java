@@ -22,7 +22,7 @@ import com.badlogic.gdx.utils.Array;
 /** Der Flugzeugträger HELVETIA im Binnensee: Ein Land ohne Meer braucht so etwas. Landen, mit dem Katapult starten, Jet leihen. */
 public final class Traeger implements GameSystem {
     public static final float X = 3800, Z = 2360, DECK = 12.4f, HL = 104, HB = 22; private static final Color GOLD = new Color(1, .85f, .3f, 1), BLAU = new Color(.6f, .85f, 1, 1), ROT = new Color(1, .5f, .4f, 1);
-    private final GameWorld w; private ModelInstance bau, wasser; private Array<ModelInstance> licht; private final ModelInstance[] deko = new ModelInstance[3]; private final Array<Statist> leute = new Array<>(); private float schuss = -1, still; private boolean flog; private Airplane leih; public int landungen;
+    private final GameWorld w; private ModelInstance bau, wasser; private Array<ModelInstance> licht; private final ModelInstance[] deko = new ModelInstance[3]; private final Array<Statist> leute = new Array<>(); private float schuss = -1, still; private boolean flog; private Airplane letzter; private float steigen; private Airplane leih; public int landungen;
     public static Traeger get(GameWorld w) { return w.system(Traeger.class); }
     public Traeger(GameWorld w) { this.w = w; }
     public Vector3 landeplatz() { return new Vector3(X - HL + 24, DECK, Z + 15); }
@@ -35,11 +35,12 @@ public final class Traeger implements GameSystem {
     public Airplane jetStellen() { Airplane a = Airplane.create(w, Airplane.F35, X - 22, Z - 5, MathUtils.HALF_PI); a.pos.y = DECK + a.gearH; return a; }
 
     @Override public void update(GameWorld world, float dt) {
-        var p = w.player; if (w.city.fremd != null) return; float dx = p.pos.x - X, dz = p.pos.z - Z; boolean nah = dx * dx + dz * dz < 190 * 190; belebe(nah, dt); if (!nah) { flog = p.vehicle instanceof Airplane; return; }
+        var p = w.player; if (w.city.fremd != null) return; float dx = p.pos.x - X, dz = p.pos.z - Z; if (steigen > 0 && p.vehicle instanceof Airplane a) { steigen -= dt; a.pitch = Math.max(a.pitch, .2f); } else steigen = 0; boolean nah = dx * dx + dz * dz < 190 * 190; belebe(nah, dt); if (!nah) { if (p.vehicle instanceof Airplane a) { letzter = a; flog = true; } return; }
         if (p.vehicle instanceof Airplane a) {
-            if (schuss >= 0) { schuss += dt; a.throttle = 1; a.speed = Math.max(a.speed, Math.min(82, schuss * 62)); a.pitch = Math.max(a.pitch, .02f); w.camera.shake(.08f); if (a.pos.x > X + HL - 8 || schuss > 1.6f) { schuss = -1; a.pitch = .2f; } flog = true; return; }
-            if (flog && anDeck(a.pos) && a.pos.y - a.gearH < DECK + 6 && a.throttle < .6f) { a.pos.y = Math.max(DECK + a.gearH, a.pos.y - 14 * dt); a.pitch *= 1 - Math.min(1, 4 * dt); a.roll *= 1 - Math.min(1, 4 * dt); } boolean deck = anDeck(a.pos) && a.pos.y - a.gearH < DECK + .3f; if (!deck) { flog = a.pos.y > DECK + 6; still = 0; return; }
-            if (flog && a.throttle < .6f && a.speed > 4) { a.speed = Math.max(0, a.speed - 62 * dt); a.throttle = 0; still += dt; if (still < .3f) w.camera.shake(.2f); if (a.speed < 5) { flog = false; landungen++; AudioSystem.play(w, "erfolg", .8f); w.toast("Fangseil gehalten! Trägerlandung Nummer " + landungen + ". Zum Starten KATAPULT tippen.", 5, GOLD); if (landungen == 1) ch.blockcity.missions.Achievements.gib(w, "Trägerlandung"); } return; }
+            if (a != letzter) { letzter = a; flog = false; schuss = -1; }
+            if (schuss >= 0) { p.claimAction("HALT DICH FEST"); w.controls.actionPressed = false; schuss += dt; a.throttle = 1; a.speed = Math.max(a.speed, Math.min(82, schuss * 62)); a.pitch = .02f; a.roll = 0; a.yaw = MathUtils.HALF_PI; a.pos.y = DECK + a.gearH; a.pos.z = Z - 5; w.camera.shake(.08f); if (a.pos.x > X + HL - 8 || schuss > 1.6f) { schuss = -1; steigen = 1.8f; } flog = true; return; }
+            if (flog && anDeck(a.pos) && a.pos.y - a.gearH < DECK + 6 && a.throttle < .6f) { a.pos.y = Math.max(DECK + a.gearH, a.pos.y - 14 * dt); a.pitch *= 1 - Math.min(1, 4 * dt); a.roll *= 1 - Math.min(1, 4 * dt); } boolean deck = anDeck(a.pos) && a.pos.y - a.gearH < DECK + .3f; if (!deck) { flog |= a.pos.y > DECK + 8; still = 0; return; }
+            if (flog && a.throttle < .6f) { a.speed = Math.max(0, a.speed - 62 * dt); a.throttle = 0; still += dt; if (still < .3f) w.camera.shake(.2f); if (a.speed < 5) { flog = false; landungen++; AudioSystem.play(w, "erfolg", .8f); w.toast("Fangseil gehalten! Trägerlandung Nummer " + landungen + ". Zum Starten KATAPULT tippen.", 5, GOLD); if (landungen == 1) ch.blockcity.missions.Achievements.gib(w, "Trägerlandung"); } return; }
             if (a.speed < 6) { p.claimAction("KATAPULT"); if (w.controls.actionPressed) { w.controls.actionPressed = false; a.pos.set(X - 22, DECK + a.gearH, Z - 5); a.yaw = MathUtils.HALF_PI; a.pitch = a.roll = 0; schuss = 0; AudioSystem.play(w, "nitro", 1); } } return;
         }
         schuss = -1; if (p.vehicle != null || p.dead || MenuUi.isOpen()) return;

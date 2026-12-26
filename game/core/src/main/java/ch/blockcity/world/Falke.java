@@ -340,10 +340,18 @@ public final class Falke implements GameSystem {
         m.add("Nicht jetzt", null, pp -> MenuUi.close());
         MenuUi.open(m);
     }
+    /** Anzeige im Visier: Höhe über Boden, Tempo und was die beiden Kreise bedeuten. */
+    private void visier(ch.blockcity.ui.Hud hud) {
+        if (!an || w.player.dead || w.paused || hud.hideHud || w.player.vehicle != null || ch.blockcity.activities.PhoneHud.istOffen() || bNitro == null || !bNitro.visible) return; float W = hud.W(), H = hud.H(), s = hud.scale; Vector3 p = w.player.pos, g = w.player.vel; float boden = Math.max(0, p.y - w.city.boden(p.x, p.z)); int kmh = Math.round((float) Math.sqrt(g.x * g.x + g.y * g.y + g.z * g.z) * 3.6f);
+        hud.box(W * .5f - 92 * s, H * .045f, 184 * s, 26 * s, .03f, .12f, .15f, .7f); hud.drawText("HÖHE " + Math.round(boden) + " M", W * .5f - 84 * s, H * .045f + 17 * s, .85f, TUERKIS, 0); hud.drawText(kmh + " KM/H", W * .5f + 84 * s, H * .045f + 17 * s, .85f, TUERKIS, 2);
+        String z = !fliegt() ? "SPRUNG HALTEN ZUM ABHEBEN" : stoss > 0 || raketen > 0 ? "LÄDT AUF" : "WELLE UND RAKETE BEREIT"; hud.drawText(z, W * .5f, H * .045f + 38 * s, .6f, com.badlogic.gdx.graphics.Color.WHITE, 1);
+    }
+    public void debugAn() { besitzt = true; if (!an) umziehen(w); }
     private void knoepfe() {
         TouchControls t = ch.blockcity.GameScreen.current == null ? null : ch.blockcity.GameScreen.current.touch;
         if (t == null) return;
         if (bNitro == null || t.get("fNitro") != bNitro) {
+            ch.blockcity.GameScreen.current.hud.overlays.add((welt, hud) -> visier(hud));
             bNitro = t.addButton("fNitro", "NITRO", -.355f, .175f, .085f, TouchControls.FOOT); bNitro.icon = TouchControls.ICON_FLAME;
             bStoss = t.addButton("fStoss", "WELLE", -.51f, .12f, .062f, TouchControls.FOOT); bRakete = t.addButton("fRakete", "RAKETE", -.51f, .29f, .062f, TouchControls.FOOT);
             jRakete = t.addButton("jRakete", "RAKETE", -.2f, .36f, .085f, TouchControls.VEHICLE); jKanone = t.addButton("jKanone", "", -.42f, .3f, .075f, TouchControls.VEHICLE); jKanone.icon = TouchControls.ICON_BULLET; jBrenner = t.addButton("jBrenner", "BRENNER", -.27f, .14f, .085f, TouchControls.VEHICLE); jBrenner.icon = TouchControls.ICON_FLAME;
