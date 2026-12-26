@@ -185,7 +185,7 @@ public final class Gipfel implements GameSystem {
         p.onGround = true;
         boolean warten = haelt() && uhr % (FAHRT + HALT) < HALT * .9f;
         p.claimAction(warten ? "AUSSTEIGEN" : "ANS ZIEL");
-        if (!warten && !haelt() && fuhr && w.controls.actionPressed) uhr += FAHRT + HALT - uhr % (FAHRT + HALT) + .1f;
+        if (!warten && !haelt() && fuhr && w.controls.actionPressed) { uhr += FAHRT + HALT - uhr % (FAHRT + HALT) + .1f; s = lage(dabei); }
         boolean angekommen = haelt() && fuhr;
         if (!haelt()) fuhr = true;
         if (angekommen || warten && w.controls.actionPressed) {
