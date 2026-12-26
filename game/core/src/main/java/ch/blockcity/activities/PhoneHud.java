@@ -27,8 +27,9 @@ public class PhoneHud implements Hud.Overlay {
             {"1337", "GELD +10'000"}, {"4711", "ALLE WAFFEN"}, {"0800", "FAHNDUNG LÖSCHEN"}, {"8888", "SUPERCAR"},
             {"7007", "HELIKOPTER"}, {"5150", "VOLLE GESUNDHEIT"}, {"1969", "MONDGRAVITATION"}, {"2400", "UHRZEIT +6 H"}};
     /** Reihenfolge der Startseite. Apps, die hier fehlen, hänge ich hinten an. */
-    private static final String[] ORDNUNG = {"WEGWEISER", "AUFTRÄGE", "BERUFE", "STORY", "AGENT", "EINSÄTZE", "MEHRSPIELER", "FREUNDE", "IMMOBILIEN", "FÄHIGKEITEN", "SPIELE", "ERFOLGE", "STATISTIK", "SPEICHERN",
-            "AUTOS", "WAFFEN", "FIRMA", "POLITIK", "BÖRSE", "BATZEN", "BANK", "CASINO", "SCHATZSUCHE", "ÖV", "TAXI", "FLUG", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
+    /** Seite 1 Alltag, Seite 2 Freizeit und Rest, je drei Reihen zu sechs. Verwandtes steht nebeneinander. */
+    private static final String[] ORDNUNG = {"WEGWEISER", "STORY", "AUFTRÄGE", "BERUFE", "AGENT", "EINSÄTZE", "MEHRSPIELER", "FREUNDE", "ÖV", "TAXI", "FLUG", "AUTOS", "FIRMA", "BANK", "BATZEN", "IMMOBILIEN", "ANLÄSSE", "SPEICHERN",
+            "FUSSBALL", "RESTAURANT", "HAUSTIER", "GESTEN", "SPIELE", "SCHATZSUCHE", "BÖRSE", "POLITIK", "CASINO", "WAFFEN", "FÄHIGKEITEN", "ANWALT", "ERFOLGE", "STATISTIK", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
     private static final String[] SEITEN = {"ERFOLGE", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
     private static final int[] SEITEN_ID = {B_ERFOLGE, B_LAWYER, B_KEYPAD, B_STATS, B_CHEATS};
     private static final Color WHITE = new Color(1, 1, 1, 1), GREEN = new Color(0.4f, 1f, 0.5f, 1),
@@ -42,7 +43,7 @@ public class PhoneHud implements Hud.Overlay {
     private final GarageApp garageApp = new GarageApp();
     private final AuftraegeApp auftraege = new AuftraegeApp();
     private final ch.blockcity.activities.spiele.SpieleApp spiele = new ch.blockcity.activities.spiele.SpieleApp();
-    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new OevApp(), new ch.blockcity.fussball.FussballApp(), new ch.blockcity.betrieb.RestaurantApp(), new TaxiApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WegweiserApp(), new FlugApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new OevApp(), new ch.blockcity.anlass.AnlaesseApp(), new ch.blockcity.fussball.FussballApp(), new ch.blockcity.betrieb.RestaurantApp(), new TaxiApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WegweiserApp(), new FlugApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -132,6 +133,7 @@ public class PhoneHud implements Hud.Overlay {
     public static void debugOeffne(String titel) { PhoneApp a = debugNach(titel); if (a != null) { last.setOpen(true); last.oeffne(a); } }
     /** Debug: App nach Titel. */
     public static PhoneApp debugNach(String titel) { if (last != null) for (PhoneApp a : last.apps) if (a.title().equals(titel)) return a; return null; }
+    public static void debugStart(int seite) { if (last != null) { last.setOpen(seite >= 0); last.screen = HOME; last.homePage = Math.max(0, seite); } }
     public static boolean istOffen() { return last != null && last.open; }
     public static boolean debugOffen() { return last != null && last.open; }
     /** Debug: Mitte eines Symbols auf der Startseite oder des Zurück-Knopfs ("ZURÜCK"). */
@@ -484,7 +486,7 @@ public class PhoneHud implements Hud.Overlay {
             PhoneApp.box(hud, x + w - m - nw, ny, nw, navH, 0.25f, 0.3f, 0.4f, 1f);
             hud.drawText(">", x + w - m - nw / 2, ny + navH / 2 + hud.textHeight(1f) / 2, 1f, WHITE, 1);
             add(x + w - m - nw, ny, nw, navH, B_NEXTPAGE);
-            sb.setLength(0); sb.append(homePage + 1).append(" / ").append(pages);
+            sb.setLength(0); sb.append(homePage == 0 ? "ALLTAG" : "FREIZEIT").append("  ").append(homePage + 1).append("/").append(pages).append("     ").append(ch.blockcity.Worlds.titel(ch.blockcity.Worlds.current));
             hud.drawText(sb.toString(), x + w / 2, ny + navH / 2 + hud.textHeight(0.8f) / 2, 0.8f, GRAY, 1);
         }
     }
@@ -508,6 +510,12 @@ public class PhoneHud implements Hud.Overlay {
             case "FREUNDE": cr = 0.2f; cg = 0.4f; cb = 0.85f; break;
             case "SPIELE": cr = 0.05f; cg = 0.5f; cb = 0.6f; break;
             case "AUTOS": cr = 0.85f; cg = 0.45f; cb = 0.15f; break;
+            case "ÖV": cr = .78f; cg = .14f; cb = .18f; break;
+            case "ANLÄSSE": cr = .55f; cg = .2f; cb = .5f; break;
+            case "FUSSBALL": cr = .2f; cg = .55f; cb = .25f; break;
+            case "RESTAURANT": cr = .7f; cg = .3f; cb = .12f; break;
+            case "HAUSTIER": cr = .55f; cg = .38f; cb = .24f; break;
+            case "GESTEN": cr = .1f; cg = .5f; cb = .55f; break;
             case "TAXI": cr = 0.9f; cg = 0.75f; cb = 0.1f; break;
             case "ANWALT": cr = 0.4f; cg = 0.3f; cb = 0.6f; break;
             case "AUFTRÄGE": cr = 0.85f; cg = 0.55f; cb = 0.1f; break;

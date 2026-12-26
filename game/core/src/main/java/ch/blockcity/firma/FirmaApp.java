@@ -221,8 +221,8 @@ public final class FirmaApp extends PhoneApp {
         }
     }
     /** Springt zum nächsten Standort, auf dem noch keine meiner Firmen steht. */
-    private void freierPlatz() { int n = Math.max(1, Campus.get(world).anzahl()); for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; }
+    private void freierPlatz() { if (!f.da) { v = f.nummer * 3 + 1; h = f.nummer; farbe = f.nummer * 2; sektor = f.nummer * 3; } int n = Math.max(1, Campus.get(world).anzahl()); for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; }
     private void gruende(int a) {
-        if (a >= 0 && a < Markt.N) sektor = a; else if (a >= 30) farbe = a - 30; else switch (a) { case 11 -> v++; case 12 -> h++; case 13 -> { platz = (platz + 1) % Math.max(1, Campus.get(world).anzahl()); freierPlatz(); } case 14 -> kapital = (kapital + 1) % KAPITAL.length; case 15 -> { freierPlatz(); if (f.gruenden(v, h, farbe, sektor, platz, KAPITAL[kapital])) tab = 0; else say("Dafür fehlt dir Bargeld. Kredit gibt es in der App BANK", 3); } default -> { } }
+        if (a >= 0 && a < Markt.N) sektor = a; else if (a >= 30) farbe = a - 30; else switch (a) { case 11 -> v++; case 12 -> h++; case 13 -> { int n = Math.max(1, Campus.get(world).anzahl()); platz = (platz + 1) % n; for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; } case 14 -> kapital = (kapital + 1) % KAPITAL.length; case 15 -> { if (f.gruenden(v, h, farbe, sektor, platz, KAPITAL[kapital])) tab = 0; else say("Dafür fehlt dir Bargeld. Kredit gibt es in der App BANK", 3); } default -> { } }
     }
 }

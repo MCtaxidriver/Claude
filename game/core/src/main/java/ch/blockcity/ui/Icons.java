@@ -11,7 +11,7 @@ public final class Icons {
             PHONE = 15, BULLET = 16, AIM = 17, JUMP = 18, CARDOOR = 19, BRAKEDISC = 20, MISSION = 21, EGG = 22, PIZZA = 23, STORY = 24, SPIELE = 25, AUFTRAG = 26, DISKETTE = 27;
     /** Kartentyp t (MapScreen-Index) -> Icon-Id MAP + t */
     public static final int MAP = 32;
-    public static final int FREUNDE = 200, BERUFE = 201, SERVER = 202, KOENNEN = 203, BOERSE = 204, BATZEN = 205, FIRMA = 206, POLITIK = 207, AGENT = 208, WEGWEISER = 209, FLUG = 210, EINSATZ = 211;
+    public static final int FREUNDE = 200, BERUFE = 201, SERVER = 202, KOENNEN = 203, BOERSE = 204, BATZEN = 205, FIRMA = 206, POLITIK = 207, AGENT = 208, WEGWEISER = 209, FLUG = 210, EINSATZ = 211, OEV = 212, ANLASS = 213, FUSSBALL = 214, RESTAURANT = 215, HAUSTIER = 216, GESTEN = 217;
 
     /** Handyspiele in der Reihenfolge der App SPIELE. */
     public static final int SPIEL = 80;
@@ -61,6 +61,12 @@ public final class Icons {
             case "BANK": return BANK;
             case "WETTER": return WETTER;
             case "KAMERA": return KAMERA;
+            case "ÖV": return OEV;
+            case "ANLÄSSE": return ANLASS;
+            case "FUSSBALL": return FUSSBALL;
+            case "RESTAURANT": return RESTAURANT;
+            case "HAUSTIER": return HAUSTIER;
+            case "GESTEN": return GESTEN;
             case "TAXI": return TAXI;
             case "ANWALT": return ANWALT;
             case "CHEATS": return CHEATS;
@@ -174,6 +180,18 @@ public final class Icons {
                 r(.14f, .18f, .72f, .3f, .92f, .94f, .96f); for (int i = 0; i < 3; i++) { r(.14f + i * .24f, .48f, .12f, .16f, .92f, .94f, .96f); r(.2f + i * .24f, .26f, .1f, .12f, .15f, .35f, .6f); } r(.74f, .48f, .1f, .34f, 1, .7f, .3f); break;
             case POLITIK: // weisses Kreuz über der Urne
                 r(.43f, .5f, .14f, .38f, 1, 1, 1); r(.31f, .62f, .38f, .14f, 1, 1, 1); r(.18f, .14f, .64f, .26f, 1, .85f, .4f); r(.36f, .34f, .28f, .05f, .3f, .1f, .1f); break;
+            case OEV: // Zug von vorn
+                r(.26f, .26f, .48f, .6f, .95f, .96f, .98f); r(.32f, .52f, .36f, .22f, .16f, .28f, .42f); r(.32f, .34f, .1f, .1f, 1, .85f, .3f); r(.58f, .34f, .1f, .1f, 1, .85f, .3f); r(.4f, .78f, .2f, .05f, 1, .85f, .3f); r(.2f, .14f, .6f, .06f, .85f, .88f, .92f); r(.3f, .2f, .08f, .06f, .85f, .88f, .92f); r(.62f, .2f, .08f, .06f, .85f, .88f, .92f); break;
+            case ANLASS: // Kalender mit Konfetti
+                r(.18f, .16f, .64f, .6f, .97f, .97f, .97f); r(.18f, .64f, .64f, .16f, 1, .4f, .5f); r(.3f, .74f, .07f, .14f, .3f, .3f, .36f); r(.63f, .74f, .07f, .14f, .3f, .3f, .36f); r(.28f, .46f, .1f, .1f, 1, .75f, .2f); r(.46f, .34f, .1f, .1f, .3f, .65f, 1); r(.62f, .48f, .1f, .1f, .4f, .8f, .4f); r(.3f, .24f, .1f, .1f, .8f, .4f, .9f); r(.6f, .24f, .1f, .1f, 1, .4f, .4f); break;
+            case FUSSBALL:
+                sr.setColor(1, 1, 1, 1); sr.circle(ox + .5f * sz, oy + .5f * sz, .33f * sz, 24); r(.42f, .42f, .16f, .16f, .1f, .1f, .12f); r(.45f, .73f, .1f, .09f, .1f, .1f, .12f); r(.19f, .52f, .08f, .1f, .1f, .1f, .12f); r(.73f, .52f, .08f, .1f, .1f, .1f, .12f); r(.29f, .23f, .1f, .08f, .1f, .1f, .12f); r(.61f, .23f, .1f, .08f, .1f, .1f, .12f); break;
+            case RESTAURANT: // Gabel, Teller, Messer
+                sr.setColor(1, 1, 1, 1); sr.circle(ox + .5f * sz, oy + .5f * sz, .23f * sz, 24); sr.setColor(.95f, .72f, .3f, 1); sr.circle(ox + .5f * sz, oy + .5f * sz, .14f * sz, 20); r(.14f, .18f, .05f, .42f, .92f, .94f, .96f); r(.09f, .6f, .15f, .05f, .92f, .94f, .96f); for (int i = 0; i < 3; i++) r(.09f + i * .055f, .62f, .035f, .2f, .92f, .94f, .96f); r(.8f, .18f, .05f, .3f, .92f, .94f, .96f); r(.79f, .46f, .09f, .36f, .92f, .94f, .96f); break;
+            case HAUSTIER: // Pfote
+                sr.setColor(1, .93f, .82f, 1); sr.circle(ox + .5f * sz, oy + .36f * sz, .19f * sz, 20); sr.circle(ox + .25f * sz, oy + .53f * sz, .085f * sz, 14); sr.circle(ox + .41f * sz, oy + .7f * sz, .09f * sz, 14); sr.circle(ox + .59f * sz, oy + .7f * sz, .09f * sz, 14); sr.circle(ox + .75f * sz, oy + .53f * sz, .085f * sz, 14); break;
+            case GESTEN: // winkende Hand
+                r(.32f, .2f, .36f, .32f, 1, .84f, .66f); for (int i = 0; i < 4; i++) r(.32f + i * .095f, .5f, .075f, i == 0 || i == 3 ? .22f : .3f, 1, .84f, .66f); r(.2f, .34f, .14f, .09f, 1, .84f, .66f); r(.17f, .4f, .08f, .14f, 1, .84f, .66f); r(.8f, .62f, .04f, .2f, 1, 1, 1); r(.87f, .56f, .04f, .3f, 1, 1, 1); break;
             case FLUG: // Flugzeug von oben
                 r(.44f, .12f, .12f, .76f, .08f, .13f, .25f); r(.12f, .44f, .76f, .14f, .08f, .13f, .25f); r(.3f, .16f, .4f, .1f, .08f, .13f, .25f); break;
             case EINSATZ: // Zug über den Wellen
