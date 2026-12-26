@@ -37,6 +37,8 @@ public class HomeSystem implements GameSystem {
         /** Zelle auf den äusseren Inseln, 0 = Anteil der Hauptinsel (fx, fz). */
         int cx, cz;
         public boolean owned;
+        /** Gehört der Firma: Ich darf hinein, verkaufen kann nur die Firma. */
+        public boolean firma;
         public CityMap.PointOfInterest poi;
         final Vector3 garage = new Vector3();
         float garageYaw;
@@ -304,7 +306,7 @@ public class HomeSystem implements GameSystem {
     }
     /** Verkauft ein Haus zu 70 Prozent. Die Autos ziehen in andere Garagen um, sonst geht es nicht. */
     public boolean verkaufen(Home h) {
-        if (!h.owned || h.price == 0) return false;
+        if (!h.owned || h.firma || h.price == 0) return false;
         if (freeSlots() - (h.cap - h.count) < h.count) { world.toast("Zuerst Platz schaffen: Deine Autos haben sonst keine Garage.", 3.5f, new Color(1f, 0.6f, 0.4f, 1)); return false; }
         raeumen(h);
         for (Home z : homes) while (z != h && z.owned && z.count < z.cap && h.count > 0) move(h, h.count - 1, z);
@@ -457,6 +459,8 @@ public class HomeSystem implements GameSystem {
     /** Zuletzt bewohntes Haus (Spawn beim Laden). */
     int lastHome;
 
+    /** Alle Kartensymbole neu, wenn die Firma ein Haus kauft oder verkauft. */
+    public void schilder() { for (Home h : homes) refreshPoi(h); }
     /** Kartensymbol: eigenes Haus (grün, mit Garagenplätzen) oder Haus zu kaufen. */
     void refreshPoi(Home h) {
         if (h.poi == null) return;
@@ -498,7 +502,7 @@ public class HomeSystem implements GameSystem {
         Preferences p = prefs();
         if (p == null) return;
         StringBuilder sb = new StringBuilder();
-        for (Home h : homes) if (h.owned) { if (sb.length() > 0) sb.append(','); sb.append(h.id); }
+        for (Home h : homes) if (h.owned && !h.firma) { if (sb.length() > 0) sb.append(','); sb.append(h.id); }
         p.putString("home_owned", sb.toString());
         p.putInteger("home_last", lastHome);
         StringBuilder st = new StringBuilder();

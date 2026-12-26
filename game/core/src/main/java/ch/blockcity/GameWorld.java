@@ -135,6 +135,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.economy.Boerse(this));
         systems.add(new ch.blockcity.economy.Markt(this));
         systems.add(new ch.blockcity.firma.Firma(this));
+        systems.add(new ch.blockcity.firma.Campus(this));
         systems.add(new ch.blockcity.economy.Batzen(this));
         systems.add(new ch.blockcity.world.Blitzer(this));
         // [DEBUG]

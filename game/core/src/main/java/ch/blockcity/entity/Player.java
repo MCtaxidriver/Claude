@@ -282,7 +282,14 @@ public class Player extends Character {
     }
 
     /** Im Flug mit dem Anzug: Arme nach hinten, Beine gestreckt. */
+    /** Läuft ab, solange ich giesse: beide Hände an der Kanne, leicht vorgebeugt. */
+    public float giesst;
     @Override protected void stellen(float t, float tempo) {
+        if (giesst > 0) {
+            giesst -= com.badlogic.gdx.Gdx.graphics.getDeltaTime();
+            pose[ARM_L] = -52; pose[ARM_R] = -56; pose[ELL_L] = -38; pose[ELL_R] = -30; pose[SEIT_L] = pose[SEIT_R] = -13; pose[BEUGE] = 13; pose[DREH] = 7 * com.badlogic.gdx.math.MathUtils.sin(t * 3.4f); pose[KNIE_L] = pose[KNIE_R] = 9; pose[BEIN_L] = pose[BEIN_R] = -6; pose[HOCH] = -.015f;
+            return;
+        }
         if (!ch.blockcity.world.Falke.fliegt() || vehicle != null) return;
         float k = Math.min(1, tempo / 25), w = MathUtils.sin(t * 5) * 3;
         pose[ARM_L] = pose[ARM_R] = 8 + 14 * k + w; pose[SEIT_L] = pose[SEIT_R] = 34 - 14 * k; pose[ELL_L] = pose[ELL_R] = -14 + 8 * k;

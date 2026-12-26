@@ -166,7 +166,7 @@ public final class Einsatz extends Mission {
     }
 
     private void beete() {
-        stage = 1; punkte.clear(); bluehen.clear();
+        stage = 1; punkte.clear(); bluehen.clear(); bluehT.clear();
         CityMap.PointOfInterest park = null; float bd = Float.MAX_VALUE;
         for (CityMap.PointOfInterest o : w.city.pois) if (o.name.equals("Stadtpark")) { float d = Places.dist2d(w.player.pos, o.pos.x, o.pos.z); if (d < bd) { bd = d; park = o; } }
         if (park == null) { fail("Hier gibt es keinen Stadtpark."); return; }
@@ -293,14 +293,25 @@ public final class Einsatz extends Mission {
         if (nr >= zahl) feierabend(250); else naechstes();
     }
 
+    private static final float GIESSZEIT = 1.9f;
+    private float giessYaw; private Vector3 beet; private final com.badlogic.gdx.utils.FloatArray bluehT = new com.badlogic.gdx.utils.FloatArray();
     private void giessen(float dt) {
         if (w.player.vehicle != null) { halt = 0; info = playerDist(target) < 60 ? "STEIG AUS" : null; return; }
         Vector3 da = null;
         for (Vector3 q : punkte) if (playerDist(q) < 1.7f || Truppe.helferDistanz(w, q.x, q.z, 3) < 1.7f) { da = q; break; }
         if (da == null) { halt = 0; info = null; if (((int) (uhr * 4)) != (int) ((uhr - dt) * 4)) naechsterPunkt(1.6f); return; }
-        halt += dt; info = "GIESSEN ...";
-        if (halt < 1.1f) return;
-        punkte.removeValue(da, true); bluehen.add(da);
+        // Hinschauen, Kanne neigen, giessen. Wer weiterläuft, unterbricht
+        ch.blockcity.entity.Player p = w.player;
+        if (playerDist(da) < 1.9f) {
+            if (halt == 0) giessYaw = MathUtils.atan2(da.x - p.pos.x, da.z - p.pos.z);
+            boolean steht = Math.abs(w.controls.moveX) + Math.abs(w.controls.moveY) < .25f;
+            if (!steht && halt > 0) { halt = Math.max(0, halt - dt * 2); return; }
+            p.yaw = Character.lerpAngle(p.yaw, MathUtils.atan2(da.x - p.pos.x, da.z - p.pos.z), Math.min(1, 9 * dt)); p.giesst = .15f; beet = da;
+        }
+        if (halt == 0) ch.blockcity.audio.AudioSystem.playAt("platsch", da, .35f, 1.7f);
+        halt += dt; info = "GIESSEN " + Math.min(100, Math.round(halt / GIESSZEIT * 100)) + " %";
+        if (halt < GIESSZEIT) return;
+        punkte.removeValue(da, true); bluehen.add(da); bluehT.add(uhr); beet = null; halt = 0;
         geschafft(25, "Beet gegossen");
         if (punkte.size == 0) feierabend(200); else naechsterPunkt(1.6f);
     }
@@ -325,8 +336,15 @@ public final class Einsatz extends Mission {
         b.q(0x3a2618, 0, .06f, 0, 1.7f, .12f, 1.7f);
         for (int i = 0; i < 9; i++) { float x = -.55f + i % 3 * .55f, z = -.55f + i / 3 * .55f, h = .5f + r.nextFloat() * .2f; b.q(0x3f9a3a, x, h / 2, z, .07f, h, .07f).q(new int[]{0xf04868, 0xffd040, 0xb060e0, 0xff8a30, 0xffffff}[i % 5], x, h + .08f, z, .3f, .2f, .3f).q(0xfff0a0, x, h + .2f, z, .12f, .06f, .12f); }
         blume = new ModelInstance(b.modell(Bau.matt()));
+        b.rohr(0x3a8a5a, 0, -.16f, 0, .15f, .14f, .13f, 10).rohr(0x2f7048, 0, .13f, 0, .14f, .16f, .14f, 10).q(0x2f7048, 0, .26f, -.02f, .04f, .04f, .26f).q(0x2f7048, 0, .2f, -.14f, .04f, .14f, .04f).q(0x2f7048, 0, .2f, .1f, .04f, .14f, .04f).q(0x2f7048, 0, .08f, -.21f, .04f, .04f, .14f).q(0x2f7048, 0, -.02f, -.27f, .04f, .22f, .04f);
+        for (int i = 0; i < 5; i++) b.q(0x3a8a5a, 0, -.06f + i * .055f, .16f + i * .075f, .06f, .07f, .1f); b.q(0xc8a040, 0, .2f, .5f, .15f, .13f, .05f).q(0x8a6a20, 0, .2f, .53f, .1f, .09f, .02f); kanne = new ModelInstance(b.modell(Bau.matt()));
+        erde = new ModelInstance(b.q(0x2c1c12, 0, .065f, 0, 1.66f, .12f, 1.66f).modell(Bau.matt())); int[] bf = {0xf04868, 0xffd040, 0xb060e0}; for (int i = 0; i < 3; i++) blatt[i] = new ModelInstance(b.q(bf[i], 0, 0, 0, .11f, .015f, .08f).modell(Bau.matt()));
         tropfen = new ModelInstance(b.q(0x80c8ff, 0, 0, 0, .07f, .14f, .07f).modell(Bau.matt()));
     }
+    /** Blumen von 0 (nichts) bis 1 (offen). Zuerst wächst der Stiel, dann geht die Blüte auf. */
+    private void wachse(RenderContext ctx, Vector3 q, float k) { if (k <= .02f) return; float b = .8f + .2f * Math.min(1.3f, k); blume.transform.setToTranslation(q.x, q.y + .1f - .1f * k, q.z).scale(b, Math.max(.05f, k), b); ctx.draw(blume, q, 1.5f); }
+    private static ModelInstance kanne, erde; private static final ModelInstance[] blatt = new ModelInstance[3];
+
     @Override public void render3d(RenderContext ctx, MarkerRenderer mr) {
         if (schnee == null) bauen();
         for (Character c : ownPeople) drawPerson(ctx, c);
@@ -339,12 +357,29 @@ public final class Einsatz extends Mission {
                 schild.transform.setToTranslation(v).rotateRad(Vector3.Y, wagen.yaw); ctx.draw(schild, v, 2);
             }
         } else if (beruf == Berufe.GAERTNER) {
-            for (Vector3 q : punkte) { durstig.transform.setToTranslation(q); ctx.draw(durstig, q, 1.5f); }
-            for (Vector3 q : bluehen) { blume.transform.setToTranslation(q); ctx.draw(blume, q, 1.5f); }
-            if (halt > 0) for (int i = 0; i < 12; i++) {
-                float k = (uhr * 2 + i / 12f) % 1; Vector3 p = w.player.pos;
-                v.set(MathUtils.lerp(p.x, target.x, k) + MathUtils.sin(i * 7) * .3f * k, p.y + 1.2f - 1.1f * k * k, MathUtils.lerp(p.z, target.z, k) + MathUtils.cos(i * 5) * .3f * k);
-                tropfen.transform.setToTranslation(v); ctx.draw(tropfen, v, .5f);
+            float nass = beet == null ? 0 : Math.min(1, halt / GIESSZEIT);
+            for (Vector3 q : punkte) {
+                boolean hier = q == beet && nass > 0;
+                durstig.transform.setToTranslation(q); if (hier) durstig.transform.scale(1, 1 - .75f * nass, 1); ctx.draw(durstig, q, 1.5f);
+                if (hier) { erde.transform.setToTranslation(q.x, q.y + .008f, q.z).scale(.15f + .85f * nass, 1, .15f + .85f * nass); ctx.draw(erde, q, 1.5f); wachse(ctx, q, nass * .45f); }
+            }
+            for (int i = 0; i < bluehen.size; i++) { // Beim Aufblühen kurz zu gross, dann ruhig, dazu ein Schweif aus Blütenblättern
+                Vector3 q = bluehen.get(i); float s = Math.min(3, uhr - bluehT.get(i)), k = Math.min(1, s / .5f), feder = s < 1.6f ? MathUtils.sin(s * 13) * .16f * (float) Math.exp(-s * 3.2f) : 0;
+                erde.transform.setToTranslation(q.x, q.y + .008f, q.z); ctx.draw(erde, q, 1.5f); wachse(ctx, q, .45f + .55f * k + feder);
+                if (s < 1.5f) for (int n = 0; n < 14; n++) { float a = n * 2.4f, d = .25f + s * (.5f + n % 3 * .25f); v.set(q.x + MathUtils.sin(a + s) * d, q.y + .5f + s * (1.7f + n % 4 * .25f) - 1.25f * s * s, q.z + MathUtils.cos(a + s) * d); if (v.y < q.y + .05f) continue; blatt[n % 3].transform.setToTranslation(v).rotate(Vector3.Y, s * 300 + n * 40).rotate(Vector3.X, s * 220 + n * 60); ctx.draw(blatt[n % 3], v, .5f); }
+            }
+            if (nass > 0) {
+                Vector3 p = w.player.pos; float s = MathUtils.sin(w.player.yaw), c = MathUtils.cos(w.player.yaw), neig = 46 * MathUtils.clamp(halt / .35f, 0, 1) * MathUtils.clamp((GIESSZEIT - halt) / .2f, 0, 1) + 3 * MathUtils.sin(uhr * 9), schwenk = MathUtils.sin(halt * 3.4f) * .16f;
+                float hx = p.x + s * .56f + c * schwenk, hy = p.y + .98f, hz = p.z + c * .56f - s * schwenk;
+                kanne.transform.setToTranslation(hx, hy, hz).rotateRad(Vector3.Y, w.player.yaw).rotate(Vector3.X, neig); ctx.draw(kanne, v.set(hx, hy, hz), 1);
+                // Brause am Ende des Rohrs: dort beginnt der Strahl, nicht am Bauch
+                float ny = MathUtils.sinDeg(neig), nc = MathUtils.cosDeg(neig), vor = .52f * nc + .2f * ny, hoch = .2f * nc - .52f * ny, bx = hx + s * vor, by = hy + hoch, bz = hz + c * vor;
+                if (halt > .28f) for (int i = 0; i < 30; i++) {
+                    float k = (uhr * 2.3f + i * .137f) % 1, a = i * 2.399f, d = (.12f + .5f * ((i * 37) % 10) / 10f), zx = beet.x + MathUtils.sin(a) * d, zz = beet.z + MathUtils.cos(a) * d;
+                    v.set(MathUtils.lerp(bx, zx, k), by + .16f * k - (by + .16f - beet.y - .1f) * k * k, MathUtils.lerp(bz, zz, k));
+                    tropfen.transform.setToTranslation(v).scale(.75f, .8f + k * .7f, .75f); ctx.draw(tropfen, v, .5f);
+                    if (i % 3 == 0) { float e = (k + .35f) % 1; if (e < .4f) { v.set(zx + MathUtils.sin(a * 3) * e * .5f, beet.y + .14f + e * .7f - e * e * 1.9f, zz + MathUtils.cos(a * 3) * e * .5f); tropfen.transform.setToTranslation(v).scale(.5f, .35f, .5f); ctx.draw(tropfen, v, .5f); } } // Spritzer
+                }
             }
         } else if (haengt && auto != null) {
             float ax = wagen.pos.x - wagen.forwardX() * wagen.length * .5f, az = wagen.pos.z - wagen.forwardZ() * wagen.length * .5f, bx = auto.pos.x + auto.forwardX() * auto.length * .5f, bz = auto.pos.z + auto.forwardZ() * auto.length * .5f;
