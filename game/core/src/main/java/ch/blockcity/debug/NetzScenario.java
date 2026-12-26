@@ -285,6 +285,9 @@ final class NetzScenario {
             case "lagebericht" -> { for (var m : n.leute) System.out.println("[STAND] " + m.name + " leben " + m.health + " tot " + m.dead + " auto " + m.autoLeben + " merker " + m.autoMerker + " ping " + m.ping); System.out.println("[STAND] ich leben " + w.player.health + " tot " + w.player.dead + " auto " + (w.player.vehicle == null ? -1 : w.player.vehicle.health / w.player.vehicle.maxHealth)); }
             case "akt" -> w.controls.actionPressed = true;
             case "taxi" -> { var tx = ch.blockcity.verkehr.Taxi.get(w); if (b[1].equals("ziel")) { ch.blockcity.nav.Navigator.get(w).setWaypoint(Float.parseFloat(b[2]), Float.parseFloat(b[3]), "Testziel"); } else System.out.println("[TAXI] " + tx.nach(new com.badlogic.gdx.math.Vector3(Float.parseFloat(b[1]), 0, Float.parseFloat(b[2])), "Test") + " wartet " + tx.wartet); }
+            case "metro" -> System.out.println(ch.blockcity.verkehr.Metro.get(w).debug(b[1], b.length > 2 ? Float.parseFloat(b[2]) : 0));
+            case "auge" -> { float[] f = new float[6]; for (int i = 0; i < 6; i++) f[i] = Float.parseFloat(b[i + 1]); w.camera.overridePos.set(f[0], f[1], f[2]); w.camera.overrideLook.set(f[3], f[4], f[5]); w.camera.overrideFov = 60; w.camera.override = true; w.player.pos.set(f[0], Math.max(0, w.groundHeight(f[0], f[2], 50)), f[2]); }
+            case "uboot" -> System.out.println(ch.blockcity.verkehr.UBoot.get(w).debug(b[1], b.length > 2 ? Float.parseFloat(b[2]) : 0, b.length > 3 ? Float.parseFloat(b[3]) : 0));
             case "platz" -> Platzsuche.suche(w, Integer.parseInt(b[1]), Integer.parseInt(b[2]), b[3].equals("w"));
             case "falke" -> { ch.blockcity.world.Falke.get(w).debugAn(); if (b.length > 1) { w.player.pos.y += 40; w.player.vel.set(8, 0, 20); w.controls.jump = true; } }
             case "frachter" -> { var o = ch.blockcity.verkehr.Schiffe.get(w).suedFrachter(); w.player.pos.set(o.x + 60, 0, o.z + 30); }

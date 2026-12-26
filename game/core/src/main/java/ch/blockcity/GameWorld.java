@@ -145,6 +145,8 @@ public class GameWorld {
         systems.add(new ch.blockcity.verkehr.Bahn(this));
         systems.add(new ch.blockcity.verkehr.Traeger(this));
         systems.add(new ch.blockcity.verkehr.Schiffe(this));
+        systems.add(new ch.blockcity.verkehr.UBoot(this));
+        systems.add(new ch.blockcity.verkehr.Metro(this));
         systems.add(new ch.blockcity.verkehr.Taxi(this));
         systems.add(new ch.blockcity.knast.Gefaengnis(this));
         systems.add(new ch.blockcity.netz.Raeuber(this));

@@ -11,7 +11,7 @@ import com.badlogic.gdx.math.Vector3;
 import java.util.Random;
 
 /** Sterne, Sonne und die Erde. Alles hängt an der Kamera, darum wirkt es unendlich weit weg. */
-final class Himmel {
+public final class Himmel {
     final Environment licht = new Environment();
     private final ModelInstance sterne, sonne, erde, mond;
     private final Vector3 zurSonne = new Vector3(.62f, .55f, .56f).nor();
@@ -57,7 +57,7 @@ final class Himmel {
         return ((h ^ h >>> 16) & 0xffff) / 65535f;
     }
     /** Weiches Rauschen von 0 bis 1. */
-    static float rausch(float x, float y, float z) {
+    public static float rausch(float x, float y, float z) {
         float summe = 0, stark = .5f;
         for (int o = 0; o < 4; o++, x *= 2.1f, y *= 2.1f, z *= 2.1f, stark *= .5f) {
             int a = MathUtils.floor(x), b = MathUtils.floor(y), c = MathUtils.floor(z);

@@ -29,6 +29,9 @@ public abstract class Fremdwelt {
     protected abstract boolean rand(Vector3 p);
     /** Läuft gerade ein Flug mit eigener Kamera und Steuerung? Dann stehen Figur und Waffen still. */
     public boolean film() { return false; }
+    /** Führt ein anderes System diesen Ort, zum Beispiel die Metro? Dann zeichnet er sich selbst. */
+    public boolean eigen() { return false; }
+    public void szene(GameWorld w, com.badlogic.gdx.graphics.g3d.ModelBatch batch, RenderContext ctx) { }
     public abstract void update(GameWorld w, float dt);
     public abstract void render(GameWorld w, RenderContext ctx);
     /** Wo ich nach einem Tod wieder aufwache. */

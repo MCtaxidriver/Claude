@@ -127,6 +127,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         if (ufoReise != 0) { ufoSprung(); return; }
         if (tauchReise != 0) { p.claimAction(tauchReise == 1 ? "TAUCHEN" : "AUFTAUCHEN"); w.controls.actionPressed = false; tauchSprung(); return; }
         if (w.city.fremd == null) { kap(dt); steg(); return; }
+        if (w.city.fremd.eigen()) { AudioSystem.raumklang(.45f); return; }
         AudioSystem.raumklang(imMeer() || amStation() && station.drinnen(p.pos) ? .5f : .12f);
         w.city.fremd.update(w, dt);
         if (amMond()) aufMond(dt); else if (imMeer()) imMeerFrei(); else inStation();
@@ -614,7 +615,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     }
 
     @Override public void render3d(GameWorld w, RenderContext ctx) {
-        if (imMeer()) return;
+        if (imMeer() || w.city.fremd != null && w.city.fremd.eigen()) return;
         if (w.city.fremd == null) { stegZeichnen(ctx); jetpack.render(w, ctx); }
         if (w.city.fremd == null && Vector3.dst2(ctx.cam.position.x, 0, ctx.cam.position.z, KAP_X, 0, KAP_Z) > 900 * 900 && ufo == null) return;
         if (rakete == null) raketeBauen();
@@ -665,6 +666,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
     }
     /** Zeichnet Sterne, Erde und den Ort. Der WorldRenderer ruft das statt der Stadt auf. */
     public void szene(ModelBatch batch, RenderContext ctx) {
+        if (w.city.fremd.eigen()) { w.city.fremd.szene(w, batch, ctx); return; }
         if (himmel == null) himmel = new Himmel();
         if (imMeer()) { unterWasser(batch, ctx); return; }
         Fremdwelt f = w.city.fremd;
@@ -729,6 +731,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
 
     /** Radar statt Minikarte. */
     public void radar(Hud hud, float x, float y, float g) {
+        if (w.city.fremd != null && w.city.fremd.eigen()) return;
         ShapeRenderer s = hud.shapes;
         float cx = x + g / 2, cy = y + g / 2, r = g / 2;
         Gdx.gl.glEnable(GL20.GL_BLEND);
