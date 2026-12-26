@@ -141,27 +141,28 @@ public final class VehicleFactory {
         b.setVertexTransform(null);
     }
 
-    /** Achteckiges Rad mit Felge, die sich mitdreht. Je teurer der Wagen, desto feiner die Speichen. */
+    /** Rad aus Klötzen mit Felge, die sich mitdreht. Je teurer der Wagen, desto feiner die Speichen. */
     private static void rad(ModelBuilder mb, String id, int seite, float x, float z, float r, float breit, VehicleType t, int klasse) {
         ShellBuilder s = new ShellBuilder(); Material gummi = mat("tire", 0.075f, 0.075f, 0.08f), flanke = mat("tire2", 0.13f, 0.13f, 0.14f), dunkel = mat("dark", 0.1f, 0.1f, 0.11f), scheibe = mat("brems", 0.36f, 0.37f, 0.4f); boolean sport = t.id.equals("sports") || t.id.equals("supercar") || t.id.equals("keil") || t.id.equals(VehicleType.SUPER), arbeit = t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS || t.style == VehicleType.STYLE_VAN || t.style == VehicleType.STYLE_PICKUP;
         Material felge = sport ? mat("felge", 0.2f, 0.21f, 0.24f) : arbeit ? mat("felge", 0.72f, 0.73f, 0.74f) : klasse >= 1 ? mat("felge", 0.8f, 0.82f, 0.86f) : mat("felge", 0.58f, 0.6f, 0.63f), nabe = sport ? mat("nabe", 0.95f, 0.72f, 0.1f) : mat("nabe", 0.3f, 0.32f, 0.35f);
         float a = seite * breit / 2, rf = r * (klasse >= 2 ? .72f : klasse == 1 ? .66f : .6f);
-        s.scheibe(gummi, -breit / 2, 0, 0, r, breit, 8); s.scheibe(flanke, Math.min(a, a + seite * .012f), 0, 0, r * .88f, .012f, 8);
+        s.scheibe(gummi, -breit / 2, 0, 0, r, breit); s.scheibe(flanke, Math.min(a, a + seite * .012f), 0, 0, r * .88f, .012f);
         aussen(s, dunkel, a, .012f, .014f, seite, rf);
         if (klasse == 0 || arbeit) { aussen(s, felge, a, .024f, .018f, seite, rf * .94f); for (int k = 0; k < 4; k++) { float w = k * MathUtils.PI / 2 + MathUtils.PI / 4, q = rf * .6f; s.box(dunkel, a + seite * .044f, MathUtils.cos(w) * q, MathUtils.sin(w) * q, .008f, r * .17f, r * .17f); } } // Stahlfelge mit vier Löchern
         else {
             aussen(s, scheibe, a, .024f, .01f, seite, rf * .62f); if (sport || klasse == 3) s.box(mat("sattel", .9f, .16f, .1f), a + seite * .032f, rf * .42f, rf * .36f, .02f, rf * .34f, rf * .34f);
-            int n = sport ? 5 : klasse >= 2 ? 8 : 5; float dick = r * (sport ? .15f : klasse >= 2 ? .09f : .2f); for (int k = 0; k < n; k++) speiche(s, felge, a + seite * .034f, seite * .022f, k * MathUtils.PI2 / n, rf * .97f, dick);
-            for (int k = 0; k < 8; k++) { float w0 = MathUtils.PI / 8 + k * MathUtils.PI / 4, w1 = w0 + MathUtils.PI / 4; ring(s, felge, a + seite * .03f, seite * .026f, w0, w1, rf * .86f, rf); }
+            float xf = a + seite * .044f, q = rf * .84f, d = r * (sport ? .16f : klasse >= 2 ? .1f : .2f); // Kreuz aus Speichen und ein eckiger Rand
+            s.box(felge, xf, 0, 0, .024f, q * 2, d); s.box(felge, xf, 0, 0, .024f, d, q * 2); if (klasse >= 2) for (int k = -1; k <= 1; k += 2) for (int e = -1; e <= 1; e += 2) s.box(felge, xf, k * q * .5f, e * q * .5f, .022f, d * 1.3f, d * 1.3f);
+            for (int k = -1; k <= 1; k += 2) { s.box(felge, xf, k * rf * .92f, 0, .026f, rf * .14f, rf * 1.1f); s.box(felge, xf, 0, k * rf * .92f, .026f, rf * 1.1f, rf * .14f); for (int e = -1; e <= 1; e += 2) s.box(felge, xf, k * rf * .72f, e * rf * .72f, .026f, rf * .24f, rf * .24f); }
         }
         aussen(s, nabe, a, .05f, .014f, seite, r * .17f);
         s.build(mb, id).translation.set(seite * x, r, z);
     }
-    private static void aussen(ShellBuilder s, Material m, float a, float ab, float dick, int seite, float r) { float x = a + seite * ab; s.scheibe(m, Math.min(x, x + seite * dick), 0, 0, r, dick, 8); }
-    private static void speiche(ShellBuilder s, Material m, float x, float dx, float w, float r, float dick) { float c = MathUtils.cos(w), q = MathUtils.sin(w), h = dick / 2, x1 = x + dx; s.form(m, x, -q * h, c * h, x, q * h, -c * h, x, c * r + q * h, q * r - c * h, x, c * r - q * h, q * r + c * h, x1, -q * h, c * h, x1, q * h, -c * h, x1, c * r + q * h, q * r - c * h, x1, c * r - q * h, q * r + c * h); }
-    private static void ring(ShellBuilder s, Material m, float x, float dx, float w0, float w1, float ri, float ra) { float a = MathUtils.cos(w0), b = MathUtils.sin(w0), c = MathUtils.cos(w1), d = MathUtils.sin(w1), x1 = x + dx; s.form(m, x, a * ri, b * ri, x, a * ra, b * ra, x, c * ra, d * ra, x, c * ri, d * ri, x1, a * ri, b * ri, x1, a * ra, b * ra, x1, c * ra, d * ra, x1, c * ri, d * ri); }
+    private static void aussen(ShellBuilder s, Material m, float a, float ab, float dick, int seite, float r) { float x = a + seite * ab; s.scheibe(m, Math.min(x, x + seite * dick), 0, 0, r, dick); }
     /** Radlauf: ein Bogen über dem Rad, der etwas vorsteht. */
-    private static void bogen(ShellBuilder s, Material m, float x, float vor, float y, float z, float ri, float ra) { for (int sx = -1; sx <= 1; sx += 2) for (int k = 0; k < 5; k++) { float w0 = -MathUtils.PI * .5f + MathUtils.PI * k / 5, w1 = w0 + MathUtils.PI / 5, a = MathUtils.cos(w0), b = MathUtils.sin(w0), c = MathUtils.cos(w1), d = MathUtils.sin(w1), xa = sx * x, xb = sx * (x + vor); s.form(m, xa, y + a * ri, z + b * ri, xa, y + a * ra, z + b * ra, xa, y + c * ra, z + d * ra, xa, y + c * ri, z + d * ri, xb, y + a * ri, z + b * ri, xb, y + a * ra, z + b * ra, xb, y + c * ra, z + d * ra, xb, y + c * ri, z + d * ri); } }
+    private static void bogen(ShellBuilder s, Material m, float x, float vor, float y, float z, float ri, float ra) {
+        float d = ra - ri, xm = x + vor / 2, w = vor; s.paar(m, xm, y + ri + d / 2, z, w, d, ri * 1.1f); for (int k = -1; k <= 1; k += 2) { s.paar(m, xm, y + ri * .86f + d / 2, z + k * ri * .7f, w, d * 1.2f, ri * .34f); s.paar(m, xm, y + ri * .52f, z + k * (ri + d * .3f), w, ri * .86f, d); }
+    }
 
     /** Kampfpanzer: Wanne, Ketten mit Rollen und ein Turm (Knoten "turm"), der sich unabhängig dreht. */
     private static Model panzer(ModelBuilder mb, VehicleType t, Material paint, Material dark, Material tire, Material light, Material tail, Material smoke, Material flame) {
@@ -194,9 +195,14 @@ public final class VehicleFactory {
 
     // Höhe der Haube, damit Streifen und Hutzen dem Gefälle folgen. Gilt für den Wagen, der gerade gebaut wird.
     private static float hTop, hDrop, hVorn, hAb;
-    private static float haube(float z) { return z <= hAb || hDrop == 0 ? hTop : hTop - hDrop * (z - hAb) / (hVorn - hAb); }
-    /** Flaches Teil, das der Haube oder dem Heckdeckel folgt. */
-    private static void auf(ShellBuilder s, Material m, float x, float w, float z0, float z1, float ueber, float dick) { if (z1 <= z0) return; float a = haube(z0) + ueber, b = haube(z1) + ueber, x0 = x - w / 2, x1 = x + w / 2; s.form(m, x0, a - .01f, z0, x1, a - .01f, z0, x1, b - .01f, z1, x0, b - .01f, z1, x0, a + dick, z0, x1, a + dick, z0, x1, b + dick, z1, x0, b + dick, z1); }
+    private static final int HAUBE = 2;
+    private static int absatz(float z) { return hDrop == 0 ? 0 : MathUtils.clamp((int) ((z - hAb) / (hVorn - hAb) * HAUBE), 0, HAUBE - 1); }
+    private static float haube(float z) { return hTop - hDrop * absatz(z) / (HAUBE - 1); }
+    /** Flaches Teil, das den Absätzen der Haube oder dem Heckdeckel folgt. */
+    private static void auf(ShellBuilder s, Material m, float x, float w, float z0, float z1, float ueber, float dick) {
+        if (z1 <= z0) return; if (hDrop == 0 || z1 <= hAb) { s.box(m, x, hTop + ueber + dick / 2, (z0 + z1) / 2, w, dick, z1 - z0); return; }
+        for (int i = 0; i < HAUBE; i++) { float a = i == 0 ? z0 : hAb + (hVorn - hAb) * i / HAUBE, b = i == HAUBE - 1 ? z1 : hAb + (hVorn - hAb) * (i + 1) / HAUBE; a = Math.max(a, z0); b = Math.min(b, z1); if (b > a + .002f) s.box(m, x, hTop - hDrop * i / (HAUBE - 1) + ueber + dick / 2, (a + b) / 2, w, dick, b - a); }
+    }
 
     private static Model build(Models M, VehicleType t) {
         ModelBuilder mb = M.builder();
@@ -235,11 +241,11 @@ public final class VehicleFactory {
             toeffrad(mb, "wheel2", tire, paint, chrome, R, -L * 0.36f, ww);
         } else {
             for (int k = 0; k < 4; k++) rad(mb, "wheel" + k, k % 2 == 0 ? -1 : 1, wxo, k < 2 ? wf : wr, R, ww, t, klasse);
-            for (float z : new float[]{wf, wr}) for (int sx = -1; sx <= 1; sx += 2) s.scheibe(dark, sx * (W / 2f - 0.2f) - 0.206f, R, z, R * 1.17f, 0.412f, 10); // dunkler Radkasten
+            for (float z : new float[]{wf, wr}) for (int sx = -1; sx <= 1; sx += 2) s.scheibe(dark, sx * (W / 2f - 0.2f) - 0.206f, R, z, R * 1.17f, 0.412f); // dunkler Radkasten
         }
 
         { // Fern-Raeder: ein einziger Part statt 4 (nur bei weit entfernten Autos sichtbar, siehe Car.syncInstance)
-            if (!bike) { ShellBuilder f = new ShellBuilder(); for (float z : new float[]{wf, wr}) for (int sx = -1; sx <= 1; sx += 2) { f.scheibe(tire, sx * wxo - ww / 2, R, z, R, ww, 8); f.scheibe(chrome, sx * (wxo + ww / 2) - .01f, R, z, R * .56f, .02f, 8); } f.build(mb, "wheelsFar"); }
+            if (!bike) { ShellBuilder f = new ShellBuilder(); for (float z : new float[]{wf, wr}) for (int sx = -1; sx <= 1; sx += 2) { f.scheibe(tire, sx * wxo - ww / 2, R, z, R, ww); f.scheibe(chrome, sx * (wxo + ww / 2) - .01f, R, z, R * .56f, .02f); } f.build(mb, "wheelsFar"); }
             else {
             mb.node().id = "wheelsFar";
             MeshPartBuilder fb = mb.part("wheelsFar", GL20.GL_TRIANGLES, Models.ATTR, tire);
@@ -264,8 +270,8 @@ public final class VehicleFactory {
             case VehicleType.STYLE_PICKUP: {
                 s.box(paint, 0, y0 + bh / 2f, 0, W, bh, L);
                 float cl = L * 0.34f, cz = L * 0.17f;
-                float pv = cz + cl / 2f + .18f, ph = cz - cl / 2f, px = W * .45f; s.stumpf(glass, 0, top, (pv + ph) / 2, px * 2, ch, pv - ph, .08f, .42f, .03f); s.stumpf(paint, 0, top + ch - .01f, (pv - .42f + ph + .03f) / 2, px * 2 - .1f, .09f, pv - ph - .4f, .05f, .06f, .03f);
-                s.balken(paint, px, top, pv - .04f, px - .08f, top + ch, pv - .46f, .07f, .09f); s.balken(paint, px, top, ph + .05f, px - .08f, top + ch, ph + .08f, .07f, .14f); s.balken(dark, px, top, cz - .04f, px - .08f, top + ch, cz - .06f, .06f, .07f);
+                float pv = cz + cl / 2f + .06f, ph = cz - cl / 2f, px = W * .45f; s.stumpf(glass, 0, top, (pv + ph) / 2, px * 2, ch, pv - ph, .08f, .1f, .03f); s.stumpf(paint, 0, top + ch - .01f, (pv - .1f + ph + .03f) / 2, px * 2 - .1f, .09f, pv - ph - .06f, .05f, .06f, .03f);
+                s.balken(paint, px, top, pv - .04f, px - .08f, top + ch, pv - .12f, .07f, .09f); s.balken(paint, px, top, ph + .05f, px - .08f, top + ch, ph + .08f, .07f, .14f); s.balken(dark, px, top, cz - .04f, px - .08f, top + ch, cz - .06f, .06f, .07f);
                 s.box(dark, 0, top + .004f, pv + .03f, W * .9f, .014f, .03f); s.stumpf(paint, 0, top, (pv + frontZ) / 2 + .02f, W * .56f, .035f, frontZ - pv - .25f, .06f, .08f, .02f);
                 for (int sx = -1; sx <= 1; sx += 2) { s.box(dark, sx * (W / 2f + .003f), y0 + bh * .5f, pv - .06f, .012f, bh * .92f, .022f); s.box(dark, sx * (W / 2f + .003f), y0 + bh * .5f, ph + .04f, .012f, bh * .92f, .022f); s.box(chrome, sx * (W / 2f + .02f), y0 + bh * .8f, ph + .26f, .035f, .04f, .18f); }
                 s.box(paint, -W / 2f + 0.05f, top + 0.15f, -L * 0.18f, 0.1f, 0.3f, L * 0.6f);
@@ -286,9 +292,9 @@ public final class VehicleFactory {
             case VehicleType.STYLE_VAN: {
                 s.box(paint, 0, y0 + bh / 2f, 0, W, bh, L);
                 s.box(paint, 0, top + ch * 0.5f, -L * 0.16f, W * 0.98f, ch, L * 0.68f);
-                float vz = L * .4f, vs = L * .15f, vh = ch * .98f; s.stumpf(paint, 0, top, (L * .17f + vz) / 2, W * .98f, vh, vz - L * .17f, .04f, vs, 0); // Führerhaus mit schräger Scheibe
-                float fa = .1f, fb = .8f, ga = vz - vs * fa + .012f, gb = vz - vs * fb + .012f, wa = W * .43f, wb = W * .4f; s.form(glass, -wa, top + vh * fa, ga - .05f, wa, top + vh * fa, ga - .05f, wa, top + vh * fa, ga, -wa, top + vh * fa, ga, -wb, top + vh * fb, gb - .05f, wb, top + vh * fb, gb - .05f, wb, top + vh * fb, gb, -wb, top + vh * fb, gb);
-                for (int sx = -1; sx <= 1; sx += 2) { float xa = sx * W * .485f, xb = sx * (W * .497f), xc = sx * (W * .497f - .03f), xd = sx * (W * .485f - .03f); s.form(glass, xa, top + vh * .1f, L * .19f, xb, top + vh * .1f, L * .19f, xb, top + vh * .1f, vz - vs * .1f - .1f, xa, top + vh * .1f, vz - vs * .1f - .1f, xd, top + vh * .66f, L * .19f, xc, top + vh * .66f, L * .19f, xc, top + vh * .66f, vz - vs * .66f - .1f, xd, top + vh * .66f, vz - vs * .66f - .1f); s.box(chrome, sx * (W / 2f + .015f), y0 + bh * .82f, L * .15f, .035f, .04f, .18f); s.box(dark, sx * (W / 2f + .004f), y0 + bh * .5f, L * .36f, .014f, bh * .9f, .025f); s.box(dark, sx * (W / 2f + .004f), y0 + bh * .5f, L * .1f, .014f, bh * .9f, .025f); s.box(dark, sx * (W / 2f + .012f), y0 + bh * .34f, -L * .02f, .03f, .1f, L * .3f); }
+                float vz = L * .37f, vh = ch * .98f; s.box(paint, 0, top + vh / 2, (L * .17f + vz) / 2, W * .96f, vh, vz - L * .17f); // Führerhaus: ein Klotz mit grosser Scheibe
+                s.box(glass, 0, top + vh * .43f, vz + .005f, W * .84f, vh * .66f, .03f); s.paar(glass, W * .475f, top + vh * .43f, (L * .19f + vz - .14f) / 2, .03f, vh * .66f, vz - .14f - L * .19f);
+                for (int sx = -1; sx <= 1; sx += 2) { s.box(chrome, sx * (W / 2f + .015f), y0 + bh * .82f, L * .15f, .035f, .04f, .18f); s.box(dark, sx * (W / 2f + .004f), y0 + bh * .5f, L * .36f, .014f, bh * .9f, .025f); s.box(dark, sx * (W / 2f + .004f), y0 + bh * .5f, L * .1f, .014f, bh * .9f, .025f); s.box(dark, sx * (W / 2f + .012f), y0 + bh * .34f, -L * .02f, .03f, .1f, L * .3f); }
                 s.box(dark, 0, y0 + bh * .97f, L * .45f, W * .8f, .02f, .03f); s.stumpf(paint, 0, top, L * .445f, W * .96f, .09f, L * .1f, .04f, .3f, 0);
                 if (t.stripe) s.box(accent, 0, top + ch * 0.35f, -L * 0.16f, W * 0.98f + 0.03f, 0.22f, L * 0.68f);
                 // Tuerfugen und Hecktueren
@@ -417,17 +423,17 @@ public final class VehicleFactory {
                 float cw = W * 0.86f;
                 boolean offen=t.id.equals("brise"), zweituerer = offen || sportlich || t.id.equals("compact") || t.id.equals("flink") || t.id.equals("grat") || t.id.equals(VehicleType.SUPER), schraeg = t.id.equals("wagon") || t.id.equals("suv") || t.id.equals("compact") || t.id.equals("flink") || t.id.equals("grat");
                 // Schräge von Frontscheibe und Heckscheibe, Gefälle der Haube
-                float ws = switch (t.id) { case "grat" -> .12f; case "suv" -> .34f; case "flink" -> .3f; case "compact" -> .4f; case "sports" -> .6f; case "supercar", "keil" -> .72f; case "luxury" -> .5f; default -> .46f; }, rs = switch (t.id) { case "grat" -> .04f; case "suv", "wagon", "flink" -> .16f; case "compact" -> .24f; case "sports" -> .7f; case "supercar", "keil" -> .85f; case "luxury" -> .5f; default -> .42f; };
-                float drop = t.id.equals(VehicleType.AGENT) || t.id.equals(VehicleType.SUPER) || t.id.equals("grat") ? 0 : t.id.equals("supercar") || t.id.equals("keil") ? .15f : t.id.equals("sports") || offen ? .12f : t.id.equals("suv") ? .06f : .085f;
+                boolean flach = t.id.equals("sports") || t.id.equals("supercar") || t.id.equals("keil"); float ws = t.id.equals("sports") ? .44f : flach ? .56f : t.id.equals("luxury") ? .16f : .1f, rs = t.id.equals("sports") ? .5f : flach ? .64f : schraeg ? .06f : t.id.equals("luxury") ? .16f : .12f;
+                float drop = flach ? .12f : offen ? .08f : 0;
                 zh = cz + cl / 2 + ws / 2; zt = schraeg ? -L / 2 + (t.id.equals("suv") || t.id.equals("grat") ? .16f : .1f) : Math.max(-L / 2 + .06f, cz - cl / 2 - rs / 2); /* Kombi und Kleinwagen haben kein Stufenheck */ hTop = top; hAb = zh; hDrop = drop; hVorn = L / 2 - .05f; float y1 = y0 + bh * .68f, dach = top + ch, rv = zh - .02f - ws, rh = zt + rs, rz = (rv + rh) / 2, rl = rv - rh;
                 s.box(paint, 0, (y0 + y1) / 2, 0, W, y1 - y0, L); float a5 = W / 2 - .05f, a7 = W / 2 - .08f, hv = top - drop;
-                s.stumpf(paint, 0, y1, (zh - L / 2) / 2, W, top - y1, zh + L / 2, .05f, 0, .05f); // Schulter
-                s.form(paint, -W / 2, y1, zh, W / 2, y1, zh, W / 2, y1, L / 2, -W / 2, y1, L / 2, -a5, top, zh, a5, top, zh, a7, hv, hVorn, -a7, hv, hVorn); // Haube
+                s.stumpf(paint, 0, y1, (zh - L / 2) / 2, W, top - y1, zh + L / 2, .07f, 0, .05f); // Schulter
+                for (int i = 0; i < HAUBE; i++) { float a = zh + (hVorn - zh) * i / HAUBE, b = zh + (hVorn - zh) * (i + 1) / HAUBE, h = top - drop * i / (HAUBE - 1) - y1; if (h > .005f) s.box(paint, 0, y1 + h / 2, (a + b) / 2, W - .07f, h, b - a); } // Haube in Absätzen
                 auf(s, dark, 0, W * .88f, zh + .02f, zh + .05f, .003f, .01f); if (zt > -L / 2 + .3f) auf(s, dark, 0, W * .84f, zt - .06f, zt - .035f, .003f, .01f);
                 if (!t.stripe && klasse < 3) auf(s, paint, 0, W * .5f, zh + .12f, L / 2 - .3f, 0, .028f);
                 if (offen) {
-                    s.form(glass, -cw / 2, top, zh - .1f, cw / 2, top, zh - .1f, cw / 2, top, zh - .05f, -cw / 2, top, zh - .05f, -cw * .45f, dach - .06f, zh - .46f, cw * .45f, dach - .06f, zh - .46f, cw * .45f, dach - .06f, zh - .41f, -cw * .45f, dach - .06f, zh - .41f);
-                    s.balken(chrome, cw / 2, top, zh - .075f, cw * .45f, dach - .04f, zh - .435f, .05f, .07f); s.box(chrome, 0, dach - .04f, zh - .435f, cw * .92f, .05f, .07f);
+                    int gs = 1; for (int i = 0; i < gs; i++) { float h = (ch - .06f) / gs; s.box(glass, 0, top + h * (i + .5f), zh - .075f - .1f * (i + .5f) / gs, cw - .04f, h, .07f); }
+                    s.balken(chrome, cw / 2, top, zh - .075f, cw / 2, dach - .06f, zh - .175f, .05f, .1f); s.box(chrome, 0, dach - .04f, zh - .125f, cw + .05f, .05f, .1f);
                     s.box(dark,0,top+.02f,cz-.06f,cw,.06f,cl*.86f); s.stumpf(dark, 0, top + .02f, zh - .28f, cw * .94f, .16f, .3f, .03f, .06f, .1f);
                     for (int sx = -1; sx <= 1; sx += 2) { s.stumpf(cargo, sx * W * .21f, top + .04f, cz - .3f, .46f, .34f, .2f, .04f, .06f, -.05f); s.stumpf(cargo, sx * W * .21f, top + .38f, cz - .35f, .26f, .12f, .12f, .03f, .02f, .02f); s.box(dark, sx * W * .21f, top + .2f, cz - .2f, .24f, .2f, .015f); } s.balken(chrome, W * .21f, top + .04f, cz - .54f, W * .21f, top + .34f, cz - .52f, .3f, .04f);
                     s.box(dark, -W * .21f, top + .22f, zh - .48f, .3f, .05f, .05f); s.box(dark, -W * .21f, top + .32f, zh - .5f, .3f, .04f, .04f);

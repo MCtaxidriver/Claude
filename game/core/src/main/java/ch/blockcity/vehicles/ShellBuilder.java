@@ -10,7 +10,6 @@ import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 
 /**
@@ -18,7 +17,7 @@ import com.badlogic.gdx.utils.Array;
  * (statt eines Nodes pro Box): spart Draw Calls. Nur beim Modellbau benutzen.
  */
 public final class ShellBuilder {
-    private static final class Spec { Material m; float x, y, z, w, h, d; /** Acht Ecken eines schrägen Körpers, unten vier, oben vier. */ float[] p; /** Seiten einer Scheibe um die Querachse, 0 = keine. */ int n; }
+    private static final class Spec { Material m; float x, y, z, w, h, d; }
 
     private final Array<Spec> specs = new Array<>();
     private final Array<Material> mats = new Array<>();
@@ -31,43 +30,23 @@ public final class ShellBuilder {
         return this;
     }
 
-    private Spec neu(Material m) { Spec s = new Spec(); s.m = m; specs.add(s); if (!mats.contains(m, true)) mats.add(m); return s; }
+    /** Grosse, klare Klötze: aufrechte Teile sind ein Quader, nur flache Sportwagen bekommen eine Stufe. */
+    public static int stufen(float h, float weit) { return weit < .3f || h < .3f ? 1 : 2; }
 
-    /** Körper mit acht freien Ecken: unten hinten links, hinten rechts, vorn rechts, vorn links, dann oben gleich. */
-    public ShellBuilder form(Material m, float... p) { neu(m).p = p; return this; }
-
-    /** Quader, der oben schmaler ist: seite, vorn und hinten sagen, wie weit die Oberkante zurückweicht. */
+    /** Klotz, der nach oben in Stufen schmaler wird: seite, vorn und hinten sagen, wie weit die Oberkante zurückweicht. */
     public ShellBuilder stumpf(Material m, float cx, float y0, float cz, float w, float h, float d, float seite, float vorn, float hinten) {
-        float x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, y1 = y0 + h;
-        return form(m, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, x0 + seite, y1, z0 + hinten, x1 - seite, y1, z0 + hinten, x1 - seite, y1, z1 - vorn, x0 + seite, y1, z1 - vorn);
+        int n = stufen(h, Math.max(Math.abs(vorn), Math.abs(hinten))); float s = h / n;
+        for (int i = 0; i < n; i++) { float t = (i + .5f) / n, z0 = cz - d / 2 + hinten * t, z1 = cz + d / 2 - vorn * t; box(m, cx, y0 + s * (i + .5f), (z0 + z1) / 2, w - 2 * seite * t, s, z1 - z0); }
+        return this;
     }
 
-    /** Schräger Balken von unten nach oben, auf beiden Seiten gespiegelt. */
+    /** Pfosten von unten nach oben in den gleichen Stufen, auf beiden Seiten. */
     public void balken(Material m, float xa, float ya, float za, float xb, float yb, float zb, float w, float d) {
-        float a = w / 2, c = d / 2;
-        for (int s = -1; s <= 1; s += 2) form(m, s * xa - a, ya, za - c, s * xa + a, ya, za - c, s * xa + a, ya, za + c, s * xa - a, ya, za + c, s * xb - a, yb, zb - c, s * xb + a, yb, zb - c, s * xb + a, yb, zb + c, s * xb - a, yb, zb + c);
+        int n = stufen(yb - ya, Math.abs(zb - za)); float s = (yb - ya) / n; for (int i = 0; i < n; i++) { float t = (i + .5f) / n; paar(m, xa + (xb - xa) * t, ya + s * (i + .5f), za + (zb - za) * t, w, s, d); }
     }
 
-    /** Scheibe mit n Seiten um die Querachse, von x bis x + breit. */
-    public ShellBuilder scheibe(Material m, float x, float y, float z, float r, float breit, int n) { Spec s = neu(m); s.x = x; s.y = y; s.z = z; s.w = breit; s.h = r; s.n = n; return this; }
-
-    private static final Vector3[] E = new Vector3[8]; static { for (int i = 0; i < 8; i++) E[i] = new Vector3(); }
-    private static final Vector3 mitte = new Vector3(), u = new Vector3(), v = new Vector3(), nor = new Vector3();
-    private static void viereck(MeshPartBuilder b, Vector3 a, Vector3 c, Vector3 d, Vector3 e) {
-        nor.set(d).sub(a).crs(v.set(e).sub(c)); if (nor.len2() < 1e-9f) return; nor.nor(); u.set(a).add(c).add(d).add(e).scl(.25f).sub(mitte);
-        if (nor.dot(u) < 0) { nor.scl(-1); b.rect(a, e, d, c, nor); } else b.rect(a, c, d, e, nor);
-    }
-    private static void male(MeshPartBuilder b, Spec s) {
-        if (s.p != null) {
-            mitte.setZero(); for (int i = 0; i < 8; i++) mitte.add(E[i].set(s.p[i * 3], s.p[i * 3 + 1], s.p[i * 3 + 2])); mitte.scl(.125f);
-            viereck(b, E[0], E[1], E[2], E[3]); viereck(b, E[4], E[5], E[6], E[7]); viereck(b, E[0], E[1], E[5], E[4]); viereck(b, E[1], E[2], E[6], E[5]); viereck(b, E[2], E[3], E[7], E[6]); viereck(b, E[3], E[0], E[4], E[7]);
-        } else if (s.n > 0) {
-            float x1 = s.x + s.w; mitte.set((s.x + x1) / 2, s.y, s.z); float a0 = MathUtils.PI / s.n;
-            for (int i = 0; i < s.n; i++) { float a = a0 + i * MathUtils.PI2 / s.n, c = a + MathUtils.PI2 / s.n, y0 = s.y + MathUtils.cos(a) * s.h, z0 = s.z + MathUtils.sin(a) * s.h, y1 = s.y + MathUtils.cos(c) * s.h, z1 = s.z + MathUtils.sin(c) * s.h; viereck(b, E[0].set(s.x, y0, z0), E[1].set(x1, y0, z0), E[2].set(x1, y1, z1), E[3].set(s.x, y1, z1)); }
-            // Deckel als Streifen von Vierecken
-            for (int k = 0; k < 2; k++) { float x = k == 0 ? s.x : x1; for (int i = 0; i < (s.n - 2) / 2; i++) { int[] q = {i, i + 1, s.n - 2 - i, s.n - 1 - i}; for (int j = 0; j < 4; j++) { float a = a0 + q[j] * MathUtils.PI2 / s.n; E[j].set(x, s.y + MathUtils.cos(a) * s.h, s.z + MathUtils.sin(a) * s.h); } viereck(b, E[0], E[1], E[2], E[3]); } }
-        } else BoxShapeBuilder.build(b, s.x, s.y, s.z, s.w, s.h, s.d);
-    }
+    /** Rad aus Klötzen: drei Quader übereinander ergeben ein Rund mit Stufen. Von x bis x + breit. */
+    public ShellBuilder scheibe(Material m, float x, float y, float z, float r, float breit) { float c = x + breit / 2; box(m, c, y, z, breit, r * 2, r * 1.1f); box(m, c, y, z, breit, r * 1.1f, r * 2); return box(m, c, y, z, breit, r * 1.62f, r * 1.62f); }
 
     /** Ich fasse beide Seiten im selben Materialdurchlauf zusammen. */
     public void paar(Material m,float x,float y,float z,float w,float h,float d) {
@@ -93,7 +72,7 @@ public final class ShellBuilder {
             MeshPartBuilder b = mb.part(nodeId + "_" + m.id, GL20.GL_TRIANGLES, Models.ATTR, m);
             for (int j = 0; j < specs.size; j++) {
                 Spec s = specs.get(j);
-                if (s.m == m) male(b, s);
+                if (s.m == m) BoxShapeBuilder.build(b, s.x, s.y, s.z, s.w, s.h, s.d);
             }
         }
         if (!anyTrim) return knoten;
@@ -103,7 +82,7 @@ public final class ShellBuilder {
             Spec s = specs.get(j);
             if (separate(s.m)) continue;
             b.setColor(((ColorAttribute) s.m.get(ColorAttribute.Diffuse)).color);
-            male(b, s);
+            BoxShapeBuilder.build(b, s.x, s.y, s.z, s.w, s.h, s.d);
         }
         return knoten;
     }

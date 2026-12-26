@@ -2,7 +2,7 @@
 
 Der Versionscode steigt auf 23, alte Spielstände laufen weiter. Alle, die zusammen spielen, brauchen 4.6.
 
-- Autos: gleicher Klötzchenstil, aber schräge Scheiben und Hauben, achteckige Räder mit Felgen, die sich mitdrehen, Radläufe, Türen mit Griffen, richtige Fronten und Rücklichter, spiegelnde Scheiben. Kombi, Geländewagen und Kleinwagen haben ein richtiges Heck. Auch Pickup, Kastenwagen, Camper, Lastwagen und Bus.
+- Autos: gleicher Klötzchenstil, alles aus klaren Quadern, dazu eckige Räder mit Felgen, die sich mitdrehen, Radläufe, Türen mit Griffen, richtige Fronten und Rücklichter, spiegelnde Scheiben. Kombi, Geländewagen und Kleinwagen haben ein richtiges Heck. Auch Pickup, Kastenwagen, Camper, Lastwagen und Bus.
 - Firma: Gründen kostet fest 50'000. Büro, Werk, Lager und sechs Leute sind dabei, 38'000 bleiben in der Kasse. Mehr Geld kommt über EINZAHLEN. Sofort wieder verkaufen lohnt sich nicht mehr, und geliehenes Geld kann niemand mehr abheben.
 - Autoradio: Wer im gleichen Auto sitzt, hört den gleichen Sender. Umschalten darf jeder, der Beifahrer hat das Radio unten in der Mitte.
 - Strassen: Fünf Häuser und Container, die noch in eine Strasse ragten, sind weg.
