@@ -380,9 +380,24 @@ public class AudioSystem implements GameSystem, GameListener {
         Settings.save();
         play("tippen", 0.8f, 0.8f);
         a.ansage();
+        ch.blockcity.netz.Netz.radioGestellt(a.sender);
+    }
+    /** Im gemeinsamen Auto: Ein anderer hat umgeschaltet, oder der Fahrer meldet, wo sein Sender gerade ist. pos kleiner 0 heisst unbekannt. */
+    public static void radioVonNetz(int s, float pos) {
+        AudioSystem a = inst; if (a == null || !hatRadio(a.world.player.vehicle)) return;
+        s = Math.max(0, Math.min(Musik.SENDER.length, s)); boolean neu = s != a.sender; a.sender = s; a.gleichPos = s > 0 ? pos : -1; a.gleichUhr = 0; if (neu && Settings.music) a.ansage();
+    }
+    public static int radioSender() { AudioSystem a = inst; return a == null ? 0 : a.sender; }
+    /** Sekunde im laufenden Stück, -1 wenn nichts läuft. */
+    public static float radioStelle() { AudioSystem a = inst; if (a == null || a.sender == 0 || a.musik[a.sender] == null || !a.musikAn[a.sender]) return -1; try { float s = a.musik[a.sender].getPosition(); return s > 0 ? s : -1; } catch (Throwable t) { return -1; } }
+    private float gleichPos = -1, gleichUhr;
+    /** Springt an die Stelle des Fahrers, aber nur wenn man den Unterschied hört. */
+    private void gleichziehen(float dt) {
+        if (gleichPos < 0) return; gleichUhr += dt; if (sender == 0 || gleichUhr > 5) { gleichPos = -1; return; } Music m = musik[sender]; if (m == null || !musikAn[sender] || gleichUhr < .1f) return;
+        float soll = gleichPos + gleichUhr + .08f; gleichPos = -1; try { if (Math.abs(m.getPosition() - soll) > .35f) m.setPosition(soll); } catch (Throwable t) { if (LOG) System.out.println("[TON] Radio kann nicht springen"); }
     }
     private void ansage() { if (rw <= 0) world.toast(sender == 0 ? "Radio aus" : "Radio: " + Musik.SENDER[sender - 1], 2f); }
-    private static boolean hatRadio(Vehicle v) { return v instanceof Car && ((Car) v).type != null && ((Car) v).type.style != ch.blockcity.vehicles.VehicleType.STYLE_BIKE; }
+    private static boolean hatRadio(Vehicle v) { if (v instanceof ch.blockcity.netz.Geist g) { var t = g.art.startsWith("t:") ? ch.blockcity.vehicles.VehicleType.get(g.art.substring(2)) : null; return t != null && t.style != ch.blockcity.vehicles.VehicleType.STYLE_BIKE; } return v instanceof Car && ((Car) v).type != null && ((Car) v).type.style != ch.blockcity.vehicles.VehicleType.STYLE_BIKE; }
 
     /** Musik an einem Ort, zum Beispiel in einer Bar. Jeden Frame rufen, solange sie laufen soll. */
     public static void ortsmusik(int sender) { orts = sender; ortsT = .3f; }
@@ -418,7 +433,7 @@ public class AudioSystem implements GameSystem, GameListener {
     private void takt(GameWorld w, float dt) {
         ladeEinen(); ladeEinen();
         ichDrin = w.city.innen != null && w.player.vehicle == null && w.city.innen.drin(w.player.pos);
-        musik(w, dt);
+        musik(w, dt); gleichziehen(dt);
         if (!w.paused) {
             for (Spaeter s : spaeter) if (s.k != null && (s.in -= dt) <= 0) { Klang k = s.k; s.k = null; spiele(k, s.laut, s.pan, s.hoehe, k.rang); }
             if (w.wantedLevel > alteFahndung) play("fahndung", 0.6f, 1);
@@ -454,7 +469,7 @@ public class AudioSystem implements GameSystem, GameListener {
 
     @Override public void onPlayerEnteredVehicle(GameWorld w, Vehicle v) {
         fahrton.eingestiegen(v);
-        if (!hatRadio(v)) return;
+        if (!hatRadio(v) || v instanceof ch.blockcity.netz.Geist) return;
         sender = Settings.radio >= 0 ? Math.min(Settings.radio, Musik.SENDER.length) : v.police ? 0 : 1 + (System.identityHashCode(v) >>> 4) % Musik.SENDER.length;
         if (Settings.music && sender > 0) ansage();
     }

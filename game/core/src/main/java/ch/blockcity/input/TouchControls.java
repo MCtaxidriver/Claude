@@ -286,7 +286,7 @@ public class TouchControls extends InputAdapter {
         for (TouchButton b : buttons) {
             if (active(b) && b.hit(x, y)) { b.held = true; b.pressed = true; b.pointer = pointer; return true; }
         }
-        if (driveMode && ch.blockcity.audio.AudioSystem.radioTipp(x, y)) return true;
+        if ((driveMode || mitfahrt) && ch.blockcity.audio.AudioSystem.radioTipp(x, y)) return true;
         if (!driveMode && !mitfahrt && x < w * 0.42f && y < h * 0.75f && joyPointer < 0) {
             joyPointer = pointer; joyOriginX = joyX = x; joyOriginY = joyY = y;
             return true;

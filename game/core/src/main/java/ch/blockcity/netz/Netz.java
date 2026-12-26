@@ -105,7 +105,7 @@ public final class Netz {
             m.schritt(welt, dt, m.welt.equals(hier) && m.seit < 6);
             if (m.seit > 25) weg(m);
         }
-        mitfahren();
+        mitfahren(); radio(dt);
         gemeinsamGesucht();
         umfeld.update(dt);
         truppe.update(dt);
@@ -249,6 +249,8 @@ public final class Netz {
             case "BA", "BJ", "BP", "BZ", "BK", "BT", "BE" -> ch.blockcity.fussball.Stadion.get(welt).vonNetz(m, p);
             case "HA", "HR" -> ch.blockcity.tier.Haustier.get(welt).vonNetz(m, p);
             case "GE" -> ch.blockcity.tier.Gesten.los(m, Integer.parseInt(p[2]));
+            case "RD" -> { m.radio = Integer.parseInt(p[2]); m.radioPos = f(p[3]); if (welt.player.vehicle instanceof Geist g && g.wer == m) ch.blockcity.audio.AudioSystem.radioVonNetz(m.radio, m.radioPos); }
+            case "RW" -> { if (Integer.parseInt(p[2]) == ich && m.beifahrerVon == ich) { ch.blockcity.audio.AudioSystem.radioVonNetz(Integer.parseInt(p[3]), -1); radioTakt = .15f; } }
             case "RA" -> m.raum = Integer.parseInt(p[2]);
             case "N", "A", "U", "Q", "Y", "J", "UE", "UN", "GI", "IM", "BD", "SP" -> umfeld.lies(m, p);
             case "$B", "$V", "$Z", "$G", "$A", "$N", "$K" -> ch.blockcity.economy.Grundbuch.get(welt).lies(m, p);
@@ -432,6 +434,13 @@ public final class Netz {
 
     // ---------------------------------------------------------------- Mitfahren
 
+    /** Wer im gleichen Auto sitzt, hört dasselbe. Der Fahrer gibt Sender und Stelle an, umschalten darf jeder. */
+    private float radioTakt; private int mitMir;
+    public static void radioGestellt(int sender) { Netz n = inst; if (n == null || !n.dabei()) return; if (n.welt.player.vehicle instanceof Geist g) n.sende("RW|" + g.wer.nr + "|" + sender); else n.radioTakt = 0; }
+    private void radio(float dt) {
+        if (welt.player.vehicle == null || welt.player.vehicle instanceof Geist) { mitMir = 0; return; } int k = 0; for (Mitspieler m : leute) if (m.beifahrerVon == ich) k++; if (k > mitMir) radioTakt = Math.min(radioTakt, .3f); mitMir = k; if (k == 0) return;
+        if ((radioTakt -= dt) <= 0) { radioTakt = 4; sende("RD|" + ch.blockcity.audio.AudioSystem.radioSender() + "|" + Math.round(ch.blockcity.audio.AudioSystem.radioStelle() * 100) / 100f); }
+    }
     private void mitfahren() {
         Player p = welt.player;
         boolean schlaegt = p.punchTimer > 0;
@@ -447,7 +456,7 @@ public final class Netz {
             p.claimAction("MITFAHREN");
             if (welt.controls.actionPressed) {
                 welt.controls.actionPressed = false;
-                p.vehicle = g; g.driver = p;
+                p.vehicle = g; g.driver = p; ch.blockcity.audio.AudioSystem.radioVonNetz(Math.max(0, m.radio), -1);
                 welt.toast("Du fährst bei " + m.name + " mit", 3, m.farbe);
             }
             return;

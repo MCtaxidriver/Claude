@@ -24,7 +24,7 @@ import java.util.Random;
  */
 public class GameWorld {
     /** Steht im Startmenü und in der Begrüssung. Muss zu versionName in android/build.gradle passen. */
-    public static final String VERSION = "4.5";
+    public static final String VERSION = "4.6";
     public final Models models;
     public final CityMap city;
     public final Controls controls;

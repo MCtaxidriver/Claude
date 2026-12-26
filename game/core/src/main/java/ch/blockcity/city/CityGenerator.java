@@ -90,7 +90,20 @@ public class CityGenerator {
         new Laeden(this, m).bauen();
         neuland.kap();
         if (System.getenv("OHNE33") == null) neuland.raststaetten();
+        strassenFrei(m);
         return m;
+    }
+
+    /** Was mit einer Ecke auf einer schrägen Strasse steht, kommt weg. Es behält seine Nummer, darum verrutscht nichts anderes. */
+    private static void strassenFrei(CityMap m) {
+        for (CityMap.Building h : m.buildings) {
+            if (h.weg || h.name != null && !h.name.equals("Container")) continue;
+            int auf = 0;
+            for (float x = h.x0 * CityMap.CELL + .5f; x < h.x1 * CityMap.CELL; x++) for (float z = h.z0 * CityMap.CELL + .5f; z < h.z1 * CityMap.CELL; z++) if (m.roads.andereFahrbahn(-1, x, z, -.3f)) auf++;
+            if (auf < 3) continue;
+            h.weg = true;
+            for (int z = h.z0; z < h.z1; z++) for (int x = h.x0; x < h.x1; x++) { m.tiles[CityMap.idx(x, z)] = CityMap.GRASS; m.buildingId[CityMap.idx(x, z)] = -1; }
+        }
     }
 
     // ------------------------------------------------------------------ Hilfen

@@ -24,7 +24,7 @@ public final class Mitspieler extends Character {
     public int waffe;
     public Geist geist;
     /** Bei wem fährt er mit? 0 = bei niemandem. */
-    int beifahrerVon;
+    int beifahrerVon, radio = -1; float radioPos = -1;
     /** Welche Welt: leer für die Stadt, sonst Mond, Raumstation und so weiter. */
     String welt = "";
     float seit;

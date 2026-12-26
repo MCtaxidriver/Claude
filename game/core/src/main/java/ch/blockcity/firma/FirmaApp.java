@@ -16,8 +16,7 @@ import com.badlogic.gdx.graphics.Color;
 public final class FirmaApp extends PhoneApp {
     private static final String[] TAB = {"ÜBERSICHT", "PRODUKTE", "LEUTE", "FORSCHUNG", "BAUTEN", "FINANZEN", "KONZERN", "BESITZ", "TEAM"};
     private static final int T0 = 0, NEU = 20, A = 100, SELBST = 800, E = 810;
-    private int tab, seite, sektor, farbe, v = 1, h, platz, kapital = 1, teil = 10; private boolean sicher, profi; private int betrag = 2;
-    private static final int[] KAPITAL = {100000, 250000, 500000, 1000000, 5000000, 25000000};
+    private int tab, seite, sektor, farbe, v = 1, h, platz, teil = 10; private boolean sicher, profi; private int betrag = 2;
     private static final Color BLAU = new Color(.55f, .8f, 1, 1);
     private float x, y, w, hh, m; private Hud hud; private Firma f;
 
@@ -62,8 +61,8 @@ public final class FirmaApp extends PhoneApp {
         fit(hud, "FIRMA GRÜNDEN: WAS SOLL SIE HERSTELLEN?", x, o(), w * .66f, 1.05f, GOLD, 0); fit(hud, "DU HAST " + MenuUi.chf(world.money), x + w, o(), w * .3f, .8f, GREEN, 2);
         float unten = y + m * 7.4f, oben = o() - m * 2.2f, g = m * .4f, bw = (w - 4 * g) / 5, bh = (oben - unten - g) / 2; for (int i = 0; i < Markt.N; i++) { float bx = x + i % 5 * (bw + g), by = oben - (i / 5 + 1) * bh - i / 5 * g; boolean an = i == sektor; box(hud, bx, by, bw, bh, an ? .75f : .16f, an ? .5f : .21f, an ? .12f : .29f, 1); fit(hud, Markt.BRANCHE[i], bx + bw / 2, by + bh * .72f, bw * .92f, 1, WHITE, 1); fit(hud, Firma.PRODUKT[i][0], bx + bw / 2, by + bh * .4f, bw * .92f, .7f, an ? WHITE : GRAY, 1); region(bx, by, bw, bh, NEU + i); }
         float zy = y + m * 4.2f, zh = m * 2.7f; int c = Firma.FARBEN[farbe]; fit(hud, "NAME", x, zy + zh * .5f + hud.textHeight(.75f) / 2, w * .07f, .75f, GRAY, 0); box(hud, x + w * .08f, zy, w * .27f, zh, (c >> 16 & 255) / 400f, (c >> 8 & 255) / 400f, (c & 255) / 400f, 1); fit(hud, Firma.stil(v, h), x + w * .215f, zy + zh * .5f + hud.textHeight(1) / 2, w * .25f, 1, WHITE, 1); k(x + w * .36f, zy, w * .14f, zh, "ANDERER", true, NEU + 11);
-        fit(hud, "STARTGELD", x + w * .54f, zy + zh * .5f + hud.textHeight(.75f) / 2, w * .11f, .75f, GRAY, 0); k(x + w * .66f, zy, w * .07f, zh, "-", kapital > 0, NEU + 12); fit(hud, MenuUi.chf(KAPITAL[kapital]), x + w * .83f, zy + zh * .5f + hud.textHeight(1) / 2, w * .18f, 1, KAPITAL[kapital] <= world.money ? WHITE : RED, 1); k(x + w * .93f, zy, w * .07f, zh, "+", kapital < KAPITAL.length - 1, NEU + 14);
-        boolean geht = KAPITAL[kapital] <= world.money; btn(hud, x, y, w, m * 3.4f, geht ? "GRÜNDEN" : "DU BRAUCHST " + MenuUi.chf(KAPITAL[kapital]), 1.15f, geht ? .2f : .3f, geht ? .6f : .24f, geht ? .35f : .24f, NEU + 15);
+        fit(hud, "BÜRO, WERK, LAGER UND SECHS LEUTE INKLUSIVE", x + w, zy + zh * .5f + hud.textHeight(.8f) / 2, w * .46f, .8f, GRAY, 2);
+        int preis = Firma.GRUENDUNG; boolean geht = preis <= world.money; btn(hud, x, y, w, m * 3.4f, geht ? "GRÜNDEN FÜR " + MenuUi.chf(preis) : "DU BRAUCHST " + MenuUi.chf(preis), 1.15f, geht ? .2f : .3f, geht ? .6f : .24f, geht ? .35f : .24f, NEU + 15);
     }
 
     // ---------------------------------------------------------------- Die einfache Seite
@@ -232,6 +231,6 @@ public final class FirmaApp extends PhoneApp {
     /** Springt zum nächsten Standort, auf dem noch keine meiner Firmen steht. */
     private void freierPlatz() { if (!f.da) { v = f.nummer * 3 + 1; h = f.nummer; farbe = f.nummer * 2; sektor = f.nummer * 3; } int n = Math.max(1, Campus.get(world).anzahl()); for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; }
     private void gruende(int a) {
-        if (a >= 0 && a < Markt.N) sektor = a; else if (a >= 30) farbe = a - 30; else switch (a) { case 11 -> { v++; h += 3; farbe = (farbe + 1) % 8; } case 12 -> kapital = Math.max(0, kapital - 1); case 13 -> { int n = Math.max(1, Campus.get(world).anzahl()); platz = (platz + 1) % n; for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; } case 14 -> kapital = Math.min(KAPITAL.length - 1, kapital + 1); case 15 -> { if (f.gruenden(v, h, farbe, sektor, platz, KAPITAL[kapital])) tab = 0; else say("Dafür fehlt dir Bargeld. Kredit gibt es im Handy unter BANK", 3); } default -> { } }
+        if (a >= 0 && a < Markt.N) sektor = a; else if (a >= 30) farbe = a - 30; else switch (a) { case 11 -> { v++; h += 3; farbe = (farbe + 1) % 8; } case 13 -> { int n = Math.max(1, Campus.get(world).anzahl()); platz = (platz + 1) % n; for (int i = 0; i < n && !f.platzFrei(platz, n); i++) platz = (platz + 1) % n; } case 15 -> { if (f.gruenden(v, h, farbe, sektor, platz)) tab = 0; else say("Dafür fehlt dir Bargeld. Kredit gibt es im Handy unter BANK", 3); } default -> { } }
     }
 }

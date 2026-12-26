@@ -4,7 +4,7 @@
 ### Nach 3.2
 - [ ] Mehrspieler mit zwei echten Handys und einem iPhone prüfen, auch über einen Hotspot
 - [ ] Auf einem echten Handy prüfen: Bildrate am Meeresgrund und auf dem Mond, Klang, Grösse der Knöpfe
-- [ ] Ein altes Haus steht halb auf der Strasse (Zelle 606, 530)
+- [x] Ein altes Haus steht halb auf der Strasse (Zelle 606, 530). Dazu vier Container und ein Haus in Westfeld
 
 ### Erledigt in 3.3
 - Ringstrasse und Inselrunde, Monopoly mit 213 Objekten, zehn Villen, Tiefgaragen, Falkenhorst mit Fluganzug

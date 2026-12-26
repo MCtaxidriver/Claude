@@ -146,7 +146,8 @@ public final class Firma implements GameSystem {
     public float technikKosten(int t) { return technik[t] >= 3 ? 1e9f : new float[]{25, 80, 220}[technik[t]]; }
     public String zielName() { return ziel >= 100 ? ziel - 100 < sparten.size && sparten.get(ziel - 100).stufe < 6 ? PRODUKT[sparten.get(ziel - 100).sektor][sparten.get(ziel - 100).stufe] : "-" : TECHNIK[ziel] + " " + (technik[ziel] + 1); }
     public int neueSparte() { return (int) (200000 * Math.pow(2.6, sparten.size - 1)); }
-    private double anlagen() { double x = 0; for (int i = 0; i < BAUTEN; i++) for (int k = 0; k < bau[i]; k++) x += BAU_PREIS[i] * Math.pow(1.95, k) * .7; for (Sparte s : sparten) x += s.linien * WERTE[s.sektor][3] * 600 + s.lager * stueckpreis(s) * .5; return x; }
+    public double anlagen() { double x = 0; for (int i = 0; i < BAUTEN; i++) for (int k = 0; k < bau[i]; k++) x += BAU_PREIS[i] * Math.pow(1.95, k) * (k == 0 && (i == BUERO || i == WERK || i == LAGER) ? .07 : .7); // die ersten drei gab es bei der Gründung fast geschenkt
+        for (Sparte s : sparten) x += (s == sparten.first() ? Math.max(0, s.linien - 1) : s.linien) * WERTE[s.sektor][3] * 600 + s.lager * stueckpreis(s) * .5; return x; }
     public double schnitt() { double s = 0; int n = Math.min(6, Math.max(1, monat)); for (int i = 0; i < n; i++) s += gewinn[23 - i]; return s / n; }
     /** Firmenwert: Anlagen, Kasse, Immobilien und das, was sie in den nächsten Monaten verdient. */
     public double wert() {
@@ -166,9 +167,11 @@ public final class Firma implements GameSystem {
     public void tu(String was, int a, double b) { if (gastgeber != 0) Netz.inst.sende("$C|" + gastgeber + "|K|" + was + "|" + a + "|" + b); else { String t = befehl(was, a, b, null); if (t != null) meldung = t; meldungT = 3; } }
     public String meldung = ""; public float meldungT;
 
-    public boolean gruenden(int v, int h, int farbe, int sektor, int platz, int kapital) {
-        if (da || kapital < 100000 || !w.spendMoney(kapital, "Firma gegründet")) return false;
-        leer(); da = true; vorne = v; hinten = h; name = stil(v, h); this.farbe = farbe; this.platz = platz; kasse = kapital - 60000;
+    /** Büro, Werk, Lager, sechs Leute und ein kleines Polster in der Kasse. */
+    public static final int GRUENDUNG = 50000; private static final int POLSTER = 38000;
+    public boolean gruenden(int v, int h, int farbe, int sektor, int platz) {
+        if (da || !w.spendMoney(GRUENDUNG, "Firma gegründet")) return false;
+        leer(); da = true; vorne = v; hinten = h; name = stil(v, h); this.farbe = farbe; this.platz = platz; kasse = POLSTER;
         bau[BUERO] = bau[WERK] = bau[LAGER] = 1; leute[0] = 4; leute[2] = 1; leute[3] = 1; Sparte s = new Sparte(); s.sektor = sektor; sparten.add(s);
         Teilhaber t = new Teilhaber(); t.name = meinName(); t.anteil = 1; teilhaber.add(t);
         w.toast(name + " ist gegründet. Eine Minute ist ein Monat.", 6, GOLD); AudioSystem.play(w, "erfolg", 1);
@@ -207,7 +210,7 @@ public final class Firma implements GameSystem {
             case "EINLAGE" -> { kasse += b; if (teilhaber.size > 1) { Teilhaber t = von == null ? teilhaber.first() : finde(von.name); if (t != null) { double v = Math.max(100000, wert() - b); float neu = (float) (b / (v + b)); for (Teilhaber q : teilhaber) q.anteil *= 1 - neu; t.anteil += neu; } } return chf(b) + " einbezahlt"; }
             case "ENTNAHME" -> {
                 Teilhaber t = von == null ? teilhaber.first() : finde(von.name); if (t == null) return null;
-                double max = Math.max(0, kasse) * t.anteil; if (b > max) return "Dir stehen höchstens " + chf(max) + " zu"; // jeder nur seinen Teil
+                double max = Math.max(0, kasse - schuld) * t.anteil; if (b > max) return schuld > 0 ? "Zuerst den Kredit tilgen. Frei sind " + chf(max) : "Dir stehen höchstens " + chf(max) + " zu"; // jeder nur seinen Teil
                 kasse -= b; auszahlen(t, b, "Entnahme aus " + name); return chf(b) + " ausbezahlt";
             }
             case "ANNEHMEN" -> { if (angebot == null) return null; auftraege.add(angebot); angebot = null; return "Auftrag angenommen"; }
