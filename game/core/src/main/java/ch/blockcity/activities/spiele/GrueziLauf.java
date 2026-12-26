@@ -79,7 +79,7 @@ final class GrueziLauf extends Spiel {
         sage((genau ? "PERFEKT " : "") + "+" + p + (serie >= 3 ? "   SERIE " + serie : ""));
     }
     void wechsle(int r) { spur = Math.max(0, Math.min(2, spur + r)); }
-    void springe() { if (sprung < 0) { sprung = 0; ton("jump", .3f, 1); } }
+    void springe() { if (sprung < 0) { sprung = 0; ton("springen", .5f, 1); } }
 
     @Override void runter(float a, float b, int f) {
         if (drin(knopfE, a, b)) { gruesse(false); return; } if (drin(knopfA, a, b)) { gruesse(true); return; }
