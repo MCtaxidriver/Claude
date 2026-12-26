@@ -78,6 +78,7 @@ public final class Taxi implements GameSystem, Hud.Overlay {
         while (true) { Firma f = null; for (var e : weit.entrySet()) if (!fertig.contains(e.getKey()) && (f == null || e.getValue() < weit.get(f))) f = e.getKey(); if (f == null || f == b) break; fertig.add(f); for (Punkt p : f.punkte) for (Punkt q : p.nach.punkte) if (q.nach == f) { float d = weit.get(f) + ort.get(f).dst(q.ort) + 300; if (d < weit.getOrDefault(p.nach, 1e18f)) { weit.put(p.nach, d); kam.put(p.nach, q); ort.put(p.nach, q.ort); } } }
         if (a != b && !kam.containsKey(b)) return l; Array<Punkt> weg = new Array<>(); for (Firma f = b; f != a; f = kam.get(f).nach) weg.insert(0, kam.get(f)); Vector3 s = von; Firma f = a; for (Punkt q : weg) { Etappe e = new Etappe(); e.firma = f; e.nach = "TAXIPUNKT " + q.von.insel; e.ziel.set(q.ort); e.preis = preis(f, s.dst(q.ort), true); l.add(e); s = q.ort; f = q.von; } Etappe e = new Etappe(); e.firma = f; e.nach = name; e.ziel.set(nach); e.preis = preis(f, s.dst(nach), false); l.add(e); return l;
     }
+    int preis(Firma f, float weit) { return preis(f, weit, false); }
     /** Preis der nächsten Etappe Richtung v. */
     public int preisBis(Vector3 v) { Array<Etappe> l = plan(w.player.pos, v, ""); return l.size == 0 ? 0 : l.first().preis; }
     /** Warum gerade keines kommt, sonst null. */

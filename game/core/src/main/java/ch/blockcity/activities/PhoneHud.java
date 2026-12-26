@@ -28,7 +28,7 @@ public class PhoneHud implements Hud.Overlay {
             {"7007", "HELIKOPTER"}, {"5150", "VOLLE GESUNDHEIT"}, {"1969", "MONDGRAVITATION"}, {"2400", "UHRZEIT +6 H"}};
     /** Reihenfolge der Startseite. Apps, die hier fehlen, hänge ich hinten an. */
     private static final String[] ORDNUNG = {"WEGWEISER", "AUFTRÄGE", "BERUFE", "STORY", "AGENT", "EINSÄTZE", "MEHRSPIELER", "FREUNDE", "IMMOBILIEN", "FÄHIGKEITEN", "SPIELE", "ERFOLGE", "STATISTIK", "SPEICHERN",
-            "AUTOS", "WAFFEN", "FIRMA", "POLITIK", "BÖRSE", "BATZEN", "BANK", "CASINO", "SCHATZSUCHE", "TAXI", "FLUG", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
+            "AUTOS", "WAFFEN", "FIRMA", "POLITIK", "BÖRSE", "BATZEN", "BANK", "CASINO", "SCHATZSUCHE", "ÖV", "TAXI", "FLUG", "ANWALT", "WETTER", "KAMERA", "TASTATUR", "CHEATS"};
     private static final String[] SEITEN = {"ERFOLGE", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
     private static final int[] SEITEN_ID = {B_ERFOLGE, B_LAWYER, B_KEYPAD, B_STATS, B_CHEATS};
     private static final Color WHITE = new Color(1, 1, 1, 1), GREEN = new Color(0.4f, 1f, 0.5f, 1),
@@ -42,7 +42,7 @@ public class PhoneHud implements Hud.Overlay {
     private final GarageApp garageApp = new GarageApp();
     private final AuftraegeApp auftraege = new AuftraegeApp();
     private final ch.blockcity.activities.spiele.SpieleApp spiele = new ch.blockcity.activities.spiele.SpieleApp();
-    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new TaxiApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WegweiserApp(), new FlugApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.politik.PolitikApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new OevApp(), new TaxiApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WegweiserApp(), new FlugApp(), new WeatherApp(), camera, casino, new TreasureApp(), new ImmobilienApp(), auftraege, spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new FaehigkeitenApp(), new BoersenApp(), new BatzenApp(), new BerufeApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;

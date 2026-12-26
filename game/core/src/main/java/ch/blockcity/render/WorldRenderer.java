@@ -160,7 +160,7 @@ public class WorldRenderer implements Disposable {
         }
         ch.blockcity.entity.Player p = w.player;
         if (!all.kino() && !all.imFlug()) {
-            if (p.vehicle == null) { p.syncInstance(); if (!w.camera.firstPerson(w)) batch.render(p.instance, ctx.env); }
+            if (p.vehicle == null && p.verreist) { } else if (p.vehicle == null) { p.syncInstance(); if (!w.camera.firstPerson(w)) batch.render(p.instance, ctx.env); }
             else if (p.vehicle.showsRider() && p.vehicle.instance != null && !p.dead) renderRider(p, p.vehicle, 0);
         }
         for (int i = 0; i < w.systems.size; i++) {
