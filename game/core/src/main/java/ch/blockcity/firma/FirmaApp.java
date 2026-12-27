@@ -11,7 +11,7 @@ import ch.blockcity.ui.Hud;
 
 /** Handy-App FIRMA: eine Seite. Oben steht, was sie bringt, darunter zwei grosse Knöpfe: AUSBAUEN und WARE AUSLIEFERN. */
 public final class FirmaApp extends PhoneApp {
-    private static final int NEU = 20, NAME = 31, LOS = 35, AUSBAU = 100, LIEFERN = 101, FREUNDE = 102, WEG = 103, VERKAUF = 104, LADEN = 120, RAUS = 140, REITER = 900;
+    private static final int NEU = 20, NAME = 31, LOS = 35, AUSBAU = 100, LIEFERN = 101, FREUNDE = 102, WEG = 103, VERKAUF = 104, LADEN = 120, TILGEN = 105, RAUS = 140, REITER = 900;
     private int sektor, farbe, v = 1, h, platz; private boolean sicher, freunde;
     private float x, y, w, hh, m; private Hud hud; private Firma f;
 
@@ -41,8 +41,8 @@ public final class FirmaApp extends PhoneApp {
         fit(hud, "NEUE FIRMA: WAS SOLL SIE HERSTELLEN?", x, o(), w * .66f, 1.05f, GOLD, 0); fit(hud, "DU HAST " + MenuUi.chf(world.money), x + w, o(), w * .3f, .8f, GREEN, 2);
         float unten = y + m * 7.4f, oben = o() - m * 2.2f, g = m * .4f, bw = (w - 4 * g) / 5, bh = (oben - unten - g) / 2; for (int i = 0; i < Markt.N; i++) { float bx = x + i % 5 * (bw + g), by = oben - (i / 5 + 1) * bh - i / 5 * g; boolean an = i == sektor; box(hud, bx, by, bw, bh, an ? .75f : .16f, an ? .5f : .21f, an ? .12f : .29f, 1); fit(hud, Markt.BRANCHE[i], bx + bw / 2, by + bh * .72f, bw * .92f, 1, WHITE, 1); fit(hud, Firma.PRODUKT[i][0], bx + bw / 2, by + bh * .4f, bw * .92f, .7f, an ? WHITE : GRAY, 1); region(bx, by, bw, bh, NEU + i); }
         float zy = y + m * 4.2f, zh = m * 2.7f; int c = Firma.FARBEN[farbe]; box(hud, x, zy, w * .3f, zh, (c >> 16 & 255) / 400f, (c >> 8 & 255) / 400f, (c & 255) / 400f, 1); fit(hud, Firma.stil(v, h), x + w * .15f, zy + zh * .5f + hud.textHeight(1) / 2, w * .28f, 1, WHITE, 1); btn(hud, x + w * .31f, zy, w * .2f, zh, "ANDERER NAME", .75f, .18f, .46f, .38f, NAME);
-        fit(hud, "BRINGT DIR AB SOFORT CHF 300 PRO MINUTE", x + w, zy + zh * .5f + hud.textHeight(.8f) / 2, w * .46f, .8f, GREEN, 2);
-        int preis = Firma.GRUENDUNG; boolean geht = preis <= world.money; btn(hud, x, y, w, m * 3.4f, geht ? "GRÜNDEN FÜR " + MenuUi.chf(preis) : "DU BRAUCHST " + MenuUi.chf(preis), 1.15f, geht ? .2f : .3f, geht ? .6f : .24f, geht ? .35f : .24f, LOS);
+        int fehlt = f.fehlt(); boolean geht = f.bezahlbar(), kredit = geht && fehlt > 0; fit(hud, kredit ? "GEWINN 300, ZINS " + Firma.chf(Markt.get(world).zinsProMinute(Markt.get(world).kredit + fehlt)) + " PRO MINUTE" : "GEWINN CHF 300 PRO MINUTE", x + w, zy + zh * .5f + hud.textHeight(.8f) / 2, w * .46f, .8f, GREEN, 2);
+        int preis = Firma.GRUENDUNG; btn(hud, x, y, w, m * 3.4f, kredit ? "GRÜNDEN FÜR " + MenuUi.chf(preis) + ", DAVON " + MenuUi.chf(fehlt) + " AUF KREDIT" : geht ? "GRÜNDEN FÜR " + MenuUi.chf(preis) : "ZU VIEL SCHULDEN. DU BRAUCHST NOCH " + MenuUi.chf((int) ((long) Markt.get(world).kredit + fehlt - preis)), 1.15f, geht ? .2f : .3f, geht ? .6f : .24f, geht ? .35f : .24f, LOS);
     }
 
     // ---------------------------------------------------------------- Die eine Seite
@@ -53,7 +53,7 @@ public final class FirmaApp extends PhoneApp {
         float rest = o - y - g, eh = rest * .28f, bh = rest * .265f, zh = rest - eh - 2 * bh - 2.6f * g;
         // Was ich bekomme
         float anteil = f.meinAnteil(); box(hud, x, o - eh, w, eh, .1f, .2f, .16f, 1); fit(hud, "CHF " + Firma.chf(Math.round(f.gewinn() * anteil)) + " PRO MINUTE FÜR DICH", x + m, o - eh * .2f, w * .6f, 1.5f, GREEN, 0);
-        fit(hud, "STELLT HER: " + f.produkt(), x + w - m, o - eh * .22f, w * .34f, .8f, WHITE, 2); float t = 1 - f.bisAuszahlung() / 60; box(hud, x + m, o - eh * .82f, w - 2 * m, eh * .2f, .05f, .09f, .08f, 1); box(hud, x + m, o - eh * .82f, (w - 2 * m) * t, eh * .2f, .3f, .75f, .45f, 1); if (f.gastgeber == 0) fit(hud, "NÄCHSTE AUSZAHLUNG IN " + (int) Math.ceil(f.bisAuszahlung()) + " S", x + w / 2, o - eh * .82f + eh * .1f + hud.textHeight(.6f) / 2, w * .6f, .6f, WHITE, 1); o -= eh + g;
+        fit(hud, "STELLT HER: " + f.produkt(), x + w - m, o - eh * (Markt.get(world).kredit > 0 ? .12f : .22f), w * .34f, .8f, WHITE, 2); int schuld = Markt.get(world).kredit; if (schuld > 0) fit(hud, "ZINS: CHF " + Firma.chf(Markt.get(world).zinsProMinute(schuld)) + " PRO MINUTE", x + w - m, o - eh * .4f, w * .34f, .8f, RED, 2); float t = 1 - f.bisAuszahlung() / 60; box(hud, x + m, o - eh * .82f, w - 2 * m, eh * .2f, .05f, .09f, .08f, 1); box(hud, x + m, o - eh * .82f, (w - 2 * m) * t, eh * .2f, .3f, .75f, .45f, 1); if (f.gastgeber == 0) fit(hud, "NÄCHSTE AUSZAHLUNG IN " + (int) Math.ceil(f.bisAuszahlung()) + " S", x + w / 2, o - eh * .82f + eh * .1f + hud.textHeight(.6f) / 2, w * .6f, .6f, WHITE, 1); o -= eh + g;
         // Ausbauen
         int k = f.ausbauPreis(); boolean voll = f.stufe >= Firma.STUFEN, geht = !voll && f.baut <= 0 && world.money >= k;
         knopf(x, o - bh, w, bh, voll ? "ALLES AUSGEBAUT" : f.baut > 0 ? "WIRD GEBAUT, NOCH " + (int) Math.ceil(f.baut) + " S" : "AUSBAUEN FÜR CHF " + Firma.chf(k),
@@ -62,7 +62,7 @@ public final class FirmaApp extends PhoneApp {
         boolean unterwegs = MissionSystem.get(world).active instanceof Lieferung, frei = Lieferung.hindernis(world) == null;
         knopf(x, o - bh, w, bh, unterwegs ? "DU BIST GERADE UNTERWEGS" : f.grosskunde > 1 ? "GROSSKUNDE BELIEFERN" : "WARE AUSLIEFERN", unterwegs ? "FOLGE DEM ZIEL AUF DER KARTE" : "3 KUNDEN, JEDER ZAHLT DIR CHF " + Firma.chf(f.proKunde()) + ". LASTWAGEN STEHT BEREIT", frei ? .8f : .26f, frei ? .46f : .24f, frei ? .12f : .22f, LIEFERN);
         // Kleine Knöpfe
-        zh = Math.min(zh, m * 3); int n = f.nummer == 0 ? 3 : 2; float q = (w - (n - 1) * g) / n, a = x; if (n == 3) { klein(a, y, q, zh, f.teilhaber.size > 1 ? "FREUNDE DABEI: " + (f.teilhaber.size - 1) : "MIT FREUNDEN TEILEN", FREUNDE); a += q + g; }
+        zh = Math.min(zh, m * 3); int n = (f.nummer == 0 ? 3 : 2) + (schuld > 0 ? 1 : 0); float q = (w - (n - 1) * g) / n, a = x; if (schuld > 0) { klein(a, y, q, zh, "SCHULD ZAHLEN: CHF " + Firma.chf(schuld), TILGEN); a += q + g; } if (f.nummer == 0) { klein(a, y, q, zh, f.teilhaber.size > 1 ? "FREUNDE DABEI: " + (f.teilhaber.size - 1) : "MIT FREUNDEN TEILEN", FREUNDE); a += q + g; }
         klein(a, y, q, zh, "WEG ZUR FIRMA", WEG); a += q + g; if (f.gastgeber == 0) btn(hud, a, y, q, zh, sicher ? "WIRKLICH? NOCHMALS TIPPEN" : "VERKAUFEN: CHF " + Firma.chf(f.wert()), .75f, sicher ? .7f : .3f, .18f, .18f, VERKAUF); else klein(a, y, q, zh, sicher ? "WIRKLICH? NOCHMALS TIPPEN" : "AUSSTEIGEN", VERKAUF);
     }
 
@@ -78,12 +78,13 @@ public final class FirmaApp extends PhoneApp {
     @Override protected void press(int id) {
         f = Firma.get(world); ch.blockcity.audio.AudioSystem.play(world, "tippen", .5f); if (id != VERKAUF) sicher = false;
         if (id >= REITER) { f.waehle(id - REITER); f = Firma.get(world); freunde = false; freierPlatz(); return; }
-        if (!f.da) { if (id == NAME) { v++; h += 3; farbe = (farbe + 1) % 8; } else if (id == LOS) { if (!f.gruenden(v, h, farbe, sektor, platz)) say("DAFÜR FEHLT DIR GELD", 3); } else if (id >= NEU && id < NEU + Markt.N) sektor = id - NEU; return; }
+        if (!f.da) { if (id == NAME) { v++; h += 3; farbe = (farbe + 1) % 8; } else if (id == LOS) { if (!f.gruenden(v, h, farbe, sektor, platz)) say("Zahl zuerst alte Schulden zurück", 3); } else if (id >= NEU && id < NEU + Markt.N) sektor = id - NEU; return; }
         if (id >= RAUS && id < RAUS + 20) { String s = f.heraus(id - RAUS); if (s != null) say(s, 2.5f); return; }
         if (id >= LADEN && id < LADEN + 20) { if (Netz.zusammen() && id - LADEN < Netz.inst.leute.size) { Mitspieler p = Netz.inst.leute.get(id - LADEN); f.einladen(p); say("Einladung an " + p.name + " verschickt", 2.5f); } return; }
         switch (id) {
             case AUSBAU -> { String s = f.ausbauen(); if (s != null) say(s, 2.5f); }
             case LIEFERN -> { String s = Lieferung.hindernis(world); if (s != null) { say(s, 2.5f); return; } closePhone.run(); MissionSystem.get(world).begin(new Lieferung(f)); }
+            case TILGEN -> { Markt k = Markt.get(world); int n = k.tilgen(k.kredit); say(n <= 0 ? "Dafür fehlt dir Bargeld" : k.kredit == 0 ? "Schuldenfrei! Jetzt gehört alles dir" : "CHF " + Firma.chf(n) + " zurückbezahlt, es bleiben CHF " + Firma.chf(k.kredit), 3); if (n > 0) f.sichern(); }
             case FREUNDE -> freunde = true;
             case WEG -> { var o = Campus.get(world); if (o.anzahl() == 0) return; var p = o.ort(f.platz); Navigator n = Navigator.get(world); n.setWaypoint(p.x, p.z - 30, f.name); n.refresh(world); closePhone.run(); world.toast("Der Weg zu " + f.name + " ist auf der Karte.", 3); }
             case VERKAUF -> { if (!sicher) { sicher = true; return; } sicher = false; if (f.gastgeber != 0) f.heraus(0); else f.verkaufen(); freierPlatz(); }

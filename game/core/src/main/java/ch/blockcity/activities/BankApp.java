@@ -43,7 +43,7 @@ public class BankApp extends PhoneApp {
         float ah = (oben - unten - m * 1.5f) / 4; boolean da = betrag > 0;
         aktion(hud, rx, oben - ah, rw, ah, "EINZAHLEN", "BAR AUFS KONTO", da && betrag <= world.money, .15f, .55f, .35f, EIN);
         aktion(hud, rx, oben - 2 * ah - m * .5f, rw, ah, "ABHEBEN", "VOM KONTO IN BAR", da && betrag <= e.bank, .2f, .4f, .65f, AB);
-        aktion(hud, rx, oben - 3 * ah - m, rw, ah, "KREDIT NEHMEN", "MONATLICH " + MenuUi.chf(Math.round((k.kredit + betrag) * k.kreditzins() / 1200)), da && k.kredit + betrag <= k.kreditLimite(), .5f, .34f, .14f, NIMM);
+        aktion(hud, rx, oben - 3 * ah - m, rw, ah, "KREDIT NEHMEN", "KOSTET PRO MINUTE " + MenuUi.chf(k.zinsProMinute(k.kredit + betrag)), da && k.kredit + betrag <= k.kreditLimite(), .5f, .34f, .14f, NIMM);
         aktion(hud, rx, oben - 4 * ah - m * 1.5f, rw, ah, "KREDIT TILGEN", k.kredit > 0 ? "SCHULD " + MenuUi.chf(k.kredit) : "KEINE SCHULD", da && k.kredit > 0, .45f, .25f, .4f, TILGE);
     }
     private void aktion(Hud hud, float x, float y, float w, float h, String a, String b, boolean an, float r, float g, float bl, int id) {

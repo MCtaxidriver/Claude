@@ -94,7 +94,7 @@ public final class Firma implements GameSystem {
     }
     private void ladenEigene() { if (p != null) try { String s = p.getString(fach(), ""); if (s.startsWith("1;")) { leer(); alt = s; } else lesen(s); } catch (RuntimeException e) { System.out.println("[FIRMA] Stand unlesbar: " + e); leer(); } }
     /** Speichert zusammen mit dem Geld, damit beides immer zueinander passt. */
-    private void sichern() { sendeT = 0; SaveSystem s = SaveSystem.get(w); if (s != null) s.save(); }
+    void sichern() { sendeT = 0; SaveSystem s = SaveSystem.get(w); if (s != null) s.save(); }
     /** Wird von SaveSystem aufgerufen, wenn der Spielstand geschrieben wird. */
     public void schreibePrefs() {
         if (p == null || ch.blockcity.debug.TestScenario.env() != null) return;
@@ -118,7 +118,7 @@ public final class Firma implements GameSystem {
     public int bauGebaeude() { return stufe >= STUFEN ? -1 : NEUBAU[stufe + 1]; }
     public static int[] gelaende(int stufe) { return GELAENDE[MathUtils.clamp(stufe, 0, STUFEN)]; }
     /** Verdienst pro Kunde auf einer Lieferfahrt. */
-    public int proKunde() { return (700 + gewinn()) * Math.max(1, grosskunde); }
+    public int proKunde() { return (700 + gewinn() / 10) * Math.max(1, grosskunde); }
     public float bisAuszahlung() { return erste(w).minute; }
     private static int bezahlt(int stufe) { int x = GRUENDUNG; for (int i = 2; i <= stufe; i++) x += AUSBAU[i]; return x; }
     /** Was ein Käufer für die Firma zahlt: 60 Prozent von allem, was hineingesteckt wurde. */
@@ -130,9 +130,13 @@ public final class Firma implements GameSystem {
     private Mitspieler da(Teilhaber t) { if (Netz.zusammen()) for (Mitspieler m : Netz.inst.leute) if (m.name.equals(t.name)) return m; return null; }
     public boolean anwesend(Teilhaber t) { return t == ich() || da(t) != null || gastgeber != 0 && t == teilhaber.first(); }
 
+    /** Was mir zum Gründen fehlt. Das gibt die Bank, solange alle meine Schulden zusammen nicht mehr sind als der Preis. */
+    public int fehlt() { return Math.max(0, GRUENDUNG - w.money); }
+    public boolean bezahlbar() { return fehlt() == 0 || (long) Markt.get(w).kredit + fehlt() <= GRUENDUNG; }
+
     // ---------------------------------------------------------------- Die drei Dinge, die ich tun kann
     public boolean gruenden(int v, int h, int farbe, int sektor, int platz) {
-        if (da || !w.spendMoney(GRUENDUNG, "Firma gegründet")) return false;
+        if (da || !bezahlbar()) return false; if (fehlt() > 0) Markt.get(w).startkredit(fehlt(), GRUENDUNG); if (!w.spendMoney(GRUENDUNG, "Firma gegründet")) return false;
         if (meineFirmen() == 0) erste(w).minute = 60; leer(); da = true; stufe = 1; vorne = v; hinten = h; name = stil(v, h); this.farbe = farbe; this.sektor = sektor; this.platz = platz;
         Teilhaber t = new Teilhaber(); t.name = meinName(); t.anteil = 1; teilhaber.add(t);
         w.toast(name + " ist gegründet und bringt dir CHF " + gewinn() + " pro Minute.", 6, GOLD); AudioSystem.play(w, "erfolg", 1);
