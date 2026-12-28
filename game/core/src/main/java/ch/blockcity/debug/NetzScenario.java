@@ -177,6 +177,7 @@ final class NetzScenario {
             case "leiter" -> System.out.println(ch.blockcity.innen.Leitern.get(w).debug(b[1]));
             case "schnee" -> ch.blockcity.world.Winter.vorgabe = Integer.parseInt(b[1]);
             case "ebenen" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.ebenen(Float.parseFloat(b[1])));
+            case "leihen" -> { var kr = ch.blockcity.economy.Markt.get(w); int kn = Integer.parseInt(b[1]); System.out.println("[LEIHEN] " + kn + " " + kr.aufnehmen(kn) + " kredit " + kr.kredit + " limite " + kr.kreditLimite() + " geld " + w.money); }
             case "messen" -> { if (b[1].equals("an")) { ch.blockcity.render.CityRenderer.letzter.messwerte(); ch.blockcity.render.CityRenderer.messung = true; } else System.out.println(ch.blockcity.render.CityRenderer.letzter.messwerte()); }
             case "stuecke" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.alleBauen());
             case "punkte" -> System.out.println("[PUNKTE] " + ch.blockcity.render.CityRenderer.statVerts + " in " + ch.blockcity.render.CityRenderer.statLive + " fps " + com.badlogic.gdx.Gdx.graphics.getFramesPerSecond());
