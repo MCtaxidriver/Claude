@@ -50,6 +50,7 @@ public class Car extends Vehicle {
     private float prevSpeed, steerIn, latAcc;
     private final Node[] wheels = new Node[6];
     private Node aufbau, tuer, tuerloch; private float tuerT, feder; private static final float TUER = .85f;
+    @Override public float dachHoehe() { return type == null ? 2f : type.style == VehicleType.STYLE_TRUCK ? 3.7f : type.style == VehicleType.STYLE_BUS ? 3.3f : type.wheelR + type.bodyH + type.cabinH + .2f; }
     /** Die Fahrertüre geht kurz auf und wieder zu. */
     @Override public void tuerAuf() { tuerT = TUER; }
     private final Node[] smoke = new Node[3];

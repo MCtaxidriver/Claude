@@ -20,7 +20,7 @@ public final class Ortstafel implements GameSystem, Hud.Overlay {
     }
     public static void install(GameScreen s) { s.hud.overlays.add(get(s.world)); }
     @Override public void draw(GameWorld world, Hud hud) {
-        if (zeit <= 0 || zeigt < 0 || w.paused || hud.hideHud || ch.blockcity.activities.PhoneHud.istOffen() || w.city.fremd != null || Netzplan.get(w).karte.laeuft()) return; float W = hud.W(), H = hud.H(), s = hud.scale, a = Math.min(1, Math.min(zeit * 1.6f, (4.6f - zeit) * 2.5f)), g = 2.2f; String n = (String) ORTE[zeigt][0], t = (String) ORTE[zeigt][4]; float b = Math.max(hud.textWidth(n, g), hud.textWidth(t, .7f)) + 40 * s, y = H * .64f, th = hud.textHeight(g);
-        hud.box(W / 2 - b / 2, y - th - 32 * s, b, th + 44 * s, .03f, .05f, .09f, .62f * a); hud.box(W / 2 - b / 2, y + 10 * s, b, 2 * s, 1, .85f, .3f, a); GOLD.a = a; GRAU.a = a; hud.drawText(n, W / 2, y, g, GOLD, 1); hud.drawText(t, W / 2, y - th - 10 * s, .7f, GRAU, 1); GOLD.a = GRAU.a = 1;
+        if (zeit <= 0 || zeigt < 0 || w.paused || hud.hideHud || ch.blockcity.activities.PhoneHud.istOffen() || w.city.fremd != null || Netzplan.get(w).karte.laeuft()) return; float W = hud.W(), H = hud.H(), s = hud.scale, a = Math.min(1, Math.min(zeit * 1.6f, (4.6f - zeit) * 2.5f)), g = 1.45f; boolean faehrt = w.player.vehicle != null; String n = (String) ORTE[zeigt][0], t = (String) ORTE[zeigt][4]; float b = Math.max(hud.textWidth(n, g), faehrt ? 0 : hud.textWidth(t, .6f)) + 26 * s, th = hud.textHeight(g), y = H - hud.textHeight(1.4f) - 20 * s + 14 * s * (1 - a); // oben im Himmel, die Strasse bleibt frei
+        if (!faehrt) hud.box(W / 2 - b / 2, y - th - 22 * s, b, th + 28 * s, .03f, .05f, .09f, .4f * a); hud.box(W / 2 - b * .3f, y - th - (faehrt ? 7 : 21) * s, b * .6f, 2 * s, 1, .85f, .3f, a); GOLD.a = a; GRAU.a = a; hud.drawText(n, W / 2, y, g, GOLD, 1); if (!faehrt) hud.drawText(t, W / 2, y - th - 6 * s, .6f, GRAU, 1); GOLD.a = GRAU.a = 1;
     }
 }

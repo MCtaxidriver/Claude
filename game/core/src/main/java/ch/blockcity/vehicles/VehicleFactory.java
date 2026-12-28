@@ -65,8 +65,8 @@ public final class VehicleFactory {
         c.width = t.width;
         c.wheelRadius = t.wheelR;
         c.police = t.police;
-        if (t.style == VehicleType.STYLE_BIKE) { c.riderY = 0.09f; c.riderZ = -0.25f; c.riderLegDeg = -60f; c.riderArmDeg = -55f; }
-        if (t.id.equals("schlitten")) { c.riderY = -0.32f; c.riderZ = -0.3f; c.riderLegDeg = -82f; c.riderArmDeg = -40f; c.rollwiderstand = 0.05f; c.hangkraft = 10.5f; }
+        if (t.style == VehicleType.STYLE_BIKE) { c.riderY = 0.09f; c.riderZ = -0.25f; c.riderLegDeg = -66f; c.riderKnieDeg = 86f; c.riderArmDeg = -62f; c.riderEllDeg = -14f; c.riderBeuge = 14f; if (t.id.equals("sportbike")) { c.riderBeuge = 34f; c.riderArmDeg = -84f; c.riderKnieDeg = 100f; } if (t.id.equals("scooter")) { c.riderY = .02f; c.riderZ = -.32f; c.riderLegDeg = -80f; c.riderKnieDeg = 62f; c.riderBeuge = 2f; c.riderArmDeg = -50f; } }
+        if (t.id.equals("schlitten")) { c.riderY = -0.32f; c.riderZ = -0.3f; c.riderLegDeg = -82f; c.riderKnieDeg = 6f; c.riderBeuge = -8f; c.riderArmDeg = -40f; c.rollwiderstand = 0.05f; c.hangkraft = 10.5f; }
         c.radius = MathUtils.clamp(Math.max(t.width * 0.5f + 0.15f, t.length * 0.26f), 0.8f, 2.2f);
     }
 

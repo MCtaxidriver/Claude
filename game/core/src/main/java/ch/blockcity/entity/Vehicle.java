@@ -53,6 +53,9 @@ public abstract class Vehicle extends Actor {
     /** Jemand steigt ein oder aus. */
     public void tuerAuf() { }
 
+    /** Ungefähre Höhe des Dachs über dem Boden. */
+    public float dachHoehe() { return 2f; }
+
     /** Kamera: Abstand und Höhe hinter dem Fahrzeug. */
     public float cameraDistance() { return 9f; }
     public float cameraHeight() { return 3.5f; }
