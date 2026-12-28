@@ -15,7 +15,7 @@ public final class AufgabenApp extends PhoneApp {
     @Override public String title() { return "AUFGABEN"; }
     @Override public boolean gross() { return true; }
     @Override public void onOpen() { super.onOpen(); Berufe.neuLaden(); }
-    private Array<StoryMission> liste(int i) { StorySystem s = StorySystem.get(world); if (i < 2) return i == 0 ? s.missionen : s.agenten; Array<StoryMission> a = new Array<>(); for (StoryMission m : s.einsaetze) if (ch.blockcity.agent.TyrannenApp.IDS.contains(m.id) == (i == 2)) a.add(m); return a; }
+    private Array<StoryMission> liste(int i) { StorySystem s = StorySystem.get(world); if (i < 2) return i == 0 ? s.missionen : s.agenten; Array<StoryMission> a = new Array<>(); for (StoryMission m : s.einsaetze) if (!ch.blockcity.story.Coup.IDS.contains(m.id) && ch.blockcity.agent.TyrannenApp.IDS.contains(m.id) == (i == 2)) a.add(m); return a; }
     private StoryMission naechste(int i) { StorySystem s = StorySystem.get(world); if (i == 0) return s.naechste(); for (StoryMission m : liste(i)) if (!s.fertig(m) && s.agentOffen(m)) return m; return null; }
     private static float k(int f, int s) { return (f >> s & 255) / 255f; }
     @Override protected void draw(Hud hud, float x, float y, float w, float h, float m) {

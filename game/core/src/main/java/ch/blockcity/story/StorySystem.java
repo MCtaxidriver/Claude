@@ -43,7 +43,7 @@ public final class StorySystem implements GameSystem {
     public StorySystem(GameWorld w) {
         welt = w;
         Kapitel.alle(missionen);
-        Agentenfall.alle(agenten); Einsaetze.alle(einsaetze); Tyrannen.alle(einsaetze);
+        Agentenfall.alle(agenten); Einsaetze.alle(einsaetze); Tyrannen.alle(einsaetze); Coup.alle(einsaetze);
         for (StoryMission m : missionen) m.sys = this;
         for (StoryMission m : agenten) m.sys = this; for (StoryMission m : einsaetze) m.sys = this;
     }
