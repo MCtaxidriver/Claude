@@ -174,7 +174,7 @@ public class CameraController {
         // Ziel leicht glätten (gegen Ruckeln bei Stufen/Kollisionen), aber nicht seitlich schwammig
         if (!hasSmooth || dt >= 1f || smoothTarget.dst2(target) > 100f) { smoothTarget.set(target); hasSmooth = true; }
         else {
-            boolean flug = v == null && ch.blockcity.world.Falke.fliegt(); // bei 180 m/s hängt die Kamera sonst weit zurück
+            boolean flug = v == null && (ch.blockcity.world.Falke.fliegt() || ch.blockcity.spass.Luft.fliegt()); // bei 180 m/s hängt die Kamera sonst weit zurück
             float ky = flug ? 1 : Math.min(1f, 12f * dt), kxz = flug ? 1 : Math.min(1f, 30f * dt);
             smoothTarget.x += (target.x - smoothTarget.x) * kxz;
             smoothTarget.z += (target.z - smoothTarget.z) * kxz;
@@ -204,7 +204,7 @@ public class CameraController {
         float unten = (w.city.keller != null ? w.city.keller.y : w.city.boden(desired.x, desired.z)) + 0.4f; // hinter der Kellerwand liegt sonst wieder die Wiese
         if (desired.y < unten) desired.y = unten;
         if (v != null && !v.isAircraft() && d < v.length * .5f + 1.4f) desired.y = Math.max(desired.y, v.pos.y + v.dachHoehe() + 1.1f); // Wand im Rücken: lieber von oben schauen als in den Laderaum
-        float k = dt >= 1f || ch.blockcity.world.Falke.fliegt() ? 1f : Math.min(1f, 18f * dt);
+        float k = dt >= 1f || ch.blockcity.world.Falke.fliegt() || ch.blockcity.spass.Luft.fliegt() ? 1f : Math.min(1f, 18f * dt);
         cam.position.lerp(desired, k);
         if (!drin && w.city.keller == null) cam.position.y = Math.max(cam.position.y, w.city.boden(cam.position.x, cam.position.z) + 0.3f);
         schnitt = false; wandnah = false;

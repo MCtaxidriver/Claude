@@ -26,7 +26,7 @@ final class Nachbild {
             + "  vec3 x=0.5*(texture2D(u_bild,v_uv-r*0.1667).rgb+texture2D(u_bild,v_uv+r*0.1667).rgb); vec3 y=x*0.5+0.25*(texture2D(u_bild,v_uv-r*0.5).rgb+texture2D(u_bild,v_uv+r*0.5).rgb); float l=dot(y,w); m=l<lo||l>hi?x:y; }\n"
             + " m+=texture2D(u_schein,v_uv).rgb*u_mass.x+texture2D(u_strahlen,v_uv).rgb*u_sonnenfarbe*u_mass.y;\n"
             // Kontrast als S-Kurve, etwas mehr Farbe, Lichter warm und Schatten kühl
-            + " m=min(m*1.06,vec3(1.35)); m=m/(1.0+max(m-0.82,0.0)*0.75); m=mix(m,m*m*(3.0-2.0*m),u_mass.z); float g=dot(m,w); m=mix(vec3(g),m,1.1); m+=(g-0.45)*vec3(0.035,0.008,-0.035);\n"
+            + " m=min(m*1.06,vec3(1.35)); m=m/(1.0+max(m-0.9,0.0)*0.6); m=mix(m,m*m*(3.0-2.0*m),u_mass.z); float g=dot(m,w); m=mix(vec3(g),m,1.1); m+=(g-0.45)*vec3(0.035,0.008,-0.035);\n"
             + " vec2 q=v_uv-0.5; m*=1.0-u_mass.w*dot(q,q)*1.3;\n gl_FragColor=vec4(m,1.0); }";
 
     private final Mesh netz = new Mesh(true, 3, 0, new VertexAttribute(1, 2, "a_position"));
@@ -60,7 +60,7 @@ final class Nachbild {
         if (st) { s.begin(); strahl.bind(); kopie.bind(0); strahl.setUniformi("u_bild", 0); strahl.setUniformf("u_sonne", sx, sy); strahl.setUniformf("u_seite", w / (float) h); netz.render(strahl, GL20.GL_TRIANGLES); s.end(); }
         com.badlogic.gdx.graphics.glutils.HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         fertig.bind(); s.getColorBufferTexture().bind(2); a.getColorBufferTexture().bind(1); kopie.bind(0);
-        fertig.setUniformi("u_bild", 0); fertig.setUniformi("u_schein", 1); fertig.setUniformi("u_strahlen", 2); fertig.setUniformf("u_pixel", 1f / w, 1f / h); fertig.setUniformf("u_mass", MathUtils.lerp(.22f, .75f, nacht), st ? strahlen * .5f : 0, MathUtils.lerp(.14f, .08f, nacht), .28f); fertig.setUniformf("u_sonnenfarbe", farbe.r + .25f, farbe.g + .2f, farbe.b + .15f);
+        fertig.setUniformi("u_bild", 0); fertig.setUniformi("u_schein", 1); fertig.setUniformi("u_strahlen", 2); fertig.setUniformf("u_pixel", 1f / w, 1f / h); fertig.setUniformf("u_mass", MathUtils.lerp(.22f, .75f, nacht), st ? strahlen * .5f : 0, MathUtils.lerp(.14f, .08f, nacht), .18f); fertig.setUniformf("u_sonnenfarbe", farbe.r + .25f, farbe.g + .2f, farbe.b + .15f);
         netz.render(fertig, GL20.GL_TRIANGLES);
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0); Gdx.gl.glDepthMask(true); Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
     }

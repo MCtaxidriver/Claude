@@ -170,6 +170,7 @@ public class Player extends Character {
             return;
         }
         if (world.city.fremd != null && world.city.fremd.schwerkraft() == 0) { schweben(world, c, dt); return; }
+        if (ch.blockcity.spass.Luft.steuern(world, this, c, dt)) { reachVehicle = null; return; }
         boolean drin = world.city.innen != null && world.city.innen.drin(pos);
         Vehicle reach = drin ? null : findEnterable(world); // im Haus erreiche ich kein Auto durch die Wand
         reachVehicle = reach;
@@ -279,8 +280,8 @@ public class Player extends Character {
             return;
         }
         super.syncInstance();
-        float neig = ch.blockcity.world.Falke.neigung(ch.blockcity.activities.Cheats.world);
-        if (neig > .5f && vehicle == null && instance != null) instance.transform.translate(0, .9f, 0).rotate(Vector3.X, neig).translate(0, -.9f, 0);
+        GameWorld welt = ch.blockcity.activities.Cheats.world; float neig = ch.blockcity.world.Falke.neigung(welt) + ch.blockcity.spass.Luft.neigung(welt);
+        if (neig > .5f && vehicle == null && instance != null) instance.transform.translate(0, .9f, 0).rotate(Vector3.Z, ch.blockcity.spass.Luft.schraeg(welt)).rotate(Vector3.X, neig).translate(0, -.9f, 0);
     }
 
     /** Im Flug mit dem Anzug: Arme nach hinten, Beine gestreckt. */
@@ -291,6 +292,9 @@ public class Player extends Character {
             giesst -= com.badlogic.gdx.Gdx.graphics.getDeltaTime();
             pose[ARM_L] = -52; pose[ARM_R] = -56; pose[ELL_L] = -38; pose[ELL_R] = -30; pose[SEIT_L] = pose[SEIT_R] = -13; pose[BEUGE] = 13; pose[DREH] = 7 * com.badlogic.gdx.math.MathUtils.sin(t * 3.4f); pose[KNIE_L] = pose[KNIE_R] = 9; pose[BEIN_L] = pose[BEIN_R] = -6; pose[HOCH] = -.015f;
             return;
+        }
+        if (ch.blockcity.spass.Luft.fliegt() && vehicle == null) { // Wingsuit: Arme und Beine gespreizt
+            float z = MathUtils.sin(t * 9) * 2; pose[ARM_L] = pose[ARM_R] = z; pose[SEIT_L] = pose[SEIT_R] = 62 + z; pose[ELL_L] = pose[ELL_R] = 0; pose[BEIN_L] = pose[BEIN_R] = 6; pose[KNIE_L] = pose[KNIE_R] = 6; pose[BEUGE] = 0; nickZiel = -30; return;
         }
         if (!ch.blockcity.world.Falke.fliegt() || vehicle != null) return;
         float k = Math.min(1, tempo / 25), w = MathUtils.sin(t * 5) * 3;

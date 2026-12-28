@@ -86,6 +86,7 @@ final class NetzScenario {
             leben0 = v.health; tempo0 = v.speed; v.health = v.maxHealth; leben0 = v.health;
             if ((ringLog -= dt) < 0) { ringLog = 10; System.out.printf("[FAHRT] t=%.0f punkt %d/%d tempo %.0f km/h %s%n", t, pi, nk, v.speed * 3.6f, ch.blockcity.minigames.Minigames.get(w).rennstand()); }
         }
+        if (halten.contains("ring")) ch.blockcity.spass.Luft.get(w).probe();
         if (halten.contains("gleit")) { w.player.vel.setZero(); w.player.pos.x += com.badlogic.gdx.math.MathUtils.sin(w.player.yaw) * 120 / 30f; w.player.pos.z += com.badlogic.gdx.math.MathUtils.cos(w.player.yaw) * 120 / 30f; w.player.pos.y = w.city.oben(w.player.pos.x, w.player.pos.z, 500) + .1f; w.camera.snapTo(w); }
         if (halten.contains("vor")) c.moveY = 1; if (halten.contains("nitro")) c.sprint = true; if (halten.contains("hoch")) c.jump = true; if (halten.contains("zug")) c.moveY = -1; if (halten.contains("gas")) c.up = true; if (halten.contains("sinke")) c.down = true; if (halten.contains("rechts")) c.moveX = .8f; if (halten.contains("links")) c.moveX = -.8f; if (halten.contains("hand")) c.brake = true; if (halten.contains("hopp") && (int) (t * 10) % 25 == 0) c.hopp = true;
         if (halten.contains("log") && w.player.vehicle instanceof ch.blockcity.entity.Car q) System.out.printf("[AUTO] t=%.2f y=%.2f boden=%.2f v=%.1f slip=%.1f vy=%.1f luft=%b drift=%.2f gier=%.2f leben=%.0f%n", t, q.pos.y, w.groundHeight(q.pos.x, q.pos.z, q.pos.y), q.speed, q.slip, q.stVy, q.stAir, q.drift, q.yaw, q.health);
@@ -178,6 +179,8 @@ final class NetzScenario {
             case "schnee" -> ch.blockcity.world.Winter.vorgabe = Integer.parseInt(b[1]);
             case "ebenen" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.ebenen(Float.parseFloat(b[1])));
             case "sitzen" -> { ch.blockcity.npc.Pedestrian best = null; float bd = 1e9f; for (var np : w.npcs) if (np instanceof ch.blockcity.npc.Pedestrian pe && pe.state == ch.blockcity.npc.Pedestrian.State.SIT && !pe.standWait) { float dd = pe.pos.dst2(w.player.pos); if (dd < bd) { bd = dd; best = pe; } } System.out.println("[SITZEN] " + (best == null ? "niemand" : best.pos + " boden " + w.city.boden(best.pos.x, best.pos.z))); if (best != null) { w.player.pos.set(best.pos.x + com.badlogic.gdx.math.MathUtils.sin(best.yaw + .7f) * 3, best.pos.y, best.pos.z + com.badlogic.gdx.math.MathUtils.cos(best.yaw + .7f) * 3); w.player.yaw = w.camera.yaw = com.badlogic.gdx.math.MathUtils.atan2(best.pos.x - w.player.pos.x, best.pos.z - w.player.pos.z); w.player.yaw += 1.2f; w.camera.yaw += .25f; w.camera.snapTo(w); } }
+            case "luft" -> System.out.println(ch.blockcity.spass.Luft.get(w).debug(rest(b)));
+            case "abriss" -> System.out.println(ch.blockcity.spass.Abriss.get(w).debug(rest(b)));
             case "leihen" -> { var kr = ch.blockcity.economy.Markt.get(w); int kn = Integer.parseInt(b[1]); System.out.println("[LEIHEN] " + kn + " " + kr.aufnehmen(kn) + " kredit " + kr.kredit + " limite " + kr.kreditLimite() + " geld " + w.money); }
             case "messen" -> { if (b[1].equals("an")) { ch.blockcity.render.CityRenderer.letzter.messwerte(); ch.blockcity.render.CityRenderer.messung = true; } else System.out.println(ch.blockcity.render.CityRenderer.letzter.messwerte()); }
             case "stuecke" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.alleBauen());
@@ -383,4 +386,6 @@ final class NetzScenario {
         int wer = f ? ((ch.blockcity.netz.Fremd) a).spur().wer : n.ich, nummer = f ? ((ch.blockcity.netz.Fremd) a).spur().nr : a.netzNr;
         return String.format(java.util.Locale.ROOT, " %d/%d:%.1f:%.1f", wer, nummer, a.pos.x, a.pos.z);
     }
+    /** Alles nach dem Namen des Befehls, mit Doppelpunkten verbunden. */
+    private static String rest(String[] b) { return String.join(":", java.util.Arrays.copyOfRange(b, 1, b.length)); }
 }

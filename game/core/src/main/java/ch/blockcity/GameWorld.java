@@ -156,6 +156,8 @@ public class GameWorld {
         systems.add(new ch.blockcity.verkehr.Hafenkran(this));
         systems.add(new ch.blockcity.world.LoseSachen(this));
         systems.add(new ch.blockcity.world.Adressen(this));
+        systems.add(new ch.blockcity.spass.Luft(this));
+        systems.add(new ch.blockcity.spass.Abriss(this));
         systems.add(new ch.blockcity.anlass.Fasnacht(this));
         systems.add(new ch.blockcity.vehicles.Driftspur(this));
         systems.add(new ch.blockcity.anlass.Katastrophe(this));
@@ -188,6 +190,8 @@ public class GameWorld {
         ch.blockcity.betrieb.Bauernhof.get(this).aufstellen();
         ch.blockcity.world.Adressen.get(this).aufstellen();
         ch.blockcity.verkehr.Hafenkran.get(this).aufstellen();
+        ch.blockcity.spass.Luft.get(this).aufstellen();
+        ch.blockcity.spass.Abriss.get(this).aufstellen();
         ch.blockcity.verkehr.Taxi.get(this).aufstellen();
         ch.blockcity.verkehr.Bus.get(this).aufstellen();
         ch.blockcity.npc.Tiere.get(this).aufstellen(city);

@@ -150,6 +150,8 @@ public class AircraftSystem implements GameSystem {
 
     private boolean gleit;
     private float auftrieb;
+    /** Öffnet den Schirm sofort, zum Beispiel nach dem Wingsuit. */
+    public void schirm() { chuting = true; gleit = false; }
     /** Start mit dem Gleitschirm von einem Gipfel. */
     public void gleiten(GameWorld w) {
         Player p = w.player;
