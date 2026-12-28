@@ -153,6 +153,8 @@ public class GameWorld {
         systems.add(new ch.blockcity.betrieb.Bauernhof(this));
         systems.add(new ch.blockcity.betrieb.Hinterzimmer(this));
         systems.add(new ch.blockcity.innen.Leitern(this));
+        systems.add(new ch.blockcity.verkehr.Hafenkran(this));
+        systems.add(new ch.blockcity.world.LoseSachen(this));
         systems.add(new ch.blockcity.world.Adressen(this));
         systems.add(new ch.blockcity.anlass.Fasnacht(this));
         systems.add(new ch.blockcity.vehicles.Driftspur(this));
@@ -185,6 +187,7 @@ public class GameWorld {
         ch.blockcity.betrieb.Restaurant.get(this).aufstellen();
         ch.blockcity.betrieb.Bauernhof.get(this).aufstellen();
         ch.blockcity.world.Adressen.get(this).aufstellen();
+        ch.blockcity.verkehr.Hafenkran.get(this).aufstellen();
         ch.blockcity.verkehr.Taxi.get(this).aufstellen();
         ch.blockcity.verkehr.Bus.get(this).aufstellen();
         ch.blockcity.npc.Tiere.get(this).aufstellen(city);
@@ -217,7 +220,7 @@ public class GameWorld {
             for (int i = 0; i < vehicles.size; i++) {
                 Vehicle v = vehicles.get(i);
                 if (imAll && v.pos.x < CityMap.WORLD_SIZE) continue; // auf der Erde steht alles still
-                if (v.driver == null) v.updateIdle(this, dt);
+                if (v.driver == null && !v.amHaken) v.updateIdle(this, dt);
             }
             for (int i = 0; i < systems.size; i++) {
                 if (imAll && !systems.get(i).auchImAll()) continue;
@@ -243,7 +246,7 @@ public class GameWorld {
     /** Habe ich ein Menü offen, während andere da sind, leben meine Passanten und Autos weiter. Sonst stünden sie bei allen still. */
     private void nurStadt(float dt) {
         time += dt;
-        for (int i = 0; i < vehicles.size; i++) { Vehicle v = vehicles.get(i); if (v.driver == null) v.updateIdle(this, dt); }
+        for (int i = 0; i < vehicles.size; i++) { Vehicle v = vehicles.get(i); if (v.driver == null && !v.amHaken) v.updateIdle(this, dt); }
         for (int i = 0; i < systems.size; i++) {
             GameSystem s = systems.get(i);
             if (s instanceof ch.blockcity.vehicles.TrafficSystem || s instanceof ch.blockcity.npc.PedestrianSystem || s instanceof ch.blockcity.police.PoliceSystem && wantedLevel == 0 || s instanceof ch.blockcity.weather.WeatherSystem) s.update(this, dt);

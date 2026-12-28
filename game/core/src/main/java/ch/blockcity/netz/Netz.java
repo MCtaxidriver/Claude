@@ -248,6 +248,8 @@ public final class Netz {
             case "KS", "KR" -> ch.blockcity.anlass.Katastrophe.get(welt).vonNetz(m, p);
             case "BA", "BJ", "BP", "BZ", "BK", "BT", "BE" -> ch.blockcity.fussball.Stadion.get(welt).vonNetz(m, p);
             case "HA", "HR" -> ch.blockcity.tier.Haustier.get(welt).vonNetz(m, p);
+            case "XK", "XS" -> ch.blockcity.verkehr.Hafenkran.get(welt).vonNetz(p);
+            case "LO" -> ch.blockcity.world.LoseSachen.get(welt).vonNetz(p);
             case "GE" -> ch.blockcity.tier.Gesten.los(m, Integer.parseInt(p[2]));
             case "RD" -> { m.radio = Integer.parseInt(p[2]); m.radioPos = f(p[3]); if (welt.player.vehicle instanceof Geist g && g.wer == m) ch.blockcity.audio.AudioSystem.radioVonNetz(m.radio, m.radioPos); }
             case "RW" -> { if (Integer.parseInt(p[2]) == ich && m.beifahrerVon == ich) { ch.blockcity.audio.AudioSystem.radioVonNetz(Integer.parseInt(p[3]), -1); radioTakt = .15f; } }

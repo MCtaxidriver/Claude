@@ -120,6 +120,7 @@ public final class Strassenbild {
                 break;
             }
             case PLAZA: {
+                if (city.umgefahren(x, z)) break;
                 if (city.tile(x, z - 1) == PARK && hash(x, z, 12) > 0.5f) bench(wx + 4, wz + 1.5f, true);
                 else if (city.tile(x, z + 1) == PARK && hash(x, z, 13) > 0.5f) bench(wx + 4, wz + 6.5f, true);
                 break;
@@ -150,7 +151,7 @@ public final class Strassenbild {
                 float h = hash(x, z, 19);
                 {
                     if (h < 0.035f) palm(wx + 1 + h * 100, wz + 1 + hash(x, z, 20) * 6, h);
-                    else if (h < 0.06f && city.tile(x + 1, z) == BEACH && city.tile(x, z + 1) == BEACH && city.tile(x + 1, z + 1) == BEACH) umbrella(wx + 1 + hash(x, z, 21) * 6, wz + 1 + hash(x, z, 22) * 6, h);
+                    else if (h < 0.06f && !city.umgefahren(x, z) && city.tile(x + 1, z) == BEACH && city.tile(x, z + 1) == BEACH && city.tile(x + 1, z + 1) == BEACH) umbrella(wx + 1 + hash(x, z, 21) * 6, wz + 1 + hash(x, z, 22) * 6, h);
                 }
                 break;
             }

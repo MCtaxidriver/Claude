@@ -171,6 +171,8 @@ final class NetzScenario {
             case "profil" -> { float x = Float.parseFloat(b[1]), z0 = Float.parseFloat(b[2]), z1 = Float.parseFloat(b[3]); StringBuilder q = new StringBuilder(); for (float z = z0; z <= z1; z += .5f) q.append(String.format("%.1f:%.2f/%.2f ", z, w.city.oben(x, z, 50), w.city.oben(x, z, 0))); System.out.println("[WO] " + q); }
             case "schwarz" -> System.out.println(ch.blockcity.betrieb.Hinterzimmer.get(w).debug(b[1]));
             case "adresse" -> System.out.println(ch.blockcity.world.Adressen.get(w).debug(b[1]));
+            case "kran" -> System.out.println(ch.blockcity.verkehr.Hafenkran.get(w).debug(b[1]));
+            case "lose" -> System.out.println(ch.blockcity.world.LoseSachen.get(w).debug(b[1]));
             case "leiter" -> System.out.println(ch.blockcity.innen.Leitern.get(w).debug(b[1]));
             case "schnee" -> ch.blockcity.world.Winter.vorgabe = Integer.parseInt(b[1]);
             case "stuecke" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.alleBauen());

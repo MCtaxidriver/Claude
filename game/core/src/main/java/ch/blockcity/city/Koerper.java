@@ -53,6 +53,7 @@ public final class Koerper {
         von[m.buildings.size] = k.size / N;
         float[] f = m.festeTeile.items;
         for (int i = 0; i < m.festeTeile.size; i += 6) add(f[i], f[i + 1], f[i + 2], f[i + 3], f[i + 4], f[i + 5], 0);
+        for (float[] q : m.kisten) kiste(q);
         frei = new Freisammler();
         bild = new Strassenbild(m, frei);
         for (int i = 0; i < m.buildings.size; i++) {
@@ -137,6 +138,14 @@ public final class Koerper {
         k.addAll(x0, y0, z0, x1); k.addAll(y1, z1, STUFE, merkmal);
         einhaengen(k.size / N - 1, -1);
     }
+
+    /** Nimmt lose Möbel aus der Welt, deren Mitte nahe bei (x,z) liegt. Der Körper bleibt in der Liste, trifft aber nichts mehr. */
+    void entferne(float x, float z, float r) { int c = idx(cellOf(x), cellOf(z)); bereit(cellOf(x), cellOf(z)); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) for (int n = kopf.get(c + j * SIZE + i, 0); n > 0; n = weiter.items[n - 1]) { int o = nummer.items[n - 1] * N; float[] a = k.items; float mx = (a[o] + a[o + 3]) / 2 - x, mz = (a[o + 2] + a[o + 5]) / 2 - z; if (((int) a[o + 7] & LEICHT) == 0 && r < 2 || mx * mx + mz * mz > r * r) continue; leer(o); } }
+    private void leer(int o) { float[] a = k.items; a[o + 3] = a[o] - 1; a[o + 5] = a[o + 2] - 1; a[o + 1] = a[o + 4] = -1000; }
+    void wieder(int x, int z) { if (stand[z / CHUNK * CHUNKS + x / CHUNK] == 0) return; frei.x = x; frei.z = z; bild.zelle(x, z); bild.extra(x, z); }
+    private final com.badlogic.gdx.utils.ObjectIntMap<float[]> kistenNr = new com.badlogic.gdx.utils.ObjectIntMap<>();
+    void kiste(float[] q) { add(q[0], q[1], q[2], q[3], q[4], q[5], 0); kistenNr.put(q, k.size / N - 1); }
+    void ohneKiste(float[] q) { int n = kistenNr.remove(q, -1); if (n >= 0) leer(n * N); }
 
     private boolean gilt(int f, int haus) {
         return ((f & HOCH) == 0 || ch.blockcity.ui.Settings.quality > 0) && ((f & LIFT) == 0 || haus >= 0 && m.lifthaus == haus);

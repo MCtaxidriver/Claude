@@ -247,11 +247,7 @@ public final class Bauplan {
         for (int a = -1; a <= 1; a += 2)
             for (int b = -1; b <= 1; b += 2) roh(cx + a * 3.2f, 11, cz + b * 3.2f, 1f, 22, 1f);
         roh(cx, 22.5f, cz, 8.4f, 1.6f, 8.4f);
-        roh(cx, 24.5f, cz + 10, 3f, 2.4f, 36f); // Ausleger ueber die Mole
-        farbe(0.4f, 0.4f, 0.42f, 1);
-        roh(cx, 24.5f, cz - 8, 4f, 3f, 6f);
-        farbe(0.2f, 0.2f, 0.22f, 1);
-        roh(cx, 20.5f, cz + 20, 0.3f, 6f, 0.3f);
+        // Ausleger, Kabine und Haken bewegen sich, die zeichnet Hafenkran
     }
 
     private void ship(CityMap.Building bd, float cx, float cz, float w, float d) {

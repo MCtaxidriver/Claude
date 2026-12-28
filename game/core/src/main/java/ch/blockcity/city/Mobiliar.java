@@ -9,7 +9,7 @@ import static ch.blockcity.city.CityMap.*;
  */
 public final class Mobiliar {
     private Mobiliar() { }
-    public static final int NICHTS = 0, LATERNE = 1, BANK = 2, BUSCH = 3, HALTESTELLE = 4, KIOSK = 5, KUEBEL = 6, VELO = 7, HYDRANT = 8;
+    public static final int NICHTS = 0, LATERNE = 1, BANK = 2, BUSCH = 3, HALTESTELLE = 4, KIOSK = 5, KUEBEL = 6, VELO = 7, HYDRANT = 8, SCHIRM = 9;
     private static final int BL = 9, BO = 6;
 
     public static float hash(int a, int b, int s) {
@@ -20,7 +20,7 @@ public final class Mobiliar {
 
     /** Was steht in der Zelle? aus = {x, z, dx, dz}, (dx,dz) zeigt vom Trottoir zur Strasse. */
     public static int art(CityMap m, int x, int z, float[] aus) {
-        if (x < BO + 1 || z < BO + 1 || m.tile(x, z) != SIDEWALK) return NICHTS;
+        if (x < BO + 1 || z < BO + 1 || m.tile(x, z) != SIDEWALK || m.umgefahren(x, z)) return NICHTS;
         float mx = cellCenter(x), mz = cellCenter(z);
         int dx = 0, dz = 0, art = NICHTS;
         float weg; // Abstand von der Zellmitte zur Strasse hin
@@ -51,6 +51,14 @@ public final class Mobiliar {
         float r = art == HALTESTELLE ? 2.3f : art == KIOSK ? 1.6f : art == BANK || art == VELO ? 1f : .5f;
         aus[0] = mx + dx * weg; aus[1] = mz + dz * weg; aus[2] = dx; aus[3] = dz;
         return frei(m, aus[0], aus[1], r) ? art : NICHTS;
+    }
+
+    /** Was sich in dieser Zelle wegschieben lässt, auch Parkbänke am Platz und Sonnenschirme am Strand. */
+    public static int lose(CityMap m, int x, int z, float[] aus) {
+        int a = art(m, x, z, aus); if (a != NICHTS || m.umgefahren(x, z)) return a; byte t = m.tile(x, z); float wx = x * CELL, wz = z * CELL;
+        if (t == PLAZA) { if (m.tile(x, z - 1) == PARK && hash(x, z, 12) > .5f) { aus[0] = wx + 4; aus[1] = wz + 1.5f; aus[2] = 0; aus[3] = 1; return BANK; } if (m.tile(x, z + 1) == PARK && hash(x, z, 13) > .5f) { aus[0] = wx + 4; aus[1] = wz + 6.5f; aus[2] = 0; aus[3] = -1; return BANK; } }
+        if (t == BEACH) { float h = hash(x, z, 19); if (h >= .035f && h < .06f && m.tile(x + 1, z) == BEACH && m.tile(x, z + 1) == BEACH && m.tile(x + 1, z + 1) == BEACH) { aus[0] = wx + 1 + hash(x, z, 21) * 6; aus[1] = wz + 1 + hash(x, z, 22) * 6; aus[2] = 0; aus[3] = 1; return SCHIRM; } }
+        return NICHTS;
     }
 
     private static int kleinkram(int x, int z) {

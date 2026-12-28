@@ -305,6 +305,8 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         for (int i = 0; i < CHUNKS * CHUNKS; i++) { if (details[i] != null) continue; try { buildDetail(i % CHUNKS, i / CHUNKS); } catch (RuntimeException e) { return "[STUECKE] FEHLER bei " + i % CHUNKS + "," + i / CHUNKS + " " + e; } n++; summe += detailVerts[i]; if (detailVerts[i] > groesstes) { groesstes = detailVerts[i]; wo = i; } for (var m : detailModels[i].meshes) netz = Math.max(netz, m.getNumVertices()); statVerts -= detailVerts[i]; detailVerts[i] = 0; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; }
         return "[STUECKE] " + n + " gebaut, Schnitt " + summe / n + ", grösstes " + groesstes + " bei " + wo % CHUNKS + "," + wo / CHUNKS + ", grösstes Netz " + netz + ", " + (System.nanoTime() - t) / 1000000f / n + " ms pro Stück";
     }
+    /** In dieser Zelle hat sich etwas geändert: Das Stück mit den Kleinteilen baue ich sofort neu. */
+    public void neuBauen(int x, int z) { int i = z / CHUNK * CHUNKS + x / CHUNK; if (details[i] == null) return; statVerts -= detailVerts[i]; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; buildDetail(x / CHUNK, z / CHUNK); }
     /** Ein Netz fasst höchstens 65535 Ecken. Wird es eng, beginne ich ein neues. */
     private void platz(int attr) { if (p.lastIndex() > 32800) p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat); }
     private void buildDetail(int chX, int chZ) {
@@ -1372,9 +1374,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         } else if ("Fernsehturm".equals(nm)) {
             p.setColor(1f, 0.1f, 0.1f, 1);
             box(cx, 150.8f, cz, 1.1f, 1.6f, 1.1f);
-        } else if ("Crane".equals(nm)) {
-            p.setColor(1f, 0.3f, 0.2f, 1);
-            box(cx, 26.2f, cz + 26, 0.8f, 0.8f, 0.8f);
+        } else if ("Crane".equals(nm)) { // das Licht sitzt an der Spitze des Auslegers, siehe Hafenkran
         } else if (nm == null || !(nm.equals("Ship") || nm.equals("Container") || nm.equals("Rock"))) {
             if (bd.kind == D_DOWNTOWN && bd.height >= 33) {
                 p.setColor(1f, 0.15f, 0.1f, 1);

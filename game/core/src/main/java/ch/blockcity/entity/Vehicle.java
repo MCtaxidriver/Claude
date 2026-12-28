@@ -15,6 +15,8 @@ public abstract class Vehicle extends Actor {
     public float speed; // aktuelle Vorwärtsgeschwindigkeit m/s (signiert)
     public float length = 4.2f, width = 1.8f;
     public boolean exploded;
+    /** Hängt gerade an einem Kran und fährt nicht. */
+    public boolean amHaken;
     /** Ausstellungsauto im Autohaus: nicht einsteigbar. */
     /** Dienstwagen gehören der Stadt, die Autoverwertung nimmt sie nicht. */
     public boolean dienst;

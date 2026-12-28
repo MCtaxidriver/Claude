@@ -152,6 +152,16 @@ public class CityMap {
         return koerper;
     }
     /** Nach dem Setzen der Türen rufe ich das einmal auf, damit auch die Lifthäuser auf den Dächern stehen. */
+    // ---------------------------------------------------------------- Dinge, die sich bewegen lassen
+    private final com.badlogic.gdx.utils.IntSet umgefahren = new com.badlogic.gdx.utils.IntSet();
+    /** Beweglich feste Kisten {x0, y0, z0, x1, y1, z1}, zum Beispiel Container am Kran. */
+    final com.badlogic.gdx.utils.Array<float[]> kisten = new com.badlogic.gdx.utils.Array<>();
+    /** Steht hier gerade nichts mehr, weil jemand hineingefahren ist? */
+    public boolean umgefahren(int x, int z) { return umgefahren.size > 0 && umgefahren.contains(z * SIZE + x); }
+    public void loesen(int x, int z, float ax, float az, float r) { umgefahren.add(z * SIZE + x); if (koerper != null) koerper.entferne(ax, az, r); }
+    public void aufstellen(int x, int z) { if (umgefahren.remove(z * SIZE + x) && koerper != null) koerper.wieder(x, z); }
+    public void stelle(float[] kiste) { kisten.add(kiste); if (koerper != null) koerper.kiste(kiste); }
+    public void nimm(float[] kiste) { kisten.removeValue(kiste, true); if (koerper != null) koerper.ohneKiste(kiste); }
     public void koerperNeu() { koerper = new Koerper(this); }
     private Gelaender gelaender;
     public Gelaender gelaender() { return gelaender == null ? gelaender = new Gelaender(this) : gelaender; }
