@@ -17,8 +17,13 @@ import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
 public final class Glanz {
     /** Nur die Körnung, ohne Nässe und Schnee: für alles Gebaute, auch drinnen und auf Rädern. */
     public static Material koernig(Material m) { return ch.blockcity.ui.Settings.quality > 0 && !aus && com.badlogic.gdx.Gdx.gl != null ? auf(m, KORN) : m; }
-    /** Setzt bei einer Villa die Scheiben der Stadt ein, mit Spiegelung am Tag und Zimmern in der Nacht. */
-    public static com.badlogic.gdx.graphics.g3d.ModelInstance stadtscheiben(com.badlogic.gdx.graphics.g3d.ModelInstance i) { CityRenderer c = CityRenderer.letzter; if (c != null) for (var n : i.nodes) for (var p : n.parts) if ("villenglas".equals(p.material.id)) p.material = c.windowMat; return i; }
+    private static final com.badlogic.gdx.utils.Array<com.badlogic.gdx.graphics.g3d.ModelInstance> warten = new com.badlogic.gdx.utils.Array<>();
+    /** Setzt die Scheiben und Lampen der Stadt ein, mit Spiegelung am Tag und Zimmern in der Nacht. Gibt es die Stadt noch nicht, holt sie es beim Entstehen nach. */
+    public static com.badlogic.gdx.graphics.g3d.ModelInstance stadtscheiben(com.badlogic.gdx.graphics.g3d.ModelInstance i) {
+        CityRenderer c = CityRenderer.letzter; if (c == null || c.alt) { warten.add(i); return i; }
+        for (var n : i.nodes) for (var p : n.parts) switch (p.material.id == null ? "" : p.material.id) { case "villenglas", "stadtfenster" -> p.material = c.windowMat; case "stadtglas" -> p.material = c.glasMat; case "stadtlampe" -> p.material = c.lampMat; default -> { } } return i;
+    }
+    static void stadtDa() { var a = new com.badlogic.gdx.utils.Array<>(warten); warten.clear(); for (var i : a) stadtscheiben(i); }
     static final int WASSER = 0, SCHEIBE = 1, AUTO = 2, LACK = 3, KORN = 4;
     private Glanz() { }
     private static final long START = System.nanoTime();
@@ -37,6 +42,8 @@ public final class Glanz {
         return genau == 1;
     }
 
+    /** Rechnet die Karte die feinen Bilder in den Fenstern? */
+    static boolean fein() { return kann() && ch.blockcity.ui.Settings.quality > 0 && !aus; }
     static Material auf(Material m, int art) {
         if (!kann()) return m;
         ColorAttribute c = ColorAttribute.createSpecular(0, art == WASSER ? 1 : 0, 0, 1);
@@ -83,13 +90,15 @@ public final class Glanz {
                 .replace("vec3 specular = u_specularColor.rgb * v_lightSpecular;", "#if defined(fogFlag)\n\t\t\tvec3 specular = diffuse.rgb * lampenlicht(-v_lightSpecular, normal);\n\t\t#else\n\t\t\tvec3 specular = vec3(0.0);\n\t\t#endif")
                 // Schatten liegen auf dem Wasser nur schwach
                 .replace("(getShadow() * v_lightDiffuse + v_ambientLight)", "(mix(getShadow(), 1.0, clamp(u_specularColor.g, 0.0, 1.0) * 0.65) * v_lightDiffuse + v_ambientLight)")
-                .replace("void main() {", "#if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)\n" + Licht.funktion("HIGH") + "#endif\n" + HILFE + "void main() {")
+                .replace("void main() {", "#if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)\n" + Licht.funktion("HIGH") + "#endif\n" + HILFE.replace("//FENSTER//", Fernsicht.FENSTER) + "void main() {")
                 .replace("\t#ifdef fogFlag\n\t\tgl_FragColor.rgb = mix(", "\t#if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)\n\t\tgl_FragColor.rgb = glanz(gl_FragColor.rgb, normal);\n\t#endif\n\t#ifdef fogFlag\n\t\tgl_FragColor.rgb = mix(");
     }
 
     private static final String HILFE = """
             #if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)
             uniform float u_fein;
+            uniform float u_nachts;
+            //FENSTER//
             HIGH float zufall(HIGH vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 4375.85); }
             vec3 himmel(float hoch) { return mix(u_fogColor.rgb, u_fogColor.rgb * vec3(0.46, 0.7, 0.98), clamp(hoch * 1.7, 0.0, 1.0)); }
             uniform sampler2D u_spiegel;
@@ -106,6 +115,72 @@ public final class Glanz {
                 vec2 r = abs(u - 0.5);
                 return mix(sonst, texture2D(u_spiegel, u).rgb, da * (1.0 - smoothstep(0.46, 0.5, max(r.x, r.y))));
             }
+            #ifdef colorFlag
+            // Auslage: was an der Stelle p (Meter vom linken unteren Rand) in dieser Tiefe steht. a = 0 heisst Luft
+            vec4 ware(HIGH vec2 p, float tiefe, float typ, float nr) {
+                HIGH vec2 g = floor(p * 14.0); vec4 leer = vec4(0.0);
+                if (typ < 0.5) { // Mode: Puppen, dahinter Kleider an der Stange
+                    if (tiefe > 0.5) { if (abs(p.y - 1.72) < 0.025) return vec4(0.75, 0.75, 0.78, 1.0); float c = floor(p.x * 5.5), l = 0.55 + 0.35 * zufall(vec2(c, nr)); return p.y < 1.7 && p.y > 1.7 - l && fract(p.x * 5.5) > 0.14 ? vec4(0.35 + 0.6 * zufall(vec2(c, nr + 1.0)), 0.3 + 0.6 * zufall(vec2(c, nr + 2.0)), 0.35 + 0.6 * zufall(vec2(c, nr + 3.0)), 1.0) : leer; }
+                    float c = floor(p.x), m = abs(p.x - c - 0.5), z = zufall(vec2(c + nr, 4.0)), k = zufall(vec2(c + nr, 9.0)); if (z < 0.22) return leer;
+                    vec3 a = vec3(0.3 + 0.7 * k, 0.25 + 0.6 * zufall(vec2(c, nr + 5.0)), 0.3 + 0.65 * z), b = a.brg * 0.75;
+                    if (p.y > 1.52 && p.y < 1.76 && m < 0.1) return vec4(0.93, 0.86, 0.78, 1.0);
+                    if (p.y > 0.95 && p.y <= 1.47 && m < 0.18) return vec4(a, 1.0);
+                    if (p.y > 0.98 && p.y < 1.44 && m < 0.27) return vec4(a * 0.8, 1.0);
+                    if (p.y > 0.22 && p.y <= 0.95) { if (z > 0.6 ? p.y > 0.48 && m < 0.16 + (0.95 - p.y) * 0.32 : m > 0.03 && m < 0.16) return vec4(b, 1.0); if (m < 0.03) return vec4(0.6, 0.6, 0.62, 1.0); }
+                    return p.y < 0.24 && m < 0.36 ? vec4(0.9, 0.88, 0.84, 1.0) : leer;
+                }
+                if (typ < 1.5) { // Bücher: Stapel, dahinter Regale
+                    if (tiefe > 0.5) { float f = fract(p.y / 0.42), e = floor(p.y / 0.42), c = floor(p.x * 13.0), r = zufall(vec2(c, e + nr)); if (f < 0.1) return vec4(0.5, 0.34, 0.2, 1.0); return f < 0.55 + 0.35 * r && r > 0.08 ? vec4(0.3 + 0.6 * r, 0.25 + 0.5 * zufall(vec2(c, e + nr + 3.0)), 0.25 + 0.5 * zufall(vec2(c + 4.0, e + nr)), 1.0) : leer; }
+                    float c = floor(p.x / 0.42), m = abs(fract(p.x / 0.42) - 0.5), r = zufall(vec2(c, nr)), l = floor(p.y * 16.0); if (p.y < 0.3) return vec4(0.42, 0.28, 0.17, 1.0);
+                    if (p.y < 0.36 + 0.4 * r && m < 0.36 + 0.08 * zufall(vec2(l, c))) return vec4(0.35 + 0.6 * zufall(vec2(l, c + nr)), 0.3 + 0.55 * zufall(vec2(l + 2.0, c + nr)), 0.3 + 0.5 * zufall(vec2(l + 5.0, c)), 1.0);
+                    return r > 0.55 && p.y < 0.7 + 0.4 * r && m < 0.26 ? vec4(mix(vec3(0.95, 0.9, 0.8), vec3(0.8, 0.25, 0.2), step(m, 0.16) * step(0.8, p.y)), 1.0) : leer;
+                }
+                if (typ < 2.5) { // Bäckerei: Brote, Gipfeli und Torten auf Brettern
+                    float h = tiefe > 0.5 ? 0.62 : 0.52, e = floor(p.y / h), f = fract(p.y / h) * h, w = 0.34 + 0.1 * zufall(vec2(e, nr)), c = floor(p.x / w), r = zufall(vec2(c, e + nr + tiefe)); if (tiefe < 0.5 && e > 1.5) return leer; if (f < 0.05) return vec4(0.62, 0.42, 0.24, 1.0);
+                    vec2 q = vec2((fract(p.x / w) - 0.5) * w / 0.15, (f - 0.05) / (0.12 + 0.1 * r)); if (r < 0.12 || dot(q, q) > 1.0) return leer; if (r > 0.86) return vec4(mix(vec3(0.98, 0.93, 0.88), vec3(0.85, 0.2, 0.3), step(0.62, q.y)), 1.0);
+                    return vec4(vec3(0.86, 0.56, 0.26) * (0.68 + 0.4 * r + 0.18 * step(0.5, fract(q.x * 1.7 + 0.2))), 1.0);
+                }
+                if (typ < 3.5) { // Elektronik: laufende Bildschirme
+                    HIGH vec2 q = tiefe > 0.5 ? vec2(p.x / 1.05 + 0.4, (p.y - 1.12) / 0.72) : vec2(p.x / 0.8, (p.y - 0.34) / 0.56), i = floor(q); vec2 f = abs(q - i - 0.5); if (tiefe < 0.5 && p.y < 0.32) return vec4(0.2, 0.22, 0.26, 1.0); if (i.y != 0.0 || max(f.x, f.y) > 0.46) return leer; if (max(f.x, f.y) > 0.41) return vec4(0.05, 0.05, 0.07, 1.0);
+                    float t = floor(u_wetter.x * 0.6 + i.x * 1.7), y = fract(q.y), k = zufall(vec2(t, i.x + nr)); vec3 a = vec3(0.2 + 0.8 * k, 0.4 + 0.6 * zufall(vec2(t + 3.0, i.x)), 0.5 + 0.5 * zufall(vec2(t, i.x + 7.0))); float b = step(y, 0.3 + 0.25 * zufall(vec2(floor(q.x * 7.0), t))); return vec4(mix(a * 1.25, a.gbr * 0.55, b) + 0.15 * step(length((q - i - vec2(0.65, 0.68)) * vec2(1.3, 1.0)), 0.13), 1.0);
+                }
+                if (typ < 4.5) { // Schmuck und Uhren
+                    if (tiefe > 0.5) { vec2 c = vec2(fract(p.x / 0.62) - 0.5, (p.y - 1.45) / 0.62); float r = length(c), a = u_wetter.x * 0.1 + floor(p.x / 0.62) * 1.9; if (r > 0.36) return leer; if (r > 0.3) return vec4(0.85, 0.66, 0.28, 1.0); vec2 d = vec2(sin(a), cos(a)); float l = dot(c, d); return vec4(vec3(0.97, 0.95, 0.9) * (1.0 - 0.8 * step(abs(dot(c, vec2(d.y, -d.x))), 0.028) * step(0.0, l) * step(l, 0.24)), 1.0); }
+                    float c = floor(p.x / 0.4), r = zufall(vec2(c, nr)), h = 0.45 + 0.42 * r, m = abs(fract(p.x / 0.4) - 0.5) * 0.4; if (p.y < h) return m < 0.16 ? vec4(p.y > h - 0.07 ? vec3(0.42, 0.1, 0.2) : vec3(0.93, 0.91, 0.87), 1.0) : p.y < 0.3 ? vec4(0.2, 0.09, 0.14, 1.0) : leer;
+                    vec2 q = vec2(m, p.y - h - 0.09); float l = length(q); return l < 0.085 && l > 0.045 ? vec4(vec3(1.0, 0.82, 0.38) * (0.85 + 0.5 * step(0.9, sin(u_wetter.x * 2.0 + c * 2.4))), 1.0) : l < 0.03 && r > 0.5 ? vec4(0.6, 0.95, 1.2, 1.0) : leer;
+                }
+                if (typ < 5.5) { // Spielwaren: Bauklötze, Bälle, Bär
+                    if (tiefe > 0.5) { HIGH vec2 q = p / vec2(0.36, 0.5), i = floor(q); vec2 f = q - i; float r = zufall(i + nr); return f.y < 0.09 ? vec4(0.95, 0.95, 0.92, 1.0) : r > 0.15 && f.x > 0.08 && f.y < 0.55 + 0.35 * r ? vec4(mix(vec3(step(0.4, r), step(r, 0.7), step(0.75, r)) * 0.75 + 0.2, vec3(1.0), step(0.3, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.5)), 1.0) : leer; }
+                    float c = floor(p.x / 0.7), r = zufall(vec2(c, nr)); vec2 q = vec2(p.x - (c + 0.5) * 0.7, p.y - 0.2); if (q.y < 0.0) return vec4(0.35, 0.62, 0.82, 1.0);
+                    if (r < 0.35) { float l = length(q - vec2(0.0, 0.2)); return l < 0.2 ? vec4(mod(floor(atan(q.y - 0.2, q.x) * 1.0), 2.0) < 0.5 ? vec3(0.95, 0.25, 0.2) : vec3(0.98, 0.95, 0.9), 1.0) : leer; }
+                    if (r < 0.7) { vec2 i = floor(q / 0.16 + vec2(2.0, 0.0)); return i.x >= 0.0 && i.x < 4.0 && i.y < 1.0 + 3.0 * zufall(vec2(i.x, c + nr)) ? vec4(vec3(0.95, 0.75, 0.2) * step(mod(i.x + i.y, 3.0), 0.5) + vec3(0.25, 0.65, 0.95) * step(0.5, mod(i.x + i.y, 3.0)) * step(mod(i.x + i.y, 3.0), 1.5) + vec3(0.9, 0.3, 0.35) * step(1.5, mod(i.x + i.y, 3.0)), 1.0) : leer; }
+                    float k = length(q - vec2(0.0, 0.52)), o = length(vec2(abs(q.x) - 0.12, q.y - 0.65)); if (length(q - vec2(0.0, 0.47)) < 0.06) return vec4(0.93, 0.82, 0.65, 1.0); return k < 0.16 || o < 0.06 || length((q - vec2(0.0, 0.2)) * vec2(1.0, 0.9)) < 0.21 ? vec4(0.66, 0.42, 0.22, 1.0) : leer;
+                }
+                if (typ < 6.5) { // Blumen
+                    float w = tiefe > 0.5 ? 0.5 : 0.36, h = tiefe > 0.5 ? 0.75 : 0.0, c = floor(p.x / w), r = zufall(vec2(c, nr + tiefe)), m = abs(fract(p.x / w) - 0.5) * w, y = p.y - h; if (tiefe > 0.5 && y < 0.0) return y > -0.07 ? vec4(0.45, 0.3, 0.18, 1.0) : leer;
+                    if (y < 0.26) return m < 0.1 + y * 0.18 ? vec4(mix(vec3(0.72, 0.4, 0.24), vec3(0.92, 0.9, 0.86), step(0.5, r)), 1.0) : leer; float t = y - 0.26, l = 0.35 + 0.35 * r; if (t > l || m > 0.17 - 0.05 * step(l - 0.1, t)) return leer;
+                    float z = zufall(g + nr); return t > l * 0.4 && z > 0.5 ? vec4(r < 0.33 ? vec3(0.98, 0.35, 0.45) : r < 0.66 ? vec3(1.0, 0.82, 0.25) : vec3(0.78, 0.5, 0.95), 1.0) : vec4(vec3(0.22, 0.52, 0.24) * (0.75 + 0.5 * z), 1.0);
+                }
+                // Feinkost: Käse, Flaschen, Gläser
+                if (tiefe > 0.5) { float f = fract(p.y / 0.55) * 0.55, e = floor(p.y / 0.55), c = floor(p.x / 0.15), m = abs(fract(p.x / 0.15) - 0.5) * 0.15, r = zufall(vec2(c, e + nr)); if (f < 0.05) return vec4(0.48, 0.32, 0.2, 1.0); if (r < 0.1 || f > 0.43) return leer; vec3 a = r < 0.45 ? vec3(0.16, 0.38, 0.2) : r < 0.75 ? vec3(0.42, 0.1, 0.16) : vec3(0.85, 0.72, 0.35); return m < (f > 0.3 ? 0.018 : 0.05) ? vec4(f > 0.12 && f < 0.22 ? vec3(0.95, 0.93, 0.85) : a, 1.0) : leer; }
+                float c = floor(p.x / 0.55), r = zufall(vec2(c, nr)), m = abs(fract(p.x / 0.55) - 0.5) * 0.55, l = floor((p.y - 0.3) / 0.16); if (p.y < 0.3) return vec4(0.9, 0.88, 0.82, 1.0); if (l > 0.5 + 3.0 * r || m > 0.24 - 0.03 * l) return leer; float k = fract((p.y - 0.3) / 0.16); return vec4(mix(vec3(0.98, 0.8, 0.34), vec3(0.82, 0.52, 0.2), step(0.8, k) + step(k, 0.12)) * (r > 0.8 ? vec3(0.95, 0.4, 0.35) : vec3(1.0)), 1.0);
+            }
+            // Schaufenster: zwei Reihen Ware vor der Rückwand, so tief wie ein echtes Fenster. In v_color stehen Lage, Ware und Breite
+            vec3 auslage(vec3 e, vec3 normal, HIGH float weit) {
+                float nacht = u_specularColor.b, was = floor(v_color.b * 255.0 + 0.5), start = floor(was / 16.0), typ = mod(was, 16.0), zu = step(7.5, typ); typ -= zu * 8.0;
+                HIGH float w = v_color.a * 64.0, x = v_color.r * w, y = v_color.g * 2.2; float n = max(floor(w / 3.0 + 0.5), 1.0), bw = w / n, nr = min(floor(x / bw), n - 1.0), u = x - nr * bw;
+                float hell = mix(mix(0.62, 1.12, nacht), mix(0.5, 0.17, nacht), zu); vec3 ton = mix(vec3(1.0, 0.9, 0.74), vec3(0.92, 0.97, 1.06), step(2.5, typ) * step(typ, 4.5)); nr += start * 5.0;
+                if (min(min(u, bw - u), min(y, 2.2 - y)) < 0.055) return vec3(0.2, 0.2, 0.22) * mix(1.0, 0.35, nacht);
+                vec3 wand = typ < 0.5 ? vec3(0.86, 0.8, 0.78) : typ < 1.5 ? vec3(0.62, 0.46, 0.32) : typ < 2.5 ? vec3(0.95, 0.84, 0.66) : typ < 3.5 ? vec3(0.24, 0.29, 0.4) : typ < 4.5 ? vec3(0.32, 0.16, 0.24) : typ < 5.5 ? vec3(0.98, 0.86, 0.5) : typ < 6.5 ? vec3(0.76, 0.88, 0.74) : vec3(0.7, 0.36, 0.28);
+                if (weit > 55.0) return wand * ton * hell * 0.8;
+                HIGH vec2 st = vec2(e.x * abs(normal.z) + e.z * abs(normal.x), e.y) / max(-dot(e, normal), 0.06), p = vec2(u, y) + st * 0.28;
+                if (p.x > 0.0 && p.x < bw && p.y > 0.0 && p.y < 2.2) { vec4 c = ware(p, 0.0, typ, nr); if (c.a > 0.5) return c.rgb * ton * hell * (0.72 + 0.16 * p.y); }
+                p = vec2(u, y) + st * 0.8; if (p.x > 0.0 && p.x < bw && p.y > 0.0 && p.y < 2.2) { vec4 c = ware(p, 1.0, typ, nr); if (c.a > 0.5) return c.rgb * ton * hell * (0.58 + 0.16 * p.y); }
+                float tx = (st.x > 0.0 ? bw - u : u) / max(abs(st.x), 0.001), ty = (st.y > 0.0 ? 2.2 - y : y) / max(abs(st.y), 0.001), t = min(1.15, min(tx, ty)); p = vec2(u, y) + st * t;
+                if (t == ty) return (st.y > 0.0 ? vec3(0.95) + step(abs(fract(p.x / bw * 3.0) - 0.5), 0.12) * step(abs(t - 0.6), 0.2) * vec3(1.6, 1.4, 1.0) : vec3(0.52, 0.38, 0.26)) * ton * hell * 0.7;
+                return wand * ton * hell * (t == tx ? 0.62 : 0.5 + 0.22 * p.y);
+            }
+            #endif
             vec3 glanz(vec3 farbe, vec3 normal) {
                 HIGH float weit = length(v_lightSpecular);
                 vec3 blick = v_lightSpecular / weit;
@@ -123,6 +198,10 @@ public final class Glanz {
                         float bleibt = max(smoothstep(0.27, 0.42, hell), step(0.25, bunt)) * (1.0 - step(1.28, grund.r / grund.b) * step(grund.r / grund.b, 2.0) * step(grund.g, grund.r) * step(0.55, hell));
                         if (bleibt + (zufall(floor(ort.xz * 2.0)) - 0.5) * 0.7 > 0.33) farbe = min(farbe / grund, vec3(1.15)) * vec3(0.84, 0.88, 0.95);
                     }
+                    #endif
+                    #ifdef colorFlag
+                    // Wo die echten Fenster zu weit weg wären, male ich sie auf die Wand. In der Farbe der Hauswände steht dafür ein kleineres Alpha
+                    if (v_color.a < 0.97 && weit > 190.0 && abs(normal.y) < 0.3) return fernfenster(farbe, ort, normal, weit, u_nachts, u_fogColor.rgb, smoothstep(190.0, 250.0, weit));
                     #endif
                     if (nahe <= 0.0) return farbe;
                     HIGH vec3 k = floor(v_lokal * 2.0);
@@ -177,6 +256,12 @@ public final class Glanz {
                 }
                 float auto_ = step(u_specularColor.r, -0.5);
                 float h = mix(zufall(vec2(floor((ort.x + ort.z) * 0.34), floor(ort.y * 0.333))), 0.5, auto_);
+                #ifdef colorFlag
+                if (auto_ < 0.5 && v_color.a < 0.75) { // Schaufenster
+                    vec3 innen = auslage(-blick, normal, weit), l = reflect(-blick, normal), g = himmel(max(l.y, 0.0)); if (u_spiegelAn.z > 0.0) g = mix(g, textureCube(u_wuerfel, l).rgb, u_spiegelAn.z * 0.7);
+                    return mix(innen, g, (0.1 + 0.5 * pow(1.0 - max(dot(normal, blick), 0.0), 3.0)) * (1.0 - 0.6 * u_specularColor.b)) + vec3(1.0, 0.92, 0.75) * pow(max(dot(l, v_sonne), 0.0), 120.0) * sonne;
+                }
+                #endif
                 if (u_specularColor.b > 0.02 && auto_ < 0.5) { // Nachts ist jedes Zimmer anders hell, warm oder kühl, und das Licht kommt von der Decke
                     HIGH vec2 z = vec2(floor((ort.x + ort.z) * 0.34), floor(ort.y * 0.333));
                     float z1 = zufall(z + 5.0), z2 = zufall(z.yx + 11.0), hoehe = fract(ort.y * 0.333);

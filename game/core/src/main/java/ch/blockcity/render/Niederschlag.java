@@ -129,8 +129,8 @@ final class Niederschlag {
         for (int i = 0; i < soll; i++) {
             if ((st[i] += dt) > .34f) { float a = MathUtils.random(MathUtils.PI2), e = 1.5f + 19 * MathUtils.random() * MathUtils.random(.4f, 1); sx[i] = c.x + MathUtils.cos(a) * e; sz[i] = c.z + MathUtils.sin(a) * e; sy[i] = grund(sx[i], sz[i]); st[i] = MathUtils.random(-.12f, .05f); if (sy[i] > c.y + 1) sy[i] = -999; }
             if (st[i] < 0 || sy[i] < -90) continue; float t = st[i] / .34f, x = sx[i] - c.x, y = sy[i] - c.y + .03f, z = sz[i] - c.z, k = (1 - t) * .55f; if (x * x + z * z < 1) continue;
-            float gr = .05f + t * .17f; flaeche(x, y + .02f, z, gr, 0, 0, 0, 0, gr, k * .6f, 3, r, g, b); if (n + 60 > ecken.length) return;
-            float auf = .11f * MathUtils.sin(t * MathUtils.PI), q = .016f; for (int s = -1; s <= 1; s += 2) if (n + 60 <= ecken.length && i % 2 == 0) flaeche(x + rechts.x * s * (.03f + t * .09f), y + auf, z + rechts.z * s * (.03f + t * .09f), rechts.x * q, 0, rechts.z * q, 0, q * 1.4f, 0, k, 2, r, g, b);
+            if (i % 3 == 0) { float gr = .04f + t * .2f; flaeche(x, y + .02f, z, gr, 0, 0, 0, 0, gr, k * .45f, 3, r, g, b); continue; } if (n + 240 > ecken.length) return;
+            float auf = .11f * MathUtils.sin(t * MathUtils.PI), q = .016f; int zahl = 1 + i % 4; for (int s = 0; s < zahl; s++) { float wi = i * 2.4f + s * (4.1f + i % 5 * .3f), weit = (.02f + t * .12f) * (.5f + (i * 7 + s * 13) % 10 * .09f), hoch = auf * (.45f + (i * 5 + s * 7) % 11 * .09f); q = .008f + (i + s * 3) % 4 * .003f; flaeche(x + MathUtils.sin(wi) * weit, y + hoch, z + MathUtils.cos(wi) * weit, rechts.x * q, 0, rechts.z * q, 0, q * (1.2f + (1 - t) * 1.6f), 0, k, 2, r, g, b); }
         }
     }
     void dispose() { neu(); if (bild != null) bild.dispose(); tropfen.dispose(); flaechen.dispose(); fall.dispose(); schein.dispose(); }

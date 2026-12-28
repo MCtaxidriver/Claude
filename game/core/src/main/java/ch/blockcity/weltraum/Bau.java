@@ -27,7 +27,11 @@ public final class Bau {
     public Bau ort(float x, float y, float z, float grad) { dx = x; dy = y; dz = z; sin = MathUtils.sinDeg(grad); cos = MathUtils.cosDeg(grad); return this; }
     public Bau ort() { return ort(0, 0, 0, 0); }
 
+    private com.badlogic.gdx.math.Matrix4 lage; private final com.badlogic.gdx.math.Vector3 h = new com.badlogic.gdx.math.Vector3();
+    /** Folgende Teile frei im Raum drehen, null hört damit auf. */
+    public Bau lage(com.badlogic.gdx.math.Matrix4 m) { lage = m; return this; }
     private void ecke(float x, float y, float z, float nx, float ny, float nz) {
+        if (lage != null) { h.set(x, y, z).mul(lage); x = h.x; y = h.y; z = h.z; h.set(nx, ny, nz).rot(lage).nor(); nx = h.x; ny = h.y; nz = h.z; }
         d.add(x * cos + z * sin + dx, y + dy, -x * sin + z * cos + dz);
         d.add(nx * cos + nz * sin, ny, -nx * sin + nz * cos);
         d.add(farbe);
@@ -118,11 +122,11 @@ public final class Bau {
     public Bau lampe(float x, float y, float z, float sx, float sy, float sz) { d = lampen; int[] m = scheiben; scheiben = null; q(0xfff2bf, x, y, z, sx, sy, sz); scheiben = m; d = wand; return this; }
     /** Fertiges Haus: Wände mit Körnung, Nässe und Schnee, dazu die Scheiben im selben Material wie die Fenster der Stadt. */
     public com.badlogic.gdx.graphics.g3d.ModelInstance haus() {
-        ch.blockcity.render.CityRenderer c = ch.blockcity.render.CityRenderer.letzter; ModelBuilder mb = new ModelBuilder(); mb.begin(); teil(mb, "fest", ch.blockcity.render.Glanz.koernig(glatt()));
+        ModelBuilder mb = new ModelBuilder(); mb.begin(); teil(mb, "fest", ch.blockcity.render.Glanz.koernig(glatt()));
         d = hell; if (!leer()) teil(mb, "hell", glatt()); d = dunkel; if (!leer()) teil(mb, "dunkel", glatt()); d = lampen; if (!leer()) teil(mb, "lampe", glatt()); d = wand;
         com.badlogic.gdx.graphics.g3d.ModelInstance i = new com.badlogic.gdx.graphics.g3d.ModelInstance(mb.end());
-        for (var n : i.nodes) for (var p : n.parts) { if (p.meshPart.id.startsWith("fest")) ch.blockcity.render.Glanz.draussen(p.material); else if (c != null) p.material = p.meshPart.id.startsWith("hell") ? c.windowMat : p.meshPart.id.startsWith("lampe") ? c.lampMat : c.glasMat; }
-        return i;
+        for (var n : i.nodes) for (var p : n.parts) if (p.meshPart.id.startsWith("fest")) ch.blockcity.render.Glanz.draussen(p.material); else p.material.id = p.meshPart.id.startsWith("hell") ? "stadtfenster" : p.meshPart.id.startsWith("lampe") ? "stadtlampe" : "stadtglas";
+        return ch.blockcity.render.Glanz.stadtscheiben(i);
     }
     public Model modell(Material m) {
         ModelBuilder mb = new ModelBuilder();

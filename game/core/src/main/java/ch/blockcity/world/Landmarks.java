@@ -43,7 +43,7 @@ public class Landmarks implements GameSystem {
     public static class Lm {
         public int type; public float x, y, z, yaw, radius;
         public String name;
-        Model body, anim; ModelInstance bodyI, animI;
+        Model anim; com.badlogic.gdx.utils.Array<ModelInstance> lichter; ch.blockcity.entity.Car wagen; ModelInstance bodyI, animI;
         final Vector3 c = new Vector3();
     }
 
@@ -77,6 +77,8 @@ public class Landmarks implements GameSystem {
     private final Matrix4 m = new Matrix4();
     private final Color col = new Color();
 
+    /** Fest Gebautes entsteht im Baukasten der Stadt: Körnung, Nässe, Schnee, Schatten und Fenster sind damit überall gleich. */
+    private ch.blockcity.weltraum.Bau stadt; private Lichter leucht; private static final int GLAS = 0xaad8f0, KIRCHENGLAS = 0x5a78b8;
     private void begin(boolean glow) {
         mb.begin();
         Material mat = new Material("lm", ColorAttribute.createDiffuse(Color.WHITE));
@@ -86,11 +88,12 @@ public class Landmarks implements GameSystem {
     private Model end() { p.setVertexTransform(null); return mb.end(); }
 
     private void box(float x, float y0, float z, float sx, float sy, float sz, int rgb) {
+        if (stadt != null) stadt.q(rgb, x, y0 + sy * .5f, z, sx, sy, sz); else {
         Color.rgba8888ToColor(col, (rgb << 8) | 0xff);
         p.setColor(col);
         m.setToTranslation(x, y0 + sy * 0.5f, z);
         p.setVertexTransform(m);
-        BoxShapeBuilder.build(p, sx, sy, sz);
+        BoxShapeBuilder.build(p, sx, sy, sz); }
         fest(x, y0 + sy * .5f, z, sx, sy, sz);
     }
     /** Wahrzeichen, das ich gerade baue. Jede gezeichnete Kiste wird an derselben Stelle fest, ausser Waren und Zierleisten. */
@@ -105,11 +108,12 @@ public class Landmarks implements GameSystem {
     private final Vector3 eck = new Vector3();
     /** Gedrehte Box um Achse (ax,ay,az) mit Mittelpunkt (x,yc,z). */
     private void rbox(float x, float yc, float z, float sx, float sy, float sz, float ax, float ay, float az, float deg, int rgb) {
+        m.setToTranslation(x, yc, z).rotate(ax, ay, az, deg);
+        if (stadt != null) stadt.lage(m).q(rgb, 0, 0, 0, sx, sy, sz).lage(null); else {
         Color.rgba8888ToColor(col, (rgb << 8) | 0xff);
         p.setColor(col);
-        m.setToTranslation(x, yc, z).rotate(ax, ay, az, deg);
         p.setVertexTransform(m);
-        BoxShapeBuilder.build(p, sx, sy, sz);
+        BoxShapeBuilder.build(p, sx, sy, sz); }
         if (bau == null) return;
         // Schräge Balken und Dachflächen lege ich als Treppe aus kurzen Stücken an
         float s = az == 1 ? MathUtils.sinDeg(deg) : 0, c = az == 1 ? MathUtils.cosDeg(deg) : 1;
@@ -132,8 +136,14 @@ public class Landmarks implements GameSystem {
         box(0, 0.25f, -5.7f, 14f, 0.5f, 0.1f, trim); box(-6.7f, 0.25f, 0, 0.1f, 0.5f, 12f, trim); box(6.7f, 0.25f, 0, 0.1f, 0.5f, 12f, trim);
     }
 
-    private Model buildBody(int type) {
-        begin(false);
+    /** Dach, Vordach, Sims, seitliche Fenster und Schild für die offenen Hallen. */
+    private void halle(int wand, int band, float h, String name, int schrift) {
+        box(0, .25f + h, 0, 14.6f, .35f, 12.8f, 0x4a5058); for (int k = -1; k <= 1; k += 2) { box(k * 7.2f, .6f + h, 0, .25f, .45f, 12.8f, wand); box(0, .6f + h, k * 6.3f, 14.6f, .45f, .25f, wand); for (int i = 0; i < 3; i++) box(k * 7.27f, 2.6f, -3.6f + i * 3.4f, .06f, 1.5f, 1.8f, GLAS); }
+        box(0, h - .75f, 6.1f, 14.3f, 1f, .3f, wand); box(0, h - .85f, 6.9f, 14.3f, .16f, 1.9f, band); box(3.4f, .6f + h, -3f, 2.2f, 1f, 1.7f, 0xb8bcc0);
+        leucht.schild(stadt, name, 0, h + .75f, 6.5f, .17f, schrift);
+    }
+    private ModelInstance buildBody(int type) {
+        stadt = new ch.blockcity.weltraum.Bau().scheiben(GLAS, KIRCHENGLAS); leucht = new Lichter();
         switch (type) {
             case WHEEL: {
                 box(0, 0, 0, 22, 0.3f, 7, 0x8a8a8a);
@@ -171,7 +181,7 @@ public class Landmarks implements GameSystem {
                 // Tore (Lücken wirken durch dunkle Fläche) und Flutlichtmasten
                 for (int i = 0; i < 4; i++) {
                     float fx = (i % 2 == 0 ? -1 : 1) * 36f, fz = (i < 2 ? -1 : 1) * 30f;
-                    box(fx, 0, fz, 1.2f, 22f, 1.2f, 0x888890); box(fx, 22f, fz, 5f, 2.5f, 1f, 0xf6f0c0);
+                    box(fx, 0, fz, 1.2f, 22f, 1.2f, 0x888890); box(fx, 22f, fz, 5f, 2.5f, 1f, 0x50565e); for (int a = 0; a < 5; a++) for (int e = 0; e < 2; e++) stadt.lampe(fx - 1.9f + a * .95f, 22.65f + e * 1.15f, fz - Math.signum(fz) * .55f, .7f, .8f, .14f);
                 }
                 box(-21.5f, 0, 0, 0.3f, 2.4f, 7.3f, 0xeeeeee); box(21.5f, 0, 0, 0.3f, 2.4f, 7.3f, 0xeeeeee);
                 break;
@@ -195,7 +205,7 @@ public class Landmarks implements GameSystem {
                 box(0, 24f, -5.45f, 3f, 3f, 0.2f, 0xf6f6f0);
                 box(2.55f, 24f, -8f, 0.2f, 3f, 3f, 0xf6f6f0); box(-2.55f, 24f, -8f, 0.2f, 3f, 3f, 0xf6f6f0);
                 // Fenster, Portal (offen, +Z)
-                for (int i = 0; i < 3; i++) { box(4.55f, 3f, -1f + i * 5f, 0.1f, 4f, 1.4f, 0x5a78b8); box(-4.55f, 3f, -1f + i * 5f, 0.1f, 4f, 1.4f, 0x5a78b8); }
+                for (int i = 0; i < 3; i++) { box(4.55f, 3f, -1f + i * 5f, 0.1f, 4f, 1.4f, 0x5a78b8); box(-4.55f, 3f, -1f + i * 5f, 0.1f, 4f, 1.4f, 0x5a78b8); for (int k = -1; k <= 1; k += 2) { stadt.q(0xb8ae9c, k * 4.62f, 2.9f, -1f + i * 5f, .2f, .2f, 1.8f).q(0xb8ae9c, k * 4.62f, 5, -1f + i * 5f, .06f, 4, .1f); } }
                 box(-1.95f, 0.3f, 10.1f, 1.3f, 4f, 0.2f, 0x5a3a20); box(1.95f, 0.3f, 10.1f, 1.3f, 4f, 0.2f, 0x5a3a20);
                 box(0, 0.3f, 12f, 3.5f, 0.3f, 3f, 0x9a948a);
                 // Kreuz
@@ -256,24 +266,23 @@ public class Landmarks implements GameSystem {
                     box(-9f + i * 0.0f, 0.25f, -7f + i * 5f, 3f, 5f, 0.4f, 0xe08020);
                     for (int k = 0; k < 3; k++) { box(-9.3f, 0.25f + k * 1.7f, -7f + i * 5f, 1.4f, 1.4f, 1.8f, k % 2 == 0 ? 0xc89050 : 0xa07040); box(-8.3f, 0.25f + k * 1.7f, -7f + i * 5f, 1.1f, 1.2f, 1.6f, 0xb88040); }
                 }
-                box(5f, 0.25f, -6f, 3f, 2f, 3f, 0xc89050); box(5f, 2.25f, -6f, 2f, 1.5f, 2f, 0xa07040); box(8f, 0.25f, -3f, 2.4f, 2.4f, 2.4f, 0x4a78c0);
+                box(5f, 0.25f, -6f, 3f, 2f, 3f, 0xc89050); box(5f, 2.25f, -6f, 2f, 1.5f, 2f, 0xa07040); box(8f, 0.25f, -3f, 2.4f, 2.4f, 2.4f, 0x4a78c0); for (int k = -1; k <= 1; k += 2) for (int i = 0; i < 5; i++) box(k * 12.32f, 5.4f, -7.4f + i * 3.7f, .06f, 1.5f, 2.2f, GLAS); for (int i = 0; i < 5; i++) box(-8.8f + i * 4.4f, 5.4f, -10.32f, 2.6f, 1.5f, .06f, GLAS); for (int i = 0; i < 9; i++) stadt.q(0x98a2ac, -11 + i * 2.75f, 4.2f, -10.36f, .12f, 7.9f, .1f); leucht.schild(stadt, "LAGERHAUS", 0, 8.75f, 10.4f, .18f, 0xffe0b0);
                 box(4f, 0.25f, 0f, 1.8f, 1.2f, 3.4f, 0xf0c030); box(4f, 1.45f, 1.2f, 0.2f, 3f, 0.2f, 0x404040); // Hubstapler
-                for (int i = 0; i < 3; i++) box(-3f + i * 3f, 7.6f, 0, 0.4f, 0.3f, 18f, 0xfff8d0);
+                for (int i = 0; i < 3; i++) leucht.q(0xfff4d8, -3f + i * 3f, 8.05f, 0, 0.3f, 0.1f, 14f);
                 break;
             }
             case CLUB: {
                 shell(0x2a1a3a, 0x15101e, 0x1a1a24, 5.2f);
                 int[] tc = {0xff2a9a, 0x2affff, 0xffe02a, 0x8a2aff, 0x2aff6a};
-                for (int i = 0; i < 6; i++) for (int j = 0; j < 4; j++) box(-3.5f + i * 1.4f, 0.25f, -0.5f + j * 1.4f, 1.3f, 0.06f, 1.3f, tc[(i + j * 2) % 5]);
+                for (int i = 0; i < 6; i++) for (int j = 0; j < 4; j++) leucht.q(tc[(i + j * 2) % 5], -3.5f + i * 1.4f, 0.28f, -0.5f + j * 1.4f, 1.3f, 0.06f, 1.3f);
                 box(0, 0.25f, -4.8f, 4.4f, 1.1f, 1.1f, 0x333340); box(0, 1.35f, -4.8f, 4.5f, 0.1f, 1.2f, 0x111118);
                 box(-1.1f, 1.45f, -4.8f, 1.1f, 0.12f, 0.9f, 0xcccccc); box(1.1f, 1.45f, -4.8f, 1.1f, 0.12f, 0.9f, 0xcccccc); box(0, 1.45f, -4.7f, 0.5f, 0.3f, 0.5f, 0x2affff);
                 box(-3.6f, 0.25f, -5.2f, 1.1f, 2.2f, 0.9f, 0x151515); box(3.6f, 0.25f, -5.2f, 1.1f, 2.2f, 0.9f, 0x151515);
                 box(5.6f, 0.25f, -1f, 1.2f, 1.1f, 7f, 0x6a3a20); box(5.6f, 1.35f, -1f, 1.4f, 0.12f, 7.2f, 0x222222);
                 for (int i = 0; i < 4; i++) { box(4.2f, 0.25f, -3.5f + i * 1.8f, 0.5f, 0.8f, 0.5f, 0xc03030); }
                 for (int i = 0; i < 5; i++) box(6.8f, 1.6f + (i % 2) * 0.9f, -3.5f + i * 1.5f, 0.2f, 0.5f, 0.3f, tc[i]);
-                box(0, 5.25f, -3f, 14.8f, 0.4f, 6.2f, 0x15101e);
-                box(0, 5.65f, -1.5f, 8f, 1.4f, 0.3f, 0xff2a9a); box(0, 5.85f, -1.3f, 7f, 0.9f, 0.1f, 0x2affff);
-                box(-6.9f, 0.25f, 6f, 0.15f, 5f, 0.15f, 0xff2a9a); box(6.9f, 0.25f, 6f, 0.15f, 5f, 0.15f, 0x2affff);
+                halle(0x2a1a3a, 0x15101e, 5.2f, "TANZLOKAL", 0xff50b0);
+                leucht.q(0xff2a9a, -6.9f, 2.8f, 6.35f, .12f, 5, .12f).q(0x2affff, 6.9f, 2.8f, 6.35f, .12f, 5, .12f);
                 break;
             }
             case MARKET: {
@@ -287,21 +296,31 @@ public class Landmarks implements GameSystem {
                 }
                 for (int i = 0; i < 2; i++) { float x = -4.5f + i * 3.5f; box(x, 0.25f, 3.6f, 2.6f, 1f, 0.9f, 0x555a60); box(x, 1.25f, 3.6f, 2.4f, 0.06f, 0.6f, 0x222222); box(x + 1.6f, 0.25f, 3.6f, 0.4f, 1.5f, 0.4f, 0x2a6ac0); }
                 for (int i = 0; i < 3; i++) { float x = 3.8f + i * 0.9f; box(x, 0.2f, 4.2f, 0.7f, 0.12f, 0.9f, 0x333333); box(x, 0.32f, 4.2f, 0.7f, 0.5f, 0.9f, 0xb0b8c0); box(x - 0.3f, 0.8f, 3.7f, 0.1f, 0.8f, 0.1f, 0xb0b8c0); }
-                box(0, 5.25f, -3f, 14.8f, 0.4f, 6.2f, 0x4aa04a);
-                box(0, 5.65f, -1.5f, 7f, 1.3f, 0.3f, 0xe84a4a); box(0, 5.85f, -1.3f, 6f, 0.8f, 0.1f, 0xffffff);
+                halle(0xe8e8e0, 0x4aa04a, 5.2f, "DORFLADEN", 0x80ff90); for (int i = 0; i < 3; i++) leucht.q(0xf4f8ff, -4.2f + i * 4.2f, 5.12f, -.6f, .3f, .08f, 7);
                 break;
             }
             case FIRE: {
-                shell(0xc83030, 0xe8e0d0, 0x8c8c88, 5.6f);
-                box(0, 0.25f, -1.5f, 2.8f, 0.4f, 8f, 0x222222);
-                for (int i = 0; i < 4; i++) box((i % 2 == 0 ? -1.5f : 1.5f), 0.25f, (i < 2 ? -4.2f : 1.4f), 0.5f, 1.1f, 1.1f, 0x111111);
-                box(0, 0.65f, 2.2f, 2.8f, 2.0f, 2.4f, 0xd02020); box(0, 1.4f, 3.4f, 2.4f, 0.9f, 0.1f, 0xaad8f0);
-                box(0, 0.65f, -2.2f, 2.8f, 2.0f, 4.8f, 0xd02020); box(0, 1.2f, -2.2f, 2.85f, 0.15f, 4.8f, 0xf2f2f2);
-                box(0, 2.65f, -1.5f, 0.8f, 0.15f, 5.8f, 0xcccccc); box(-0.35f, 2.8f, -1.5f, 0.06f, 0.2f, 5.8f, 0xcccccc); box(0.35f, 2.8f, -1.5f, 0.06f, 0.2f, 5.8f, 0xcccccc);
-                box(0, 2.65f, 2.2f, 1.2f, 0.2f, 0.4f, 0x2a6aff); box(0, 2.65f, 2.5f, 0.3f, 0.3f, 0.3f, 0xffe02a);
-                for (int i = 0; i < 3; i++) { box(-6.4f, 0.8f + i * 0.5f, -3f + i * 0.0f, 0.5f, 0.4f, 1.6f, 0xf0c030); box(-6.4f, 0.3f + i * 0.0f, 0.5f + i * 1.1f, 0.5f, 0.5f, 0.9f, 0xf0c030); }
-                box(5.0f, 3.2f, -4f, 3.6f, 0.2f, 3.6f, 0x6a5a4a); box(3.4f, 0.25f, -3.1f, 0.15f, 3.0f, 0.15f, 0xc0c0c8);
-                box(5.5f, 0.25f, -5.2f, 2.4f, 0.8f, 0.8f, 0x3a3a40);
+                // Zwei Tore nach vorn, Schlauchturm links hinten, oben Mannschaftsräume
+                int rot = 0xb03a30, hell = 0xe8e0d0, dk = 0x3a4048;
+                box(0, 0, 0, 15, 0.25f, 13, 0x8c8c88);
+                box(0, .25f, -6f, 14f, 7.4f, .5f, rot); box(-6.75f, .25f, 0, .5f, 7.4f, 12.5f, rot); box(6.75f, .25f, 0, .5f, 7.4f, 12.5f, rot);
+                box(0, .25f, 6f, .9f, 4.3f, .5f, rot); box(-6.3f, .25f, 6f, .5f, 4.3f, .5f, rot); box(6.3f, .25f, 6f, .5f, 4.3f, .5f, rot);
+                box(0, 4.55f, 6f, 14f, 3.1f, .5f, rot); box(0, 4.55f, 6.3f, 14.2f, .3f, .2f, hell); box(0, 7.2f, 6.3f, 14.2f, .25f, .2f, hell);
+                box(0, 4.2f, 0, 13f, .25f, 11.8f, 0xd8d4c8); box(0, 7.65f, 0, 14.6f, .35f, 13.2f, dk); for (int k = -1; k <= 1; k += 2) { box(0, 8f, k * 6.4f, 14.6f, .5f, .3f, hell); box(k * 7.15f, 8f, 0, .3f, .5f, 13.1f, hell); }
+                for (int i = 0; i < 6; i++) { float x = -5.6f + i * 2.24f; box(x, 5.15f, 6.27f, 1.3f, 1.45f, .06f, GLAS); box(x, 5.05f, 6.32f, 1.5f, .1f, .14f, hell); box(x, 5.15f, -6.27f, 1.3f, 1.45f, .06f, GLAS); }
+                for (int k = -1; k <= 1; k += 2) for (int i = 0; i < 4; i++) box(k * 7.02f, 5.15f, -4.2f + i * 2.8f, .06f, 1.45f, 1.3f, GLAS);
+                for (int k = -1; k <= 1; k += 2) { stadt.q(0xd8dce0, k * 3.3f, 4.05f, 5.6f, 5.4f, .5f, .5f); box(k * 3.3f, .26f, 6.6f, 5.2f, .02f, .16f, 0xe8c040); box(k * 6.98f, .25f, 0, .14f, .5f, 12.4f, hell); } // aufgerollte Tore, Sockel
+                // Turm zum Trocknen der Schläuche
+                box(-5.3f, 8f, -4.4f, 3.2f, 6.4f, 3.2f, rot); box(-5.3f, 14.4f, -4.4f, 3.7f, .35f, 3.7f, dk); for (int k = 0; k < 2; k++) { box(-5.3f, 9.4f + k * 2.4f, -2.77f, 1f, 1.4f, .06f, GLAS); box(-3.67f, 9.4f + k * 2.4f, -4.4f, .06f, 1.4f, 1f, GLAS); } box(-5.3f, 14.75f, -4.4f, .12f, 2f, .12f, 0xd8d8d8); leucht.q(0xff3030, -5.3f, 16.85f, -4.4f, .25f, .25f, .25f);
+                box(3f, 8f, -2f, 2.4f, 1.1f, 1.8f, 0xb8bcc0); box(3f, 9.1f, -2f, 2.6f, .12f, 2f, dk);
+                // innen: Spinde, Helme, Schläuche, Rutschstange, Werkbank
+                for (int i = 0; i < 6; i++) { box(6.2f, .25f, -4.6f + i * 1.1f, .6f, 2f, 1.02f, i % 2 == 0 ? 0xc03a30 : 0xa83028); stadt.q(0xf0c030, 6.2f, 2.4f, -4.6f + i * 1.1f, .4f, .26f, .46f).q(0x2a3038, 5.88f, 1.4f, -4.3f + i * 1.1f, .04f, .3f, .06f); }
+                for (int i = 0; i < 4; i++) { stadt.q(0xe8e0c8, -6.35f, 1.5f, -3.6f + i * 1.3f, .3f, .8f, .8f).q(0x3a4048, -6.3f, 1.5f, -3.6f + i * 1.3f, .32f, .3f, .3f); }
+                box(3.2f, .25f, -5.2f, 3.4f, .95f, .9f, 0x6a5a4a); stadt.q(0xc03030, 2.4f, 1.4f, -5.2f, .7f, .35f, .4f).q(0xd8d8d8, 3.8f, 1.3f, -5.2f, .9f, .12f, .3f); box(0, .25f, -4.2f, .14f, 3.95f, .14f, 0xe0c060);
+                stadt.q(0xe8c040, .9f, .5f, 3.6f, .5f, .5f, .5f).q(0xe8c040, 5.2f, .5f, 3.9f, .5f, .5f, .5f);
+                for (int k = -1; k <= 1; k += 2) { leucht.q(0xfff0d0, k * 3.3f, 4.14f, .5f, .3f, .08f, 6); leucht.q(0x3a80ff, k * 6.3f, 4.75f, 6.5f, .3f, .3f, .3f); }
+                leucht.schild(stadt, "FEUERWEHR", 0, 7.7f, 6.62f, .16f, 0xffe0b0);
+                fest(-3.3f, 1.8f, .6f, 2.5f, 3f, 8f);
                 break;
             }
             case BURGER: {
@@ -328,9 +347,14 @@ public class Landmarks implements GameSystem {
                 break;
             }
         }
-        return end();
+        ModelInstance fertig = stadt.haus(); stadt = null; return fertig;
     }
 
+    /** In der Feuerwache steht derselbe Wagen, der auch durch die Stadt fährt. */
+    private void wagen(GameWorld w, Lm l) {
+        var t = ch.blockcity.vehicles.VehicleType.get("firetruck"); l.wagen = new ch.blockcity.entity.Car(); ch.blockcity.vehicles.VehicleFactory.fuellen(l.wagen, w, t, new Color(t.paints[0]));
+        toWorld(l, -3.3f, .6f, tmpV); l.wagen.pos.set(tmpV.x, l.y + .25f, tmpV.z); l.wagen.yaw = l.yaw; l.wagen.syncInstance();
+    }
     private static float[] windPos(int i) { return new float[]{(i - 1) * 15f, (i % 2 == 0 ? -4f : 6f)}; }
 
     private Model buildAnim(int type) {
@@ -424,10 +448,11 @@ public class Landmarks implements GameSystem {
                 if (type >= CLUB) { l.radius = 14f; l.yaw = MathUtils.atan2(DX[fd], DZ[fd]); }
                 if (type == STADIUM) l.yaw = (fd % 2 == 0) ? 0f : MathUtils.PI * 0.5f;
                 bau = l; karte = c;
-                l.body = buildBody(type);
-                bau = null;
-                l.bodyI = new ModelInstance(l.body);
+                l.bodyI = buildBody(type);
+                bau = null; l.lichter = leucht.fertig();
                 l.bodyI.transform.setToTranslation(l.x, l.y, l.z).rotate(Vector3.Y, l.yaw * MathUtils.radDeg);
+                for (ModelInstance q : l.lichter) q.transform.set(l.bodyI.transform);
+                ch.blockcity.render.CityRenderer.steht(null, l.bodyI);
                 l.anim = buildAnim(type);
                 if (l.anim != null) l.animI = new ModelInstance(l.anim);
                 if (type == LIGHTHOUSE) l.radius = 40f;
@@ -717,7 +742,8 @@ public class Landmarks implements GameSystem {
             float lim = ctx.viewDistance + l.radius;
             if (l.c.dst2(cam) > lim * lim) continue;
             if (!ctx.cam.frustum.sphereInFrustum(l.c, l.radius + 8f)) continue;
-            ctx.batch.render(l.bodyI, ctx.env);
+            ctx.batch.render(l.bodyI, ctx.env); for (ModelInstance q : l.lichter) ctx.batch.render(q, ctx.env);
+            if (l.type == FIRE && l.c.dst2(cam) < 170 * 170) { if (l.wagen == null) wagen(w, l); ctx.batch.render(l.wagen.instance, ctx.env); }
             float yawDeg = l.yaw * MathUtils.radDeg;
             switch (l.type) {
                 case WHEEL: {
@@ -778,6 +804,8 @@ public class Landmarks implements GameSystem {
         }
     }
 
+    /** Für Tests: Kamera vor ein Wahrzeichen dieser Art stellen. */
+    public void debugBlick(int typ, float weit, float hoch, float seit, Vector3 auge, Vector3 ziel) { for (Lm l : list) if (l.type == typ) { toWorld(l, seit, weit, auge); auge.y = l.y + hoch; ziel.set(l.x, l.y + 4, l.z); return; } }
     /** Fuer Tests: Position vor einem Wahrzeichen (Index) schreiben, Rueckgabe false wenn nicht vorhanden. */
     public boolean debugViewpoint(int idx, Vector3 pos, float[] yawOut) {
         if (idx < 0 || idx >= list.size) return false;

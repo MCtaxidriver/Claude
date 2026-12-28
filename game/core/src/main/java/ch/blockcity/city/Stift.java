@@ -6,6 +6,8 @@ package ch.blockcity.city;
  */
 public interface Stift {
     void farbe(float r, float g, float b);
+    /** Farbe einer Hauswand. Aus der Ferne malt der Shader dort Fenster hin. */
+    default void hauswand(float r, float g, float b) { farbe(r, g, b); }
     /** Quader um seine Mitte. Der Renderer spart davon die Haustür aus. */
     void box(float cx, float cy, float cz, float w, float h, float d);
     /** Quader ohne Rücksicht auf Türen. */

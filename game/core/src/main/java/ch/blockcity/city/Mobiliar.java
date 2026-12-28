@@ -9,7 +9,7 @@ import static ch.blockcity.city.CityMap.*;
  */
 public final class Mobiliar {
     private Mobiliar() { }
-    public static final int NICHTS = 0, LATERNE = 1, BANK = 2, BUSCH = 3, HALTESTELLE = 4, KIOSK = 5, KUEBEL = 6, VELO = 7, HYDRANT = 8, SCHIRM = 9;
+    public static final int NICHTS = 0, LATERNE = 1, BANK = 2, BUSCH = 3, HALTESTELLE = 4, KIOSK = 5, KUEBEL = 6, VELO = 7, HYDRANT = 8, SCHIRM = 9, AMPEL = 10;
     private static final int BL = 9, BO = 6;
 
     public static float hash(int a, int b, int s) {
@@ -58,7 +58,9 @@ public final class Mobiliar {
         int a = art(m, x, z, aus); if (a != NICHTS || m.umgefahren(x, z)) return a; byte t = m.tile(x, z); float wx = x * CELL, wz = z * CELL;
         if (t == PLAZA) { if (m.tile(x, z - 1) == PARK && hash(x, z, 12) > .5f) { aus[0] = wx + 4; aus[1] = wz + 1.5f; aus[2] = 0; aus[3] = 1; return BANK; } if (m.tile(x, z + 1) == PARK && hash(x, z, 13) > .5f) { aus[0] = wx + 4; aus[1] = wz + 6.5f; aus[2] = 0; aus[3] = -1; return BANK; } }
         if (t == BEACH) { float h = hash(x, z, 19); if (h >= .035f && h < .06f && m.tile(x + 1, z) == BEACH && m.tile(x, z + 1) == BEACH && m.tile(x + 1, z + 1) == BEACH) { aus[0] = wx + 1 + hash(x, z, 21) * 6; aus[1] = wz + 1 + hash(x, z, 22) * 6; aus[2] = 0; aus[3] = 1; return SCHIRM; } }
-        return NICHTS;
+        if (t == PLAZA && x >= 615 && x < 684 && z == 238 && m.tile(x, z + 1) == WATER) { if (x % 4 == 0) { aus[0] = wx + 1; aus[1] = wz + 6; aus[2] = 0; aus[3] = 1; return LATERNE; } if (x % 4 == 2) { aus[0] = wx + 4; aus[1] = wz + 4; aus[2] = 0; aus[3] = 1; return BANK; } }
+        if (t == PLAZA && z >= 363 && z <= 371 && (x == 727 && z % 3 == 0 || x == 729 && z == 368)) { aus[0] = wx + 4; aus[1] = wz + 4; aus[2] = 1; aus[3] = 0; return BANK; }
+        return Masten.hier(m, x, z, aus);
     }
 
     private static int kleinkram(int x, int z) {

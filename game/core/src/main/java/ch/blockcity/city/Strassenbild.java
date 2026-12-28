@@ -35,20 +35,20 @@ public final class Strassenbild {
         }
         if (x>=512 || z>=512) inseln.boden(city,x,z,true);
         if (t==PLAZA && z==238 && x>=615 && x<684) {
-            if (x%4==0 && city.tile(x,z+1)==WATER) {
-                bench(wx+4,wz+4,true);
+            if (x%4==2 && city.tile(x,z+1)==WATER && !city.umgefahren(x,z)) bench(wx+4,wz+4,true);
+            if (x%4==0 && city.tile(x,z+1)==WATER && !city.umgefahren(x,z)) {
                 moebel(Mobiliar.LATERNE, 0, wx + 1, wz + 6, 0, 1); box(wx + 1, 6.33f, wz + 6, .7f, .26f, .7f, 1, .95f, .75f);
             }
             if (city.tile(x,z+1)==WATER) box(wx+4,.32f,wz+7.7f,8,.56f,.5f,.78f,.7f,.59f);
         }
         if (t==PLAZA && x>=726 && x<=732 && z>=363 && z<=371) {
-            if (x==727 && z%3==0) bench(wx+4,wz+4,false);
+            if (x==727 && z%3==0 && !city.umgefahren(x,z)) bench(wx+4,wz+4,false);
             if (x==729 && z==368) {
                 for (int i=-1;i<=1;i+=2) for (int j=-1;j<=1;j+=2)
                     box(wx+4+i*3,2,wz+4+j*3,.36f,4,.36f,.38f,.25f,.16f);
                 box(wx+4,4.1f,wz+4,8,.4f,8,.65f,.27f,.18f);
                 box(wx+4,4.55f,wz+4,6,.5f,6,.74f,.34f,.2f);
-                bench(wx+4,wz+4,false);
+                if (!city.umgefahren(x,z)) bench(wx+4,wz+4,false);
             }
             if (x==732) box(wx+7.5f,.56f,wz+4,.42f,1.1f,8,.49f,.33f,.21f);
         }
@@ -274,12 +274,14 @@ public final class Strassenbild {
     }
 
     /** Steht an dieser Ecke der Kreuzung eine Ampel? Auf der Fahrbahn einer schrägen Strasse lasse ich sie weg. */
-    public boolean ampel(int x, int z, int dx, int dz) {
-        if (city.tile(x + dx, z + dz) != SIDEWALK) return false;
+    public boolean ampel(int x, int z, int dx, int dz) { return ampel(city, x, z, dx, dz); }
+    static boolean ampel(CityMap city, int x, int z, int dx, int dz) {
+        if (city.umgefahren(x + dx, z + dz) || city.tile(x + dx, z + dz) != SIDEWALK) return false;
         return city.roads == null || !city.roads.andereFahrbahn(-1, dx > 0 ? (x + 1) * CELL + .6f : x * CELL - .6f, dz > 0 ? (z + 1) * CELL + .6f : z * CELL - .6f, .4f);
     }
 
-    public boolean isIntersection(int x, int z) {
+    public boolean isIntersection(int x, int z) { return isIntersection(city, x, z); }
+    static boolean isIntersection(CityMap city, int x, int z) {
         return (x - BO) % BL == 0 && (z - BO) % BL == 0 && city.tile(x, z) == ROAD && city.tile(x - 1, z) == ROAD && city.tile(x + 1, z) == ROAD
                 && city.tile(x, z - 1) == ROAD && city.tile(x, z + 1) == ROAD;
     }
@@ -304,6 +306,6 @@ public final class Strassenbild {
         Gelaender.tangente(n, e, i, aus);
         float o = (n.eWidth[e] * .5f + 1.4f) * (((i - p0) / 14 & 1) == 0 ? 1 : -1), x = n.ptX[i] - aus[1] * o, z = n.ptZ[i] + aus[0] * o;
         aus[0] = x; aus[1] = z;
-        return Mobiliar.frei(m, x, z, .4f);
+        return !m.umgefahren(cellOf(x), cellOf(z)) && Mobiliar.frei(m, x, z, .4f);
     }
 }

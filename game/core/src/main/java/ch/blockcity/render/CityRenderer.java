@@ -82,16 +82,19 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
 
     /** Nur für Tests. */
     public static CityRenderer letzter;
+    /** Diese Stadt wird gerade ersetzt, eine neue Welt entsteht. */
+    boolean alt; public static void neueWelt() { if (letzter != null) letzter.alt = true; }
     /** Häuser ausserhalb des Stadtplans, zum Beispiel Firmen. Sie werfen denselben Schatten wie alle anderen. */
     private final com.badlogic.gdx.utils.Array<ModelInstance> zusatz = new com.badlogic.gdx.utils.Array<>(); private int zusatzStand;
+    private static final com.badlogic.gdx.utils.Array<ModelInstance> spaeter = new com.badlogic.gdx.utils.Array<>();
     /** Ein Haus kommt dazu oder wird ersetzt. Beide dürfen null sein. */
-    public static void steht(ModelInstance alt, ModelInstance neu) { CityRenderer c = letzter; if (c == null) return; if (alt != null) c.zusatz.removeValue(alt, true); if (neu != null) c.zusatz.add(neu); c.zusatzStand++; }
+    public static void steht(ModelInstance alt, ModelInstance neu) { CityRenderer c = letzter; if (c == null || c.alt) { if (neu != null) spaeter.add(neu); return; } if (alt != null) c.zusatz.removeValue(alt, true); if (neu != null) c.zusatz.add(neu); c.zusatzStand++; }
     /** Hier dreht sich in der Nacht ein Leuchtfeuer. Mehrmals melden schadet nicht. */
     public static void leuchtturm(float x, float y, float z) { Niederschlag.turm(x, y, z); }
     /** Laterne ausserhalb des Strassenplans: ihr Licht fällt auf Boden und Wände wie bei allen anderen. */
     public static void laterne(float x, float y, float z) { Licht.extra(x, y, z); }
     public CityRenderer(CityMap city) {
-        letzter = this; Licht.leer(); zusatz.clear();
+        letzter = this; Licht.leer(); zusatz.clear(); zusatz.addAll(spaeter); spaeter.clear(); Glanz.stadtDa();
         this.city = city;
         strasse = new ch.blockcity.city.Strassenbild(city, this);
         float pad = 34f;
@@ -336,7 +339,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         switch (phase) {
             case 0 -> { mb.begin(); p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat); naechste(); }
             case 1 -> { for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); strasse.zelle(x, z); gerade(); } if (++zeile == CHUNK) naechste(); }
-            case 2 -> { if (city.roads != null) roadProps(x0, z0); naechste(); }
+            case 2 -> { if (city.roads != null) roadProps(x0, z0); masten(x0, z0, (mx, mz) -> ch.blockcity.city.Moebel.baue((q, bx, by, bz, bw, bh, bd) -> box(mx + bx, by, mz + bz, bw, bh, bd, (q >> 16 & 255) / 255f, (q >> 8 & 255) / 255f, (q & 255) / 255f), Mobiliar.LATERNE, 0)); naechste(); }
             case 3 -> { for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); strasse.extra(x, z); gerade(); } if (++zeile == CHUNK) naechste(); }
             case 4 -> { if (b == null) { naechste(); break; } platz(attr); haus(b); buildingProps(b); plan.dach(b); if (ch.blockcity.ui.Settings.quality > 0) plan.tafel(b); haustuer(b); zeile++; }
             case 5 -> { if (b == null || ch.blockcity.ui.Settings.quality <= 0) { naechste(); break; } if (zeile == 0 || p.lastIndex() > 32800) p = mb.part("zier", GL20.GL_TRIANGLES, attr, zierMat); zierde(b); zeile++; }
@@ -344,9 +347,10 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             case 7 -> { if (b == null) { p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat); naechste(); break; } haus(b); dunkel = true; windows(b); dunkel = false; zeile++; } // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
             case 8 -> { if (b == null) { p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat); naechste(); break; } haus(b); windows(b); zeile++; }
             case 9 -> { for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); lamps(x, z); gerade(); } if (++zeile == CHUNK) naechste(); }
-            case 10 -> { if (city.roads != null) roadLamps(x0, z0); if (bl != null) { p = mb.part("kontakt", GL20.GL_TRIANGLES, attr, kontaktMat); for (CityMap.Building k : bl) kontakt(k); } naechste(); }
+            case 10 -> { if (city.roads != null) roadLamps(x0, z0); p.setColor(1f, .95f, .75f, 1); masten(x0, z0, (mx, mz) -> box(mx, 6.33f, mz, .7f, .26f, .7f)); if (bl != null) { p = mb.part("kontakt", GL20.GL_TRIANGLES, attr, kontaktMat); for (CityMap.Building k : bl) kontakt(k); } naechste(); }
             case 11 -> { if (b == null) { p = mb.part("schein", GL20.GL_TRIANGLES, attr, scheinMat); naechste(); break; } glow(b); zeile++; }
             case 12 -> {
+                masten(x0, z0, (mx, mz) -> schein(mx, mz, .18f));
                 for (int q = z0; q < z0 + CHUNK; q++) for (int x = x0; x < x0 + CHUNK; x++) if (city.tiles[idx(x, q)] == SIDEWALK && Mobiliar.art(city, x, q, mob) == Mobiliar.LATERNE) { hang(x, q); schein(mob[0] + mob[2] * .5f, mob[1] + mob[3] * .5f, .16f); gerade(); }
                 if (city.roads != null) { int cnt = city.roads.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segBuf); for (int k = 0; k < cnt; k++) if (ch.blockcity.city.Strassenbild.laterne(city, segBuf[k], tang)) { hebe(tang[0], tang[1]); schein(tang[0], tang[1], .18f); gerade(); } } naechste();
             }
@@ -380,6 +384,12 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     }
     private static String mat(float h) { for (String m : new String[]{"c", "base", "props", "zier", "glas", "win", "lamp", "wasser", "sea"}) if ((float) m.hashCode() == h) return m; return "?"; }
     /** In dieser Zelle hat sich etwas geändert: Das Stück mit den Kleinteilen baue ich sofort neu. */
+    /** Masten gehören manchmal zum Kartenstück nebenan, darum baue ich an einem Rand beide neu. */
+    public void neuBauenUm(int x, int z) { neuBauen(x, z); int c = z / CHUNK * CHUNKS + x / CHUNK; for (int k = 0; k < 8; k++) { int a = Math.max(0, Math.min(SIZE - 1, x + (k < 3 ? -2 : k < 5 ? 0 : 2))), b = Math.max(0, Math.min(SIZE - 1, z + (k == 0 || k == 3 || k == 5 ? -2 : k == 1 || k == 6 ? 0 : 2))), d = b / CHUNK * CHUNKS + a / CHUNK; if (d == c) continue; boolean schon = false; for (int j = 0; j < k; j++) schon |= um[j] == d; um[k] = d; if (!schon) neuBauen(a, b); } java.util.Arrays.fill(um, -1); }
+    private final int[] um = new int[8];
+    /** Laterne auf einem Hof oder Platz, gleich gebaut wie an der Strasse. */
+    private interface Mast { void hier(float x, float z); }
+    private void masten(int x0, int z0, Mast m) { for (float[] q : city.masten) { int x = cellOf(q[0]), z = cellOf(q[1]); if (x < x0 || z < z0 || x >= x0 + CHUNK || z >= z0 + CHUNK || city.umgefahren(x, z)) continue; hebe(q[0], q[1]); m.hier(q[0], q[1]); gerade(); } }
     public void neuBauen(int x, int z) { int i = z / CHUNK * CHUNKS + x / CHUNK; beenden(); if (details[i] == null) return; statVerts -= detailVerts[i]; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; buildDetail(x / CHUNK, z / CHUNK); }
     /** Ein Netz fasst höchstens 65535 Ecken. Wird es eng, beginne ich ein neues. */
     private void platz(int attr) { if (p.lastIndex() > 32800) p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat); }
@@ -460,6 +470,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     private boolean ort(int x, int z) { return city.fusswege != null && city.fusswege.dichte(x, z) > 0; }
 
     void col(float r, float g, float b) { p.setColor(r, g, b, 1); }
+    @Override public void hauswand(float r, float g, float b) { p.setColor(r, g, b, .9f); }
     @Override public void farbe(float r, float g, float b) { p.setColor(r, g, b, 1); }
     @Override public void roh(float cx, float cy, float cz, float w, float h, float d) { BoxShapeBuilder.build(p, cx, cy, cz, w, h, d); }
     @Override public void huelle(float cx, float cy, float cz, float w, float h, float d) { boxNB(cx, cy, cz, w, h, d); }
@@ -595,9 +606,23 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         }
     }
 
+    /** Farbe einer Zelle für das Bild der Fernsicht. Alpha: 0 Wasser, 128 Land, 255 Strasse und Trottoir, dort leuchten nachts die Laternen. */
+    int fernfarbe(int x, int z) {
+        byte t = city.tiles[idx(x, z)]; if (t == WATER) return 0x266bb800; if (t == BRIDGE) return 0x4a4c52ff;
+        if (t == TREE) { boolean w = city.district[idx(x, z)] == D_DESERT; if (w) c.set(.84f, .7f, .46f, 1); else c.set(.17f, .38f + noise(x, z) * .4f, .16f, 1); }
+        else if (t == ROAD && (city.roads == null || x < 512 && z < 512 || !city.roads.schraegeNaehe(x, z, 0))) c.set(.27f, .28f, .31f, 1); else bodenfarbe(x, z);
+        boolean hell = t == ROAD || t == SIDEWALK && x < 512 && z < 512 || t == PARKPLATZ || t == PLAZA; return (Color.rgba8888(c) & 0xffffff00) | (hell ? 255 : 128);
+    }
+    private float bodenY;
     private void ground(int x, int z) {
         byte t = city.tiles[idx(x, z)];
         if (t == WATER || t == BRIDGE) return; // Wasserflaeche je Chunk, Bruecke aus Band-Mesh
+        float n = bodenton(x, z); t = bodenfarbe(x, z); float y = bodenY;
+        boden(x, z, t, y, n);
+    }
+    /** Setzt c auf die Bodenfarbe und bodenY auf die Höhe der Zelle, zurück kommt die Art, wie ich sie zeichne. */
+    private byte bodenfarbe(int x, int z) {
+        byte t = city.tiles[idx(x, z)];
         float n = bodenton(x, z);
         int bau = t == BUILDING ? city.buildingId[idx(x, z)] : -1;
         if (t == TREE || bau >= 0 && aufWiese(city.buildings.get(bau))) t = umgebung(x, z);
@@ -623,9 +648,11 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             case BUILDING: c.set(0.4f, 0.4f, 0.4f, 1); break;
             default: grassColor(x, z, n); // GRASS und ROAD (Asphalt kommt aus den Band-Meshes)
         }
+        bodenY = y; if (city.gelaende != null && !city.gelaende.flach(x, z) && t != ROAD && t != FELDWEG) bergfarbe(x, z, n); return t;
+    }
+    private void boden(int x, int z, byte t, float y, float n) {
         float wx = x * CELL, wz = z * CELL;
         if (city.gelaende != null && !city.gelaende.flach(x, z)) {
-            if (t != ROAD && t != FELDWEG) bergfarbe(x, z, n);
             p.setColor(c);
             p.rect(eck(0, x, z + 1, y), eck(1, x + 1, z + 1, y), eck(2, x + 1, z, y), eck(3, x, z, y));
             return;
@@ -1043,6 +1070,8 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
                 float x=cx+seite*w*.27f;
                 box(x,1.65f,v-.11f,w*.29f,2.45f,.22f,.12f,.33f,.43f);
                 box(x,1.65f,v-.25f,.16f,2.45f,.18f,.94f,.84f,.64f);
+                for (int k=-1;k<=1;k+=2) box(x+k*w*.145f,1.65f,v-.22f,.16f,2.6f,.3f,.94f,.84f,.64f);
+                box(x,.4f,v-.28f,w*.3f,.2f,.5f,.94f,.84f,.64f); box(x,2.92f,v-.22f,w*.3f,.14f,.3f,.94f,.84f,.64f);
                 box(x,3.3f,v-.94f,w*.32f,.34f,1.9f,.14f,.42f,.42f);
                 for (float y=6.15f;y<h-2;y+=6) {
                     box(x,y,v-.84f,5.6f,.28f,1.7f,.9f,.82f,.7f);
@@ -1175,6 +1204,23 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         scheibeDunkel = hv > .68f;
         if (scheibeDunkel) p.setColor(.11f, .15f, .22f, 1);
         else { float lit = hv < .45f ? 1f : .7f; p.setColor(lit, lit, lit, 1); }
+    }
+
+    private final MeshPartBuilder.VertexInfo[] vi = {new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo()};
+    /** Was im Fenster liegt, passt zum Laden hinter der Haustür. Hat das Haus keinen, entscheidet der Zufall. */
+    private int ware(CityMap.Building b, int dir, int s) {
+        ch.blockcity.innen.Tuer t = tuer; int typ = -1;
+        if (t != null && t.vorlage != null && dir == (t.nz < 0 ? 0 : t.nz > 0 ? 1 : t.nx < 0 ? 2 : 3)) typ = switch (t.vorlage) {
+            case KLEIDER, COIFFEUR -> 0; case BUCHLADEN, BIBLIOTHEK, POST, SCHULZIMMER, MUSEUM, GALERIE -> 1; case BAECKEREI, CAFE -> 2; case ELEKTRONIK, SPIELSALON, MUSIKLADEN, KINO -> 3;
+            case BANK, APOTHEKE, PRAXIS -> 4; case SPIELZEUG, ZOOLADEN, BROCKENHAUS, KITA -> 5; case BLUMEN -> 6; case SUPERMARKT, RESTAURANT, PIZZERIA, BAR, BRAUEREI, KIOSK, HOTEL -> 7; default -> -1; };
+        float h = hash(b.x0 * 3 + s, b.z0 * 5 + dir, 81); if (typ < 0) typ = (int) (h * 7.99f);
+        return typ + (hash(b.x0 + s, b.z0 + dir, 80) < .82f ? 0 : 8) + 16 * ((int) (hash(b.x0 + s, b.z0 - dir, 82) * 14.9f));
+    }
+    /** Eine Scheibe mit Auslage dahinter. Breite, Ort und Ware stecken in der Farbe, das Bild rechnet der Shader, siehe {@link Glanz}. */
+    void schaufenster(int dir, float f, float a0, float a1, float y0, float y1, int was) {
+        if (zier != null || dunkel) return; float b = (was + .5f) / 255, a = Math.min(.5f, (a1 - a0) / 64); boolean x = dir < 2, rum = dir == 1 || dir == 2; float n = dir == 0 || dir == 2 ? 1 : -1;
+        for (int k = 0; k < 4; k++) { boolean u = (k == 1 || k == 2) != rum, o = k > 1; float l = u ? a1 : a0; vi[k].setPos(x ? l : f, o ? y1 : y0, x ? f : l).setNor(x ? 0 : n, 0, x ? n : 0).setCol(u ? 1 : 0, o ? 1 : 0, b, a); vi[k].setUV(null); }
+        p.rect(vi[0], vi[1], vi[2], vi[3]);
     }
 
     private void scheibe(int dir, float fixed, float a0, float a1, float y0, float y1) {
@@ -1318,6 +1364,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             return;
         }
         if (ch.blockcity.city.Bauplan.altstadt(bd) || bd.kind==D_FOREST && bd.x0>520 && !"Rock".equals(nm)) {
+            if (Glanz.fein() && zier == null && bd.height > 4) { haus(bd); int was = ware(bd, 1, 0); for (int k = -1; k <= 1; k += 2) { float m = cx + k * w * .27f, r = w * .145f - .06f; schaufenster(1, bd.z0 * CELL - .235f, m - r, m + r, .5f, 2.86f, was + (k > 0 ? 16 : 0)); } }
             p.setColor(.85f,.9f,1,1);
             for (int dir=0;dir<4;dir++) {
                 float f=dir==0 ? cz+d/2+.06f : dir==1 ? cz-d/2-.06f : dir==2 ? cx+w/2+.06f : cx-w/2-.06f;
@@ -1349,6 +1396,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
                     }
                     boolean shop = k == 0 && shopAt(bd, dir, s);
                     if (shop) {
+                        if (zier == null && Glanz.fein()) { schaufenster(dir, fixed, a0 + .3f, a1 - .3f, .5f, 2.6f, ware(bd, dir, s)); fenster(bd, stil, dir, s, len, a0, a1, fixed, 3.6f, y1); continue; }
                         scheibeDunkel = false;
                         float lit = hash(bd.x0 + s, bd.z0 + dir, 80) < 0.7f ? 1f : 0.5f;
                         p.setColor(0.55f * lit + 0.3f, 0.7f * lit + 0.2f, 0.85f, 1);

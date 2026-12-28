@@ -83,7 +83,9 @@ public final class Campus implements GameSystem {
         for (int i = 0; i < Math.min(3, (p.bau[Firma.LAGER] + 1) / 2); i++) n.addAll(x - 21.2f + i * 4.8f - 1.05f, y, z + 8.9f, x - 21.2f + i * 4.8f + 1.05f, y + 2.4f, z + 14.1f);
         for (int s = -1; s <= 1; s += 2) n.addAll(x + s * 4.4f - .4f, y, z - 26.4f, x + s * 4.4f + .4f, y + 5, z - 25.6f);
         for (int s = -1; s <= 1; s += 2) { n.addAll(x + (s < 0 ? -26.4f : 4.8f), y, z - 26.1f, x + (s < 0 ? -4.8f : 26.4f), y + 1.6f, z - 25.9f); n.addAll(x + s * 26.3f - .1f, y, z - 26, x + s * 26.3f + .1f, y + 1.6f, z + 26.3f); } n.addAll(x - 26.4f, y, z + 26.2f, x + 26.4f, y + 1.6f, z + 26.4f);
-        for (float[] q : LATERNEN) n.addAll(x + q[0] - .15f, y, z + q[1] - .15f, x + q[0] + .15f, y + 6.5f, z + q[1] + .15f);
+        // Die Laternen gehören der Stadt, darum fallen sie genauso um wie an der Strasse
+        ch.blockcity.city.Masten.weg(w.city, x - 28, z - 28, x + 28, z + 28); if (p.belegt) for (float[] q : LATERNEN) ch.blockcity.city.Masten.stelle(w.city, x + q[0], z + q[1]);
+        if (ch.blockcity.render.CityRenderer.letzter != null) for (int i = 0; i < 4; i++) ch.blockcity.render.CityRenderer.letzter.neuBauenUm(CityMap.cellOf(x + (i % 2 == 0 ? -24 : 24)), CityMap.cellOf(z + (i < 2 ? -24 : 24)));
         p.fest = p.belegt ? n.toArray() : new float[0]; a.addAll(p.fest); w.city.koerperNeu();
         heraus(p, w.player.pos, .5f); for (var q : w.vehicles) heraus(p, q.pos, q.radius);
     }
@@ -117,7 +119,6 @@ public final class Campus implements GameSystem {
         b.q(0xc8c4b8, 5.9f, 1.2f, -22.5f, 2, 2.4f, 2.4f).q(GLAS, 4.88f, 1.6f, -22.5f, .06f, .9f, 1.6f).q(dun, 5.9f, 2.5f, -22.5f, 2.4f, .2f, 2.8f);
         for (int k = 0; k < Firma.BAUTEN; k++) if (p.bau[k] > 0) haus(b, l, p, k, p.bau[k], r);
         zeichen(b, l, p.sektor, c);
-        for (float[] q : LATERNEN) { ch.blockcity.city.Moebel.baue(b, ch.blockcity.city.Mobiliar.LATERNE, 0, q[0], 0, q[1], 0); b.lampe(q[0], 6.33f, q[1], .7f, .26f, .7f); ch.blockcity.render.CityRenderer.laterne(p.ort.x + q[0], p.ort.y + 6, p.ort.z + q[1]); }
         ersetze(p, b.haus()); p.lichter.clear(); p.lichter.addAll(l.fertig()); setze(p); wagen(p);
     }
     private static String kurz(String s, int n) { return s.length() <= n ? s : s.substring(0, Math.max(1, s.indexOf(' ') > 0 ? Math.min(n, s.indexOf(' ')) : n)); }

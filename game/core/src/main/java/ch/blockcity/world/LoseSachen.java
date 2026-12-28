@@ -20,7 +20,7 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.IntMap;
 
 /**
- * Bänke, Kübel, Veloständer, Hydranten, Laternen und Sonnenschirme stehen nur lose da. Fährt ein Auto hinein, nehme ich das Stück aus der Karte
+ * Bänke, Kübel, Veloständer, Hydranten, Laternen, Ampeln und Sonnenschirme stehen nur lose da. Fährt ein Auto hinein, nehme ich das Stück aus der Karte
  * und lasse es fliegen, rollen und liegen bleiben. Bin ich weit weg, stellt die Stadt es wieder auf.
  */
 public final class LoseSachen implements GameSystem {
@@ -34,8 +34,8 @@ public final class LoseSachen implements GameSystem {
     public LoseSachen(GameWorld w) { this.w = w; }
 
     /** Wie schnell muss ich sein, damit es nachgibt? 0 heisst: gar nicht lose. */
-    private static float widerstand(int art) { return switch (art) { case Mobiliar.BANK, Mobiliar.SCHIRM -> .8f; case Mobiliar.VELO -> 1.2f; case Mobiliar.KUEBEL -> 1.6f; case Mobiliar.HYDRANT -> 7; case Mobiliar.LATERNE -> 11; case Mobiliar.KIOSK -> 14; default -> 0; }; }
-    private static float schwer(int art) { return switch (art) { case Mobiliar.KUEBEL -> .62f; case Mobiliar.LATERNE -> .5f; case Mobiliar.KIOSK -> .4f; case Mobiliar.HYDRANT -> .8f; default -> 1; }; }
+    private static float widerstand(int art) { return switch (art) { case Mobiliar.BANK, Mobiliar.SCHIRM -> .8f; case Mobiliar.VELO -> 1.2f; case Mobiliar.KUEBEL -> 1.6f; case Mobiliar.HYDRANT -> 7; case Mobiliar.LATERNE, Mobiliar.AMPEL -> 9; case Mobiliar.KIOSK -> 14; default -> 0; }; }
+    private static float schwer(int art) { return switch (art) { case Mobiliar.KUEBEL -> .62f; case Mobiliar.LATERNE, Mobiliar.AMPEL -> .5f; case Mobiliar.KIOSK -> .4f; case Mobiliar.HYDRANT -> .8f; default -> 1; }; }
 
     @Override public void update(GameWorld world, float dt) {
         klang -= dt; if (brunnenT > 0) brunnenT -= dt; if (w.city.fremd != null || w.city.keller != null) return; Player p = w.player; Vehicle c = p.vehicle;
@@ -54,7 +54,7 @@ public final class LoseSachen implements GameSystem {
         int cx = CityMap.cellOf(c.pos.x), cz = CityMap.cellOf(c.pos.z); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
             int x = cx + i, z = cz + j; if (!CityMap.inside(x, z)) continue; int art = Mobiliar.lose(w.city, x, z, aus); float wid = widerstand(art); if (wid == 0) continue; float ax = aus[0], az = aus[1], dx = aus[2], dz = aus[3]; if (!trifft(c, ax, az, art == Mobiliar.BANK || art == Mobiliar.VELO ? 1.05f : art == Mobiliar.KIOSK ? 1.6f : .6f, .45f + v * dt * 2)) continue;
             if (v < wid && c.mass < 3500) continue; Stueck s = loesen(x, z, art, ax, az, dx, dz); if (s == null) continue; float k = Math.min(26, v * 1.15f + 1.5f) * schwer(art); s.v.set(fx * k + MathUtils.random(-.12f, .12f) * k, 1.2f + Math.min(7, v * .28f) * schwer(art), fz * k + MathUtils.random(-.12f, .12f) * k); wirbel(s); krach(s, v);
-            if (art == Mobiliar.LATERNE || art == Mobiliar.KIOSK) { c.speed *= art == Mobiliar.KIOSK ? .55f : .8f; c.damage(art == Mobiliar.KIOSK ? 25 : 10, null); w.camera.shake(.3f); } else if (art != Mobiliar.BANK && art != Mobiliar.SCHIRM) c.speed *= .95f;
+            if (art == Mobiliar.LATERNE || art == Mobiliar.AMPEL || art == Mobiliar.KIOSK) { c.speed *= art == Mobiliar.KIOSK ? .55f : .8f; c.damage(art == Mobiliar.KIOSK ? 25 : 10, null); w.camera.shake(.3f); } else if (art != Mobiliar.BANK && art != Mobiliar.SCHIRM) c.speed *= .95f;
             if (art == Mobiliar.HYDRANT) { brunnenT = 14; brunnenX = ax; brunnenZ = az; brunnenY = w.city.boden(ax, az); } if (ch.blockcity.netz.Netz.zusammen()) ch.blockcity.netz.Netz.inst.sende("LO|" + x + "|" + z + "|" + z(s.v.x) + "|" + z(s.v.y) + "|" + z(s.v.z));
             gezaehlt++; if (gezaehlt == 25) ch.blockcity.missions.Achievements.gib(w, "Aufräumdienst"); if (v > 6 && art == Mobiliar.KIOSK) w.reportCrime("Kiosk umgefahren", s.pos, 1);
         }
@@ -69,16 +69,16 @@ public final class LoseSachen implements GameSystem {
         float nx = seite == 0 ? c.forwardX() * Math.signum(l) : c.forwardZ() * seite, nz = seite == 0 ? c.forwardZ() * Math.signum(l) : -c.forwardX() * seite, soll = (c.forwardX() * nx + c.forwardZ() * nz) * v * 1.12f + 1.4f, ist = s.v.x * nx + s.v.z * nz; if (ist >= soll) return;
         s.v.x += nx * (soll - ist); s.v.z += nz * (soll - ist); s.pos.x += nx * .05f; s.pos.z += nz * .05f; if (Math.abs(v) > 5) { s.v.y = Math.max(s.v.y, Math.min(4.5f, Math.abs(v) * .2f)); if (s.ruhe > 0) { wirbel(s); krach(s, Math.abs(v)); } } s.ruhe = 0;
     }
-    private void wirbel(Stueck s) { s.achse.set(s.v.z, 0, -s.v.x); if (s.achse.len2() < .01f) s.achse.set(1, 0, 0); s.achse.nor(); s.achse.y = MathUtils.random(-.5f, .5f); s.achse.nor(); s.dreh = Math.min(620, 45 * (float) Math.sqrt(s.v.x * s.v.x + s.v.z * s.v.z)) * (s.art == Mobiliar.LATERNE ? .22f : s.art == Mobiliar.KIOSK ? .3f : 1); }
+    private void wirbel(Stueck s) { s.achse.set(s.v.z, 0, -s.v.x); if (s.achse.len2() < .01f) s.achse.set(1, 0, 0); s.achse.nor(); s.achse.y = MathUtils.random(-.5f, .5f); s.achse.nor(); s.dreh = Math.min(620, 45 * (float) Math.sqrt(s.v.x * s.v.x + s.v.z * s.v.z)) * (s.art == Mobiliar.LATERNE || s.art == Mobiliar.AMPEL ? .22f : s.art == Mobiliar.KIOSK ? .3f : 1); }
     private void krach(Stueck s, float v) { if (klang > 0) return; klang = .12f; AudioSystem.playAt(s.art == Mobiliar.BANK || s.art == Mobiliar.KIOSK || s.art == Mobiliar.SCHIRM ? "door" : "crash", s.pos, Math.min(1, .3f + v * .04f)); }
 
     private Stueck loesen(int x, int z, int art, float ax, float az, float dx, float dz) {
         while (stuecke.size >= GRENZE) zurueck(0); Stueck s = new Stueck(); s.art = art; s.x = x; s.z = z; s.r = art == Mobiliar.BANK || art == Mobiliar.VELO ? .85f : art == Mobiliar.KIOSK ? 1.3f : .55f; s.hoch = mitte(art); s.pos.set(ax, w.city.boden(ax, az) + s.hoch, az); s.q.setFromAxisRad(0, 1, 0, dx == 0 && dz == 0 ? 0 : MathUtils.atan2(dx, dz) + (art == Mobiliar.KIOSK ? MathUtils.PI : 0)); s.bild = new ModelInstance(modell(art, x, z));
-        w.city.loesen(x, z, ax, az, art == Mobiliar.KIOSK || art == Mobiliar.SCHIRM ? 2 : 1.3f); if (CityRenderer.letzter != null) CityRenderer.letzter.neuBauen(x, z); stuecke.add(s); return s;
+        w.city.loesen(x, z, ax, az, art == Mobiliar.KIOSK || art == Mobiliar.SCHIRM ? 2 : 1.3f); if (CityRenderer.letzter != null) CityRenderer.letzter.neuBauenUm(x, z); stuecke.add(s); return s;
     }
     /** Die Stadt räumt auf: Das Stück steht wieder an seinem Platz. */
-    private void zurueck(int i) { Stueck s = stuecke.removeIndex(i); w.city.aufstellen(s.x, s.z); if (CityRenderer.letzter != null) CityRenderer.letzter.neuBauen(s.x, s.z); }
-    public static float mitte(int art) { return switch (art) { case Mobiliar.LATERNE -> 3.1f; case Mobiliar.KIOSK -> 1.3f; case Mobiliar.SCHIRM -> 1.5f; case Mobiliar.KUEBEL -> .75f; default -> .6f; }; }
+    private void zurueck(int i) { Stueck s = stuecke.removeIndex(i); w.city.aufstellen(s.x, s.z); if (CityRenderer.letzter != null) CityRenderer.letzter.neuBauenUm(s.x, s.z); }
+    public static float mitte(int art) { return switch (art) { case Mobiliar.LATERNE -> 3.1f; case Mobiliar.AMPEL -> 2.6f; case Mobiliar.KIOSK -> 1.3f; case Mobiliar.SCHIRM -> 1.5f; case Mobiliar.KUEBEL -> .75f; default -> .6f; }; }
 
     private void bewegen(Stueck s, float dt) {
         if (s.ruhe > .6f) return; s.v.y -= FALL * dt; s.pos.mulAdd(s.v, dt); hq.setFromAxis(s.achse, s.dreh * dt); s.q.mulLeft(hq).nor();
@@ -90,9 +90,9 @@ public final class LoseSachen implements GameSystem {
     }
     /** Kurz vor der Ruhe kippt das Stück auf die nächste flache Seite. */
     private void legen(Stueck s, float dt) {
-        float best = 0; int a = 1; for (int i = 0; i < 3; i++) { s.q.transform(h1.set(i == 0 ? 1 : 0, i == 1 ? 1 : 0, i == 2 ? 1 : 0)); if (Math.abs(h1.y) > best) { best = Math.abs(h1.y); a = i; } } if (s.art == Mobiliar.LATERNE && a == 1) { a = 2; } s.q.transform(h1.set(a == 0 ? 1 : 0, a == 1 ? 1 : 0, a == 2 ? 1 : 0)); float z = h1.y >= 0 ? 1 : -1; n.set(0, z, 0); hq.setFromCross(h1, n); hq.slerp(new Quaternion(), 1 - Math.min(1, dt * 7)); s.q.mulLeft(hq).nor(); s.dreh *= .8f;
+        float best = 0; int a = 1; for (int i = 0; i < 3; i++) { s.q.transform(h1.set(i == 0 ? 1 : 0, i == 1 ? 1 : 0, i == 2 ? 1 : 0)); if (Math.abs(h1.y) > best) { best = Math.abs(h1.y); a = i; } } if ((s.art == Mobiliar.LATERNE || s.art == Mobiliar.AMPEL) && a == 1) { a = 2; } s.q.transform(h1.set(a == 0 ? 1 : 0, a == 1 ? 1 : 0, a == 2 ? 1 : 0)); float z = h1.y >= 0 ? 1 : -1; n.set(0, z, 0); hq.setFromCross(h1, n); hq.slerp(new Quaternion(), 1 - Math.min(1, dt * 7)); s.q.mulLeft(hq).nor(); s.dreh *= .8f;
     }
-    private static float halb(int art, int i) { return switch (art) { case Mobiliar.BANK -> i == 0 ? .95f : i == 1 ? .6f : .28f; case Mobiliar.VELO -> i == 0 ? .84f : i == 1 ? .42f : .5f; case Mobiliar.KUEBEL -> i == 1 ? .75f : .6f; case Mobiliar.HYDRANT -> i == 1 ? .4f : .24f; case Mobiliar.LATERNE -> i == 1 ? 3.1f : .3f; case Mobiliar.KIOSK -> i == 0 ? 1.5f : i == 1 ? 1.35f : 1.2f; default -> i == 1 ? 1.45f : 1.3f; }; }
+    private static float halb(int art, int i) { return switch (art) { case Mobiliar.BANK -> i == 0 ? .95f : i == 1 ? .6f : .28f; case Mobiliar.VELO -> i == 0 ? .84f : i == 1 ? .42f : .5f; case Mobiliar.KUEBEL -> i == 1 ? .75f : .6f; case Mobiliar.HYDRANT -> i == 1 ? .4f : .24f; case Mobiliar.LATERNE -> i == 1 ? 3.1f : .3f; case Mobiliar.AMPEL -> i == 1 ? 2.6f : .3f; case Mobiliar.KIOSK -> i == 0 ? 1.5f : i == 1 ? 1.35f : 1.2f; default -> i == 1 ? 1.45f : 1.3f; }; }
 
     // ---------------------------------------------------------------- Bild
     /** Auch das Versteckis leiht sich hier seine Bänke. */
@@ -103,7 +103,7 @@ public final class LoseSachen implements GameSystem {
     }
     @Override public void render3d(GameWorld world, RenderContext ctx) {
         if (w.city.fremd != null || w.city.keller != null) return; Vector3 c = ctx.cam.position; boolean was = false;
-        for (Stueck s : stuecke) { if (s.pos.dst2(c) > 150 * 150 || !ctx.cam.frustum.sphereInFrustum(s.pos, s.art == Mobiliar.LATERNE ? 4 : 2)) continue; s.bild.transform.set(s.pos, s.q); ctx.batch.render(s.bild, ctx.env); was = true; }
+        for (Stueck s : stuecke) { if (s.pos.dst2(c) > 150 * 150 || !ctx.cam.frustum.sphereInFrustum(s.pos, s.art == Mobiliar.LATERNE || s.art == Mobiliar.AMPEL ? 4 : 2)) continue; s.bild.transform.set(s.pos, s.q); ctx.batch.render(s.bild, ctx.env); was = true; }
         if (brunnenT > 0 && Vector3.dst2(brunnenX, brunnenY, brunnenZ, c.x, c.y, c.z) < 120 * 120) { // Hydrant spritzt
             if (tropfen == null) tropfen = new ModelInstance(new Bau().q(0x9fd4f4, 0, 0, 0, .26f, .34f, .26f).modell(Bau.leuchten(.1f, .16f, .2f))); float st = Math.min(1, brunnenT / 3); for (int i = 0; i < 34; i++) { float t = (w.time * 1.1f + i * .0615f) % 1, a = i * 2.4f, r = t * (.6f + (i % 5) * .32f) * st; tropfen.transform.setToTranslation(brunnenX + MathUtils.cos(a) * r, brunnenY + .4f + (t * 9.6f - t * t * 9.4f) * st, brunnenZ + MathUtils.sin(a) * r); ctx.batch.render(tropfen, ctx.env); ctx.batch.flush(); } was = true;
         }

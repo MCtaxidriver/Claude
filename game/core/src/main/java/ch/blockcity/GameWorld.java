@@ -60,7 +60,7 @@ public class GameWorld {
     private final Vector3 tmp = new Vector3();
 
     public GameWorld(Controls controls, long seed) {
-        this.controls = controls;
+        this.controls = controls; ch.blockcity.render.CityRenderer.neueWelt();
         this.models = new Models();
         this.city = new CityGenerator(seed).generate();
         this.camera = new CameraController();

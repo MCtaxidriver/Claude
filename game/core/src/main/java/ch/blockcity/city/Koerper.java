@@ -86,6 +86,7 @@ public final class Koerper {
                 bild.zelle(a, b);
                 bild.extra(a, b);
             }
+            for (float[] q : m.masten) if (cellOf(q[0]) / CHUNK == i && cellOf(q[1]) / CHUNK == j && !m.umgefahren(cellOf(q[0]), cellOf(q[1]))) pfahl(q[0], q[1]);
             if (m.roads == null) continue;
             int n = m.roads.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segmente);
             for (int s = 0; s < n; s++) if (Strassenbild.laterne(m, segmente[s], mast)) {
@@ -142,7 +143,9 @@ public final class Koerper {
     /** Nimmt lose Möbel aus der Welt, deren Mitte nahe bei (x,z) liegt. Der Körper bleibt in der Liste, trifft aber nichts mehr. */
     void entferne(float x, float z, float r) { int c = idx(cellOf(x), cellOf(z)); bereit(cellOf(x), cellOf(z)); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) for (int n = kopf.get(c + j * SIZE + i, 0); n > 0; n = weiter.items[n - 1]) { int o = nummer.items[n - 1] * N; float[] a = k.items; float mx = (a[o] + a[o + 3]) / 2 - x, mz = (a[o + 2] + a[o + 5]) / 2 - z; if (((int) a[o + 7] & LEICHT) == 0 && r < 2 || mx * mx + mz * mz > r * r) continue; leer(o); } }
     private void leer(int o) { float[] a = k.items; a[o + 3] = a[o] - 1; a[o + 5] = a[o + 2] - 1; a[o + 1] = a[o + 4] = -1000; }
-    void wieder(int x, int z) { if (stand[z / CHUNK * CHUNKS + x / CHUNK] == 0) return; frei.x = x; frei.z = z; bild.zelle(x, z); bild.extra(x, z); }
+    void wieder(int x, int z) { if (stand[z / CHUNK * CHUNKS + x / CHUNK] == 0) return; frei.x = x; frei.z = z; bild.zelle(x, z); bild.extra(x, z); int a = Masten.hier(m, x, z, mast4); if (a != Mobiliar.NICHTS) pfahl(mast4[0], mast4[1]); }
+    private final float[] mast4 = new float[4];
+    private void pfahl(float x, float z) { float y = m.boden(x, z); add(x - .11f, y, z - .11f, x + .11f, y + 5.2f, z + .11f, LEICHT); }
     private final com.badlogic.gdx.utils.ObjectIntMap<float[]> kistenNr = new com.badlogic.gdx.utils.ObjectIntMap<>();
     void kiste(float[] q) { add(q[0], q[1], q[2], q[3], q[4], q[5], 0); kistenNr.put(q, k.size / N - 1); }
     void ohneKiste(float[] q) { int n = kistenNr.remove(q, -1); if (n >= 0) leer(n * N); }

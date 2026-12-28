@@ -112,7 +112,7 @@ public final class Bauplan {
             float inset = tiers[k][0], y0 = tiers[k][1], y1 = tiers[k][2];
             float tw = w - 2 * inset, td = d - 2 * inset;
             float shade = 1f - 0.05f * k;
-            farbe(cr * shade, cg * shade, cb * shade, 1);
+            if (nm == null || bd.sign != 0) s.hauswand(cr * shade, cg * shade, cb * shade); else farbe(cr * shade, cg * shade, cb * shade, 1);
             s.huelle(cx, (y0 + y1) / 2, cz, tw, y1 - y0, td);
             farbe(cr * 0.7f, cg * 0.7f, cb * 0.7f, 1);
             s.platte(cx, y1 + 0.3f, cz, tw - 0.6f, 0.6f, td - 0.6f);
@@ -149,8 +149,17 @@ public final class Bauplan {
     private static final int[][] ZIEGEL = {{100, 45, 35}, {100, 45, 35}, {78, 52, 40}, {58, 60, 66}, {92, 62, 42}, {55, 62, 56}, {72, 38, 36}};
     private static final int[] PUTZ = {0xefe3c6, 0xe2bd8e, 0xcf8260, 0xb9c7cc, 0xf0ece0, 0xb2c29a, 0xecca70, 0x9fbad2, 0xdc9f96, 0xe8b7a0, 0xf4dca8};
 
+    /** Wandfarbe für die Fernsicht. */
+    public static void fernfarbe(Building b, Color c) { mische(b, c); }
+    /** Hat das Haus ein Satteldach? Dann steht seine Farbe in c. */
+    public static boolean ferndach(Building b, Color c) {
+        if (b.name != null && b.sign == 0 || !altstadt(b) && b.kind != D_SUBURB && b.kind != D_FOREST) return false;
+        if (altstadt(b)) { float rot = .47f + hash(b.x0, b.z0, 27) * .3f; c.set(rot, .23f + rot * .1f, .17f, 1); return true; }
+        float r = 0.55f + hash(b.x0, b.z0, 7) * 0.2f; int[] q = ZIEGEL[(int) (hash(b.x0, b.z0, 8) * ZIEGEL.length) % ZIEGEL.length]; c.set(r * q[0] / 100f, r * q[1] / 100f, r * q[2] / 100f, 1); return true;
+    }
     /** Farbe der Aussenwand: Ich mische den Grundton des Hauses mit einem hellen Putz oder Stein. */
-    private void wandfarbe(CityMap.Building b) {
+    private void wandfarbe(CityMap.Building b) { mische(b, c); }
+    private static void mische(CityMap.Building b, Color c) {
         Color.rgba8888ToColor(c, b.color);
         if (b.name != null || b.kind == D_FOREST) return;
         int q = PUTZ[(int) (hash(b.x0, b.z0, 24) * PUTZ.length) % PUTZ.length];

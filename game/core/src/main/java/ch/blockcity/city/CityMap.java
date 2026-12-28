@@ -155,6 +155,8 @@ public class CityMap {
     // ---------------------------------------------------------------- Dinge, die sich bewegen lassen
     private final com.badlogic.gdx.utils.IntSet umgefahren = new com.badlogic.gdx.utils.IntSet();
     /** Beweglich feste Kisten {x0, y0, z0, x1, y1, z1}, zum Beispiel Container am Kran. */
+    /** Laternen ausserhalb des Strassenplans {x, z}, siehe {@link Masten}. */
+    public final com.badlogic.gdx.utils.Array<float[]> masten = new com.badlogic.gdx.utils.Array<>();
     final com.badlogic.gdx.utils.Array<float[]> kisten = new com.badlogic.gdx.utils.Array<>();
     /** Steht hier gerade nichts mehr, weil jemand hineingefahren ist? */
     public boolean umgefahren(int x, int z) { return umgefahren.size > 0 && umgefahren.contains(z * SIZE + x); }
