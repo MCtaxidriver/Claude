@@ -135,12 +135,27 @@ final class HouseBuilder {
         box(s.doorX(), 2.4f, zf - 0.05f, 2.2f, 0.2f, 0.16f);
         if (s.tief()) Villen.einfahrt(s); else Villen.parkplaetze(s);
         if (s.form > 0) { Villen.unten(s); return mb.end(); }
+        garten(s, x0, zf, W, D, dl, dr, L);
         if (s.pool) {
             float px = cx, pz = -L / 2f + 2.4f;
             col(0xe8e4d8); box(px + 2.5f, 0f, pz, 6.4f, 0.12f, 3.2f);
             col(0x2a9ae0, 0.35f); box(px + 2.5f, 0.05f, pz, 5.6f, 0.1f, 2.4f);
         }
         return mb.end();
+    }
+
+    /** Läden, Blumenkisten, Beete, Bank und Briefkasten: Mein Haus soll nach Zuhause aussehen. Alles an der Wand, nichts steht im Weg. */
+    private static void garten(Spec s, float x0, float zf, float W, float D, float dl, float dr, float L) {
+        int laden = s.trim == s.wall ? 0x4a7a5a : s.wall % 3 == 0 ? 0x3f6b4a : s.wall % 3 == 1 ? 0x9a4a3a : 0x3d5877; int[] bl = {0xe04a4a, 0xf4c542, 0xf08ab0, 0xffffff};
+        for (int i = 0; i < 2; i++) {
+            float fx = i == 0 ? (x0 + dl) / 2f : (dr + x0 + W) / 2f, fb = Math.min(2f, (dl - x0) * .6f); col(0xf2ecdf); box(fx, 1f, zf - .02f, fb + .24f, .1f, .16f); box(fx, 2.3f, zf - .02f, fb + .24f, .1f, .14f); box(fx, 1.1f, zf - .05f, .07f, 1.2f, .06f); col(laden); for (int q = -1; q <= 1; q += 2) box(fx + q * (fb / 2 + .28f), 1f, zf - .03f, .42f, 1.4f, .08f);
+            col(0x8a5636); box(fx, .74f, zf - .2f, fb, .24f, .34f); col(0x4a9440); box(fx, .98f, zf - .2f, fb - .1f, .14f, .28f); for (int k = 0; k < 5; k++) { col(bl[(k + i) % 4]); box(fx + (k - 2) * fb * .19f, 1.08f, zf - .22f, .18f, .16f, .2f); }
+            col(0x6b4a32); float bb = dl - x0 - .5f; box(fx, .03f, zf - .45f, bb, .12f, .8f); for (int k = 0; k < 6; k++) { float bx = fx + (k - 2.5f) * bb / 6.3f; col(k % 2 == 0 ? 0x3f8a3a : 0x57a048); box(bx, .15f, zf - .42f, .42f, .3f + .08f * (k % 3), .42f); col(bl[k % 4]); box(bx, .45f + .08f * (k % 3), zf - .46f, .22f, .16f, .22f); }
+        }
+        for (int q = -1; q <= 1; q += 2) { col(0xb06a44); box(s.doorX() + q * 1.35f, .04f, zf - .4f, .42f, .42f, .42f); col(0x3f8a3a); box(s.doorX() + q * 1.35f, .46f, zf - .4f, .5f, .8f, .5f); } // Töpfe neben der Tür
+        col(0xffe0a0, .7f); for (int q = -1; q <= 1; q += 2) box(s.doorX() + q * 1.35f, 1.9f, zf - .1f, .16f, .3f, .2f); col(0x8a3a34); box(s.doorX(), .07f, zf - .55f, 1.1f, .04f, .6f);
+        col(0xd8482e); box(s.doorX() + 1.3f, .7f, -L / 2 + .7f, .4f, .35f, .5f); col(0x6a5a48); box(s.doorX() + 1.3f, 0, -L / 2 + .7f, .1f, .7f, .1f); // Briefkasten
+        for (int i = 0; i < 6; i++) { float z = zf + D * (i + .5f) / 6; col(i % 2 == 0 ? 0x4a9440 : 0x3f8038); box(x0 - .35f, .04f, z, .6f, .6f + .2f * (i % 3), D / 6.4f); } // Hecke an der Seite
     }
 
     /** Dach (ganz geschlossen) und Obergeschoss: eigenes Modell, wird ausgeblendet, wenn der Spieler drin ist. */

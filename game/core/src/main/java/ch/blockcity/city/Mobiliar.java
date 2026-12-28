@@ -12,7 +12,7 @@ public final class Mobiliar {
     public static final int NICHTS = 0, LATERNE = 1, BANK = 2, BUSCH = 3, HALTESTELLE = 4, KIOSK = 5, KUEBEL = 6, VELO = 7, HYDRANT = 8;
     private static final int BL = 9, BO = 6;
 
-    static float hash(int a, int b, int s) {
+    public static float hash(int a, int b, int s) {
         int h = a * 374761393 + b * 668265263 + s * 1442695041;
         h = (h ^ (h >>> 13)) * 1274126177;
         return ((h ^ (h >>> 16)) & 0xffff) / 65535f;

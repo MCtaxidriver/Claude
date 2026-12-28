@@ -59,6 +59,7 @@ public final class Bauplan {
                 box(cx, h + 2.4f, cz - td * 0.3f, 2.6f, 2.8f, 2.6f, 0.5f, 0.35f, 0.25f);
                 box(cx, h + 4.1f, cz - td * 0.3f, 3f, 0.5f, 3f, 0.35f, 0.25f, 0.2f);
             }
+            if ((bd.kind == D_RESIDENTIAL || bd.kind == D_BEACH || bd.kind == D_DOWNTOWN && h < 27) && tw >= 14 && td >= 14 && hash(bd.x0, bd.z0, 52) < .6f) dachgarten(cx - sx * ab * tw, cz - sz * ab * td, h + .6f, sx, sz, bd);
         }
         if (bd.kind == D_INDUSTRIAL && h >= 11 && hash(bd.x0, bd.z0, 51) < 0.7f) {
             float chx = cx + w * 0.3f, chz = cz - d * 0.25f;
@@ -67,6 +68,13 @@ public final class Bauplan {
             box(chx, h + 11f, chz, 2.8f, 0.8f, 2.8f, 0.9f, 0.9f, 0.9f);
         }
         if (bd.kind == D_SUBURB) box(cx + w * 0.25f, h + 3.6f, cz, 1.2f, 2.4f, 1.2f, 0.5f, 0.3f, 0.25f);
+    }
+
+    /** Dachterrasse in der Ecke, die immer frei ist: Holzboden, Tisch, Bank, Schirm und Kästen mit Büschen. */
+    private void dachgarten(float x, float z, float y, float sx, float sz, Building b) {
+        int f = PUTZ[(int) (hash(b.x0, b.z0, 53) * PUTZ.length) % PUTZ.length]; box(x, y + .05f, z, 5, .1f, 5, .62f, .44f, .28f); box(x, y + .55f, z, 1.3f, .9f, 1.3f, .5f, .33f, .2f); box(x, y + 1.9f, z, .12f, 1.8f, .12f, .85f, .85f, .85f); box(x, y + 2.85f, z, 3.2f, .16f, 3.2f, (f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f); box(x, y + 3, z, 1.8f, .16f, 1.8f, .96f, .94f, .88f);
+        for (int s = -1; s <= 1; s += 2) box(x + s * 1.4f, y + .35f, z, .6f, .5f, 1.4f, .55f, .38f, .24f);
+        box(x - sx * 2.2f, y + .4f, z, .6f, .7f, 4.4f, .5f, .47f, .43f); box(x - sx * 2.2f, y + 1.1f, z, .7f, .75f, 4.3f, .24f, .52f, .24f); box(x, y + .4f, z - sz * 2.2f, 3.4f, .7f, .6f, .5f, .47f, .43f); box(x, y + 1.05f, z - sz * 2.2f, 3.3f, .65f, .7f, .3f, .58f, .26f);
     }
 
     /** Dieses Haus trägt eine Werbetafel (nicht auf der Grafikstufe Niedrig). */
@@ -139,14 +147,14 @@ public final class Bauplan {
 
     /** Dachziegel als Anteile von Rot, Grün und Blau. */
     private static final int[][] ZIEGEL = {{100, 45, 35}, {100, 45, 35}, {78, 52, 40}, {58, 60, 66}, {92, 62, 42}, {55, 62, 56}, {72, 38, 36}};
-    private static final int[] PUTZ = {0xe9dfc8, 0xd9b48a, 0xc77d5c, 0xb9c7cc, 0xdedfda, 0xa9b89a, 0xe2c677, 0x9fb4c8, 0xcf9a94};
+    private static final int[] PUTZ = {0xefe3c6, 0xe2bd8e, 0xcf8260, 0xb9c7cc, 0xf0ece0, 0xb2c29a, 0xecca70, 0x9fbad2, 0xdc9f96, 0xe8b7a0, 0xf4dca8};
 
     /** Farbe der Aussenwand: Ich mische den Grundton des Hauses mit einem hellen Putz oder Stein. */
     private void wandfarbe(CityMap.Building b) {
         Color.rgba8888ToColor(c, b.color);
         if (b.name != null || b.kind == D_FOREST) return;
         int q = PUTZ[(int) (hash(b.x0, b.z0, 24) * PUTZ.length) % PUTZ.length];
-        float k = b.kind == D_INDUSTRIAL ? .25f : .3f + hash(b.x0, b.z0, 25) * .4f;
+        float k = b.kind == D_INDUSTRIAL ? .25f : b.kind == D_DOWNTOWN && b.height > 24 ? .3f + hash(b.x0, b.z0, 25) * .4f : .62f + hash(b.x0, b.z0, 25) * .3f; // Wohnhäuser bekommen freundliche Farben
         c.r += ((q >> 16 & 255) / 255f - c.r) * k; c.g += ((q >> 8 & 255) / 255f - c.g) * k; c.b += ((q & 255) / 255f - c.b) * k;
     }
 
@@ -216,8 +224,10 @@ public final class Bauplan {
     }
 
     private void tvTower(float cx, float cz) {
-        farbe(0.55f, 0.55f, 0.58f, 1);
+        farbe(0.86f, 0.84f, 0.8f, 1);
         roh(cx, 5, cz, 16, 10, 16);
+        farbe(.72f, .22f, .19f, 1); roh(cx, 4.4f, cz, 16.3f, .7f, 16.3f); roh(cx, 9.7f, cz, 16.4f, .6f, 16.4f);
+        farbe(.35f, .38f, .43f, 1); roh(cx, 1.6f, cz - 8, 3.2f, 3.2f, .2f); farbe(.72f, .75f, .8f, 1); for (int k = -1; k <= 1; k += 2) roh(cx + k * .68f, 1.5f, cz - 8.06f, 1.26f, 2.8f, .2f); // Lifttüren
         farbe(0.8f, 0.8f, 0.82f, 1);
         roh(cx, 55, cz, 4.5f, 100, 4.5f);
         roh(cx, 20, cz, 7, 20, 7);

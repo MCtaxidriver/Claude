@@ -16,7 +16,7 @@ import com.badlogic.gdx.utils.IntMap;
 /** Auf jedes Haus ohne Dachlift führt aussen eine Leiter. Ich suche ihren Platz erst, wenn jemand in die Nähe kommt. */
 public final class Leitern implements GameSystem {
     /** Eine Leiter: Fuss, Richtung zum Haus, Unter- und Oberkante, Ausstieg auf dem Dach. */
-    public static final class Leiter { public float x, z, nx, nz, unten, oben, dachX, dachY, dachZ; }
+    public static final class Leiter { public float x, z, nx, nz, unten, oben, dachX, dachY, dachZ; boolean lift; }
     /** Nur für den Test: warum es an einer Wand nicht ging. */
     public static int[] WARUM;
     private static final Leiter KEINE = new Leiter();
@@ -32,6 +32,7 @@ public final class Leitern implements GameSystem {
     /** Sucht rundherum eine Wand mit freiem Boden davor und einem Dach darüber, auf dem man stehen kann. Hinten ist besser als vorne neben der Tür. */
     public static Leiter suche(CityMap m, int nr) {
         CityMap.Building b = m.buildings.get(nr); Tuer t = m.tueren == null ? null : m.tueren.nachHaus[nr]; float x0 = b.x0 * CityMap.CELL, z0 = b.z0 * CityMap.CELL, x1 = b.x1 * CityMap.CELL, z1 = b.z1 * CityMap.CELL; Leiter best = null; float bs = 1e9f;
+        if ("Fernsehturm".equals(b.name)) { Leiter l = new Leiter(); float mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; l.x = mx; l.z = z0 - .12f; l.nz = 1; l.unten = m.boden(mx, z0 - 1); l.oben = l.dachY = 104.5f; l.dachX = mx; l.dachZ = mz - 5.5f; l.lift = true; return l; } // im Turm fährt ein Lift
         for (int s = 0; s < 4; s++) {
             int nx = s == 2 ? 1 : s == 3 ? -1 : 0, nz = s == 0 ? 1 : s == 1 ? -1 : 0; float breit = nx != 0 ? z1 - z0 : x1 - x0, tief = nx != 0 ? x1 - x0 : z1 - z0;
             for (float q = 1.2f; q <= breit - 1.1f; q += 1.3f) {
@@ -41,7 +42,7 @@ public final class Leitern implements GameSystem {
                 float px = ax + nx * (wand - .12f), pz = az + nz * (wand - .12f), vx = px - nx * .55f, vz = pz - nz * .55f; if (m.oben(vx, vz, 1e6f) > grund + 1.1f) { if (WARUM != null) WARUM[1]++; continue; } byte tile = m.tile(CityMap.cellOf(vx), CityMap.cellOf(vz)); if (tile == CityMap.TREE) continue;
                 // Ausstieg: ein ebener Fleck gleich hinter der Kante, notfalls höher als sie
                 float ex = 0, ey = -1000, ez = 0, eu = 9; for (float d = .8f; d < 4.4f; d += .6f) { float x = ax + nx * (wand + d), z = az + nz * (wand + d), o = m.oben(x, z, 1e6f); if (o < hoch - 2.5f) continue; float u = Math.abs(o - m.oben(x + .5f, z, 1e6f)) + Math.abs(o - m.oben(x - .5f, z, 1e6f)) + Math.abs(o - m.oben(x, z + .5f, 1e6f)) + Math.abs(o - m.oben(x, z - .5f, 1e6f)); if (u < eu - .2f) { eu = u; ex = x; ey = o; ez = z; if (u < .3f) break; } } if (ey < -500) { if (WARUM != null) WARUM[2]++; continue; }
-                float preis = Math.abs(q - breit / 2) * .2f + (CityMap.roadTile(tile) ? 30 : 0) + Math.abs(ey - hoch) * 2 + eu * 2 + (hoch - grund) * .02f; if (t != null) { if (t.nx == nx && t.nz == nz) preis += 6; float d = Math.abs(px - t.x) + Math.abs(pz - t.z); if (d < 3.2f) preis += 60; } if (preis >= bs) continue;
+                float preis = Math.abs(q - breit / 2) * .2f + (CityMap.roadTile(tile) ? 30 : 0) + Math.abs(ey - hoch) * 2 + eu * 2 + (hoch - grund) * .02f; if (t != null) { if (t.nx == nx && t.nz == nz) preis += 22; float d = Math.abs(px - t.x) + Math.abs(pz - t.z); if (d < 3.2f) preis += 60; } if (tile == CityMap.SIDEWALK) preis += 8; if (preis >= bs) continue;
                 bs = preis; best = new Leiter(); best.x = px; best.z = pz; best.nx = nx; best.nz = nz; best.unten = grund; best.oben = Math.max(hoch, ey); best.dachX = ex; best.dachY = ey; best.dachZ = ez;
             }
         }
@@ -56,11 +57,13 @@ public final class Leitern implements GameSystem {
         }
         if (p.dead || p.vehicle != null || p.swimming || ch.blockcity.economy.MenuUi.isOpen()) return;
         for (Leiter l : nah) {
-            float dx = p.pos.x - l.x, dz = p.pos.z - l.z; if (dx * dx + dz * dz < 1.5f * 1.5f && p.pos.y < l.unten + 1.2f) { p.claimAction("LEITER"); if (w.controls.actionPressed) { w.controls.actionPressed = false; los(l, true); } return; }
+            float dx = p.pos.x - l.x, dz = p.pos.z - l.z; if (dx * dx + dz * dz < 1.5f * 1.5f && p.pos.y < l.unten + 1.2f) { p.claimAction(l.lift ? "LIFT" : "LEITER"); if (w.controls.actionPressed) { w.controls.actionPressed = false; los(l, true); } return; }
             dx = p.pos.x - l.dachX; dz = p.pos.z - l.dachZ; if (dx * dx + dz * dz < 1.7f * 1.7f && Math.abs(p.pos.y - l.dachY) < 1.2f && l.dachY > l.unten + 2) { p.claimAction("HINUNTER"); if (w.controls.actionPressed) { w.controls.actionPressed = false; los(l, false); } return; }
         }
     }
-    public void los(Leiter l, boolean hoch) { an = l; rauf = hoch; weg = hoch ? 0 : 1; tick = 0; }
+    public void los(Leiter l, boolean hoch) {
+        if (l.lift) { Player p = w.player; AudioSystem.play(w, "klack", .6f); p.vel.setZero(); if (hoch) p.pos.set(l.dachX, l.dachY + .02f, l.dachZ); else p.pos.set(l.x, l.unten + .02f, l.z - 1.2f); p.yaw = w.camera.yaw = MathUtils.PI; w.camera.snapTo(w); w.toast(hoch ? "Aussichtsring, 104 Meter über der Stadt" : "Erdgeschoss", 3); if (hoch) ch.blockcity.missions.Achievements.gib(w, "Schwindelfrei"); return; }
+        an = l; rauf = hoch; weg = hoch ? 0 : 1; tick = 0; }
     private void klettern(Player p, float dt) {
         Leiter l = an; if (p.dead) { an = null; return; } float h = l.oben - l.unten, v = Math.max(3.4f, h / 7); weg += (rauf ? 1 : -1) * dt * v / Math.max(1, h); w.controls.moveX = w.controls.moveY = 0; w.controls.jump = false; w.controls.actionPressed = false; p.vel.setZero(); p.onGround = true;
         if ((tick -= dt) <= 0) { tick = .32f; AudioSystem.playAt("klack", p.pos, .35f); } p.yaw = MathUtils.atan2(l.nx, l.nz); p.geste = 9; p.gesteT = .2f;
@@ -76,7 +79,7 @@ public final class Leitern implements GameSystem {
         i = new ModelInstance(b.modell(Bau.matt())); bild.put(h, i); return i;
     }
     @Override public void render3d(GameWorld world, RenderContext ctx) {
-        if (w.city.fremd != null || w.city.keller != null) return; Vector3 c = ctx.cam.position; for (Leiter l : nah) { if (Vector3.dst2(l.x, 0, l.z, c.x, 0, c.z) > 75 * 75) continue; int h = Math.max(4, MathUtils.round((l.oben - l.unten) * 2)); if (!ctx.cam.frustum.sphereInFrustum(l.x, (l.unten + l.oben) / 2, l.z, h * .3f + 1)) continue; ModelInstance i = bild(h); i.transform.setToTranslation(l.x - l.nx * .1f, l.unten, l.z - l.nz * .1f).rotateRad(Vector3.Y, MathUtils.atan2(l.nx, l.nz)); ctx.batch.render(i, ctx.env); }
+        if (w.city.fremd != null || w.city.keller != null) return; Vector3 c = ctx.cam.position; for (Leiter l : nah) { if (l.lift || Vector3.dst2(l.x, 0, l.z, c.x, 0, c.z) > 75 * 75) continue; int h = Math.max(4, MathUtils.round((l.oben - l.unten) * 2)); if (!ctx.cam.frustum.sphereInFrustum(l.x, (l.unten + l.oben) / 2, l.z, h * .3f + 1)) continue; ModelInstance i = bild(h); i.transform.setToTranslation(l.x - l.nx * .1f, l.unten, l.z - l.nz * .1f).rotateRad(Vector3.Y, MathUtils.atan2(l.nx, l.nz)); ctx.batch.render(i, ctx.env); }
         ctx.batch.flush();
     }
     /** Nur für Tests: zur nächsten Leiter stellen. */

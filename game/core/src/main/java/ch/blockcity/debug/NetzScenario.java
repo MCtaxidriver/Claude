@@ -172,6 +172,9 @@ final class NetzScenario {
             case "schwarz" -> System.out.println(ch.blockcity.betrieb.Hinterzimmer.get(w).debug(b[1]));
             case "adresse" -> System.out.println(ch.blockcity.world.Adressen.get(w).debug(b[1]));
             case "leiter" -> System.out.println(ch.blockcity.innen.Leitern.get(w).debug(b[1]));
+            case "schnee" -> ch.blockcity.world.Winter.vorgabe = Integer.parseInt(b[1]);
+            case "stuecke" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.alleBauen());
+            case "punkte" -> System.out.println("[PUNKTE] " + ch.blockcity.render.CityRenderer.statVerts + " in " + ch.blockcity.render.CityRenderer.statLive + " fps " + com.badlogic.gdx.Gdx.graphics.getFramesPerSecond());
             case "tempo" -> w.player.vehicle.speed = Float.parseFloat(b[1]);
             case "aufdach" -> { float x = Float.parseFloat(b[1]), z = Float.parseFloat(b[2]); var v = w.player.vehicle; v.pos.set(x, w.city.oben(x, z, 1e6f), z); v.yaw = Float.parseFloat(b[3]); v.speed = 0; w.player.pos.set(v.pos); w.camera.yaw = v.yaw; w.camera.snapTo(w); System.out.println("[AUTO] Dach " + v.pos); }
             case "hoch" -> { w.player.pos.y += Float.parseFloat(b[1]); }
@@ -362,7 +365,7 @@ final class NetzScenario {
                     w.player.yaw = z.nextFloat() * 6.28f; w.camera.snapTo(w); w.camera.pitch = .05f + z.nextFloat() * .4f; w.camera.update(w, 1); float dreh = z.nextFloat() * 4 - 2;
                     for (int f = 0; f < 12; f++) { w.camera.yaw += dreh / 30; w.camera.update(w, 1 / 30f); var c = w.camera.cam; bild++; if (w.camera.schnitt) { drin++; continue; }
                         boolean l = false; for (int q = 0; q < 4; q++) { e.set(c.frustum.planePoints[q]); e.y -= .5f; if (w.city.resolveCircle(e, .02f, null)) l = true; } if (l) loch++; } }
-                System.out.println("[ECKEN] " + (wagen ? "wagen" : "fuss") + " bilder=" + bild + " loecher=" + loch + " hinterWand=" + drin); }
+                System.out.println("[PUNKTE] " + (wagen ? "wagen" : "fuss") + " bilder=" + bild + " loecher=" + loch + " hinterWand=" + drin); }
             case "leben" -> w.player.health = Float.parseFloat(b[1]);
             case "ende" -> com.badlogic.gdx.Gdx.app.exit();
             default -> System.out.println("[NETZ] unbekannt: " + b[0]);

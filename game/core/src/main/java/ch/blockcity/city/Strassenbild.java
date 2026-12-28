@@ -57,6 +57,7 @@ public final class Strassenbild {
             col(.94f,.91f,.73f);
             for (int i=0;i<2;i++) flat(wx+4*i,wz+1,wx+4*i+.15f,wz+6,.076f);
         }
+        if (t == GRASS && ch.blockcity.ui.Settings.quality > 0 && !ch.blockcity.world.Winter.an()) wiese(x, z, wx, wz);
         switch (t) {
             case HOF: {
                 s.art(Stift.FEST);
@@ -218,6 +219,7 @@ public final class Strassenbild {
                 float h = hash(x, z, 8);
                 box(px, .4f, pz, 1.1f, .8f, 1.1f, .5f, .47f, .43f);
                 box(px, 1.15f, pz, 1.2f + h * .3f, .8f, 1.2f + h * .3f, .2f, .46f + h * .15f, .2f);
+                if (h > .35f && ch.blockcity.ui.Settings.quality > 0) for (int k = 0; k < 4; k++) { float q = hash(x + k, z, 9); box(px + (k % 2 - .5f) * .7f, 1.6f + h * .1f, pz + (k / 2 - .5f) * .7f, .3f, .22f, .3f, .95f, .35f + q * .55f, .3f + hash(z, x + k, 9) * .6f); }
                 break;
             }
             case Mobiliar.VELO: // Veloständer
@@ -245,6 +247,16 @@ public final class Strassenbild {
         box(x, 0.65f, z, w, 0.12f, d, 0.5f, 0.33f, 0.18f);
         if (alongX) { box(x, 1.0f, z + (z % CELL > 4 ? 0.22f : -0.22f), w, 0.5f, 0.1f); box(x - 0.8f, 0.3f, z, 0.1f, 0.6f, d); box(x + 0.8f, 0.3f, z, 0.1f, 0.6f, d); }
         else { box(x + (x % CELL > 4 ? 0.22f : -0.22f), 1.0f, z, 0.1f, 0.5f, d); box(x, 0.3f, z - 0.8f, w, 0.6f, 0.1f); box(x, 0.3f, z + 0.8f, w, 0.6f, 0.1f); }
+    }
+
+    /** Blumen und hohes Gras auf der Wiese, in Gruppen statt gleichmässig verstreut. */
+    private void wiese(int x, int z, float wx, float wz) {
+        float h = hash(x, z, 81), gruppe = hash(x >> 2, z >> 2, 82); byte d = city.district[idx(x, z)]; if (d == D_DESERT || d >= D_ACKER || h > (gruppe < .35f ? .75f : .12f)) return;
+        s.art(Stift.WEICH); int n = 2 + (int) (hash(x, z, 83) * 4); float f = hash(x >> 2, z >> 2, 84);
+        for (int k = 0; k < n; k++) {
+            float px = wx + .6f + hash(x + k, z, 85) * 6.8f, pz = wz + .6f + hash(x, z + k, 86) * 6.8f, g = hash(x + k, z + k, 87); if (!Mobiliar.frei(city, px, pz, .4f)) continue;
+            if (g < .35f) { box(px, .22f, pz, .5f, .44f, .5f, .36f, .62f, .24f); continue; } box(px, .2f, pz, .1f, .4f, .1f, .3f, .55f, .22f); if (f < .3f) box(px, .47f, pz, .26f, .18f, .26f, .98f, .82f, .2f); else if (f < .55f) box(px, .47f, pz, .26f, .18f, .26f, .9f, .25f, .22f); else if (f < .8f) box(px, .47f, pz, .26f, .18f, .26f, .98f, .98f, .95f); else box(px, .47f, pz, .26f, .18f, .26f, .68f, .45f, .88f);
+        }
     }
 
     private void bush(float x, float z, float h) {
