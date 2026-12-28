@@ -29,18 +29,19 @@ final class Fassade {
     /** Um eine Fensterscheibe herum. einzel: Das Haus hat schon Läden. */
     void fenster(CityMap.Building b, int dir, float fixed, float a0, float a1, float y0, float y1, boolean einzel, boolean glas) {
         float v = vor(dir), wand = fixed - v * .07f, br = a1 - a0; int n = (int) (a0 * 3) + dir * 31, e = (int) (y0 * 3);
+        if (city.tile(cellOf(dir < 2 ? (a0 + a1) / 2 : wand + v * 2), cellOf(dir < 2 ? wand + v * 2 : (a0 + a1) / 2)) == BUILDING) return; // hier steht das Nachbarhaus davor
         if (!einzel && !glas) { rgb(0xf0ebdf, 1); r.vface(dir, wand + v * .045f, a0 - .16f, a1 + .16f, y0 - .1f, y1 + .16f); }
         if (br > 2.6f) { rgb(glas ? 0x5a6470 : 0xf0ebdf, 1); int k = Math.max(1, Math.round(br / 1.7f)); for (int i = 1; i < k; i++) { float m = a0 + br * i / k; r.vface(dir, fixed + v * .02f, m - .05f, m + .05f, y0, y1); } } // Sprossen
-        if (glas || y0 > 17 || b.kind == D_DOWNTOWN && b.height > 24) return; // weiter oben sieht das von der Strasse niemand
-        if (br < 2 && y1 - y0 < 2) { // Vorhänge links und rechts
+        if (glas || y0 > (ch.blockcity.ui.Settings.quality > 1 ? 14 : 9) || b.kind == D_DOWNTOWN && b.height > 24) return; // weiter oben sieht das von der Strasse niemand
+        if (br < 2 && y1 - y0 < 2 && y0 < 9) { // Vorhänge links und rechts
             if (hash(n, e + b.x0, 61) < .7f) { rgb(wahl(STOFF, hash(b.x0, e / 9 + n / 60, 62)), 1); r.vface(dir, fixed + v * .02f, a0, a0 + br * .2f, y0, y1); r.vface(dir, fixed + v * .02f, a1 - br * .2f, a1, y0, y1); }
             rgb(0xf0ebdf, 1); r.vface(dir, fixed + v * .025f, (a0 + a1) / 2 - .035f, (a0 + a1) / 2 + .035f, y0, y1);
         }
         if (y0 < .8f || br > 5) return;
         rgb(0xe4ddce, 1); bluete(dir, wand, a0 - .12f, a1 + .12f, y0 - .16f, y0 - .04f, .2f);
-        if (y0 < 11 && br < 3.4f && hash(n, e, 63) < (b.kind == D_SUBURB || b.kind == D_FOREST ? .75f : .45f)) { // Blumenkiste
-            rgb(0x8a5636, 1); leiste(dir, wand, a0 + .05f, a1 - .05f, y0 - .04f, y0 + .2f, .36f); rgb(winter ? 0x2f5c3a : 0x4f9a3c, 1); bluete(dir, wand + v * .03f, a0 + .1f, a1 - .1f, y0 + .2f, y0 + .36f, .3f);
-            int q = Math.max(2, Math.round(br / .62f)), f = wahl(BLUMEN, hash(b.x0, b.z0, 64)), g = wahl(BLUMEN, hash(n, e, 65)); for (int i = 0; i < q; i++) { rgb(winter ? i % 2 == 0 ? 0xc03030 : 0xe8c050 : i % 2 == 0 ? f : g, 1); float m = a0 + br * (i + .5f) / q, s = winter ? .07f : .12f; bluete(dir, wand + v * .1f, m - s, m + s, y0 + .3f, y0 + .3f + s * 2, .3f); }
+        if (y0 < 9 && br < 3.4f && hash(n, e, 63) < (b.kind == D_SUBURB || b.kind == D_FOREST ? .75f : .45f)) { // Blumenkiste
+            rgb(0x8a5636, 1); bluete(dir, wand, a0 + .05f, a1 - .05f, y0 - .04f, y0 + .2f, .36f); rgb(winter ? 0x2f5c3a : 0x4f9a3c, 1); bluete(dir, wand + v * .03f, a0 + .1f, a1 - .1f, y0 + .2f, y0 + .36f, .3f);
+            int q = Math.max(2, Math.round(br / .75f)), f = wahl(BLUMEN, hash(b.x0, b.z0, 64)), g = wahl(BLUMEN, hash(n, e, 65)); for (int i = 0; i < q; i++) { rgb(winter ? i % 2 == 0 ? 0xc03030 : 0xe8c050 : i % 2 == 0 ? f : g, 1); float m = a0 + br * (i + .5f) / q, s = winter ? .07f : .12f; bluete(dir, wand + v * .1f, m - s, m + s, y0 + .3f, y0 + .3f + s * 2, .3f); }
         }
     }
 
@@ -50,12 +51,13 @@ final class Fassade {
         boolean klein = b.kind == D_SUBURB || b.kind == D_FOREST, stadt = !klein && b.height <= 26; int td = t == null ? -1 : t.nz < 0 ? 0 : t.nz > 0 ? 1 : t.nx < 0 ? 2 : 3;
         for (int k = 0; k < stufen.length; k++) for (int dir = 0; dir < 4; dir++) {
             float in = stufen[k][0], a0 = (dir < 2 ? b.x0 : b.z0) * CELL + in, a1 = (dir < 2 ? b.x1 : b.z1) * CELL - in, wand = dir == 0 ? b.z1 * CELL - in : dir == 1 ? b.z0 * CELL + in : dir == 2 ? b.x1 * CELL - in : b.x0 * CELL + in, v = vor(dir);
+            if (zu(b, dir)) continue;
             if (k == 0) { // Sockel, vor der Tür unterbrochen
                 rgb(stadt ? 0x8d877c : klein ? 0x9a8f80 : 0x5c6066, 1); if (dir == td) { float m = dir < 2 ? t.x : t.z, h = t.breite / 2 + .2f; if (m - h > a0) r.vface(dir, wand + v * .03f, a0, m - h, 0, .55f); if (m + h < a1) r.vface(dir, wand + v * .03f, m + h, a1, 0, .55f); } else r.vface(dir, wand + v * .03f, a0, a1, 0, .55f);
             }
             if (!klein) { rgb(stadt ? 0xe9e2d2 : 0xb8bcc2, 1); leiste(dir, wand, a0 - .2f, a1 + .2f, stufen[k][2] - .32f, stufen[k][2] + .06f, .26f); }
             if (stadt && k == 0 && b.height > 8 && stil != 1 && stil != 4) { rgb(0xe9e2d2, .96f); leiste(dir, wand, a0, a1, 3.38f, 3.54f, .13f); }
-            if (stadt && k == 0 && hash(b.x0, b.z0, 66) < .55f) { rgb(0xe9e2d2, .93f); for (float y = .6f; y < stufen[0][2] - .9f; y += 1.1f) { r.vface(dir, wand + v * .035f, a0, a0 + .75f, y, y + .7f); r.vface(dir, wand + v * .035f, a1 - .75f, a1, y, y + .7f); } } // Ecksteine
+            if (stadt && k == 0 && hash(b.x0, b.z0, 66) < .55f) { rgb(0xe9e2d2, .93f); for (float y = .6f; y < Math.min(13, stufen[0][2] - .9f); y += 1.1f) { r.vface(dir, wand + v * .035f, a0, a0 + .75f, y, y + .7f); r.vface(dir, wand + v * .035f, a1 - .75f, a1, y, y + .7f); } } // Ecksteine
             if (k == 0 && dir != td && hash(b.x0 + dir, b.z0, 67) < (klein ? .3f : stadt ? .2f : 0)) { // Efeu klettert an einer Ecke hoch
                 float hoch = Math.min(b.height - 1, 2.4f + b.height * .5f); for (int i = 0; i < 3; i++) for (float y = 0; y < hoch * (1 - i * .24f); y += .62f) { float q = hash(b.x0 * 5 + i, (int) (y * 7) + dir, 68); if (q < .16f + .5f * y / hoch * (i + 1) * .5f) continue; int[] g = winter ? new int[]{0x55683f, 0x47583a, 0x6a6444} : new int[]{0x4a9440, 0x3f7f35, 0x63a84c}; rgb(wahl(g, q * 7 % 1), 1); float m = a0 + .08f + i * .42f + (q - .5f) * .16f; leiste(dir, wand, m, m + .44f, y, y + .62f, .08f + .12f * q); }
             }
@@ -63,6 +65,9 @@ final class Fassade {
         }
         if (t != null && (klein || b.kind == D_RESIDENTIAL || b.kind == D_BEACH)) eingang(b, t, klein);
     }
+
+    /** Steht auf dieser Seite Wand an Wand das Nachbarhaus? */
+    private boolean zu(CityMap.Building b, int dir) { int n = dir < 2 ? b.x1 - b.x0 : b.z1 - b.z0, voll = 0; for (int i = 0; i < n; i++) if (city.tile(dir < 2 ? b.x0 + i : dir == 2 ? b.x1 : b.x0 - 1, dir < 2 ? dir == 0 ? b.z1 : b.z0 - 1 : b.z0 + i) == BUILDING) voll++; return voll == n; }
 
     /** Blumenbeet vor der Hauswand, wo Garten ist. */
     private void beet(CityMap.Building b, int dir, float wand, float a0, float a1) {

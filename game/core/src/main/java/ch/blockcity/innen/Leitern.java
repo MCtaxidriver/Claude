@@ -66,7 +66,7 @@ public final class Leitern implements GameSystem {
         an = l; rauf = hoch; weg = hoch ? 0 : 1; tick = 0; }
     private void klettern(Player p, float dt) {
         Leiter l = an; if (p.dead) { an = null; return; } float h = l.oben - l.unten, v = Math.max(3.4f, h / 7); weg += (rauf ? 1 : -1) * dt * v / Math.max(1, h); w.controls.moveX = w.controls.moveY = 0; w.controls.jump = false; w.controls.actionPressed = false; p.vel.setZero(); p.onGround = true;
-        if ((tick -= dt) <= 0) { tick = .32f; AudioSystem.playAt("klack", p.pos, .35f); } p.yaw = MathUtils.atan2(l.nx, l.nz); p.geste = 9; p.gesteT = .2f;
+        if ((tick -= dt) <= 0) { tick = .32f; AudioSystem.playAt("klack", p.pos, .35f); if (ch.blockcity.netz.Netz.zusammen()) ch.blockcity.netz.Netz.inst.sende("GE|9"); } p.yaw = MathUtils.atan2(l.nx, l.nz); p.geste = 9; p.gesteT = .2f;
         if (rauf && weg >= 1) { an = null; p.pos.set(l.dachX, l.dachY + .02f, l.dachZ); p.gesteT = 0; w.camera.snapTo(w); if (l.dachY - l.unten > 40) ch.blockcity.missions.Achievements.gib(w, "Schwindelfrei"); return; }
         if (!rauf && weg <= 0) { an = null; p.pos.set(l.x - l.nx * .8f, l.unten + .02f, l.z - l.nz * .8f); p.gesteT = 0; return; }
         p.pos.set(l.x - l.nx * .42f, l.unten + MathUtils.clamp(weg, 0, 1) * h, l.z - l.nz * .42f);

@@ -8,7 +8,7 @@ public final class Gesten {
     private Gesten() { }
     public static final String[] NAME = {"WINKEN", "TANZEN", "JUBELN", "APPLAUS", "VERBEUGEN", "SALTO", "JODELN", "SCHWINGEN", "HOCKEN"}; public static final float[] DAUER = {3, 12, 4, 4, 2.2f, 1.1f, 4, 6, 30};
     /** Figur macht Geste i. */
-    public static void los(Character c, int i) { if (i < 0 || i >= NAME.length) return; c.geste = i; c.gesteT = DAUER[i]; if (i == 6) ch.blockcity.audio.AudioSystem.playAt("jodeln", c.pos, 1, 1); }
+    public static void los(Character c, int i) { if (i == 9) { c.geste = 9; c.gesteT = .8f; return; } /* auf der Leiter */ if (i < 0 || i >= NAME.length) return; c.geste = i; c.gesteT = DAUER[i]; if (i == 6) ch.blockcity.audio.AudioSystem.playAt("jodeln", c.pos, 1, 1); }
     /** Stellt die Winkel. p sind die Werte aus {@link Character}: Reihenfolge wie dort. */
     public static void stellen(int g, float rest, float t, float[] p, int beinL, int beinR, int knieL, int knieR, int armL, int armR, int seitL, int seitR, int ellL, int ellR, int beuge, int dreh, int ganz, int hoch, int kipp) {
         if (g == 9) { // Leiter hinauf: abwechselnd Hand über Hand

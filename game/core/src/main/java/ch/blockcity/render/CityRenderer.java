@@ -55,7 +55,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     private final Material wasserMat = Glanz.auf(new Material("wasser", ColorAttribute.createDiffuse(Color.WHITE)), Glanz.WASSER);
     /** Scheiben von Räumen, in denen nachts kein Licht brennt. */
     private final Material glasMat = Glanz.auf(new Material("glas", ColorAttribute.createDiffuse(Color.WHITE)), Glanz.SCHEIBE);
-    private final Material propMat = new Material("props", ColorAttribute.createDiffuse(Color.WHITE));
+    private final Material propMat = new Material("props", ColorAttribute.createDiffuse(Color.WHITE)), zierMat = new Material("zier", ColorAttribute.createDiffuse(Color.WHITE));
     /** Gemeinsame Materialien: Farben werden zur Laufzeit gesetzt (siehe setNight). */
     public final Material windowMat = new Material("win", ColorAttribute.createDiffuse(0.2f, 0.26f, 0.4f, 1f),
             ColorAttribute.createEmissive(0, 0, 0, 1));
@@ -117,7 +117,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         teilen(seaInst);
         Glanz.auf(windowMat, Glanz.SCHEIBE);
         Glanz.draussen(material);
-        Glanz.draussen(propMat);
+        Glanz.draussen(propMat); Glanz.draussen(zierMat);
     }
 
     /** Alle Stücke sollen dasselbe Material benutzen, damit ich Uhrzeit und Wellen nur an einer Stelle setze. */
@@ -126,6 +126,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             if ("win".equals(np.material.id)) np.material = windowMat;
             else if ("base".equals(np.material.id)) np.material = material;
             else if ("props".equals(np.material.id)) np.material = propMat;
+            else if ("zier".equals(np.material.id)) np.material = zierMat;
             else if ("lamp".equals(np.material.id)) np.material = lampMat;
             else if ("schein".equals(np.material.id)) { np.material = scheinMat; np.enabled = scheint; }
             else if ("wasser".equals(np.material.id)) np.material = wasserMat;
@@ -178,13 +179,15 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         for (int z = Math.max(0, (int) ((mz - r) / b)); z <= Math.min(CHUNKS - 1, (int) ((mz + r) / b)); z++) for (int x = Math.max(0, (int) ((mx - r) / b)); x <= Math.min(CHUNKS - 1, (int) ((mx + r) / b)); x++) { int i = z * CHUNKS + x; s = s * 3 + (instances[i] != null ? 1 : 0) + (details[i] != null ? 1 : 0); }
         return s;
     }
+    /** Blumenkisten und Rahmen zeichne ich nur in der Nähe und nie im Schattenbild, sonst ruckeln dichte Städte. */
+    private void schmuck(ModelInstance m, boolean an) { for (Node n : m.nodes) for (NodePart np : n.parts) if (np.material == zierMat) np.enabled = an; }
     /** Alles, was in der Nähe Schatten wirft. */
     void schatten(com.badlogic.gdx.graphics.g3d.ModelBatch batch, float mx, float mz, float r) {
         float b = CHUNK * CELL;
         for (int z = Math.max(0, (int) ((mz - r) / b)); z <= Math.min(CHUNKS - 1, (int) ((mz + r) / b)); z++) for (int x = Math.max(0, (int) ((mx - r) / b)); x <= Math.min(CHUNKS - 1, (int) ((mx + r) / b)); x++) {
             int i = z * CHUNKS + x;
             if (instances[i] != null) batch.render(instances[i]);
-            if (details[i] != null) batch.render(details[i]); else if (fars[i] != null) batch.render(fars[i]);
+            if (details[i] != null) { schmuck(details[i], false); batch.render(details[i]); } else if (fars[i] != null) batch.render(fars[i]);
         }
     }
 
@@ -221,7 +224,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
                 if (details[i] == null) {
                     cand(i * 2 + 1, d2 + 40000f);
                     if (fars[i] != null) ctx.batch.render(fars[i], ctx.env); // bis das Detail da ist
-                } else ctx.batch.render(details[i], ctx.env);
+                } else { schmuck(details[i], ex * ex + ez * ez < (ch.blockcity.ui.Settings.quality > 1 ? 80 * 80 : 40 * 40)); ctx.batch.render(details[i], ctx.env); }
             } else if (fars[i] != null) ctx.batch.render(fars[i], ctx.env);
         }
         // Builds: nach dem Start mehr, danach knapp pro Frame (Ruckler auf dem Handy vermeiden)
@@ -315,7 +318,8 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         if (city.roads != null) roadProps(x0, z0);
         for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); strasse.extra(x, z); gerade(); }
         java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
-        if (bl != null) for (int k = 0; k < bl.size(); k++) { platz(attr); haus(bl.get(k)); buildingProps(bl.get(k)); plan.dach(bl.get(k)); if (ch.blockcity.ui.Settings.quality > 0) plan.tafel(bl.get(k)); haustuer(bl.get(k)); zierde(bl.get(k)); }
+        if (bl != null) for (int k = 0; k < bl.size(); k++) { platz(attr); haus(bl.get(k)); buildingProps(bl.get(k)); plan.dach(bl.get(k)); if (ch.blockcity.ui.Settings.quality > 0) plan.tafel(bl.get(k)); haustuer(bl.get(k)); }
+        if (bl != null && ch.blockcity.ui.Settings.quality > 0) { p = mb.part("zier", GL20.GL_TRIANGLES, attr, zierMat); for (int k = 0; k < bl.size(); k++) { if (p.lastIndex() > 32800) p = mb.part("zier", GL20.GL_TRIANGLES, attr, zierMat); zierde(bl.get(k)); } }
         p = mb.part("glas", GL20.GL_TRIANGLES, attr, glasMat);
         dunkel = true; // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
         if (bl != null) for (int k = 0; k < bl.size(); k++) windows(bl.get(k));
