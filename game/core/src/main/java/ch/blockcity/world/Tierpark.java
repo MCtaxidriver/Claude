@@ -28,7 +28,7 @@ public class Tierpark implements GameSystem {
     private static final float[][] GEHEGE = {{-25, -24, -4, -4}, {4, -24, 25, -4}, {-25, 4, -4, 25}, {4, 4, 25, 25}};
     private static final float TX = 15, TZ = 15.5f, TR = 5;
 
-    private static final class Tier { int art; float x, z, yaw, zx, zz, pause, schritt, gross = 1; }
+    private static final class Tier { int art; float x, z, yaw, zx, zz, pause, schritt, vorSchritt, geh, gross = 1; }
 
     private final GameWorld w;
     private final Vector3 ort = new Vector3(), v = new Vector3();
@@ -38,7 +38,10 @@ public class Tierpark implements GameSystem {
     private final float[] fx = new float[4], fz = new float[4];
     private int gefuettert;
     private ModelInstance platz, teich;
-    private final ModelInstance[] leib = new ModelInstance[4], bein = new ModelInstance[4];
+    private final ModelInstance[] leib = new ModelInstance[4], bein = new ModelInstance[4], knie = new ModelInstance[4], kopf = new ModelInstance[4], schwanz = new ModelInstance[4]; private ModelInstance ruessel, ohr, fluegel;
+    /** Drehpunkte: Kopf und Schwanz, dazu die Höhe des Knies unter der Hüfte. */
+    private static final float[][] KOPF = new float[4][], SCHWANZ = new float[4][]; private static final float[] KNIE = new float[4];
+    static { KOPF[ELEFANT] = new float[]{0, 2.45f, 1.25f}; KOPF[GIRAFFE] = new float[]{0, 2.8f, .8f}; KOPF[LOEWE] = new float[]{0, 1.24f, .72f}; KOPF[PINGUIN] = new float[]{0, .76f, 0}; SCHWANZ[ELEFANT] = new float[]{0, 2.3f, -1.4f}; SCHWANZ[GIRAFFE] = new float[]{0, 2.75f, -.98f}; SCHWANZ[LOEWE] = new float[]{0, 1.12f, -.74f}; KNIE[ELEFANT] = .62f; KNIE[GIRAFFE] = 1.05f; KNIE[LOEWE] = .34f; }
     private final java.util.Random r = new java.util.Random(11);
 
     public Tierpark(GameWorld w) {
@@ -75,6 +78,8 @@ public class Tierpark implements GameSystem {
 
     /** Platz auf dem Weg vor einem Gehege, y ist die Blickrichtung zu den Tieren. */
     public Vector3 davor(int a) { return new Vector3(ort.x + (GEHEGE[a][0] + GEHEGE[a][2]) / 2, a < 2 ? MathUtils.PI : 0, ort.z + (a < 2 ? -2.7f : 2.7f)); }
+    /** Nur zum Testen: wo das erste Tier einer Art steht. */
+    public Vector3 testOrt(int a) { for (Tier t : tiere) if (t != null && t.art == a) return new Vector3(ort.x + t.x, ort.y, ort.z + t.z); return ort; }
     public int gefuettert() { return gefuettert; }
 
     private static Preferences prefs() { try { return Gdx.app != null ? Gdx.app.getPreferences(Worlds.prefs(PREFS)) : null; } catch (Throwable t) { return null; } }
@@ -204,49 +209,66 @@ public class Tierpark implements GameSystem {
         // Der Teich bleibt offen, auch wenn ringsum Schnee liegt
         teich = new ModelInstance(b.rohr(0x2f86c4, TX, .1f, TZ, TR, .24f, TR, 22).q(0xf4faff, TX + 1.4f, .3f, TZ - 1, 1.8f, .16f, 1.5f).q(0xf4faff, TX - 2, .3f, TZ + 1.6f, 1.3f, .16f, 1.6f).modell(Bau.matt()));
 
-        int e = 0x8c9098, e2 = 0x7c8088;
-        b.q(e, 0, 2, 0, 1.75f, 1.55f, 2.7f).q(e, 0, 2.45f, 1.7f, 1.15f, 1.15f, 1);
-        for (int s = -1; s <= 1; s += 2) b.q(e2, s * .92f, 2.5f, 1.45f, .75f, 1.05f, .12f).q(0xf4f0e4, s * .36f, 1.95f, 2.4f, .12f, .12f, .7f).q(0x181818, s * .59f, 2.65f, 1.9f, .04f, .14f, .14f);
-        b.q(e2, 0, 1.95f, 2.35f, .4f, .8f, .36f).q(e, 0, 1.3f, 2.45f, .32f, .7f, .3f).q(e2, 0, .85f, 2.55f, .28f, .3f, .4f).q(e2, 0, 1.9f, -1.42f, .1f, .9f, .1f);
-        leib[ELEFANT] = new ModelInstance(b.modell(Bau.matt()));
-        bein[ELEFANT] = new ModelInstance(b.q(e2, 0, -.62f, 0, .52f, 1.36f, .52f).q(0xd8d0c0, 0, -1.22f, .24f, .4f, .12f, .08f).modell(Bau.matt()));
+        int e = 0x8c9098, e2 = 0x7c8088, zahn = 0xf4f0e4;
+        b.q(e, 0, 2.02f, 0, 1.6f, 1.6f, 2.5f).q(e, 0, 2.0f, 0, 1.84f, 1.2f, 2.2f).q(e, 0, 2.3f, .7f, 1.5f, 1.3f, 1.1f).q(e, 0, 2.1f, -1, 1.5f, 1.4f, .8f).q(e2, 0, 1.3f, 0, 1.3f, .16f, 2).q(e2, 0, 2.86f, 0, .5f, .06f, 1.9f);
+        leib[ELEFANT] = fertig(b);
+        b.q(e, 0, .06f, .4f, 1.1f, 1.1f, .9f).q(e, 0, .42f, .35f, .9f, .5f, .7f).q(e2, 0, -.34f, .8f, .5f, .4f, .3f);
+        for (int s = -1; s <= 1; s += 2) b.q(zahn, s * .34f, -.5f, .98f, .13f, .13f, .5f).q(zahn, s * .34f, -.44f, 1.28f, .11f, .12f, .24f).q(0xffffff, s * .555f, .16f, .66f, .02f, .16f, .16f).q(0x181818, s * .565f, .16f, .68f, .02f, .1f, .1f).q(e2, s * .555f, .27f, .66f, .03f, .05f, .2f);
+        kopf[ELEFANT] = fertig(b);
+        ohr = fertig(b.q(e2, .42f, -.05f, 0, .8f, 1.1f, .1f).q(e2, .36f, -.66f, 0, .5f, .26f, .1f).q(0xb09a9a, .42f, -.05f, .055f, .6f, .8f, .012f));
+        ruessel = fertig(b.q(e, 0, -.2f, 0, .36f, .44f, .36f).q(e2, 0, -.1f, .182f, .3f, .04f, .01f).q(e2, 0, -.24f, .182f, .3f, .04f, .01f));
+        schwanz[ELEFANT] = fertig(b.q(e2, 0, -.45f, 0, .09f, .9f, .09f).q(0x3a3c42, 0, -.98f, 0, .16f, .24f, .14f));
+        bein[ELEFANT] = fertig(b.q(e, 0, -.3f, 0, .56f, .8f, .6f)); knie[ELEFANT] = fertig(b.q(e2, 0, -.3f, 0, .48f, .7f, .5f).q(e2, 0, -.6f, .03f, .54f, .16f, .58f)
+                .q(zahn, 0, -.62f, .325f, .13f, .1f, .03f).q(zahn, -.17f, -.62f, .31f, .12f, .1f, .03f).q(zahn, .17f, -.62f, .31f, .12f, .1f, .03f));
 
-        int f = 0xe4b45c, fl = 0x9a5a28;
-        b.q(f, 0, 2.55f, 0, .9f, 1, 1.9f).q(f, 0, 3.9f, .95f, .4f, 2.5f, .46f).q(f, 0, 5.25f, 1.2f, .44f, .46f, .8f).q(0xc89040, 0, 5.12f, 1.7f, .34f, .3f, .3f).q(fl, 0, 4.1f, .68f, .12f, 2.4f, .12f).q(fl, 0, 2.3f, -1, .08f, .9f, .08f);
-        for (int s = -1; s <= 1; s += 2) {
-            b.q(fl, s * .13f, 5.62f, 1.05f, .07f, .34f, .07f).q(0x181818, s * .23f, 5.32f, 1.35f, .03f, .1f, .1f).q(f, s * .32f, 5.4f, .95f, .3f, .14f, .08f);
-            for (int i = 0; i < 5; i++) b.q(fl, s * .44f, 2.3f + (i % 2) * .45f, -.75f + i * .36f, .06f, .28f, .26f);
-            for (int i = 0; i < 4; i++) b.q(fl, s * .19f, 3.1f + i * .52f, .95f + (i % 2) * .12f - .06f, .06f, .28f, .2f);
-        }
-        leib[GIRAFFE] = new ModelInstance(b.modell(Bau.matt()));
-        bein[GIRAFFE] = new ModelInstance(b.q(f, 0, -.7f, 0, .24f, 1.5f, .24f).q(0xf0dcb0, 0, -1.65f, 0, .2f, .6f, .2f).q(0x4a3420, 0, -2.02f, 0, .25f, .16f, .27f).modell(Bau.matt()));
+        int f = 0xe4b45c, fl = 0x9a5a28, hell = 0xf4e0b8;
+        b.q(f, 0, 2.55f, 0, .86f, 1, 1.8f).q(f, 0, 2.5f, 0, .96f, .7f, 1.5f).q(f, 0, 2.78f, .55f, .8f, .8f, .8f).q(hell, 0, 2.03f, 0, .6f, .08f, 1.5f);
+        java.util.Random zf = new java.util.Random(11); for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 12; i++) { float q = -.72f + (i % 6) * .29f, h = 2.32f + (i / 6) * .36f; b.q(fl, s * .482f, h + zf.nextFloat() * .06f, q, .012f, .2f + zf.nextFloat() * .1f, .19f + zf.nextFloat() * .05f); } for (int i = 0; i < 5; i++) b.q(fl, (i % 2 - .5f) * .4f, 3.052f, -.7f + i * .32f, .26f, .012f, .22f);
+        leib[GIRAFFE] = fertig(b);
+        b.q(f, 0, .3f, .02f, .5f, .8f, .56f).q(f, 0, 1.0f, .1f, .42f, .8f, .46f).q(f, 0, 1.75f, .18f, .36f, .9f, .4f).q(fl, 0, 1.1f, -.13f, .11f, 2, .1f).q(f, 0, 2.38f, .34f, .42f, .44f, .5f).q(f, 0, 2.34f, .66f, .34f, .34f, .3f).q(hell, 0, 2.27f, .86f, .3f, .26f, .2f).q(0x6a4020, .07f, 2.33f, .965f, .05f, .05f, .01f).q(0x6a4020, -.07f, 2.33f, .965f, .05f, .05f, .01f).q(0x8a5a40, 0, 2.18f, .87f, .24f, .03f, .19f);
+        for (int s = -1; s <= 1; s += 2) { b.q(f, s * .12f, 2.68f, .26f, .07f, .22f, .07f).q(0x4a2c14, s * .12f, 2.82f, .26f, .1f, .1f, .1f).q(0xffffff, s * .212f, 2.44f, .42f, .012f, .12f, .12f).q(0x181818, s * .218f, 2.44f, .44f, .012f, .08f, .08f).q(f, s * .32f, 2.5f, .18f, .28f, .13f, .07f).q(0xe0a090, s * .33f, 2.5f, .217f, .2f, .07f, .006f); for (int i = 0; i < 6; i++) b.q(fl, s * (i < 2 ? .253f : i < 4 ? .213f : .183f), .1f + i * .36f, .06f + (i % 2) * .14f, .012f, .24f, .18f); }
+        kopf[GIRAFFE] = fertig(b); schwanz[GIRAFFE] = fertig(b.q(f, 0, -.4f, 0, .07f, .8f, .07f).q(0x3a2414, 0, -.92f, 0, .15f, .36f, .13f));
+        bein[GIRAFFE] = fertig(b.q(f, 0, -.35f, 0, .3f, .9f, .36f).q(fl, .152f, -.3f, 0, .012f, .3f, .2f).q(fl, -.152f, -.3f, 0, .012f, .3f, .2f).q(f, 0, -.85f, 0, .22f, .4f, .24f)); knie[GIRAFFE] = fertig(b.q(f, 0, 0, .01f, .25f, .2f, .26f).q(hell, 0, -.45f, 0, .19f, .8f, .2f).q(0x4a3420, 0, -.97f, .02f, .25f, .18f, .29f));
 
-        int l = 0xd8a24c, m = 0x8a4a20;
-        b.q(l, 0, .98f, 0, .6f, .58f, 1.5f).q(m, 0, 1.3f, .78f, .98f, 1, .42f).q(l, 0, 1.32f, 1.05f, .54f, .54f, .4f).q(0xecc888, 0, 1.2f, 1.3f, .32f, .26f, .22f).q(0x301810, 0, 1.31f, 1.42f, .14f, .08f, .04f)
-                .q(l, 0, 1.05f, -.95f, .09f, .09f, .6f).q(m, 0, 1.05f, -1.3f, .17f, .17f, .22f);
-        for (int s = -1; s <= 1; s += 2) b.q(0x181818, s * .15f, 1.44f, 1.26f, .08f, .08f, .03f).q(l, s * .3f, 1.78f, .85f, .18f, .16f, .1f);
-        leib[LOEWE] = new ModelInstance(b.modell(Bau.matt()));
-        bein[LOEWE] = new ModelInstance(b.q(l, 0, -.32f, 0, .19f, .72f, .21f).q(0xecc888, 0, -.66f, .05f, .22f, .12f, .28f).modell(Bau.matt()));
+        int l = 0xd8a24c, m = 0x8a4a20, m2 = 0x6e3816, be = 0xecc888;
+        b.q(l, 0, .98f, 0, .56f, .56f, 1.4f).q(l, 0, 1.02f, .42f, .64f, .62f, .56f).q(l, 0, .98f, -.46f, .6f, .56f, .5f).q(be, 0, .7f, 0, .44f, .06f, 1.1f).q(l, 0, 1.27f, 0, .3f, .06f, 1.2f);
+        leib[LOEWE] = fertig(b);
+        b.q(m, 0, .04f, .06f, .96f, .92f, .34f).q(m2, 0, .04f, -.1f, .8f, .82f, .26f).q(m, 0, -.46f, .1f, .56f, .3f, .36f).q(m2, 0, .52f, .02f, .5f, .14f, .3f); for (int s = -1; s <= 1; s += 2) b.q(m2, s * .48f, .04f, .02f, .1f, .56f, .26f);
+        b.q(l, 0, .08f, .34f, .52f, .52f, .36f).q(l, 0, .06f, .56f, .28f, .24f, .16f).q(be, 0, -.07f, .58f, .34f, .18f, .2f).q(0x301810, 0, .1f, .655f, .15f, .09f, .04f).q(0x301810, 0, -.02f, .685f, .02f, .1f, .01f).q(0xa84a40, 0, -.17f, .56f, .22f, .03f, .18f).q(m, 0, -.24f, .54f, .16f, .12f, .12f);
+        for (int s = -1; s <= 1; s += 2) b.q(0xf8e070, s * .15f, .2f, .525f, .11f, .08f, .02f).q(0x181818, s * .145f, .2f, .538f, .04f, .08f, .01f).q(l, s * .3f, .44f, .16f, .2f, .18f, .1f).q(0x5a3020, s * .3f, .43f, .215f, .11f, .09f, .01f).q(0xffffff, s * .09f, -.2f, .67f, .035f, .07f, .03f).q(m2, s * .15f, .275f, .53f, .13f, .03f, .02f);
+        kopf[LOEWE] = fertig(b); schwanz[LOEWE] = fertig(b.q(l, 0, 0, -.32f, .08f, .08f, .66f).q(l, 0, .06f, -.68f, .08f, .16f, .1f).q(m, 0, .17f, -.72f, .18f, .22f, .18f));
+        bein[LOEWE] = fertig(b.q(l, 0, -.14f, 0, .22f, .46f, .28f)); knie[LOEWE] = fertig(b.q(l, 0, -.14f, 0, .17f, .36f, .19f).q(be, 0, -.33f, .05f, .23f, .12f, .3f).q(0x5a4030, 0, -.36f, .205f, .16f, .04f, .02f));
 
-        b.q(0x22262c, 0, .46f, 0, .38f, .62f, .3f).q(0xf6f6f2, 0, .43f, .13f, .28f, .52f, .08f).q(0x22262c, 0, .88f, 0, .28f, .24f, .27f).q(0xf0a020, 0, .85f, .18f, .08f, .07f, .14f).q(0xf4c850, 0, .74f, .1f, .24f, .05f, .12f);
-        for (int s = -1; s <= 1; s += 2) b.q(0x22262c, s * .22f, .48f, 0, .06f, .44f, .2f).q(0xf0a020, s * .1f, .07f, .06f, .12f, .06f, .22f).q(0xffffff, s * .1f, .92f, .135f, .06f, .06f, .02f);
-        leib[PINGUIN] = new ModelInstance(b.modell(Bau.matt()));
+        int sw = 0x22262c, we = 0xf6f6f2, or = 0xf0a020;
+        b.q(sw, 0, .44f, 0, .38f, .5f, .32f).q(sw, 0, .3f, 0, .42f, .26f, .36f).q(sw, 0, .66f, 0, .3f, .16f, .26f).q(we, 0, .4f, .15f, .28f, .46f, .07f).q(we, 0, .28f, .17f, .32f, .22f, .06f).q(sw, 0, .16f, -.2f, .16f, .08f, .14f);
+        for (int s = -1; s <= 1; s += 2) b.q(or, s * .1f, .07f, .05f, .13f, .07f, .16f).q(or, s * .06f, .04f, .16f, .04f, .04f, .1f).q(or, s * .14f, .04f, .16f, .04f, .04f, .1f);
+        leib[PINGUIN] = fertig(b);
+        b.q(sw, 0, .13f, 0, .28f, .24f, .27f).q(sw, 0, .26f, -.01f, .22f, .06f, .2f).q(or, 0, .1f, .19f, .08f, .05f, .16f).q(0xc87a10, 0, .07f, .17f, .07f, .03f, .11f).q(0xf4c850, 0, -.02f, .1f, .24f, .06f, .12f); for (int s = -1; s <= 1; s += 2) b.q(we, s * .1f, .16f, .135f, .08f, .09f, .02f).q(0x101010, s * .09f, .16f, .147f, .04f, .05f, .01f).q(0xf4c850, s * .142f, .08f, .02f, .012f, .12f, .12f);
+        kopf[PINGUIN] = fertig(b); fluegel = fertig(b.q(sw, 0, -.2f, 0, .055f, .42f, .19f).q(sw, 0, -.42f, -.01f, .05f, .08f, .13f));
     }
+    private static ModelInstance fertig(Bau b) { return new ModelInstance(b.modell(Bau.matt())); }
 
+    private final com.badlogic.gdx.math.Matrix4 grund = new com.badlogic.gdx.math.Matrix4(), ast = new com.badlogic.gdx.math.Matrix4(); private RenderContext rc; private ModelBatch rs;
+    private void teil(ModelInstance m) { m.transform.set(ast); if (rs != null) rs.render(m); else rc.draw(m, v, 4); }
+    /** Jedes Tier aus Rumpf, Kopf, Schwanz und vier Beinen mit Knie. Der Rumpf wippt im Schritt mit. */
     private void zeichnen(Tier t, RenderContext ctx, ModelBatch schatten) {
-        float x = ort.x + t.x, z = ort.z + t.z, y = ort.y + .1f;
-        boolean nass = t.art == PINGUIN && imTeich(t.x, t.z, -.2f);
-        ModelInstance l = leib[t.art];
-        l.transform.setToTranslation(x, y - (nass ? .22f : 0), z).rotateRad(Vector3.Y, t.yaw);
-        if (t.art == PINGUIN) l.transform.rotate(Vector3.Z, nass ? 0 : 9 * MathUtils.sin(t.schritt));
-        l.transform.scale(t.gross, t.gross, t.gross);
-        if (schatten != null) schatten.render(l); else ctx.draw(l, v.set(x, y + 1, z), 4);
-        if (t.art == PINGUIN) return;
-        for (int k = 0; k < 4; k++) {
-            ModelInstance q = bein[t.art];
-            q.transform.setToTranslation(x, y, z).rotateRad(Vector3.Y, t.yaw).scale(t.gross, t.gross, t.gross)
-                    .translate((k & 1) == 0 ? BEIN_X[t.art] : -BEIN_X[t.art], BEIN_Y[t.art], k < 2 ? BEIN_Z[t.art] : -BEIN_Z[t.art]).rotate(Vector3.X, (t.art == LOEWE ? 28 : 18) * MathUtils.sin(t.schritt + (k == 0 || k == 3 ? 0 : MathUtils.PI)));
-            if (schatten != null) schatten.render(q); else ctx.draw(q, v, 4);
+        float x = ort.x + t.x, z = ort.z + t.z, y = ort.y + .1f, takt = t.schritt, zeit = w.time * .9f + t.gross * 40 + t.art; int a = t.art; rc = ctx; rs = schatten; v.set(x, y + 1, z);
+        boolean nass = a == PINGUIN && imTeich(t.x, t.z, -.2f); if (schatten == null) { float geh = Math.min(1, Math.abs(takt - t.vorSchritt) * 30); t.vorSchritt = takt; t.geh += (geh - t.geh) * .15f; }
+        grund.setToTranslation(x, y - (nass ? .22f : 0) + Math.abs(MathUtils.sin(takt)) * .03f * t.geh, z).rotateRad(Vector3.Y, t.yaw).scale(t.gross, t.gross, t.gross);
+        if (a == PINGUIN) grund.rotate(Vector3.Z, nass ? 0 : 9 * MathUtils.sin(takt));
+        ast.set(grund); teil(leib[a]);
+        float[] k = KOPF[a]; float schau = 16 * MathUtils.sin(zeit * .5f) * (1 - t.geh * .7f), nick = 3 * MathUtils.sin(takt * 2) * t.geh + (a == GIRAFFE ? 7 * MathUtils.sin(zeit * .33f) + 5 : 4 * MathUtils.sin(zeit * .4f));
+        ast.set(grund).translate(k[0], k[1], k[2]).rotate(Vector3.Y, schau).rotate(Vector3.X, nick); teil(kopf[a]);
+        if (a == ELEFANT) {
+            for (int s = -1; s <= 1; s += 2) { ast.set(grund).translate(k[0], k[1], k[2]).rotate(Vector3.Y, schau).rotate(Vector3.X, nick).translate(s * .5f, .2f, .3f).rotate(Vector3.Y, s > 0 ? 0 : 180).rotate(Vector3.Y, s * (24 + 14 * MathUtils.sin(zeit * 1.7f))); teil(ohr); }
+            ast.set(grund).translate(k[0], k[1], k[2]).rotate(Vector3.Y, schau).rotate(Vector3.X, nick).translate(0, -.18f, .92f); for (int i = 0; i < 5; i++) { ast.rotate(Vector3.X, -7 + 9 * MathUtils.sin(zeit * 1.1f - i * .6f)).rotate(Vector3.Z, 6 * MathUtils.sin(zeit * .7f - i * .5f)); teil(ruessel); ast.translate(0, -.4f, 0).scale(.88f, .92f, .88f); }
+        }
+        if (a == PINGUIN) { for (int s = -1; s <= 1; s += 2) { ast.set(grund).translate(s * .21f, .66f, 0).rotate(Vector3.Z, s * (nass ? 50 + 20 * MathUtils.sin(zeit * 9) : 12 + 14 * t.geh + 10 * Math.max(0, MathUtils.sin(zeit * 2.3f)))); teil(fluegel); } return; }
+        float[] q = SCHWANZ[a]; ast.set(grund).translate(q[0], q[1], q[2]).rotate(Vector3.Y, a == LOEWE ? 26 * MathUtils.sin(zeit * 1.6f) : 0).rotate(Vector3.Z, a == LOEWE ? 0 : 18 * MathUtils.sin(zeit * 1.9f)).rotate(Vector3.X, a == LOEWE ? -14 : 9); teil(schwanz[a]);
+        for (int i = 0; i < 4; i++) {
+            float p = takt + (i == 0 || i == 3 ? 0 : MathUtils.PI), heb = Math.max(0, MathUtils.cos(p)) * t.geh;
+            ast.set(grund).translate((i & 1) == 0 ? BEIN_X[a] : -BEIN_X[a], BEIN_Y[a], i < 2 ? BEIN_Z[a] : -BEIN_Z[a]).rotate(Vector3.X, -(a == LOEWE ? 28 : 18) * MathUtils.sin(p) * Math.max(.12f, t.geh)); teil(bein[a]);
+            ast.translate(0, -KNIE[a], 0).rotate(Vector3.X, (a == LOEWE ? 48 : 30) * heb); teil(knie[a]);
         }
     }
 
