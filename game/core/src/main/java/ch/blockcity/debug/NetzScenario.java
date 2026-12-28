@@ -162,6 +162,7 @@ final class NetzScenario {
         System.out.printf("[NETZ] t=%.1f > %s%n", t, String.join(",", b));
         var ms = ch.blockcity.missions.MissionSystem.get(w); var mg = ch.blockcity.minigames.Minigames.get(w);
         switch (b[0]) {
+            case "oben" -> { float ox = Float.parseFloat(b[1]), oz = Float.parseFloat(b[2]), oy = w.city.oben(ox, oz, 1e6f); System.out.println("[OBEN] " + oy + " boden " + w.city.boden(ox, oz)); if (b.length > 3) { var g = ch.blockcity.vehicles.VehicleFactory.create(w, "gletscher", w.player.pos.x + 4, w.player.pos.z, 0); w.player.enterVehicle(w, g); g.pos.set(ox, oy + 12, oz); ((ch.blockcity.entity.Wunderwagen) g).inDieLuft(oy + 12); ((ch.blockcity.entity.Wunderwagen) g).umschalten(w); } }
             case "ort" -> { if (w.player.vehicle != null) w.player.exitVehicle(w); w.player.pos.set(Float.parseFloat(b[1]), 0, Float.parseFloat(b[2])); w.player.pos.y = w.groundHeight(w.player.pos.x, w.player.pos.z, 9); if (b.length > 3) w.player.yaw = w.camera.yaw = Float.parseFloat(b[3]); w.camera.snapTo(w); }
             case "auto" -> { auto = ch.blockcity.vehicles.VehicleFactory.create(w, b[1], w.player.pos.x + 3, w.player.pos.z, 0); w.player.enterVehicle(w, auto); }
             case "aus" -> { if (w.player.vehicle != null) w.player.exitVehicle(w); }

@@ -52,7 +52,7 @@ final class Niederschlag {
     static void turm(float x, float y, float z) { for (float[] t : TUERME) if (Math.abs(t[0] - x) < 2 && Math.abs(t[2] - z) < 2) return; TUERME.add(new float[]{x, y, z}); }
     private float zeit, stark, anteil; private final Color licht = new Color();
 
-    private static ShaderProgram p(String v, String f) { ShaderProgram s = new ShaderProgram(v, f); if (!s.isCompiled()) Gdx.app.error("Niederschlag", s.getLog()); return s; }
+    private static ShaderProgram p(String v, String f) { ShaderProgram s = new ShaderProgram(v, f); if (!s.isCompiled()) Gdx.app.error("Niederschlag", s.getLog()); return Nass.ablegen(s); }
     Niederschlag() {
         java.util.Random r = new java.util.Random(5); float[] e = new float[TROPFEN * 6 * 7]; int k = 0; int[] ex = {-1, 1, 1, -1, 1, -1}, ey = {-1, -1, 1, -1, 1, 1};
         for (int i = 0; i < TROPFEN; i++) { float x = r.nextFloat(), y = r.nextFloat(), z = r.nextFloat(), a = r.nextFloat(), b = r.nextFloat(); for (int j = 0; j < 6; j++) { e[k++] = x; e[k++] = y; e[k++] = z; e[k++] = ex[j]; e[k++] = ey[j]; e[k++] = a; e[k++] = b; } }

@@ -9,7 +9,7 @@ import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
 /** Der normale Shader, dazu die Laternen und Scheinwerfer aus Licht und die Spiegelbilder aus Spiegel. */
 final class StadtShader extends DefaultShader {
     private final Quelle q;
-    private StadtShader(Renderable r, Config c, Quelle q) { super(r, c); this.q = q; }
+    private StadtShader(Renderable r, Config c, Quelle q) { super(r, c); this.q = q; Nass.ablegen(program); }
     @Override public void begin(Camera camera, com.badlogic.gdx.graphics.g3d.utils.RenderContext context) {
         super.begin(camera, context);
         if (program.hasUniform("u_nachtlicht")) q.licht.setzen(program);

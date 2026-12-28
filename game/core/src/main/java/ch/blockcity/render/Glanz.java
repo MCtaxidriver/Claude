@@ -73,12 +73,12 @@ public final class Glanz {
 
     /** v_lightSpecular trägt bei mir den Weg vom Punkt zur Kamera. */
     static String ecken(String s) {
-        return s.replace("void main() {", "#ifdef specularFlag\nvarying vec3 v_lokal;\nvarying vec3 v_lokalN;\nvarying vec3 v_sonne;\n#endif\nvoid main() {").replace("v_lightSpecular = vec3(0.0);", "v_lightSpecular = u_cameraPosition.xyz - pos.xyz; v_sonne = vec3(0.0, 1.0, 0.0); v_lokal = a_position; v_lokalN = a_normal;")
+        return s.replace("void main() {", "#ifdef specularFlag\nvarying vec3 v_lokal;\nvarying vec3 v_sonne;\n#endif\nvoid main() {").replace("v_lightSpecular = vec3(0.0);", "v_lightSpecular = u_cameraPosition.xyz - pos.xyz; v_sonne = vec3(0.0, 1.0, 0.0); v_lokal = a_position - a_normal * 0.03;")
                 .replace("v_lightSpecular += value * pow(halfDotView, u_shininess);", "v_sonne = lightDir;");
     }
 
     static String punkte(String s) {
-        return s.replace("varying vec3 v_lightSpecular;", "varying HIGH vec3 v_lightSpecular;\nvarying HIGH vec3 v_lokal;\nvarying vec3 v_lokalN;\nvarying vec3 v_sonne;\nuniform HIGH vec4 u_cameraPosition;")
+        return s.replace("varying vec3 v_lightSpecular;", "varying HIGH vec3 v_lightSpecular;\nvarying HIGH vec3 v_lokal;\nvarying vec3 v_sonne;\nuniform HIGH vec4 u_cameraPosition;")
                 .replace("uniform vec4 u_specularColor;", "uniform HIGH vec4 u_specularColor;")
                 .replace("vec3 specular = u_specularColor.rgb * v_lightSpecular;", "#if defined(fogFlag)\n\t\t\tvec3 specular = diffuse.rgb * lampenlicht(-v_lightSpecular, normal);\n\t\t#else\n\t\t\tvec3 specular = vec3(0.0);\n\t\t#endif")
                 // Schatten liegen auf dem Wasser nur schwach
@@ -125,7 +125,7 @@ public final class Glanz {
                     }
                     #endif
                     if (nahe <= 0.0) return farbe;
-                    HIGH vec3 k = floor((v_lokal - v_lokalN * 0.03) * 2.0);
+                    HIGH vec3 k = floor(v_lokal * 2.0);
                     HIGH vec3 m = floor(k * 0.25);
                     float z = zufall(k.xz + k.y * 7.31) - 0.5 + (zufall(m.zx + m.y * 3.17) - 0.5) * 0.6;
                     farbe *= 1.0 + z * 0.13 * nahe;

@@ -32,7 +32,7 @@ final class Nachbild {
     private final Mesh netz = new Mesh(true, 3, 0, new VertexAttribute(1, 2, "a_position"));
     private final ShaderProgram hell = p(HELL), weich = p(WEICH), strahl = p(STRAHL), fertig = p(FERTIG);
     private Texture kopie; private FrameBuffer a, b, s, wa, wb; private final Vector3 v = new Vector3(); private float strahlen;
-    private static ShaderProgram p(String f) { ShaderProgram x = new ShaderProgram(VERT, f); if (!x.isCompiled()) Gdx.app.error("Nachbild", x.getLog()); return x; }
+    private static ShaderProgram p(String f) { ShaderProgram x = new ShaderProgram(VERT, f); if (!x.isCompiled()) Gdx.app.error("Nachbild", x.getLog()); return Nass.ablegen(x); }
     Nachbild() { netz.setVertices(new float[]{-1, -1, 3, -1, -1, 3}); }
     void neu() { if (kopie != null) kopie.dispose(); if (a != null) { a.dispose(); b.dispose(); s.dispose(); wa.dispose(); wb.dispose(); } kopie = null; a = b = s = wa = wb = null; }
 
