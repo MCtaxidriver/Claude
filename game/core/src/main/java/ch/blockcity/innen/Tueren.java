@@ -120,7 +120,7 @@ public final class Tueren {
     private Tuer eingang(int nr, CityMap.PointOfInterest ort) {
         Building b = m.buildings.get(nr);
         float x0 = b.x0 * CELL, z0 = b.z0 * CELL, x1 = b.x1 * CELL, z1 = b.z1 * CELL;
-        float rand = "Leuchtturm".equals(b.name) ? 2f : "Flugleitung".equals(b.name) ? 4f : 0f;
+        float rand = "Leuchtturm".equals(b.name) ? 2f : "Flugleitung".equals(b.name) ? 4f : "Villa".equals(b.name) && b.x0 >= 512 ? 8f : 0f;
         x0 += rand; z0 += rand; x1 -= rand; z1 -= rand;
         Tuer best = null; float bs = Float.MAX_VALUE;
         for (int seite = 0; seite < 4; seite++) {
@@ -211,7 +211,7 @@ public final class Tueren {
         if (t.vorlage.halle()) { t.breite = 2f; t.blatt = 0x56646e; t.rahmen = 0xe0a020; }
         else if (!t.vorlage.privat() && t.vorlage != Vorlage.KAPELLE) { t.breite = 1.9f; t.blatt = GLAS; t.rahmen = farbe(t.vorlage); }
         // Auf den neuen Inseln und an Hallentoren stehen Bretter und Tore weiter vor der Wand
-        if (b.x0 >= 512 || b.z0 >= 512) t.vor = 0.6f;
+        if ((b.x0 >= 512 || b.z0 >= 512) && t.vorlage != Vorlage.VILLA) t.vor = 0.6f;
     }
 
     /** Rahmenfarbe als Hinweis, was hinter der Tür liegt. */
@@ -244,7 +244,7 @@ public final class Tueren {
             case "Sägerei" -> Vorlage.WERKSTATT;
             case "Uferkiosk" -> Vorlage.CAFE;
             case "Leuchtturm", "Flugleitung" -> Vorlage.KONTROLLRAUM;
-            case "Villa" -> Vorlage.WEINKELLER;
+            case "Villa" -> Vorlage.VILLA;
             case "Mietwagen", "Kommando", "Rennleitung" -> Vorlage.BUERO;
             case "Kaserne" -> Vorlage.WOHNUNG;
             case "Huette", "Berghütte", "Wärterhaus" -> Vorlage.WOHNUNG;

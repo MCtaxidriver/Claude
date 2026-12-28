@@ -125,21 +125,44 @@ public final class InselBauten {
                 b(DUNKEL,x-6,2,z,.4f,4,2.5f);
             }
             case "Villa" -> {
-                for(int k=0;k<3;k++) b(k==2?0x648345:0xa9947a,x,k*1.6f+.8f,z-k*1.7f,w,1.6f,d-k*3.4f);
-                b(WEISS,x,8,z-4,26,7,14);
-                b(GLAS,x,8,z-4,26.4f,4,14.4f);
-                b(0xf1bc78,x+4,13,z-5,19,4,12);
-                b(GLAS,x+4,13,z-5,19.3f,2.3f,12.3f);
-                b(WEISS,x,11.5f,z-3,30,.85f,18);
-                b(WEISS,x+4,15,z-5,21,.8f,14);
-                for (int i=-3;i<=3;i++) b(WEISS,x+i*4,7.9f,z+5,.42f,6.4f,.42f);
-                for (int i=0;i<8;i++) b(0xdfcfac,x,2.4f-i*.3f,z+9+i,5,4.8f-i*.6f,1);
-                b(HOLZ,x,2,z-16,6,4,.5f);
-                for(int k=-2;k<=2;k++) {
-                    b(WEISS,x+5*k,8,z-11,.45f,7,.5f);
-                    if(k!=0) b(0x396a2d,x+7*k,1.1f,z-16,6.7f,2.2f,1.9f);
-                }
-                b(0x208a96,x-10,4.8f,z+6,10,.18f,5);
+                // Haus 24 auf 16 Meter in der Mitte, Eingang im Norden, Terrasse mit Pool im Süden, Treppe aufs Dach im Osten
+                int holz=0xa9744a, stein=0xdfcfac, hecke=0x3f7a34, art=(h.x0*7+h.z0*3)%3, wand=art==0?WEISS:art==1?0xe9dcc4:0xdfe5e8;
+                b(wand,x,1.6f,z,24,3.2f,16);
+                b(art==2?0x8a5c3c:holz,x,4.8f,z,24.02f,3.2f,16.02f);
+                for(int k=0;k<12;k++) for(int q=-1;q<=1;q+=2) b(0x8a5a36,x-11+k*2,4.8f,z+q*8.03f,.12f,3,.12f);
+                b(WEISS,x,6.55f,z,26,.5f,18);
+                b(WEISS,x,3.2f,z+.9f,25,.3f,18.6f);
+                // Süden: Glasfront unten, Balkon oben
+                for(int k=0;k<4;k++) { b(GLAS,x-8.6f+k*5.7f,1.55f,z+8.03f,5,2.6f,.12f); b(GLAS,x-8.6f+k*5.7f,4.8f,z+8.08f,4.4f,2.1f,.12f); b(0xffe2a0,x-8.6f+k*5.7f,2.72f,z+8.1f,4.8f,.12f,.1f); }
+                b(0xbfe0ea,x,3.85f,z+10.05f,24.6f,.9f,.08f); b(WEISS,x,4.36f,z+10.05f,24.8f,.08f,.14f);
+                for(int k=-3;k<=3;k+=2) b(WEISS,x+k*4,1.55f,z+9.9f,.3f,3.1f,.3f);
+                // Norden: Fenster mit Blumenkisten, Vordach und Lampen neben der Tür
+                for(int k=-1;k<=1;k+=2) for(int q=0;q<2;q++) { float fx=x+k*(4.6f+q*4.6f); for(int e=0;e<2;e++) { b(WEISS,fx,1.75f+e*3.1f,z-8.04f,2.5f,1.7f,.14f); b(GLAS,fx,1.75f+e*3.1f,z-8.1f,2.2f,1.4f,.1f); }
+                    b(0x7a4a2c,fx,.92f,z-8.25f,2.3f,.26f,.4f); for(int e=0;e<5;e++) b(e%2==0?0xe0486a:0xf2c23a,fx-.9f+e*.45f,1.14f,z-8.25f,.3f,.24f,.3f); }
+                b(WEISS,x,2.95f,z-9,4.2f,.2f,2.2f); for(int k=-1;k<=1;k+=2) { b(holz,x+k*1.9f,1.45f,z-9.9f,.16f,2.9f,.16f); b(0xffe2a0,x+k*1.35f,2.1f,z-8.12f,.2f,.4f,.2f); b(0xb8b0a4,x+k*2.6f,.35f,z-8.8f,.7f,.7f,.7f); b(hecke,x+k*2.6f,1.2f,z-8.8f,.8f,1,.8f); }
+                linie(stein,x,z-12.1f,2.6f,7.6f,.05f);
+                // Garten: Hecke mit Gartentor, Bäume, Rabatten, Carport
+                for(int k=-1;k<=1;k+=2) { b(hecke,x+k*10.9f,.6f,z-15.3f,17,1.2f,.9f); b(hecke,x+k*19.3f,.6f,z-.2f,.9f,1.2f,29.4f); b(0xe4ddd0,x+k*2.1f,.8f,z-15.3f,.6f,1.6f,.6f); b(0xffe2a0,x+k*2.1f,1.72f,z-15.3f,.34f,.26f,.34f); }
+                b(hecke,x,.6f,z+15.3f,39.4f,1.2f,.9f);
+                for(int[] q:new int[][]{{16,-10},{-16,11},{16,12}}) { b(0x6a4a30,x+q[0],1.1f,z+q[1],.4f,2.2f,.4f); b(0x4a8f3a,x+q[0],3,z+q[1],2.4f,1.9f,2.4f); b(0x5aa346,x+q[0],4.3f,z+q[1],1.5f,1,1.5f); }
+                for(int k=0;k<7;k++) b(new int[]{0xe0486a,0xf2c23a,0xb85ad0,0xf4f0e8}[k%4],x+6+k*.9f,.22f,z-11.4f-(k&1)*.5f,.5f,.44f,.5f);
+                for(int k=-1;k<=1;k+=2) for(int q=-1;q<=1;q+=2) b(holz,x-15.6f+k*2.4f,1.25f,z-8.6f+q*2.7f,.2f,2.5f,.2f);
+                b(DUNKEL,x-15.6f,2.6f,z-8.6f,5.6f,.2f,6.2f); linie(0xb8b2a6,x-15.6f,z-11.2f,5,7.4f,.04f);
+                // Terrasse und Pool
+                linie(0xc09468,x,z+10,26,4,.06f); for(int k=0;k<9;k++) linie(0xa87c52,x,z+8.3f+k*.44f,26,.05f,.075f);
+                b(0xe8e2d4,x-5,.14f,z+13.2f,11.4f,.28f,3.6f); b(0x2aa6c8,x-5,.16f,z+13.2f,10.4f,.3f,2.7f); b(0x6fd2e6,x-7,.17f,z+12.8f,3,.3f,.3f);
+                for(int k=0;k<3;k++) { b(WEISS,x+4.4f+k*2.4f,.35f,z+12.8f,.9f,.18f,2.1f); b(k==1?0xe0486a:0x2f9ab0,x+4.4f+k*2.4f,.47f,z+12.9f,.8f,.08f,1.7f); b(WEISS,x+4.4f+k*2.4f,.62f,z+13.8f,.9f,.5f,.16f); }
+                b(holz,x+5.6f,1.4f,z+13.6f,.12f,2.8f,.12f); b(art==0?0xe0584a:art==1?0x2f8a9a:0xf0c040,x+5.6f,2.75f,z+13.6f,3,.16f,3); b(WEISS,x+5.6f,2.9f,z+13.6f,1.6f,.16f,1.6f);
+                // Aussentreppe aufs Dach
+                for(int k=0;k<22;k++) b(k%2==0?0xcfc8ba:0xc2baab,x+14.2f,(k+1)*.155f,z+7-k*.5f,2,(k+1)*.31f,.5f);
+                b(0xcfc8ba,x+14.2f,3.4f,z-5,2,6.8f,2.1f); b(STAHL,x+15.2f,7.35f,z-5,.08f,1.1f,2.1f); b(STAHL,x+14.2f,7.35f,z-6,2,1.1f,.08f);
+                // Dachterrasse
+                for(int k=-1;k<=1;k+=2) b(0xbfe0ea,x,7.25f,z+k*8.9f,26,.9f,.08f); b(0xbfe0ea,x-12.9f,7.25f,z,.08f,.9f,17.8f); b(0xbfe0ea,x+12.9f,7.25f,z+2.6f,.08f,.9f,12.6f);
+                b(0xa9744a,x-7,6.86f,z,10,.12f,12); b(0xe8e2d4,x-9.6f,7.25f,z+3,3.2f,.9f,3.2f); b(0x3ab4d0,x-9.6f,7.3f,z+3,2.6f,.86f,2.6f);
+                for(int k=-1;k<=1;k+=2) for(int q=-1;q<=1;q+=2) b(holz,x-6.5f+k*2.6f,8,z-4+q*2,.16f,2.4f,.16f); for(int k=0;k<7;k++) b(holz,x-9.1f+k*.87f,9.25f,z-4,.14f,.14f,4.8f);
+                b(0xf0ece4,x-6.5f,7.12f,z-5.4f,4.2f,.6f,.9f); b(0xf0ece4,x-6.5f,7.55f,z-5.8f,4.2f,.7f,.2f); b(0x6a4a30,x-6.5f,7.1f,z-3.8f,1.6f,.4f,.9f);
+                for(int k=0;k<4;k++) { b(0xb06a44,x+2+k*2.6f,7.05f,z+7.8f,1.8f,.5f,.6f); b(k%2==0?hecke:0x5aa346,x+2+k*2.6f,7.6f,z+7.8f,1.7f,.7f,.6f); }
+                b(0x22303c,x+6,7,z-3.5f,5,.1f,5); for(int k=0;k<4;k++) b(0x3a5a86,x+4.2f+k*1.2f,7.12f,z-3.5f,1.05f,.08f,4.6f);
             }
             case "Rebberg" -> {
                 for (int i=0;i<6;i++) {

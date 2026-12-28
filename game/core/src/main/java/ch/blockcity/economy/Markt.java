@@ -136,7 +136,7 @@ public final class Markt implements GameSystem {
     public float kreditzins() { return MathUtils.clamp(leitzins + 4.5f, 5, 7); } // eine Firma ganz auf Kredit soll auf Stufe 1 gerade noch etwas übrig lassen
     /** Was der Kredit jede Minute kostet, eine Minute ist ein Monat. */
     public int zinsProMinute(long schuld) { return schuld <= 0 ? 0 : (int) Math.max(1, Math.round(schuld * (double) kreditzins() / 1200)); }
-    public int kreditLimite() { return (int) Math.min(200000000, 20000 + Math.max(0, Grundbuch.get(w).vermoegen() - 2L * kredit) * 2 / 5); }
+    public int kreditLimite() { return (int) Math.min(500000000, 60000 + Math.max(0, Grundbuch.get(w).vermoegen() - 2L * kredit) * 3 / 5); }
     public boolean aufnehmen(int n) { if (n <= 0 || (long) kredit + n > kreditLimite()) return false; kredit += n; w.addMoney(n, "Kredit der Bank"); sichern(); return true; }
     /** Startkredit für eine Firma: Die Bank gibt, was fehlt, zusammen mit alten Schulden höchstens den ganzen Preis. */
     public boolean startkredit(int n, int hoechstens) { if (n <= 0 || (long) kredit + n > hoechstens) return false; kredit += n; w.addMoney(n, "Startkredit der Bank"); return true; }

@@ -22,7 +22,7 @@ final class Wohnen extends Moebel {
     Wohnen(Raum r) { super(r); }
 
     static boolean wohnung(Vorlage v) {
-        return switch (v) { case WOHNUNG, LOFT, WG, FAMILIE, ATELIER, SCHLAFZIMMER, SUITE, PENTHOUSE, HOTELZIMMER -> true; default -> false; };
+        return switch (v) { case WOHNUNG, LOFT, WG, FAMILIE, ATELIER, SCHLAFZIMMER, SUITE, PENTHOUSE, VILLA, HOTELZIMMER -> true; default -> false; };
     }
     private static Random wuerfel(Tuer t) { Random z = new Random(t.nr * 7919L + t.stock * 104651L + 17); z.nextInt(); return z; }
     private static float platz(Tuer t) { return (t.tx != 0 ? t.x1 - t.x0 : t.z1 - t.z0) - 2 * Tuer.WAND; }
@@ -40,7 +40,7 @@ final class Wohnen extends Moebel {
         z.nextFloat();
         float q = z.nextFloat();
         if (gang(t)) return Math.min(platz(t), 15 + q * 3);
-        return switch (t.vorlage) { case PENTHOUSE -> 13 + q * 2; case FAMILIE, WG -> 10 + q * 2.5f; case LOFT, ATELIER -> 8.4f + q * 3; case HOTELZIMMER -> 7.6f; default -> 8.6f + q * 3.2f; };
+        return switch (t.vorlage) { case PENTHOUSE, VILLA -> 13 + q * 2; case FAMILIE, WG -> 10 + q * 2.5f; case LOFT, ATELIER -> 8.4f + q * 3; case HOTELZIMMER -> 7.6f; default -> 8.6f + q * 3.2f; };
     }
     /** Gewünschte Raumtiefe, wenn kein Treppenhaus sie vorgibt. */
     static float tiefe(Tuer t) {
@@ -57,7 +57,7 @@ final class Wohnen extends Moebel {
             case HOTELZIMMER -> Stil.HOTEL;
             case SUITE -> Stil.LUXUS;
             case WG -> JUNG[Math.floorMod(k, JUNG.length)];
-            case PENTHOUSE -> REICH[Math.floorMod(k, REICH.length)];
+            case PENTHOUSE, VILLA -> REICH[Math.floorMod(k, REICH.length)];
             case LOFT, ATELIER -> WEIT[Math.floorMod(k, WEIT.length)];
             case FAMILIE -> KINDER[Math.floorMod(k, KINDER.length)];
             default -> Stil.values()[Math.floorMod(k, Stil.ANZAHL)];
@@ -66,7 +66,7 @@ final class Wohnen extends Moebel {
     private static final Plan[] ALLES = {Plan.MITTELFLUR, Plan.WOHNKUECHE_VORN, Plan.L_FORM, Plan.QUERFLUR, Plan.DURCHGANG, Plan.STUBE_HINTEN, Plan.EINZIMMER, Plan.DIELE, Plan.HALBGESCHOSS, Plan.LOFT},
             OFFEN = {Plan.LOFT, Plan.HALBGESCHOSS, Plan.EINZIMMER, Plan.L_FORM, Plan.WOHNKUECHE_VORN}, VIELE = {Plan.MITTELFLUR, Plan.DIELE, Plan.QUERFLUR, Plan.STUBE_HINTEN, Plan.DURCHGANG, Plan.WOHNKUECHE_VORN},
             GROSS = {Plan.L_FORM, Plan.HALBGESCHOSS, Plan.DURCHGANG, Plan.WOHNKUECHE_VORN, Plan.STUBE_HINTEN}, NACHT = {Plan.MITTELFLUR, Plan.DIELE, Plan.QUERFLUR, Plan.STUBE_HINTEN};
-    private Plan[] plaene() { return switch (r.t.vorlage) { case LOFT, ATELIER -> OFFEN; case WG, FAMILIE -> VIELE; case PENTHOUSE -> GROSS; case SCHLAFZIMMER -> NACHT; default -> ALLES; }; }
+    private Plan[] plaene() { return switch (r.t.vorlage) { case LOFT, ATELIER -> OFFEN; case WG, FAMILIE -> VIELE; case PENTHOUSE, VILLA -> GROSS; case SCHLAFZIMMER -> NACHT; default -> ALLES; }; }
 
     private void grundriss() {
         Random wz = wuerfel(r.t);

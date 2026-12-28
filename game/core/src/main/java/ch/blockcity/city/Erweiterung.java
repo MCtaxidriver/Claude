@@ -267,16 +267,16 @@ final class Erweiterung {
         platz("Wärterhaus",726,211,3,2,6);
         platz("Wärterhaus",733,210,2,3,6);
         for (int i=0;i<3;i++) {
-            platz("Villa",616+i*6,125+i*3,5,4,15);
-            platz("Villa",590+i*6,128+i*2,5,4,15);
+            platz("Villa",616+i*6,125+i*3,5,4,7);
+            platz("Villa",590+i*6,128+i*2,5,4,7);
         }
         for (int i:new int[]{618,630,650,675}) {
             if(m.tile(i,236)==PLAZA && m.tile(i+1,236)==PLAZA)
                 haus(i,236,2,1,3,D_SUBURB,0x69a29cff).name="Uferkiosk";
         }
         for (int i=0;i<8;i++) {
-            platz("Villa",578+i*6,104-(int)(Math.sin(i*.42)*9),5,4,15);
-            platz("Villa",656+i*6,87-(int)(Math.cos(i*.52)*7),5,4,15);
+            platz("Villa",578+i*6,104-(int)(Math.sin(i*.42)*9),5,4,7);
+            platz("Villa",656+i*6,87-(int)(Math.cos(i*.52)*7),5,4,7);
         }
         for (int[] p:new int[][]{{555,137},{573,163},{601,142},{685,162},{693,197},{568,214},{705,128},{682,52},{685,182},{685,210},{586,199},{634,136},{660,133},{562,79},{645,53}})
             weiler(p[0],p[1],D_SUBURB);

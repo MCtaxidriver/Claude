@@ -167,6 +167,8 @@ final class NetzScenario {
                 var tc = ch.blockcity.GameScreen.current.touch; var k = tc.get(b[1]); int y = com.badlogic.gdx.Gdx.graphics.getHeight() - (int) k.y;
                 tc.touchDown((int) k.x, y, 7, 0); tc.touchUp((int) k.x, y, 7, 0);
             }
+            case "wo" -> System.out.printf("[WO] t=%.1f %.1f %.2f %.1f%n", t, w.player.pos.x, w.player.pos.y, w.player.pos.z);
+            case "profil" -> { float x = Float.parseFloat(b[1]), z0 = Float.parseFloat(b[2]), z1 = Float.parseFloat(b[3]); StringBuilder q = new StringBuilder(); for (float z = z0; z <= z1; z += .5f) q.append(String.format("%.1f:%.2f/%.2f ", z, w.city.oben(x, z, 50), w.city.oben(x, z, 0))); System.out.println("[WO] " + q); }
             case "tempo" -> w.player.vehicle.speed = Float.parseFloat(b[1]);
             case "aufdach" -> { float x = Float.parseFloat(b[1]), z = Float.parseFloat(b[2]); var v = w.player.vehicle; v.pos.set(x, w.city.oben(x, z, 1e6f), z); v.yaw = Float.parseFloat(b[3]); v.speed = 0; w.player.pos.set(v.pos); w.camera.yaw = v.yaw; w.camera.snapTo(w); System.out.println("[AUTO] Dach " + v.pos); }
             case "hoch" -> { w.player.pos.y += Float.parseFloat(b[1]); }

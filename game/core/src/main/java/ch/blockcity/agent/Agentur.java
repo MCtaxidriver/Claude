@@ -48,7 +48,7 @@ public final class Agentur implements GameSystem {
         Agentur a = get(s.world); if (a == null) return; TouchControls t = s.touch; a.knopf = t.addButton("agentFlug", "FLIEGEN", -.4f, .58f, .07f, TouchControls.VEHICLE); a.knopf.visible = false;
         s.hud.overlays.add(new Hud.Overlay() { @Override public void draw(GameWorld w, Hud hud) {
             Wunderwagen q = w.player.vehicle instanceof Wunderwagen x && !x.exploded ? x : null; a.knopf.visible = q != null && (a.darfFliegen() || q.flugFrei); if (q == null || w.paused || hud.hideHud) return; a.knopf.label = q.art == Wunderwagen.FLIEGT ? "LANDEN" : "FLIEGEN"; if (q.art != Wunderwagen.FLIEGT) return;
-            hud.begin(); float s = hud.scale, cx = hud.W() / 2, y = hud.H() * .13f; hud.box(cx - 84 * s, y - 13 * s, 168 * s, 17 * s, .05f, .07f, .1f, .7f); hud.drawText(Math.round(Math.abs(q.speed) * 3.6f) + " KM/H", cx - 78 * s, y, 1, TUERKIS, 0); hud.drawText("HÖHE " + Math.round(q.hoehe) + " M", cx + 78 * s, y, 1, Color.WHITE, 2);
+            hud.begin(); float s = hud.scale, cx = Math.min(hud.W() / 2, hud.W() - hud.H() * .78f - 90 * s), y = hud.H() * .13f; hud.box(cx - 84 * s, y - 13 * s, 168 * s, 17 * s, .05f, .07f, .1f, .7f); hud.drawText(Math.round(Math.abs(q.speed) * 3.6f) + " KM/H", cx - 78 * s, y, 1, TUERKIS, 0); hud.drawText("HÖHE " + Math.round(q.hoehe) + " M", cx + 78 * s, y, 1, Color.WHITE, 2);
         } });
     }
 

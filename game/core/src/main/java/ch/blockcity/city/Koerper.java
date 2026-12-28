@@ -159,7 +159,7 @@ public final class Koerper {
         bereit(cx, cz);
         float best = -1000;
         int c = idx(cx, cz), nr = m.buildingId[c];
-        if (nr >= 0 && !m.hohlesHaus(nr, y)) for (int j = von[nr]; j < von[nr + 1]; j++) best = Math.max(best, oben(j, nr, x, z, y));
+        if (nr >= 0) { boolean hohl = m.hohlesHaus(nr, y); for (int j = von[nr]; j < von[nr + 1]; j++) if (!hohl || !m.imHohlen(k.items, j * N)) best = Math.max(best, oben(j, nr, x, z, y)); }
         for (int n = kopf.get(c, 0); n > 0; n = weiter.items[n - 1]) best = Math.max(best, oben(nummer.items[n - 1], -1, x, z, y));
         return best;
     }
@@ -186,7 +186,7 @@ public final class Koerper {
             int z = idx(cx, cz), nr = m.buildingId[z];
             if (nr >= 0 && nr != a && nr != b && nr != c) {
                 c = b; b = a; a = nr;
-                if (!m.hohlesHaus(nr, pos.y)) for (int j = von[nr]; j < von[nr + 1]; j++) hit |= stoss(j, nr, pos, radius, leicht);
+                boolean hohl = m.hohlesHaus(nr, pos.y); for (int j = von[nr]; j < von[nr + 1]; j++) if (!hohl || !m.imHohlen(k.items, j * N)) hit |= stoss(j, nr, pos, radius, leicht);
             }
             for (int n = kopf.get(z, 0); n > 0; n = weiter.items[n - 1]) hit |= stoss(nummer.items[n - 1], -1, pos, radius, leicht);
         }
@@ -200,7 +200,7 @@ public final class Koerper {
             if (!inside(i, j)) continue;
             bereit(i, j);
             int q = idx(i, j), nr = m.buildingId[q];
-            if (nr >= 0 && !m.hohlesHaus(nr, alt - 1.7f)) for (int n = von[nr]; n < von[nr + 1]; n++) best = Math.min(best, unten(n, nr, x, z, alt, neu, r));
+            if (nr >= 0) { boolean hohl = m.hohlesHaus(nr, alt - 1.7f); for (int n = von[nr]; n < von[nr + 1]; n++) if (!hohl || !m.imHohlen(k.items, n * N)) best = Math.min(best, unten(n, nr, x, z, alt, neu, r)); }
             for (int n = kopf.get(q, 0); n > 0; n = weiter.items[n - 1]) best = Math.min(best, unten(nummer.items[n - 1], -1, x, z, alt, neu, r));
         }
         return best;
@@ -227,7 +227,7 @@ public final class Koerper {
     float strahl(int zelle, int alt, float yTief, float ox, float oy, float oz, float dx, float dy, float dz, float best, boolean kamera) {
         bereit(zelle % SIZE, zelle / SIZE);
         int nr = m.buildingId[zelle];
-        if (nr >= 0 && (nr != alt || m.innen != null) && !m.hohlesHaus(nr, yTief)) for (int j = von[nr]; j < von[nr + 1]; j++) best = strahl(j, nr, ox, oy, oz, dx, dy, dz, best, kamera);
+        if (nr >= 0 && (nr != alt || m.innen != null) ) { boolean hohl = m.hohlesHaus(nr, yTief); for (int j = von[nr]; j < von[nr + 1]; j++) if (!hohl || !m.imHohlen(k.items, j * N)) best = strahl(j, nr, ox, oy, oz, dx, dy, dz, best, kamera); }
         for (int n = kopf.get(zelle, 0); n > 0; n = weiter.items[n - 1]) best = strahl(nummer.items[n - 1], -1, ox, oy, oz, dx, dy, dz, best, kamera);
         return best;
     }

@@ -289,7 +289,7 @@ public class Hud implements Disposable {
             float th = pf.height(tpx);
             for (int i = 0; i < w.toasts.size; i++) {
                 GameWorld.Toast t = w.toasts.get(i);
-                float tw = Math.min(pf.width(t.text, tpx), W * .62f), pad = 6 * s;
+                float tw = Math.min(pf.width(t.text, tpx), meldungBreit()), pad = 6 * s;
                 shapes.setColor(0f, 0f, 0f, 0.6f * Math.min(1f, t.time * 2f));
                 shapes.rect((W - tw) / 2 - pad, ty - th - pad * 0.8f, tw + 2 * pad, th + pad * 1.6f);
                 ty -= th + pad * 2.6f;
@@ -326,7 +326,7 @@ public class Hud implements Disposable {
             for (int i = 0; i < w.toasts.size; i++) {
                 GameWorld.Toast t = w.toasts.get(i);
                 tmpC.set(t.color.r, t.color.g, t.color.b, Math.min(1f, t.time * 2f));
-                float gr = 0.9f; while (gr > .4f && textWidth(t.text, gr) > W * .62f) gr -= .05f; // lange Meldungen werden kleiner statt breiter
+                float gr = 0.9f; while (gr > .4f && textWidth(t.text, gr) > meldungBreit()) gr -= .05f; // lange Meldungen werden kleiner statt breiter
                 drawText(t.text, W / 2, ty, gr, tmpC, 1);
                 ty -= th + 6 * s * 2.6f;
             }
@@ -358,6 +358,8 @@ public class Hud implements Disposable {
     }
 
     public boolean isDriveMode() { return touch.driveMode; }
+    /** Im Auto steht rechts das Radio, dann bleiben die Meldungen dazwischen. */
+    private float meldungBreit() { return touch.driveMode && radioW > 0 ? Math.max(W() * .3f, Math.min(W() * .62f, 2 * (radioX - W() / 2) - 24 * scale)) : W() * .62f; }
     private float spX, spY, radioX, radioY, radioW, radioH, radioUhr;
     private int speedMax = 0, speedMaxFor = -1;
 

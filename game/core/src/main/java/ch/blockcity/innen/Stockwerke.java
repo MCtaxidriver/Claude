@@ -41,7 +41,7 @@ public final class Stockwerke {
         Building b = t.haus;
         if (t.vorlage != null && (t.vorlage.halle() || t.vorlage == Vorlage.WARTEHALLE || t.vorlage == Vorlage.KAPELLE || t.vorlage == Vorlage.TANKSTELLE || t.vorlage == Vorlage.KONTROLLRAUM)) return 0;
         if (b.kind == CityMap.D_INDUSTRIAL) return 0;
-        if (b.name != null && t.ort == null && !b.name.contains("otel")) return 0;
+        if (b.name != null && t.ort == null && !b.name.contains("otel") && t.vorlage != Vorlage.VILLA) return 0;
         if ((b.x1 - b.x0) * CityMap.CELL < 8 || (b.z1 - b.z0) * CityMap.CELL < 8) return 0;
         return Math.max(0, MathUtils.floor((b.height - 0.35f - 2.6f) / HOCH + 0.001f));
     }

@@ -197,7 +197,7 @@ public final class Linienflug implements GameSystem, Hud.Overlay {
 
     @Override public void draw(GameWorld world, Hud hud) {
         float W = hud.W(), H = hud.H();
-        if (jet == null && steigt < 0 && hinweis != null && !hud.hideHud && !w.paused && !ch.blockcity.activities.PhoneHud.istOffen()) { float s = hud.scale, tw = hud.textWidth(hinweis, .9f) + 16 * s, ty = H * .69f; hud.box(W / 2 - tw / 2, ty - 13 * s, tw, 18 * s, .95f, .76f, .1f, .95f); hud.drawText(hinweis, W / 2, ty, .9f, DUNKELBLAU, 1); }
+        if (jet == null && steigt < 0 && hinweis != null && !hud.hideHud && !w.paused && !ch.blockcity.activities.PhoneHud.istOffen()) { float s = hud.scale, tw = hud.textWidth(hinweis, .9f) + 16 * s, ty = H * (w.player.vehicle != null ? .6f : .69f); hud.box(W / 2 - tw / 2, ty - 13 * s, tw, 18 * s, .95f, .76f, .1f, .95f); hud.drawText(hinweis, W / 2, ty, .9f, DUNKELBLAU, 1); }
         if (steigt >= 0) { float s = hud.scale; hud.begin(); hud.drawText(rauf ? "EINSTEIGEN NACH " + nach.kurz : "WILLKOMMEN IN " + hier.kurz, W / 2, H * .9f, 1.3f, GOLD, 1); }
         if (jet == null && dunkel <= 0) return;
         if (jet != null) {

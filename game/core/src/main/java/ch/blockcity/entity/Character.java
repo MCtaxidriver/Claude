@@ -77,6 +77,11 @@ public class Character extends Actor {
      * Bewegt die Figur mit Wunschgeschwindigkeit (wx, wz) in m/s, inkl. Schwerkraft und Gebäudekollision.
      */
     public void moveWithVelocity(GameWorld world, float wx, float wz, float dt) {
+        // Nach einem langen Bild gehe ich in kleinen Schritten, sonst springe ich in Treppen und Mauern hinein
+        float weit = (float) Math.sqrt(vel.x * vel.x + vel.z * vel.z) * dt;
+        if (dt > .03f && weit > .4f) { int n = Math.min(8, MathUtils.ceil(weit / .35f)); for (int i = 0; i < n; i++) schritt(world, wx, wz, dt / n); } else schritt(world, wx, wz, dt);
+    }
+    private void schritt(GameWorld world, float wx, float wz, float dt) {
         float accel = onGround ? 12f : 3f;
         vel.x = MathUtils.lerp(vel.x, wx, Math.min(1f, accel * dt));
         vel.z = MathUtils.lerp(vel.z, wz, Math.min(1f, accel * dt));

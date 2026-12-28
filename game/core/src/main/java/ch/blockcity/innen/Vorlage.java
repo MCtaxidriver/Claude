@@ -19,7 +19,7 @@ public enum Vorlage {
     WASCHSTRASSE("Waschstrasse", 13, 10), CLUB("Nachtclub", 15, 13), HOTEL("Hotel", 14, 12),
     GROSSRAUM("Grossraumbüro", 20, 14), SITZUNG("Sitzungszimmer", 12, 9), SERVER("Serverraum", 11, 9), KANTINE("Kantine", 17, 12), ARCHIV("Archiv", 12, 10), CHEFBUERO("Chefbüro", 14, 10),
     STUDIO("Tonstudio", 12, 9), WG("WG-Wohnung", 14, 11), FAMILIE("Familienwohnung", 15, 11), ATELIER("Atelier", 13, 11), HOTELZIMMER("Hotelzimmer", 9, 8), SUITE("Suite", 15, 11),
-    WELLNESS("Wellness", 14, 11), STATION("Bettenstation", 16, 12), OP("Operationssaal", 11, 10), LABOR("Labor", 13, 10), PENTHOUSE("Penthouse", 20, 13), SKYBAR("Skybar", 18, 13), SCHLAFZIMMER("Obergeschoss", 11, 9);
+    WELLNESS("Wellness", 14, 11), STATION("Bettenstation", 16, 12), OP("Operationssaal", 11, 10), LABOR("Labor", 13, 10), PENTHOUSE("Penthouse", 20, 13), SKYBAR("Skybar", 18, 13), SCHLAFZIMMER("Obergeschoss", 11, 9), VILLA("Ferienvilla", 20, 13);
 
     public final String titel;
     public final float breite, tiefe;
@@ -27,7 +27,7 @@ public enum Vorlage {
 
     /** Private Räume haben eine Holztür und kein Ladenschild. */
     public boolean privat() {
-        return switch (this) { case WOHNUNG, LOFT, WEINKELLER, KONTROLLRAUM, WG, FAMILIE, ATELIER, SCHLAFZIMMER, PENTHOUSE, HOTELZIMMER, SUITE -> true; default -> false; };
+        return switch (this) { case WOHNUNG, LOFT, WEINKELLER, KONTROLLRAUM, WG, FAMILIE, ATELIER, SCHLAFZIMMER, PENTHOUSE, HOTELZIMMER, SUITE, VILLA -> true; default -> false; };
     }
     /** Hallen mit nacktem Boden und Tor. */
     public boolean halle() {

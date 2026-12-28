@@ -279,6 +279,8 @@ public class CityMap {
     public float[] haustuer;
 
     /** Ist das Haus auf dieser Höhe gerade begehbar? Dann gelten Wände und Möbel des Raums. */
+    /** Gehört dieser Teil zum geladenen Haus selbst? Treppen, Hecken und Pools daneben bleiben fest, auch wenn das Haus offen steht. */
+    boolean imHohlen(float[] a, int i) { ch.blockcity.innen.Tuer t = innen.t.unten != null ? innen.t.unten : innen.t; return a[i] < t.x1 - .02f && a[i + 3] > t.x0 + .02f && a[i + 2] < t.z1 - .02f && a[i + 5] > t.z0 + .02f; }
     boolean hohlesHaus(int nr, float y) { return innen != null && innen.t.nr == nr && y < buildings.get(nr).height - .6f && innen.hohl(y); }
     private boolean imInnenhaus(int cx, int cz, float y) {
         return innen != null && innen.hohl(y) && buildingId[idx(cx, cz)] == innen.t.nr;

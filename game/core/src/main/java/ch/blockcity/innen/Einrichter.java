@@ -505,7 +505,7 @@ class Einrichter {
     /** Fensterfront eines oberen Stockwerks. Dahinter liegt die Stadt. */
     void fassade(Vorlage v) {
         float w = Tuer.WAND, d = r.d, h = r.h, a = r.u0, b = r.u1;
-        boolean weit = v == Vorlage.PENTHOUSE || v == Vorlage.SKYBAR || v == Vorlage.CHEFBUERO || v == Vorlage.GROSSRAUM || v == Vorlage.SUITE;
+        boolean weit = v == Vorlage.PENTHOUSE || v == Vorlage.VILLA || v == Vorlage.SKYBAR || v == Vorlage.CHEFBUERO || v == Vorlage.GROSSRAUM || v == Vorlage.SUITE;
         boolean zu = v == Vorlage.SERVER || v == Vorlage.STUDIO || v == Vorlage.OP;
         if (zu) { platte(a, 0, d, b, h, d + w - 0.02f, heller(r.wand, 0.94f)); return; }
         float unten = weit ? 0.3f : 0.95f, ob = weit ? h - 0.35f : 2.3f, feld = weit ? 3f : 2.4f, pfosten = weit ? 0.12f : 0.7f;

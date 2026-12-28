@@ -494,7 +494,7 @@ class Einrichtungen extends Einrichter {
             case STATION -> { for (int i = 0; i < 5; i++) { krankenbett(false); if (i % 2 == 0) monitor(); } theke(2.4f, false, false, 0xb8d0d4); medikamente(); medikamente(); pflanze(); gaeste(2); }
             case OP -> { optisch(); monitor(); monitor(); medikamente(); medikamente(); labortisch(); }
             case LABOR -> { for (int i = 0; i < 5; i++) labortisch(); medikamente(); whiteboard(); schreibtisch(true, ALLE); monitor(); gaeste(2); }
-            case PENTHOUSE -> { ruhebett(true); bad(); kueche(); sofa(); fernseher(); klavier(); whirlpool(); cheminee(); billard(); aquarium(); wandtresor(); sockel(3); gemaelde(2); pflanze(); pflanze(); }
+            case PENTHOUSE, VILLA -> { ruhebett(true); bad(); kueche(); sofa(); fernseher(); klavier(); whirlpool(); cheminee(); billard(); aquarium(); wandtresor(); sockel(3); gemaelde(2); pflanze(); pflanze(); }
             case SKYBAR -> { bartresen(); theke(3f, true, true, 0x3a2a48); for (int i = 0; i < 4; i++) tisch(2, mal(0.7f), 0x302838); klavier(); sofa(); sofa(); pflanze(); pflanze(); gaeste(3); }
             case SCHLAFZIMMER -> { ruhebett(true); bad(); schrank(); kommode(); if (mal(0.6f)) kajuete(); else schreibtisch(false, ALLE); if (mal(0.5f)) buecher(); bild(); bild(); }
             default -> { }
