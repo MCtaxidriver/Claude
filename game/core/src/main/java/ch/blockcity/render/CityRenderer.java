@@ -65,7 +65,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     private final Material scheinMat = new Material("schein", ColorAttribute.createDiffuse(Color.WHITE), ColorAttribute.createEmissive(1f, .74f, .38f, 1),
             new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(true, GL20.GL_SRC_ALPHA, GL20.GL_ONE, 1f),
             new com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute(GL20.GL_LEQUAL, false));
-    private boolean scheint;
+    private boolean scheint; private float altX, altZ, vorX, vorZ; private int schub; // nach einem Sprung an einen anderen Ort baue ich kurz mit voller Kraft
     private final Color dayWin = new Color(0.27f, 0.37f, 0.54f, 1), nightWin = new Color(1f, 0.82f, 0.45f, 1);
     public float lodDistance = 190f;
     public long lastBuildNanos, maxBuildNanos;
@@ -202,6 +202,8 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         float lod = Math.min(lodDistance, ctx.viewDistance * 0.75f);
         float l = lod + CHUNK * CELL * 0.5f, l2 = l * l, vd2 = vd * vd;
         float camX = ctx.cam.position.x, camZ = ctx.cam.position.z;
+        if (Math.abs(camX - altX) + Math.abs(camZ - altZ) > 60) schub = 25; else if (schub > 0) schub--; float dtV = Math.max(.001f, Gdx.graphics.getDeltaTime()), gx = (camX - altX) / dtV, gz = (camZ - altZ) / dtV; altX = camX; altZ = camZ; if (gx * gx + gz * gz > 300 * 300) gx = gz = 0; vorX += (gx - vorX) * Math.min(1, dtV * 4); vorZ += (gz - vorZ) * Math.min(1, dtV * 4);
+        float zielX = camX + vorX * 1.4f, zielZ = camZ + vorZ * 1.4f, tempo = (float) Math.sqrt(vorX * vorX + vorZ * vorZ); if (tempo > 45) { l = Math.max(150, lod - (tempo - 45) * 1.2f) + half; l2 = l * l; }
         float breite = CHUNK * CELL;
         int links = Math.max(0, (int)((camX-vd)/breite)), rechts = Math.min(CHUNKS-1,(int)((camX+vd)/breite));
         int oben = Math.max(0, (int)((camZ-vd)/breite)), unten = Math.min(CHUNKS-1,(int)((camZ+vd)/breite));
@@ -214,29 +216,38 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             if (d2 > vd2) continue;
             float ex = Math.max(0f, Math.abs(dx) - half), ez = Math.max(0f, Math.abs(dz) - half);
             if (ex * ex + ez * ez > far2) continue; // jenseits des Nebelendes
-            if (!ctx.cam.frustum.boundsInFrustum(b)) continue;
+            float vx = center.x - zielX, vz = center.z - zielZ, v2 = Math.min(d2, vx * vx + vz * vz); // nah bei mir oder nah bei dem Ort, wo ich gleich bin
+            if (!ctx.cam.frustum.boundsInFrustum(b)) { if (instances[i] == null) cand(i * 2, v2 + 60000f); else if (details[i] == null && v2 < l2) cand(i * 2 + 1, v2 + 130000f); continue; } // hinter mir baue ich nur, wenn sonst nichts zu tun ist
             if (instances[i] == null) { // fehlt noch: naechste zuerst bauen
-                cand(i * 2, d2);
+                cand(i * 2, v2);
                 continue;
             }
             ctx.batch.render(instances[i], ctx.env);
+            if (details[i] == null && d2 >= l2 && v2 < l2) cand(i * 2 + 1, v2 + 60000f);
             if (d2 < l2) {
                 if (details[i] == null) {
-                    cand(i * 2 + 1, d2 + 40000f);
+                    cand(i * 2 + 1, v2 + 40000f);
                     if (fars[i] != null) ctx.batch.render(fars[i], ctx.env); // bis das Detail da ist
                 } else { schmuck(details[i], ex * ex + ez * ez < (ch.blockcity.ui.Settings.quality > 1 ? 80 * 80 : 40 * 40)); ctx.batch.render(details[i], ctx.env); }
             } else if (fars[i] != null) ctx.batch.render(fars[i], ctx.env);
         }
-        // Builds: nach dem Start mehr, danach knapp pro Frame (Ruckler auf dem Handy vermeiden)
-        long budget = frameNo < 120 ? 40_000_000L : 7_000_000L;
-        long t0 = System.nanoTime();
-        for (int k = 0; k < candN; k++) {
-            if (k > 0 && System.nanoTime() - t0 > budget) break;
-            int key = candKey[k], i = key >> 1;
-            if ((key & 1) == 0) build(i % CHUNKS, i / CHUNKS); else buildDetail(i % CHUNKS, i / CHUNKS);
+        // Nach dem Start mehr, danach wenig pro Bild. Fehlt der Boden in der Nähe, darf es etwas länger gehen
+        long t0 = System.nanoTime(); boolean loch = candN > 0 && (candKey[0] & 1) == 0 && candD[0] < 230 * 230; long bis = t0 + (frameNo < 120 || schub > 0 ? 40_000_000L : loch ? 7_000_000L : 3_500_000L);
+        if (loch && baut >= 0 && bauArt == 1 && phase < 3 && candD[0] < 150 * 150) beenden();
+        int k = 0; while (true) {
+            if (baut >= 0) { if (!weiter(bis)) break; }
+            else { while (k < candN && ((candKey[k] & 1) == 0 ? instances[candKey[k] >> 1] : details[candKey[k] >> 1]) != null) k++; if (k >= candN) break; anfangen(candKey[k] >> 1, candKey[k] & 1); k++; }
+            if (System.nanoTime() >= bis) break;
         }
+        messen(System.nanoTime() - t0, camX, camZ, far2);
         evict(camX, camZ, vd);
     }
+    /** Nur für Tests: wie lange Bilder auf den Stadtbau warten und wie viele Stücke dabei noch fehlen. */
+    public static boolean messung; private final java.util.ArrayList<Float> mess = new java.util.ArrayList<>(); private long loch, ohne, bilder;
+    private void messen(long ns, float cx, float cz, float far2) {
+        if (!messung) return; mess.add(ns / 1e6f); bilder++; float breite = CHUNK * CELL; for (int z = (int) ((cz - 260) / breite); z <= (cz + 260) / breite; z++) for (int x = (int) ((cx - 260) / breite); x <= (cx + 260) / breite; x++) { if (x < 0 || z < 0 || x >= CHUNKS || z >= CHUNKS) continue; float ex = Math.max(0, Math.abs((x + .5f) * breite - cx) - breite / 2), ez = Math.max(0, Math.abs((z + .5f) * breite - cz) - breite / 2); float d = ex * ex + ez * ez; if (d < 200 * 200 && instances[z * CHUNKS + x] == null) loch++; if (d < 60 * 60 && details[z * CHUNKS + x] == null) ohne++; }
+    }
+    public String messwerte() { java.util.Collections.sort(mess); int n = mess.size(); if (n == 0) return "[BAU] nichts"; int ueber = 0; float s = 0; for (float f : mess) { if (f > 10) ueber++; s += f; } String t = String.format("[BAU] %d Bilder, Mitte %.1f ms, 95%% %.1f, 99%% %.1f, längstes %.1f, über 10 ms %d, Summe %.0f ms, fehlende Böden pro Bild %.2f, fehlende Kleinteile nah %.2f", n, mess.get(n / 2), mess.get(n * 95 / 100), mess.get(n * 99 / 100), mess.get(n - 1), ueber, s, loch / (float) bilder, ohne / (float) bilder); mess.clear(); loch = ohne = bilder = 0; return t; }
 
     /** Gibt weit entfernte Chunk-Modelle frei (Speicher), 48 Chunks pro Frame geprueft. */
     private void evict(float camX, float camZ, float vd) {
@@ -245,7 +256,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         for (int n = 0; n < 48; n++) {
             int i = evictCursor;
             evictCursor = (evictCursor + 1) % models.length;
-            if (models[i] == null) continue;
+            if (models[i] == null || i == baut) continue;
             bounds[i].getCenter(center);
             float dx = center.x - camX, dz = center.z - camZ;
             if (dx * dx + dz * dz < lim) continue;
@@ -265,38 +276,60 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
 
     // ------------------------------------------------------------------ build
 
-    private void build(int chX, int chZ) {
-        long t0 = System.nanoTime();
-        int i = chZ * CHUNKS + chX;
-        mb.begin();
-        p = mb.part("c", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, material);
-        int x0 = chX * CHUNK, z0 = chZ * CHUNK;
-        boolean anyWater = false;
-        for (int z = z0; z < z0 + CHUNK && !anyWater; z++)
-            for (int x = x0; x < x0 + CHUNK; x++) { byte t = city.tiles[idx(x, z)]; if (t == WATER || t == BRIDGE) { anyWater = true; break; } }
-        for (int z = z0; z < z0 + CHUNK; z++)
-            for (int x = x0; x < x0 + CHUNK; x++) { ground(x,z); if (x>=512 || z>=512) { hang(x, z); strasse.fern(x, z); gerade(); } }
-        if (city.roads != null) roadRibbons(x0, z0);
-        if (city.gelaende != null) gipfelwege(x0 * CELL, z0 * CELL, (x0 + CHUNK) * CELL, (z0 + CHUNK) * CELL);
-        java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
-        if (bl != null) for (int k = 0; k < bl.size(); k++) { haus(bl.get(k)); plan.koerper(bl.get(k)); tuer = null; }
-        // Ein neues Stück schliesst das vorherige ab, darum kommt das Wasser zuletzt
-        if (anyWater) {
-            p = mb.part("wasser", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, wasserMat);
-            p.setColor(0.15f, 0.42f, 0.72f, 1);
-            p.rect(x0 * CELL, -0.6f, (z0 + CHUNK) * CELL, (x0 + CHUNK) * CELL, -0.6f, (z0 + CHUNK) * CELL,
-                    (x0 + CHUNK) * CELL, -0.6f, z0 * CELL, x0 * CELL, -0.6f, z0 * CELL, 0, 1, 0);
+    /** Baustelle: Ein Kartenstück entsteht in vielen kleinen Schritten über mehrere Bilder verteilt, sonst ruckelt es beim schnellen Fahren. art 0 ist der Boden mit den Häusern, art 1 sind die Kleinteile. */
+    private int baut = -1, bauArt, phase, zeile; private long bauZeit;
+    private void anfangen(int i, int art) { baut = i; bauArt = art; phase = zeile = 0; bauZeit = 0; }
+    /** Baut weiter, bis die Zeit um ist. Wahr heisst: fertig. */
+    private boolean weiter(long bis) {
+        long t = System.nanoTime(); boolean fertig; do fertig = bauArt == 0 ? bodenSchritt() : teilSchritt(); while (!fertig && System.nanoTime() < bis); bauZeit += System.nanoTime() - t; if (!fertig) return false;
+        baut = -1; lastBuildNanos = bauZeit; maxBuildNanos = Math.max(maxBuildNanos, bauZeit); statMaxBuildMs = Math.max(statMaxBuildMs, bauZeit / 1e6f); return true;
+    }
+    private void beenden() { if (baut >= 0) weiter(Long.MAX_VALUE); }
+    private void build(int chX, int chZ) { beenden(); anfangen(chZ * CHUNKS + chX, 0); beenden(); }
+    private void buildDetail(int chX, int chZ) { beenden(); anfangen(chZ * CHUNKS + chX, 1); beenden(); }
+    private void naechste() { phase++; zeile = 0; }
+
+    private boolean bodenSchritt() {
+        int i = baut, x0 = i % CHUNKS * CHUNK, z0 = i / CHUNKS * CHUNK; java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
+        switch (phase) {
+            case 0 -> { mb.begin(); p = mb.part("c", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, material); naechste(); }
+            case 1 -> { int z = z0 + zeile; for (int x = x0; x < x0 + CHUNK; x++) { ground(x, z); if (x >= 512 || z >= 512) { hang(x, z); strasse.fern(x, z); gerade(); } } if (++zeile == CHUNK) naechste(); }
+            case 2 -> { if (city.roads != null) roadRibbons(x0, z0); naechste(); }
+            case 3 -> { if (city.gelaende != null) gipfelwege(x0 * CELL, z0 * CELL, (x0 + CHUNK) * CELL, (z0 + CHUNK) * CELL); naechste(); }
+            case 4 -> { if (bl != null && zeile < bl.size()) { haus(bl.get(zeile)); plan.koerper(bl.get(zeile)); tuer = null; zeile++; } else naechste(); }
+            case 5 -> {
+                boolean anyWater = false; for (int z = z0; z < z0 + CHUNK && !anyWater; z++) for (int x = x0; x < x0 + CHUNK; x++) { byte t = city.tiles[idx(x, z)]; if (t == WATER || t == BRIDGE) { anyWater = true; break; } }
+                // Ein neues Stück schliesst das vorherige ab, darum kommt das Wasser zuletzt
+                if (anyWater) { p = mb.part("wasser", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, wasserMat); p.setColor(0.15f, 0.42f, 0.72f, 1); p.rect(x0 * CELL, -0.6f, (z0 + CHUNK) * CELL, (x0 + CHUNK) * CELL, -0.6f, (z0 + CHUNK) * CELL, (x0 + CHUNK) * CELL, -0.6f, z0 * CELL, x0 * CELL, -0.6f, z0 * CELL, 0, 1, 0); }
+                models[i] = mb.end(); instances[i] = new ModelInstance(models[i]); teilen(instances[i]); baseVerts[i] = vertsOf(models[i]); statLive++; statVerts += baseVerts[i]; naechste();
+            }
+            default -> { buildFar(i % CHUNKS, i / CHUNKS); return true; }
         }
-        models[i] = mb.end();
-        instances[i] = new ModelInstance(models[i]);
-        teilen(instances[i]);
-        baseVerts[i] = vertsOf(models[i]);
-        statLive++; statVerts += baseVerts[i];
-        buildFar(chX, chZ);
-        lastBuildNanos = System.nanoTime() - t0;
-        maxBuildNanos = Math.max(maxBuildNanos, lastBuildNanos);
-        statMaxBuildMs = Math.max(statMaxBuildMs, lastBuildNanos / 1e6f);
-        if (lastBuildNanos > 25_000_000L) Gdx.app.log("CityRenderer", "slow chunk build " + lastBuildNanos / 1_000_000 + " ms");
+        return false;
+    }
+
+    private boolean teilSchritt() {
+        int i = baut, x0 = i % CHUNKS * CHUNK, z0 = i / CHUNKS * CHUNK, attr = Usage.Position | Usage.Normal | Usage.ColorPacked, z = z0 + zeile; java.util.ArrayList<CityMap.Building> bl = chunkBd[i]; CityMap.Building b = bl != null && zeile < bl.size() ? bl.get(zeile) : null;
+        switch (phase) {
+            case 0 -> { mb.begin(); p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat); naechste(); }
+            case 1 -> { for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); strasse.zelle(x, z); gerade(); } if (++zeile == CHUNK) naechste(); }
+            case 2 -> { if (city.roads != null) roadProps(x0, z0); naechste(); }
+            case 3 -> { for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); strasse.extra(x, z); gerade(); } if (++zeile == CHUNK) naechste(); }
+            case 4 -> { if (b == null) { naechste(); break; } platz(attr); haus(b); buildingProps(b); plan.dach(b); if (ch.blockcity.ui.Settings.quality > 0) plan.tafel(b); haustuer(b); zeile++; }
+            case 5 -> { if (b == null || ch.blockcity.ui.Settings.quality <= 0) { naechste(); break; } if (zeile == 0 || p.lastIndex() > 32800) p = mb.part("zier", GL20.GL_TRIANGLES, attr, zierMat); zierde(b); zeile++; }
+            case 6 -> { p = mb.part("glas", GL20.GL_TRIANGLES, attr, glasMat); naechste(); }
+            case 7 -> { if (b == null) { p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat); naechste(); break; } haus(b); dunkel = true; windows(b); dunkel = false; zeile++; } // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
+            case 8 -> { if (b == null) { p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat); naechste(); break; } haus(b); windows(b); zeile++; }
+            case 9 -> { for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); lamps(x, z); gerade(); } if (++zeile == CHUNK) naechste(); }
+            case 10 -> { if (city.roads != null) roadLamps(x0, z0); naechste(); }
+            case 11 -> { if (b == null) { p = mb.part("schein", GL20.GL_TRIANGLES, attr, scheinMat); naechste(); break; } glow(b); zeile++; }
+            case 12 -> {
+                for (int q = z0; q < z0 + CHUNK; q++) for (int x = x0; x < x0 + CHUNK; x++) if (city.tiles[idx(x, q)] == SIDEWALK && Mobiliar.art(city, x, q, mob) == Mobiliar.LATERNE) { hang(x, q); schein(mob[0] + mob[2] * .5f, mob[1] + mob[3] * .5f, .16f); gerade(); }
+                if (city.roads != null) { int cnt = city.roads.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segBuf); for (int k = 0; k < cnt; k++) if (ch.blockcity.city.Strassenbild.laterne(city, segBuf[k], tang)) { hebe(tang[0], tang[1]); schein(tang[0], tang[1], .18f); gerade(); } } naechste();
+            }
+            default -> { detailModels[i] = mb.end(); detailVerts[i] = vertsOf(detailModels[i]); statVerts += detailVerts[i]; ModelInstance inst = new ModelInstance(detailModels[i]); teilen(inst); details[i] = inst; return true; }
+        }
+        return false;
     }
 
     /** Nur für Tests: baut jedes Stück der Karte einmal und meldet das grösste. Ein Netz darf höchstens 65535 Ecken haben. */
@@ -324,51 +357,9 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     }
     private static String mat(float h) { for (String m : new String[]{"c", "base", "props", "zier", "glas", "win", "lamp", "wasser", "sea"}) if ((float) m.hashCode() == h) return m; return "?"; }
     /** In dieser Zelle hat sich etwas geändert: Das Stück mit den Kleinteilen baue ich sofort neu. */
-    public void neuBauen(int x, int z) { int i = z / CHUNK * CHUNKS + x / CHUNK; if (details[i] == null) return; statVerts -= detailVerts[i]; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; buildDetail(x / CHUNK, z / CHUNK); }
+    public void neuBauen(int x, int z) { int i = z / CHUNK * CHUNKS + x / CHUNK; beenden(); if (details[i] == null) return; statVerts -= detailVerts[i]; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; buildDetail(x / CHUNK, z / CHUNK); }
     /** Ein Netz fasst höchstens 65535 Ecken. Wird es eng, beginne ich ein neues. */
     private void platz(int attr) { if (p.lastIndex() > 32800) p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat); }
-    private void buildDetail(int chX, int chZ) {
-        long t0 = System.nanoTime();
-        int i = chZ * CHUNKS + chX;
-        int x0 = chX * CHUNK, z0 = chZ * CHUNK;
-        int attr = Usage.Position | Usage.Normal | Usage.ColorPacked;
-        mb.begin();
-        p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat);
-        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); strasse.zelle(x, z); gerade(); }
-        if (city.roads != null) roadProps(x0, z0);
-        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); strasse.extra(x, z); gerade(); }
-        java.util.ArrayList<CityMap.Building> bl = chunkBd[i];
-        if (bl != null) for (int k = 0; k < bl.size(); k++) { platz(attr); haus(bl.get(k)); buildingProps(bl.get(k)); plan.dach(bl.get(k)); if (ch.blockcity.ui.Settings.quality > 0) plan.tafel(bl.get(k)); haustuer(bl.get(k)); }
-        if (bl != null && ch.blockcity.ui.Settings.quality > 0) { p = mb.part("zier", GL20.GL_TRIANGLES, attr, zierMat); for (int k = 0; k < bl.size(); k++) { if (p.lastIndex() > 32800) p = mb.part("zier", GL20.GL_TRIANGLES, attr, zierMat); zierde(bl.get(k)); } }
-        p = mb.part("glas", GL20.GL_TRIANGLES, attr, glasMat);
-        dunkel = true; // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
-        if (bl != null) for (int k = 0; k < bl.size(); k++) windows(bl.get(k));
-        dunkel = false;
-        p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat);
-        if (bl != null) for (int k = 0; k < bl.size(); k++) windows(bl.get(k));
-        p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat);
-        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); lamps(x, z); gerade(); }
-        if (city.roads != null) roadLamps(x0, z0);
-        if (bl != null) for (int k = 0; k < bl.size(); k++) glow(bl.get(k));
-        p = mb.part("schein", GL20.GL_TRIANGLES, attr, scheinMat);
-        for (int z = z0; z < z0 + CHUNK; z++) for (int x = x0; x < x0 + CHUNK; x++)
-            if (city.tiles[idx(x, z)] == SIDEWALK && Mobiliar.art(city, x, z, mob) == Mobiliar.LATERNE) { hang(x, z); schein(mob[0] + mob[2] * .5f, mob[1] + mob[3] * .5f, .16f); gerade(); }
-        if (city.roads != null) {
-            int cnt = city.roads.segmentsInCells(x0, z0, x0 + CHUNK, z0 + CHUNK, segBuf);
-            for (int k = 0; k < cnt; k++) if (ch.blockcity.city.Strassenbild.laterne(city, segBuf[k], tang)) { hebe(tang[0], tang[1]); schein(tang[0], tang[1], .18f); gerade(); }
-        }
-        detailModels[i] = mb.end();
-        detailVerts[i] = vertsOf(detailModels[i]);
-        statVerts += detailVerts[i];
-        ModelInstance inst = new ModelInstance(detailModels[i]);
-        teilen(inst);
-        details[i] = inst;
-        lastBuildNanos = System.nanoTime() - t0;
-        maxBuildNanos = Math.max(maxBuildNanos, lastBuildNanos);
-        statMaxBuildMs = Math.max(statMaxBuildMs, lastBuildNanos / 1e6f);
-        if (lastBuildNanos > 25_000_000L) Gdx.app.log("CityRenderer", "slow chunk build " + lastBuildNanos / 1_000_000 + " ms");
-    }
-
     // ------------------------------------------------------------------ helpers
 
     private final com.badlogic.gdx.math.Matrix4 schraeg = new com.badlogic.gdx.math.Matrix4();
@@ -1154,7 +1145,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         if (ch.blockcity.ui.Settings.quality <= 0 || inseln.eigen(b) || b.kind == D_INDUSTRIAL) return;
         if (b.name != null && (b.name.equals("Stadion") || b.name.equals("Fernsehturm") || b.name.equals("Crane") || b.name.equals("Ship") || b.name.equals("Container") || b.name.equals("Rock") || b.name.equals("Silo"))) return;
         if (fassade == null) fassade = new Fassade(this, city); boolean alt = ch.blockcity.city.Bauplan.altstadt(b) || b.kind == D_FOREST && b.x0 > 520; haus(b); ch.blockcity.innen.Tuer t = tuer; tuer = null; zierStil = alt ? VERSETZT : stil(b); zierLaeden = !alt && zierStil == EINZEL && b.height <= 14;
-        fassade.haus(b, t, tiers(b, (b.x1 - b.x0) * CELL, (b.z1 - b.z0) * CELL), zierStil); zier = b; windows(b); zier = null; haus(b);
+        fassade.haus(b, t, tiers(b, (b.x1 - b.x0) * CELL, (b.z1 - b.z0) * CELL), zierStil); haus(b); zier = b; windows(b); zier = null;
     }
 
     private void licht(CityMap.Building bd, int s, int dir, float y) {

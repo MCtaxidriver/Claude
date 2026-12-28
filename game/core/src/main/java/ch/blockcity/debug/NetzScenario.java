@@ -86,6 +86,7 @@ final class NetzScenario {
             leben0 = v.health; tempo0 = v.speed; v.health = v.maxHealth; leben0 = v.health;
             if ((ringLog -= dt) < 0) { ringLog = 10; System.out.printf("[FAHRT] t=%.0f punkt %d/%d tempo %.0f km/h %s%n", t, pi, nk, v.speed * 3.6f, ch.blockcity.minigames.Minigames.get(w).rennstand()); }
         }
+        if (halten.contains("gleit")) { w.player.vel.setZero(); w.player.pos.x += com.badlogic.gdx.math.MathUtils.sin(w.player.yaw) * 120 / 30f; w.player.pos.z += com.badlogic.gdx.math.MathUtils.cos(w.player.yaw) * 120 / 30f; w.player.pos.y = w.city.oben(w.player.pos.x, w.player.pos.z, 500) + .1f; w.camera.snapTo(w); }
         if (halten.contains("vor")) c.moveY = 1; if (halten.contains("nitro")) c.sprint = true; if (halten.contains("hoch")) c.jump = true; if (halten.contains("zug")) c.moveY = -1; if (halten.contains("gas")) c.up = true; if (halten.contains("sinke")) c.down = true; if (halten.contains("rechts")) c.moveX = .8f; if (halten.contains("links")) c.moveX = -.8f; if (halten.contains("hand")) c.brake = true; if (halten.contains("hopp") && (int) (t * 10) % 25 == 0) c.hopp = true;
         if (halten.contains("log") && w.player.vehicle instanceof ch.blockcity.entity.Car q) System.out.printf("[AUTO] t=%.2f y=%.2f boden=%.2f v=%.1f slip=%.1f vy=%.1f luft=%b drift=%.2f gier=%.2f leben=%.0f%n", t, q.pos.y, w.groundHeight(q.pos.x, q.pos.z, q.pos.y), q.speed, q.slip, q.stVy, q.stAir, q.drift, q.yaw, q.health);
         if (halten.contains("tippt") && (tippT -= dt) <= 0) { tippT = 2.6f; ch.blockcity.minigames.Minigames.get(w).debugMain = .25f + (nr * 7 + (int) (t * 3)) % 5 * .12f; }
@@ -176,6 +177,7 @@ final class NetzScenario {
             case "leiter" -> System.out.println(ch.blockcity.innen.Leitern.get(w).debug(b[1]));
             case "schnee" -> ch.blockcity.world.Winter.vorgabe = Integer.parseInt(b[1]);
             case "ebenen" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.ebenen(Float.parseFloat(b[1])));
+            case "messen" -> { if (b[1].equals("an")) { ch.blockcity.render.CityRenderer.letzter.messwerte(); ch.blockcity.render.CityRenderer.messung = true; } else System.out.println(ch.blockcity.render.CityRenderer.letzter.messwerte()); }
             case "stuecke" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.alleBauen());
             case "punkte" -> System.out.println("[PUNKTE] " + ch.blockcity.render.CityRenderer.statVerts + " in " + ch.blockcity.render.CityRenderer.statLive + " fps " + com.badlogic.gdx.Gdx.graphics.getFramesPerSecond());
             case "tempo" -> w.player.vehicle.speed = Float.parseFloat(b[1]);

@@ -52,6 +52,7 @@ public final class Leitern implements GameSystem {
 
     @Override public void update(GameWorld world, float dt) {
         Player p = w.player; if (an != null) { klettern(p, dt); return; } if (w.city.fremd != null || w.city.keller != null) { nah.clear(); return; }
+        if (p.vehicle != null && Math.abs(p.vehicle.speed) > 14) return; // im Vorbeifahren sucht niemand eine Leiter
         if ((suchT -= dt) <= 0) { // pro Durchgang höchstens zwei neue Häuser, damit nichts ruckelt
             suchT = .12f; nah.clear(); int neu = 0, cx = CityMap.cellOf(p.pos.x), cz = CityMap.cellOf(p.pos.z), alt = -1; for (int r = 0; r <= 8; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) != r || !CityMap.inside(cx + i, cz + j)) continue; int nr = w.city.buildingId[CityMap.idx(cx + i, cz + j)]; if (nr < 0 || nr == alt) continue; alt = nr; if (!bekannt.containsKey(nr) && ++neu > 2) continue; Leiter l = leiter(nr); if (l != null && !nah.contains(l, true)) nah.add(l); }
         }
