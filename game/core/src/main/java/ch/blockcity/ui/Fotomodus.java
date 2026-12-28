@@ -39,6 +39,7 @@ public final class Fotomodus implements Hud.Overlay, TouchControls.MenuTouchHand
     private final Vector3 pos = new Vector3(), mitte = new Vector3(), dir = new Vector3(), alt = new Vector3(), altBlick = new Vector3();
     private float altFov;
     private volatile String meldung;
+    private String motiv; private float motivT;
     private float meldungZeit;
     private final float[][] knopf = new float[4][3];
     private final Color farbe = new Color();
@@ -110,6 +111,7 @@ public final class Fotomodus implements Hud.Overlay, TouchControls.MenuTouchHand
         ausloesen = false; blitz = .35f;
         ch.blockcity.activities.CameraApp.shots++;
         AudioSystem.play("foto", .8f, 1);
+        String fund = ch.blockcity.spass.Fotojagd.get(gs.world).geknipst(gs.world.camera.cam); if (fund != null) { motiv = fund; motivT = 4; }
         String name = "BlockCity-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss-SSS", java.util.Locale.ROOT).format(new java.util.Date()) + ".png";
         Pixmap bild;
         try { bild = Pixmap.createFromFrameBuffer(0, 0, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight()); }
@@ -200,6 +202,8 @@ public final class Fotomodus implements Hud.Overlay, TouchControls.MenuTouchHand
             if (meldungZeit <= 0) meldung = null;
             else hud.drawText(meldung, W / 2, H * .93f, 1f, farbe.set(1, .9f, .4f, 1), 1);
         } else hud.drawText("LINKS ZIEHEN: FLIEGEN   RECHTS ZIEHEN: SCHAUEN", W / 2, 24 * s, .7f, farbe.set(1, 1, 1, .6f), 1);
+        ch.blockcity.spass.Fotojagd f = ch.blockcity.spass.Fotojagd.get(w); for (int i = 0; i < 3; i++) hud.drawText((f.da(i) ? "OK  " : "?  ") + f.motiv(i), 18 * s, H - (16 + i * 19) * s, .75f, f.da(i) ? farbe.set(.45f, 1, .55f, 1) : farbe.set(1, 1, 1, .85f), 0);
+        if (motivT > 0) { motivT -= dt; hud.drawText(motiv, W / 2, H * .72f, 1.3f, farbe.set(1, .85f, .3f, 1), 1); }
         hud.batch.end();
     }
 }

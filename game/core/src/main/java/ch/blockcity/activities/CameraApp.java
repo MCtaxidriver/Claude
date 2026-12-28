@@ -1,19 +1,21 @@
 package ch.blockcity.activities;
 
+import ch.blockcity.spass.Fotojagd;
+import ch.blockcity.spass.Wiederholung;
 import ch.blockcity.ui.Hud;
-import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
 
-/** Handy-App KAMERA: öffnet den Fotomodus ({@link ch.blockcity.ui.Fotomodus}). */
+/** Handy-App KAMERA: Fotomodus, die drei Motive von heute und die letzten zehn Sekunden als Zeitlupe. */
 public class CameraApp extends PhoneApp {
     @Override public String title() { return "KAMERA"; }
+    @Override public boolean gross() { return true; }
 
     @Override
     protected void draw(Hud hud, float x, float y, float w, float h, float m) {
-        hud.drawText("KAMERA", x + m, y + h - m * 0.5f, 1f, GOLD, 0);
-        hud.drawText("DIE WELT STEHT STILL, DU FLIEGST MIT DER KAMERA.", x + m, y + h - m * 0.5f - hud.textHeight(1f) * 2f, 0.8f, WHITE, 0);
-        hud.drawText("DEINE FOTOS LANDEN IN DER GALERIE.", x + m, y + h - m * 0.5f - hud.textHeight(1f) * 3.4f, 0.8f, WHITE, 0);
-        float bh = h * 0.3f;
-        btn(hud, x + m, y + h * 0.16f, w - 2 * m, bh, "FOTO MACHEN", 1.3f, 0.15f, 0.5f, 0.3f, 1);
+        m = Math.max(m, hud.textHeight(.8f)); x += m; w -= 2 * m; y += m * .8f; h -= m * 1.6f; Fotojagd f = Fotojagd.get(world); float bh = h * .24f, th = hud.textHeight(.95f), oben = y + h;
+        fit(hud, "FOTOJAGD, DIE MOTIVE VON HEUTE", x, oben, w, 1.05f, GOLD, 0); float zh = (h - bh - th * 3) / 3, zy = oben - th * 2;
+        for (int i = 0; i < 3; i++) { boolean da = f.da(i); float ky = zy - (i + 1) * zh; box(hud, x, ky + m * .2f, w, zh - m * .3f, da ? .12f : .13f, da ? .34f : .16f, da ? .2f : .24f, 1); fit(hud, f.motiv(i), x + m * .6f, ky + zh - m * .55f, w * .66f, 1, da ? GREEN : WHITE, 0); fit(hud, f.tipp(i), x + m * .6f, ky + zh - m * .55f - th * 1.5f, w * .66f, .68f, GRAY, 0); fit(hud, da ? "GEFUNDEN" : "+" + Fotojagd.LOHN + " CHF", x + w - m * .6f, ky + zh * .62f, w * .28f, .95f, da ? GREEN : GOLD, 2); }
+        btn(hud, x, y, w * .58f, bh, "FOTO MACHEN", 1.25f, .15f, .5f, .3f, 1); btn(hud, x + w * .6f, y, w * .4f, bh, "LETZTE 10 SEKUNDEN", .95f, .45f, .3f, .12f, 2);
     }
 
     /** Fotomodus aktiv: BACK schliesst nur die Kamera, nicht das Pausemenü. */
@@ -23,8 +25,8 @@ public class CameraApp extends PhoneApp {
 
     @Override
     protected void press(int id) {
-        if (closePhone != null) closePhone.run();
-        ch.blockcity.GameScreen gs = ch.blockcity.GameScreen.current;
-        if (gs != null) gs.foto.oeffnen();
+        ch.blockcity.GameScreen gs = ch.blockcity.GameScreen.current; if (gs == null) return;
+        if (id == 2) { if (!gs.film.bereit() || world.city.fremd != null || world.city.keller != null) { say("HIER GIBT ES KEINE WIEDERHOLUNG", 2.5f); return; } if (closePhone != null) closePhone.run(); gs.film.oeffnen(); return; }
+        if (closePhone != null) closePhone.run(); gs.foto.oeffnen();
     }
 }

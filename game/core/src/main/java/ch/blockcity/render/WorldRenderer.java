@@ -233,7 +233,7 @@ public class WorldRenderer implements Disposable {
         if (schatten == null) schatten = new Schatten();
         env.shadowMap = schatt && schatten.vorbereiten(w, city, ctx.cam.position, ctx.cam.direction, sun.direction, ch.blockcity.ui.Settings.schatten ? ch.blockcity.ui.Settings.quality : 0) ? schatten : null;
         licht.sammeln(w, ctx.cam, Gdx.graphics.getDeltaTime());
-        stadtBatch.gemerkt.clear(); stadtBatch.licht.clear(); stadtBatch.merken = false;
+        stadtBatch.leer(); ch.blockcity.spass.Wiederholung film = ch.blockcity.spass.Wiederholung.get(); boolean kino = ch.blockcity.spass.Wiederholung.spielt(); if (film != null) film.beginn(Gdx.graphics.getDeltaTime());
         batch.begin(ctx.cam);
         long tc = ch.blockcity.debug.Profiler.t();
         boolean keller = w.city.keller != null; // unten in der Tiefgarage ist von der Stadt nichts zu sehen
@@ -243,7 +243,7 @@ public class WorldRenderer implements Disposable {
         float vehMax = Math.min(ctx.viewDistance, ch.blockcity.ui.Settings.vehicleDistance());
         city.lodDistance = ch.blockcity.ui.Settings.detailDistance();
         for (Vehicle v : w.vehicles) {
-            if (v.instance == null || H_VEH) continue;
+            if (v.instance == null || H_VEH || kino) continue;
             float vm = v.length > 9f || v instanceof ch.blockcity.aircraft.Airplane ? ctx.viewDistance : vehMax;
             if (v.pos.dst2(ctx.cam.position) > vm * vm) continue;
             v.syncInstance();
@@ -254,7 +254,7 @@ public class WorldRenderer implements Disposable {
         Vector3 cp = ctx.cam.position;
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
-            if (c.instance == null || c.vehicle != null || H_NPC || c instanceof ch.blockcity.netz.Mitspieler m && m.moebel > 0 || innen.nurDurchTuer(c) || vorDerLinse(w, c, cp)) continue;
+            if (kino || c.instance == null || c.vehicle != null || H_NPC || c instanceof ch.blockcity.netz.Mitspieler m && m.moebel > 0 || innen.nurDurchTuer(c) || vorDerLinse(w, c, cp)) continue;
             float d2 = c.pos.dst2(cp);
             if (d2 > npcMax * npcMax) continue;
             if (c.look != null) { // Aus einem Guss: ein Zeichenaufruf, fern nur der grobe Umriss
@@ -279,24 +279,25 @@ public class WorldRenderer implements Disposable {
             ctx.draw(c.instance, c.pos, 2f);
             ctx.env = env;
         }
-        if (w.player.verreist) { /* sitzt in der Rakete */ }
+        if (kino) film.zeichnen(batch, env);
+        else if (w.player.verreist) { /* sitzt in der Rakete */ }
         else if (w.player.vehicle == null) {
             w.player.syncInstance(); // auch in der Ego-Perspektive: Waffenmodul braucht die Armstellung
             if (!w.camera.firstPerson(w) && !ch.blockcity.spass.Versteckis.unsichtbar(w, w.player)) batch.render(w.player.instance, innen.lichtFuer(w.player, env));
         } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
             renderRider(w.player, w.player.vehicle, w.player.vehicle instanceof ch.blockcity.netz.Geist ? -.65f : 0);
         }
-        if (!H_SYS) for (int i = 0; i < w.systems.size; i++) {
+        if (!H_SYS && !kino) for (int i = 0; i < w.systems.size; i++) {
             boolean hand = w.systems.get(i) instanceof ch.blockcity.combat.WeaponSystem;
             if (hand) ctx.env = innen.lichtFuer(w.player, env); // Waffe in der Hand im selben Licht wie die Figur
             w.systems.get(i).render3d(w, ctx);
             ctx.env = env;
         }
         batch.end();
-        stadtBatch.merken = false;
+        stadtBatch.merken = false; if (film != null) film.ende();
         tempoPruefen(w);
         env.shadowMap = null;
-        if (schatt) schatten.flache(w, ctx.cam, sun.direction, Math.min(.34f, sonnenkraft() * .55f));
+        if (schatt && !kino) schatten.flache(w, ctx.cam, sun.direction, Math.min(.34f, sonnenkraft() * .55f));
         innen.tuerblick(w, ctx);
         if (schilder == null) schilder = new ch.blockcity.innen.Schilder();
         schilder.zeichnen(w, ctx, com.badlogic.gdx.Gdx.graphics.getDeltaTime(), 0.55f + 0.45f * MathUtils.clamp(MathUtils.sin((w.dayTime - 6f) / 12f * MathUtils.PI) * 2.5f, 0f, 1f));

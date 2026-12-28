@@ -77,6 +77,8 @@ public class CameraController {
         trauma = Math.min(1f, trauma + Math.max(0f, intensity));
     }
 
+    public float wackelt() { return trauma; }
+
     /** Explosion bei pos: Wackeln abhängig von der Distanz zur Kamera. */
     public void shakeAt(Vector3 pos, float intensity, float radius) {
         float d = pos.dst(cam.position);

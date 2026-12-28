@@ -13,6 +13,8 @@ public final class Icons {
     public static final int MAP = 32;
     public static final int FREUNDE = 200, BERUFE = 201, SERVER = 202, KOENNEN = 203, BOERSE = 204, BATZEN = 205, FIRMA = 206, POLITIK = 207, AGENT = 208, WEGWEISER = 209, FLUG = 210, EINSATZ = 211, OEV = 212, ANLASS = 213, FUSSBALL = 214, RESTAURANT = 215, HAUSTIER = 216, GESTEN = 217;
 
+    /** Acht Symbole in der Reihenfolge der App ABENTEUER. */
+    public static final int ABENTEUER = 220;
     /** Handyspiele in der Reihenfolge der App SPIELE. */
     public static final int SPIEL = 80;
 
@@ -187,6 +189,22 @@ public final class Icons {
                 sr.setColor(1, 1, 1, 1); sr.circle(ox + .5f * sz, oy + .5f * sz, .33f * sz, 24); r(.42f, .42f, .16f, .16f, .1f, .1f, .12f); r(.45f, .73f, .1f, .09f, .1f, .1f, .12f); r(.19f, .52f, .08f, .1f, .1f, .1f, .12f); r(.73f, .52f, .08f, .1f, .1f, .1f, .12f); r(.29f, .23f, .1f, .08f, .1f, .1f, .12f); r(.61f, .23f, .1f, .08f, .1f, .1f, .12f); break;
             case RESTAURANT: // Gabel, Teller, Messer
                 sr.setColor(1, 1, 1, 1); sr.circle(ox + .5f * sz, oy + .5f * sz, .23f * sz, 24); sr.setColor(.95f, .72f, .3f, 1); sr.circle(ox + .5f * sz, oy + .5f * sz, .14f * sz, 20); r(.14f, .18f, .05f, .42f, .92f, .94f, .96f); r(.09f, .6f, .15f, .05f, .92f, .94f, .96f); for (int i = 0; i < 3; i++) r(.09f + i * .055f, .62f, .035f, .2f, .92f, .94f, .96f); r(.8f, .18f, .05f, .3f, .92f, .94f, .96f); r(.79f, .46f, .09f, .36f, .92f, .94f, .96f); break;
+            case ABENTEUER: // Bank mit Augen
+                r(.14f, .52f, .72f, .1f, .72f, .46f, .24f); r(.14f, .66f, .72f, .1f, .8f, .54f, .3f); r(.12f, .36f, .76f, .1f, .8f, .54f, .3f); r(.2f, .16f, .07f, .2f, .16f, .18f, .2f); r(.73f, .16f, .07f, .2f, .16f, .18f, .2f); circ(.4f, .68f, .075f, 1, 1, 1); circ(.6f, .68f, .075f, 1, 1, 1); circ(.415f, .67f, .035f, .05f, .05f, .08f); circ(.615f, .67f, .035f, .05f, .05f, .08f); break;
+            case ABENTEUER + 1: // Tresor
+                r(.18f, .18f, .64f, .64f, .62f, .67f, .74f); r(.25f, .25f, .5f, .5f, .4f, .45f, .52f); circ(.5f, .5f, .15f, .95f, .78f, .25f); circ(.5f, .5f, .08f, .4f, .45f, .52f); r(.47f, .3f, .06f, .4f, .95f, .78f, .25f); r(.3f, .47f, .4f, .06f, .95f, .78f, .25f); r(.24f, .12f, .12f, .06f, .3f, .33f, .38f); r(.64f, .12f, .12f, .06f, .3f, .33f, .38f); break;
+            case ABENTEUER + 2: // Kran mit Container
+                r(.22f, .12f, .09f, .74f, 1, .62f, .18f); r(.12f, .76f, .76f, .08f, 1, .62f, .18f); r(.66f, .5f, .03f, .28f, .9f, .92f, .95f); r(.46f, .26f, .42f, .24f, .85f, .25f, .2f); r(.54f, .26f, .03f, .24f, 1, 1, 1); r(.66f, .26f, .03f, .24f, 1, 1, 1); r(.78f, .26f, .03f, .24f, 1, 1, 1); r(.12f, .1f, .3f, .06f, .3f, .33f, .38f); break;
+            case ABENTEUER + 3: // Kugel und Mauer
+                r(.3f, .62f, .03f, .3f, .9f, .92f, .95f); circ(.315f, .48f, .17f, .16f, .18f, .22f); circ(.27f, .53f, .045f, .5f, .54f, .6f); for (int i = 0; i < 4; i++) r(.58f + (i % 2) * .04f, .14f + i * .16f, .28f - i * .03f, .13f, i % 2 == 0 ? .85f : .72f, .42f, .28f); r(.46f, .6f, .1f, .09f, .85f, .42f, .28f); r(.44f, .24f, .09f, .09f, .72f, .36f, .24f); break;
+            case ABENTEUER + 4: // Mensch im Wingsuit
+                tri(.5f, .74f, .08f, .5f, .4f, .3f, 1, .55f, .22f); tri(.5f, .74f, .92f, .5f, .6f, .3f, 1, .55f, .22f); tri(.38f, .36f, .62f, .36f, .5f, .08f, .97f, .95f, .88f); r(.42f, .32f, .16f, .4f, .16f, .2f, .3f); circ(.5f, .8f, .1f, 1, .84f, .66f); break;
+            case ABENTEUER + 5: // Ballon
+                circ(.5f, .62f, .29f, .95f, .3f, .25f); r(.42f, .34f, .16f, .57f, 1, .92f, .75f); tri(.27f, .46f, .73f, .46f, .5f, .22f, .95f, .3f, .25f); tri(.43f, .4f, .57f, .4f, .5f, .22f, 1, .92f, .75f); r(.41f, .08f, .18f, .13f, .66f, .43f, .22f); break;
+            case ABENTEUER + 6: // Schatzkarte
+                r(.14f, .18f, .72f, .64f, .93f, .84f, .63f); r(.14f, .18f, .72f, .12f, .6f, .78f, .85f); r(.24f, .56f, .14f, .14f, .7f, .48f, .36f); r(.44f, .6f, .1f, .08f, .7f, .48f, .36f); sr.setColor(.78f, .16f, .1f, 1); sr.rectLine(ox + .56f * sz, oy + .36f * sz, ox + .76f * sz, oy + .56f * sz, .06f * sz); sr.rectLine(ox + .76f * sz, oy + .36f * sz, ox + .56f * sz, oy + .56f * sz, .06f * sz); for (int i = 0; i < 3; i++) r(.26f + i * .1f, .38f + i * .03f, .05f, .03f, .55f, .24f, .12f); break;
+            case ABENTEUER + 7: // Kamera
+                r(.12f, .24f, .76f, .46f, .16f, .18f, .24f); r(.34f, .68f, .32f, .12f, .16f, .18f, .24f); circ(.5f, .47f, .18f, .85f, .88f, .92f); circ(.5f, .47f, .13f, .2f, .4f, .65f); circ(.45f, .52f, .04f, 1, 1, 1); r(.74f, .58f, .08f, .06f, 1, .85f, .3f); break;
             case HAUSTIER: // Pfote
                 sr.setColor(1, .93f, .82f, 1); sr.circle(ox + .5f * sz, oy + .36f * sz, .19f * sz, 20); sr.circle(ox + .25f * sz, oy + .53f * sz, .085f * sz, 14); sr.circle(ox + .41f * sz, oy + .7f * sz, .09f * sz, 14); sr.circle(ox + .59f * sz, oy + .7f * sz, .09f * sz, 14); sr.circle(ox + .75f * sz, oy + .53f * sz, .085f * sz, 14); break;
             case GESTEN: // winkende Hand

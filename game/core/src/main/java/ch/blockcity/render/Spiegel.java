@@ -22,15 +22,17 @@ import com.badlogic.gdx.utils.Array;
 final class Spiegel {
     /** Der Zeichner merkt sich, was ausser der Stadt im Bild war. Im Spiegelbild kommen dieselben Autos, Leute und Schiffe noch einmal. */
     static final class Zeichner extends ModelBatch {
-        final Array<ModelInstance> gemerkt = new Array<>(false, 256); final Array<Environment> licht = new Array<>(false, 256); boolean merken;
+        final Array<ModelInstance> gemerkt = new Array<>(false, 256); final Array<Environment> licht = new Array<>(false, 256); final Array<Matrix4> lage = new Array<>(false, 256); boolean merken;
+        /** Dasselbe Modell kann mehrmals an verschiedenen Orten stehen, darum merke ich mir den Ort dazu. */
+        void leer() { gemerkt.clear(); licht.clear(); merken = false; }
         Zeichner(com.badlogic.gdx.graphics.g3d.utils.ShaderProvider p) { super(p, new ShaderSorter()); }
-        @Override public void render(RenderableProvider r, Environment e) { if (merken && r instanceof ModelInstance m) { gemerkt.add(m); licht.add(e); } super.render(r, e); }
+        @Override public void render(RenderableProvider r, Environment e) { if (merken && r instanceof ModelInstance m) { int i = gemerkt.size; if (lage.size <= i) lage.add(new Matrix4()); lage.get(i).set(m.transform); gemerkt.add(m); licht.add(e); ch.blockcity.spass.Wiederholung.merke(m); } super.render(r, e); }
     }
     interface Szene { void himmel(PerspectiveCamera c); void stadt(PerspectiveCamera c, float weit, float nah); }
 
     private FrameBuffer bild; private FrameBufferCubemap wuerfel;
     private final PerspectiveCamera unten = new PerspectiveCamera(), rund = new PerspectiveCamera(90, 1, 1);
-    private final Matrix4 sicht = new Matrix4(), hilf = new Matrix4(); private final Vector3 v = new Vector3(), v2 = new Vector3();
+    private final Matrix4 alt = new Matrix4(), sicht = new Matrix4(), hilf = new Matrix4(); private final Vector3 v = new Vector3(), v2 = new Vector3();
     private Texture leer; private Cubemap leerW;
     private boolean zeichnet; private float an, ebene, warte, anW; private boolean wasser; private int takt, seite, seiten;
 
@@ -74,7 +76,7 @@ final class Spiegel {
             unten.position.set(c.position.x, 2 * ebene - c.position.y, c.position.z); unten.direction.set(c.direction.x, -c.direction.y, c.direction.z); unten.up.set(-c.up.x, c.up.y, -c.up.z); unten.update();
             bild.begin(); Gdx.gl.glClearColor(.5f, .6f, .7f, 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); s.himmel(unten);
             b.merken = false; b.begin(unten); s.stadt(unten, stufe > 1 ? 330 : 220, stufe > 1 ? 130 : 70);
-            for (int i = 0; i < b.gemerkt.size; i++) { ModelInstance m = b.gemerkt.get(i); m.transform.getTranslation(v); if (v.len2() > 1 && v.dst2(c.position) > 130 * 130) continue; b.render(m, b.licht.get(i)); }
+            for (int i = 0; i < b.gemerkt.size; i++) { ModelInstance m = b.gemerkt.get(i); Matrix4 l = b.lage.get(i); l.getTranslation(v); if (v.len2() > 1 && v.dst2(c.position) > 130 * 130) continue; alt.set(m.transform); m.transform.set(l); b.render(m, b.licht.get(i)); m.transform.set(alt); }
             b.end(); bild.end(); sicht.set(unten.combined);
         }
         // Eine Seite des Würfels für die Autos

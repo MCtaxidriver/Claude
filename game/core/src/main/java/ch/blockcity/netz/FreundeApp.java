@@ -83,8 +83,8 @@ public final class FreundeApp extends PhoneApp {
         float bh = Math.min(th * 2.6f, h * .16f), l2 = m * .6f, by = y + m;
         boolean geht = n.leute.size > 0;
         // Fangis und Wettrennen gelten für alle, die Spiele am Tisch sind für zwei
-        String[] was = {n.faenger != 0 ? "STOPPEN" : "FANGIS", "RENNEN", "RÄUBER", "BILLARD", "DARTS"};
-        for (int i = 0; i < was.length; i++) btn(hud, rx + i * (rw + l2) / 5, by, (rw - 4 * l2) / 5, bh, was[i], .75f, geht ? i < 2 ? .75f : .5f : .3f, geht ? i == 0 ? .3f : i == 1 ? .5f : .25f : .3f, geht ? i < 2 ? .15f : .6f : .32f, SPIEL0 + i);
+        String[] was = {n.faenger != 0 ? "STOPPEN" : "FANGIS", "RENNEN", "RÄUBER", "BILLARD", "DARTS", "VERSTECKIS"};
+        for (int i = 0; i < was.length; i++) btn(hud, rx + i * (rw + l2) / 6, by, (rw - 5 * l2) / 6, bh, was[i], .75f, geht ? i < 2 ? .75f : .5f : .3f, geht ? i == 0 ? .3f : i == 1 ? .5f : .25f : .3f, geht ? i < 2 ? .15f : .6f : .32f, SPIEL0 + i);
         by += bh + l2;
         boolean teilt = n.truppe.teilen;
         float b4 = (rw - 3 * l2) / 4; btn(hud, rx + b4 + l2, by, b4, bh * .85f, Gemeinsam.frieden() ? "FRIEDEN: EIN" : "FRIEDEN: AUS", .75f, Gemeinsam.frieden() ? .15f : .25f, Gemeinsam.frieden() ? .5f : .3f, .35f, FRIEDE); btn(hud, rx + 2 * (b4 + l2), by, b4, bh * .85f, Gemeinsam.leihen() ? "AUTOS LEIHEN: EIN" : "AUTOS LEIHEN: AUS", .75f, Gemeinsam.leihen() ? .15f : .25f, Gemeinsam.leihen() ? .5f : .3f, .35f, LEIHE); btn(hud, rx + 3 * (b4 + l2), by, b4, bh * .85f, "SCHREIBEN", .8f, .2f, .42f, .65f, CHAT);
@@ -118,7 +118,7 @@ public final class FreundeApp extends PhoneApp {
                 @Override public void input(String text) { Gdx.app.postRunnable(() -> n.nenne(text)); }
                 @Override public void canceled() { }
             }, "Wie heisst du?", n.name, "Höchstens 12 Zeichen");
-            case SPIEL0, SPIEL0 + 1, SPIEL0 + 2, SPIEL0 + 3, SPIEL0 + 4 -> {
+            case SPIEL0, SPIEL0 + 1, SPIEL0 + 2, SPIEL0 + 3, SPIEL0 + 4, SPIEL0 + 5 -> {
                 if (n.leute.size == 0) { say("DAFÜR MUSS NOCH JEMAND DA SEIN", 2.5f); return; }
                 closePhone.run();
                 switch (id - SPIEL0) {
@@ -126,6 +126,7 @@ public final class FreundeApp extends PhoneApp {
                     case 1 -> n.rennenStarten();
                     case 2 -> { Raeuber r = Raeuber.get(world); if (r.laeuft) r.stoppen(); else r.starten(); }
                     case 3 -> n.truppe.einladen("billard");
+                    case 5 -> ch.blockcity.spass.Versteckis.get(world).starten();
                     default -> n.truppe.einladen("darts");
                 }
             }

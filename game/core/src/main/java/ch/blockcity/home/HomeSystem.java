@@ -392,7 +392,7 @@ public class HomeSystem implements GameSystem {
         raeumen(h);
         if (schauwagen != null) { schauwagen.removed = true; schauwagen = null; }
         unten = null; w.city.keller = null; hallenBild = null;
-        if (halle != null) { halle.dispose(); halle = null; }
+        if (halle != null) { ch.blockcity.spass.Wiederholung.leeren(); halle.dispose(); halle = null; }
         if (ichAuch) { w.player.pos.set(h.garage.x, h.oy + .05f, h.garage.z); w.player.vel.setZero(); w.player.yaw = MathUtils.PI; w.camera.snapTo(w); }
     }
     private Car schauwagen;

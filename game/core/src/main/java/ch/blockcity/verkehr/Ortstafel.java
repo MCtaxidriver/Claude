@@ -16,6 +16,8 @@ public final class Ortstafel implements GameSystem, Hud.Overlay {
     public static Ortstafel get(GameWorld w) { return w.system(Ortstafel.class); }
     /** Steht gerade gross ein Ortsname oben im Bild? */
     public boolean zeigtTitel() { return zeit > 0 && zeigt >= 0; }
+    /** Der Ort, der dieser Stelle am nächsten liegt. */
+    public static String name(GameWorld w, float x, float z) { int b = 0; float bd = 1e18f; for (int i = 0; i < ORTE.length; i++) { float dx = (Float) ORTE[i][1] - x, dz = (Float) ORTE[i][2] - z, d = (float) Math.sqrt(dx * dx + dz * dz) - (Float) ORTE[i][3]; if (d < bd) { bd = d; b = i; } } return (String) ORTE[b][0]; }
     private static int bei(float x, float z) { int b = -1; float bd = 1; for (int i = 0; i < ORTE.length; i++) { float r = (Float) ORTE[i][3], d = ((Float) ORTE[i][1] - x) * ((Float) ORTE[i][1] - x) + ((Float) ORTE[i][2] - z) * ((Float) ORTE[i][2] - z); d /= r * r; if (d < bd) { bd = d; b = i; } } return b; }
     @Override public void update(GameWorld world, float dt) {
         if (zeit > 0) zeit -= dt; if ((takt -= dt) > 0) return; takt = .4f; var p = w.player; if (p.dead || w.city.fremd != null || w.city.keller != null || p.pos.y > 260 || Netzplan.get(w).karte.laeuft()) return; int b = bei(p.pos.x, p.pos.z); if (b < 0 || b == ort) return; ort = b; if (w.time < 6 || w.time - zuletzt[b] < 150) { zuletzt[b] = w.time; return; } zuletzt[b] = w.time; zeigt = b; zeit = 4.6f;
