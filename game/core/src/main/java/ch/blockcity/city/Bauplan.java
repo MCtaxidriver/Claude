@@ -301,7 +301,7 @@ public final class Bauplan {
         float[] q = pal[(int) (hash(bd.x0, bd.z0, 81) * 5) % 5];
         float px = alongX ? cx : cx + w * 0.3f, pz = alongX ? cz + d * 0.3f : cz;
         float sx = alongX ? pw : 0.4f, sz = alongX ? 0.4f : pw;
-        box(px, h + 1.2f, pz, sx, 2.4f, sz, 0.25f, 0.25f, 0.28f);
+        box(px, h + 1.2f, pz, sx - .06f, 2.4f, sz - .06f, 0.25f, 0.25f, 0.28f);
         box(px, h + 4.2f, pz, sx, 4f, sz, q[0], q[1], q[2]);
         box(px + (alongX ? 0 : 0.25f), h + 4.2f, pz + (alongX ? 0.25f : 0), alongX ? pw * 0.7f : 0.15f, 2.6f, alongX ? 0.15f : pw * 0.7f, 1f, 1f, 1f);
     }

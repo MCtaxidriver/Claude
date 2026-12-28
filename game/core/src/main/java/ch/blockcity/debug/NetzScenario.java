@@ -175,6 +175,7 @@ final class NetzScenario {
             case "lose" -> System.out.println(ch.blockcity.world.LoseSachen.get(w).debug(b[1]));
             case "leiter" -> System.out.println(ch.blockcity.innen.Leitern.get(w).debug(b[1]));
             case "schnee" -> ch.blockcity.world.Winter.vorgabe = Integer.parseInt(b[1]);
+            case "ebenen" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.ebenen(Float.parseFloat(b[1])));
             case "stuecke" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.alleBauen());
             case "punkte" -> System.out.println("[PUNKTE] " + ch.blockcity.render.CityRenderer.statVerts + " in " + ch.blockcity.render.CityRenderer.statLive + " fps " + com.badlogic.gdx.Gdx.graphics.getFramesPerSecond());
             case "tempo" -> w.player.vehicle.speed = Float.parseFloat(b[1]);

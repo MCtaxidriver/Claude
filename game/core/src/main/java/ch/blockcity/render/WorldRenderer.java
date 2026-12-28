@@ -29,6 +29,9 @@ public class WorldRenderer implements Disposable {
                 .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;\n#ifdef specularFlag\nvarying vec3 v_sonne;\n#endif")
                 // Umgebungslicht: von oben heller als von der Seite und von unten, sonst verschwimmen Kanten im Schatten
                 .replace("vec3 ambientLight = u_ambientLight;", "vec3 ambientLight = u_ambientLight * (0.93 + 0.15 * normal.y + 0.06 * normal.x);")
+                // Weit weg vom Kartenursprung ist die gemeinsame Matrix zu ungenau, dann flackern Scheiben vor der Wand. Darum zuerst die Kamera abziehen
+                .replace("uniform mat4 u_projViewTrans;", "uniform mat4 u_projViewTrans;\nuniform mat4 u_projTrans;\nuniform mat4 u_viewTrans;")
+                .replace("gl_Position = u_projViewTrans * pos;", "#ifdef cameraPositionFlag\n\tgl_Position = u_projTrans * vec4((u_viewTrans * vec4(pos.xyz - u_cameraPosition.xyz, 0.0)).xyz, 1.0);\n#else\n\tgl_Position = u_projViewTrans * pos;\n#endif")
                 .replace("u_shadowMapProjViewTrans * pos;", "u_shadowMapProjViewTrans * (pos + vec4(normalize(u_normalMatrix * a_normal) * 0.14, 0.0));")
                 .replace("v_fog = min(fog, 1.0);", "v_fog = min(fog, 1.0);\nv_hoch = smoothstep(" + Fernsicht.TIEF + ", " + Fernsicht.HOCH + ", pos.y);");
         c.vertexShader = Glanz.ecken(c.vertexShader);

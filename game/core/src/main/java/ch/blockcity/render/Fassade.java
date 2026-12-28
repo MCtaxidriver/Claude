@@ -53,11 +53,11 @@ final class Fassade {
             float in = stufen[k][0], a0 = (dir < 2 ? b.x0 : b.z0) * CELL + in, a1 = (dir < 2 ? b.x1 : b.z1) * CELL - in, wand = dir == 0 ? b.z1 * CELL - in : dir == 1 ? b.z0 * CELL + in : dir == 2 ? b.x1 * CELL - in : b.x0 * CELL + in, v = vor(dir);
             if (zu(b, dir)) continue;
             if (k == 0) { // Sockel, vor der Tür unterbrochen
-                rgb(stadt ? 0x8d877c : klein ? 0x9a8f80 : 0x5c6066, 1); if (dir == td) { float m = dir < 2 ? t.x : t.z, h = t.breite / 2 + .2f; if (m - h > a0) r.vface(dir, wand + v * .03f, a0, m - h, 0, .55f); if (m + h < a1) r.vface(dir, wand + v * .03f, m + h, a1, 0, .55f); } else r.vface(dir, wand + v * .03f, a0, a1, 0, .55f);
+                rgb(stadt ? 0x8d877c : klein ? 0x9a8f80 : 0x5c6066, 1); if (dir == td) { float m = dir < 2 ? t.x : t.z, h = t.breite / 2 + .2f; if (m - h > a0) r.vface(dir, wand + v * .018f, a0, m - h, 0, .55f); if (m + h < a1) r.vface(dir, wand + v * .018f, m + h, a1, 0, .55f); } else r.vface(dir, wand + v * .018f, a0, a1, 0, .55f);
             }
             if (!klein) { rgb(stadt ? 0xe9e2d2 : 0xb8bcc2, 1); leiste(dir, wand, a0 - .2f, a1 + .2f, stufen[k][2] - .32f, stufen[k][2] + .06f, .26f); }
             if (stadt && k == 0 && b.height > 8 && stil != 1 && stil != 4) { rgb(0xe9e2d2, .96f); leiste(dir, wand, a0, a1, 3.38f, 3.54f, .13f); }
-            if (stadt && k == 0 && hash(b.x0, b.z0, 66) < .55f) { rgb(0xe9e2d2, .93f); for (float y = .6f; y < Math.min(13, stufen[0][2] - .9f); y += 1.1f) { r.vface(dir, wand + v * .035f, a0, a0 + .75f, y, y + .7f); r.vface(dir, wand + v * .035f, a1 - .75f, a1, y, y + .7f); } } // Ecksteine
+            if (stadt && k == 0 && hash(b.x0, b.z0, 66) < .55f) { rgb(0xe9e2d2, .93f); for (float y = .6f; y < Math.min(13, stufen[0][2] - .9f); y += 1.1f) { r.vface(dir, wand + v * .025f, a0, a0 + .75f, y, y + .7f); r.vface(dir, wand + v * .025f, a1 - .75f, a1, y, y + .7f); } } // Ecksteine
             if (k == 0 && dir != td && hash(b.x0 + dir, b.z0, 67) < (klein ? .3f : stadt ? .2f : 0)) { // Efeu klettert an einer Ecke hoch
                 float hoch = Math.min(b.height - 1, 2.4f + b.height * .5f); for (int i = 0; i < 3; i++) for (float y = 0; y < hoch * (1 - i * .24f); y += .62f) { float q = hash(b.x0 * 5 + i, (int) (y * 7) + dir, 68); if (q < .16f + .5f * y / hoch * (i + 1) * .5f) continue; int[] g = winter ? new int[]{0x55683f, 0x47583a, 0x6a6444} : new int[]{0x4a9440, 0x3f7f35, 0x63a84c}; rgb(wahl(g, q * 7 % 1), 1); float m = a0 + .08f + i * .42f + (q - .5f) * .16f; leiste(dir, wand, m, m + .44f, y, y + .62f, .08f + .12f * q); }
             }

@@ -12,8 +12,10 @@ public final class InselBauten {
     private void farbe(int c) { r.farbe((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f); }
     private void b(int c,float x,float y,float z,float w,float h,float d) {
         farbe(c);
-        r.box(x,y,z,w,h,d);
+        // Jeder spätere Quader ist um Haaresbreite grösser, damit nie zwei Flächen genau aufeinander liegen und flackern
+        float e=.004f*(1+nr++%9); r.box(x,y,z,w+e,h+e,d+e);
     }
+    private int nr;
     private void linie(int c,float x,float z,float w,float d,float y) {
         farbe(c);
         r.flat(x-w*.5f,z-d*.5f,x+w*.5f,z+d*.5f,y);
@@ -27,6 +29,7 @@ public final class InselBauten {
     }
 
     void bau(Building h) {
+        nr=0;
         float x=(h.x0+h.x1)*4, z=(h.z0+h.z1)*4, w=(h.x1-h.x0)*8, d=(h.z1-h.z0)*8;
         switch (h.name) {
             case "Scheune" -> {

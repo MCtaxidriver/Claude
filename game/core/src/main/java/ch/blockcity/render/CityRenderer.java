@@ -305,6 +305,24 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         for (int i = 0; i < CHUNKS * CHUNKS; i++) { if (details[i] != null) continue; try { buildDetail(i % CHUNKS, i / CHUNKS); } catch (RuntimeException e) { return "[STUECKE] FEHLER bei " + i % CHUNKS + "," + i / CHUNKS + " " + e; } n++; summe += detailVerts[i]; if (detailVerts[i] > groesstes) { groesstes = detailVerts[i]; wo = i; } for (var m : detailModels[i].meshes) netz = Math.max(netz, m.getNumVertices()); statVerts -= detailVerts[i]; detailVerts[i] = 0; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; }
         return "[STUECKE] " + n + " gebaut, Schnitt " + summe / n + ", grösstes " + groesstes + " bei " + wo % CHUNKS + "," + wo / CHUNKS + ", grösstes Netz " + netz + ", " + (System.nanoTime() - t) / 1000000f / n + " ms pro Stück";
     }
+    /** Nur für Tests: sucht senkrechte Flächen verschiedener Farbe, die in derselben Ebene liegen und darum flackern. */
+    public String ebenen(float nahe) {
+        java.util.TreeMap<String, int[]> zahl = new java.util.TreeMap<>(); java.util.HashMap<String, String> wo = new java.util.HashMap<>(); int summe = 0;
+        for (int i = 0; i < CHUNKS * CHUNKS; i++) {
+            if (chunkBd[i] == null) continue; boolean b0 = models[i] == null, d0 = details[i] == null; if (b0) build(i % CHUNKS, i / CHUNKS); if (d0) buildDetail(i % CHUNKS, i / CHUNKS);
+            java.util.HashMap<Long, java.util.ArrayList<float[]>> fach = new java.util.HashMap<>();
+            for (int q = 0; q < 2; q++) for (Node n : (q == 0 ? instances[i] : details[i]).nodes) for (NodePart np : n.parts) {
+                String mat = np.material.id; if (mat.equals("schein") || np.meshPart.size == 0) continue; var me = np.meshPart.mesh; int vs = me.getVertexSize() / 4, sz = np.meshPart.size; short[] ix = new short[sz]; me.getIndices(np.meshPart.offset, sz, ix, 0); float[] v = new float[me.getNumVertices() * vs]; me.getVertices(v); int no = me.getVertexAttribute(Usage.Normal).offset / 4, co = me.getVertexAttribute(Usage.ColorPacked).offset / 4;
+                for (int k = 0; k + 5 < sz; k += 6) {
+                    int o = (ix[k] & 0xffff) * vs; float nx = v[o + no], nz = v[o + no + 2]; int dir = nz > .99f ? 0 : nz < -.99f ? 1 : nx > .99f ? 2 : nx < -.99f ? 3 : -1; if (dir < 0) continue; float a0 = 1e9f, a1 = -1e9f, y0 = 1e9f, y1 = -1e9f, f = dir < 2 ? v[o + 2] : v[o]; for (int e = 0; e < 6; e++) { int u = (ix[k + e] & 0xffff) * vs; float a = dir < 2 ? v[u] : v[u + 2]; a0 = Math.min(a0, a); a1 = Math.max(a1, a); y0 = Math.min(y0, v[u + 1]); y1 = Math.max(y1, v[u + 1]); }
+                    float[] neu = {f, a0, a1, y0, y1, v[o + co], mat.hashCode()}; long z = Math.round(f / .1f); for (long g = z - 1; g <= z + 1; g++) { var l = fach.get(g * 4 + dir); if (l == null) continue; for (float[] w : l) { if (Math.abs(w[0] - f) > nahe || w[5] == neu[5] && w[6] == neu[6]) continue; float ba = Math.min(a1, w[2]) - Math.max(a0, w[1]), bh = Math.min(y1, w[4]) - Math.max(y0, w[3]); if (ba < .08f || bh < .08f || ba * bh < .1f) continue; summe++; String key = mat(w[6]) + "/" + mat + String.format(" %.3f %06x %06x", Math.abs(w[0] - f), Float.floatToRawIntBits(w[5]) & 0xffffff, Float.floatToRawIntBits(neu[5]) & 0xffffff); zahl.computeIfAbsent(mat(w[6]) + "/" + mat, t -> new int[1])[0]++; int nr = city.buildingId[idx(cellOf(dir < 2 ? (a0 + a1) / 2 : f - (dir == 2 ? .3f : -.3f)), cellOf(dir < 2 ? f - (dir == 0 ? .3f : -.3f) : (a0 + a1) / 2))]; String hn = nr < 0 ? "-" : String.valueOf(city.buildings.get(nr).name) + "/" + city.buildings.get(nr).kind; key += " " + hn; wo.merge(key, "x:" + Math.round(dir < 2 ? (a0 + a1) / 2 : f) + "," + Math.round(dir < 2 ? f : (a0 + a1) / 2) + " y" + Math.round(Math.max(y0, w[3]) * 10) / 10f + " " + Math.round(ba * 10) / 10f + "x" + Math.round(bh * 10) / 10f, (p1, p2) -> p1); zahl.computeIfAbsent("~" + key, t -> new int[1])[0]++; } } fach.computeIfAbsent(z * 4 + dir, t -> new java.util.ArrayList<>()).add(neu);
+                }
+            }
+            if (d0) { statVerts -= detailVerts[i]; detailVerts[i] = 0; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; } if (b0) { statLive--; statVerts -= baseVerts[i]; baseVerts[i] = 0; models[i].dispose(); models[i] = null; instances[i] = null; if (farModels[i] != null) { farModels[i].dispose(); farModels[i] = null; fars[i] = null; } }
+        }
+        StringBuilder s = new StringBuilder("[EBENEN] " + summe + "\n"); zahl.entrySet().stream().sorted((x, y) -> y.getValue()[0] - x.getValue()[0]).limit(70).forEach(e -> s.append("[EBENEN] ").append(e.getValue()[0]).append(" ").append(e.getKey()).append(" ").append(e.getKey().startsWith("~") ? wo.get(e.getKey().substring(1)) : "").append("\n")); return s.toString();
+    }
+    private static String mat(float h) { for (String m : new String[]{"c", "base", "props", "zier", "glas", "win", "lamp", "wasser", "sea"}) if ((float) m.hashCode() == h) return m; return "?"; }
     /** In dieser Zelle hat sich etwas geändert: Das Stück mit den Kleinteilen baue ich sofort neu. */
     public void neuBauen(int x, int z) { int i = z / CHUNK * CHUNKS + x / CHUNK; if (details[i] == null) return; statVerts -= detailVerts[i]; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; buildDetail(x / CHUNK, z / CHUNK); }
     /** Ein Netz fasst höchstens 65535 Ecken. Wird es eng, beginne ich ein neues. */
@@ -1384,7 +1402,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             }
             if (bd.sign != SIGN_NONE) { // Leuchtleiste unter dem Schild
                 p.setColor(1f, 0.95f, 0.85f, 1);
-                box(cx, 4.35f, bd.z0 * CELL - 0.3f, 6.4f, 0.12f, 0.2f);
+                box(cx, 4.35f, bd.z0 * CELL - 0.3f, 6.44f, 0.12f, 0.24f);
             }
         }
     }

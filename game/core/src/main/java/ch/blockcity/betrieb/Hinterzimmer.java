@@ -32,7 +32,7 @@ public final class Hinterzimmer implements GameSystem, Hud.Overlay {
     private static final int[] WERT = {0, 260, 600, 1300, 2600, 5200, 10400, 21000, 42000}, AUSBAU = {0, 0, 7000, 18000, 42000, 90000, 200000, 430000, 900000};
     public static final String[] WARE = {"", "Plastikuhren", "Uhren mit Goldrand", "Fast echte Handtaschen", "Autogramme", "Gemälde, noch feucht", "Vasen von gestern", "Kronjuwelen aus Glas", "Der Mond, in Teilen"};
     /** Wer kauft: Name, Faktor, Risiko, Weg in Metern. */
-    public static final String[] KUNDE = {"TOURISTENBUS", "HERR IM REGENMANTEL", "GROSSKUNDE"}; public static final float[] FAKTOR = {1, 1.4f, 2}, RISIKO = {.04f, .14f, .32f}, HITZE = {.1f, .17f, .3f}; private static final int[] WEG = {220, 420, 650};
+    public static final String[] KUNDE = {"TOURISTENBUS", "HERR IM REGENMANTEL", "GROSSKUNDE"}; public static final float[] FAKTOR = {1.5f, 2.4f, 3.6f}, RISIKO = {.03f, .1f, .22f}, HITZE = {.08f, .14f, .24f}; private static final int[] WEG = {220, 420, 650};
     private static final float MINUTEN = 4; // so viele Minuten Arbeit passen ins Lager
     private static final Color GOLD = new Color(1, .85f, .3f, 1), GRUEN = new Color(.45f, 1, .6f, 1), ROT = new Color(1, .45f, .4f, 1);
     private final GameWorld w; private final Preferences p; public boolean mein, kurier; public int stufe; public float lager, hitze, zu; private float topf, spar;
@@ -49,12 +49,13 @@ public final class Hinterzimmer implements GameSystem, Hud.Overlay {
     public int ware() { return Math.round(lager * WERT[stufe]); }
     public int voll() { return Math.round(MINUTEN * WERT[stufe]); }
     public int zahlt(int k) { return Math.round(ware() * FAKTOR[k] / 10) * 10; }
-    public float risiko(int k) { return Math.min(.75f, RISIKO[k] + hitze * .25f); }
+    public float risiko(int k) { return Math.min(.75f, RISIKO[k] + hitze * .2f); }
     public int proMinute() { return mein && kurier && zu <= 0 ? Math.round(wert() * .62f / 10) * 10 : 0; }
     public int kurierPreis() { return Math.max(4000, wert() * 12); }
     public int ausbauPreis() { return stufe >= STUFEN ? 0 : AUSBAU[stufe + 1]; }
     public int nachher() { return stufe >= STUFEN ? wert() : WERT[stufe + 1]; }
-    public int schmierPreis() { return Math.max(500, Math.round(wert() * 4 * hitze / 100) * 100); }
+    /** Volle Hitze kostet so viel, wie der Keller in einer Minute herstellt. Selber verkaufen soll sich klar lohnen. */
+    public int schmierPreis() { return Math.max(50, Math.round(wert() * hitze / 10) * 10); }
 
     // ---------------------------------------------------------------- Knöpfe
     public boolean kaufen() { if (mein || !w.spendMoney(KAUF, "Keller mit Hinterausgang")) return false; mein = true; stufe = 1; lager = 1.5f; hitze = 0; merke(); AudioSystem.play(w, "cash", 1); return true; }
@@ -89,7 +90,7 @@ public final class Hinterzimmer implements GameSystem, Hud.Overlay {
     }
     private void uebergabe() {
         int k = kunde; boolean falle = MathUtils.random() < risiko(k); hitze = Math.min(1, hitze + HITZE[k]);
-        if (falle) { w.toast("Zivilfahndung! Der Kunde zeigt dir seinen Ausweis. Lauf!", 5, ROT); AudioSystem.play(w, "gescheitert", 1); w.wantedLevel = Math.max(w.wantedLevel, k == 2 ? 3 : 2); WantedSystem ws = WantedSystem.get(w); if (ws != null) { ws.heat = Math.max(ws.heat, w.wantedLevel); ws.lastX = ort.x; ws.lastZ = ort.z; } if (figur != null) ch.blockcity.npc.Sprechblasen.sag(w, figur, "Hände hoch! Das ist Plastik!", true); }
+        if (falle) { lager = Math.min(MINUTEN, lager + summe / FAKTOR[k] / wert() / 2); w.toast("Zivilfahndung! Lauf! Die halbe Ware hast du noch.", 5, ROT); AudioSystem.play(w, "gescheitert", 1); w.wantedLevel = Math.max(w.wantedLevel, k == 2 ? 3 : 2); WantedSystem ws = WantedSystem.get(w); if (ws != null) { ws.heat = Math.max(ws.heat, w.wantedLevel); ws.lastX = ort.x; ws.lastZ = ort.z; } if (figur != null) ch.blockcity.npc.Sprechblasen.sag(w, figur, "Hände hoch! Das ist Plastik!", true); }
         else { w.addMoney(summe, WARE[stufe]); AudioSystem.play(w, "cash", 1); w.toast(new String[]{"Die Reisegruppe ist begeistert.", "Der Herr verschwindet im Nebel. Es ist gar kein Nebel.", "Madame Zirkon nickt. Das ist ein gutes Zeichen."}[k], 4, GRUEN); Achievements.gib(w, "Kofferträger"); }
         Statist f = figur; figur = null; schluss(); if (f != null) weg = f; wegT = 6; if (hitze >= 1) razzia();
     }
