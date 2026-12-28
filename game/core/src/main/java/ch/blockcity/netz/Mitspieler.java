@@ -51,6 +51,8 @@ public final class Mitspieler extends Character {
     public String zielName = "";
     /** Zustand seines Autos: Leben 0 bis 1, Merker 1 Wrack, 2 Sirene, 4 Hupe, 8 bremst. Antwortzeit in ms, -1 unbekannt. */
     public float autoLeben = 1; public int autoMerker, ping = -1;
+    /** Beim Versteckis: 0 ist ein Mensch, sonst ein Möbel. */
+    public int moebel;
     /** Hat ein Menü offen. */
     public boolean pausiert;
     private boolean zielt, neu = true;

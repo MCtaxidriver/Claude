@@ -248,6 +248,7 @@ public final class Netz {
             case "KS", "KR" -> ch.blockcity.anlass.Katastrophe.get(welt).vonNetz(m, p);
             case "BA", "BJ", "BP", "BZ", "BK", "BT", "BE" -> ch.blockcity.fussball.Stadion.get(welt).vonNetz(m, p);
             case "HA", "HR" -> ch.blockcity.tier.Haustier.get(welt).vonNetz(m, p);
+            case "VK" -> ch.blockcity.spass.Versteckis.get(welt).lies(m, p);
             case "XA", "XB" -> ch.blockcity.spass.Abriss.get(welt).vonNetz(p);
             case "XK", "XS", "XD" -> ch.blockcity.verkehr.Hafenkran.get(welt).vonNetz(p);
             case "LO" -> ch.blockcity.world.LoseSachen.get(welt).vonNetz(p);

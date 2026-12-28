@@ -131,7 +131,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         ch.blockcity.netz.Netz n = netz();
         if (n == null) return;
         for (var m : n.leute) {
-            if (!m.hier(w)) continue;
+            if (!m.hier(w) || m.moebel > 0) continue;
             Color f = m.farbe;
             xf.apply(m.pos.x, m.pos.z);
             float x = xf.x, y = xf.y;
@@ -161,7 +161,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
     private void freundeNamen(GameWorld w, float s) {
         ch.blockcity.netz.Netz n = netz();
         if (n == null) return;
-        for (var m : n.leute) if (m.hier(w)) { xf.apply(m.pos.x, m.pos.z); hud.drawText(m.name, xf.x, xf.y + 21 * s + hud.textHeight(.6f), .6f, m.farbe, 1); }
+        for (var m : n.leute) if (m.hier(w) && m.moebel == 0) { xf.apply(m.pos.x, m.pos.z); hud.drawText(m.name, xf.x, xf.y + 21 * s + hud.textHeight(.6f), .6f, m.farbe, 1); }
     }
     // Zielliste (gruppiert), wird beim Oeffnen gebaut
     private CityMap.PointOfInterest[] rowPoi = new CityMap.PointOfInterest[0];
@@ -463,7 +463,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
         if (freund != null) { freund = null; return; }
         if (netz() != null) for (var m : netz().leute) {
-            if (!m.hier(w)) continue;
+            if (!m.hier(w) || m.moebel > 0) continue;
             xf.apply(m.pos.x, m.pos.z);
             if (Math.abs(xf.x - sx) < 16 * s && Math.abs(xf.y - sy) < 16 * s) { freund = m; sel = null; return; }
         }

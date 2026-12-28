@@ -198,12 +198,7 @@ public final class Strassenbild {
                 box(wx + 4, 0.6f, zc, 3f, 0.12f, 0.6f, 0.5f, 0.33f, 0.18f);
                 box(wx + 6.4f, 3.2f, zc + sg * 0.9f, 0.9f, 0.9f, 0.1f, 0.95f, 0.8f, 0.1f);
             } else { // Kiosk
-                float[][] pal = {{0.85f, 0.25f, 0.2f}, {0.2f, 0.6f, 0.4f}, {0.25f, 0.5f, 0.85f}};
-                float[] q = pal[(int) (hash(x, z, 73) * 3) % 3];
-                box(wx + 4, 1.2f, zc, 2.6f, 2.4f, 2f, q[0], q[1], q[2]);
-                box(wx + 4, 2.6f, zc, 3.2f, 0.3f, 2.6f, 0.95f, 0.95f, 0.9f);
-                box(wx + 4, 1.5f, zc - sg * 1.02f, 1.8f, 0.9f, 0.08f, 0.15f, 0.2f, 0.3f);
-                box(wx + 4, 0.95f, zc - sg * 1.1f, 2.2f, 0.12f, 0.35f, 0.5f, 0.33f, 0.18f);
+                moebel(Mobiliar.KIOSK, (int) (hash(x, z, 73) * 3) % 3, wx + 4, zc, 0, -sg);
             }
         }
     }
@@ -212,43 +207,13 @@ public final class Strassenbild {
         int art = Mobiliar.art(city, x, z, mob);
         if (art == Mobiliar.NICHTS) return;
         float px = mob[0], pz = mob[1], dx = mob[2], dz = mob[3];
-        boolean alongX = dz != 0;
-        switch (art) {
-            case Mobiliar.LATERNE: box(px, 3.1f, pz, .2f, 6.2f, .2f, .18f, .18f, .2f); break;
-            case Mobiliar.BANK: bank(px, pz, dx, dz); break;
-            case Mobiliar.KUEBEL: {
-                float h = hash(x, z, 8);
-                box(px, .4f, pz, 1.1f, .8f, 1.1f, .5f, .47f, .43f);
-                box(px, 1.15f, pz, 1.2f + h * .3f, .8f, 1.2f + h * .3f, .2f, .46f + h * .15f, .2f);
-                if (h > .35f && ch.blockcity.ui.Settings.quality > 0) for (int k = 0; k < 4; k++) { float q = hash(x + k, z, 9); box(px + (k % 2 - .5f) * .7f, 1.6f + h * .1f, pz + (k / 2 - .5f) * .7f, .3f, .22f, .3f, .95f, .35f + q * .55f, .3f + hash(z, x + k, 9) * .6f); }
-                break;
-            }
-            case Mobiliar.VELO: // Veloständer
-                for (int k = -1; k <= 1; k++) box(px + (alongX ? k * .8f : 0), .55f, pz + (alongX ? 0 : k * .8f), alongX ? .08f : 1f, .85f, alongX ? 1f : .08f, .6f, .63f, .67f);
-                break;
-            case Mobiliar.HYDRANT:
-                box(px, .5f, pz, .34f, .8f, .34f, .82f, .16f, .12f);
-                box(px, .75f, pz, alongX ? .62f : .26f, .2f, alongX ? .26f : .62f, .92f, .9f, .85f);
-                break;
-            default: break;
-        }
+        moebel(art, art == Mobiliar.KUEBEL ? (int) (hash(x, z, 8) * 3) : 0, px, pz, dx, dz);
     }
-
-    /** Sitzbank mit der Lehne von der Strasse weg. */
-    private void bank(float x, float z, float dx, float dz) {
-        boolean q = dz != 0;
-        float w = q ? 1.9f : .55f, d = q ? .55f : 1.9f;
-        box(x, .65f, z, w, .12f, d, .5f, .33f, .18f);
-        box(x - dx * .22f, 1f, z - dz * .22f, q ? w : .1f, .5f, q ? .1f : d);
-        for (int k = -1; k <= 1; k += 2) box(x + (q ? k * .8f : 0), .35f, z + (q ? 0 : k * .8f), q ? .1f : w, .5f, q ? d : .1f);
+    /** Setzt ein Stück aus {@link Moebel} so, dass seine Vorderseite nach (dx, dz) schaut. */
+    private void moebel(int art, int f, float x, float z, float dx, float dz) {
+        boolean quer = dx != 0; Moebel.baue((rgb, px, py, pz, w, h, d) -> box(x + px * dz + pz * dx, py, z - px * dx + pz * dz, quer ? d : w, h, quer ? w : d, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f), art, f);
     }
-
-    private void bench(float x, float z, boolean alongX) {
-        float w = alongX ? 1.9f : 0.55f, d = alongX ? 0.55f : 1.9f;
-        box(x, 0.65f, z, w, 0.12f, d, 0.5f, 0.33f, 0.18f);
-        if (alongX) { box(x, 1.0f, z + (z % CELL > 4 ? 0.22f : -0.22f), w, 0.5f, 0.1f); box(x - 0.8f, 0.3f, z, 0.1f, 0.6f, d); box(x + 0.8f, 0.3f, z, 0.1f, 0.6f, d); }
-        else { box(x + (x % CELL > 4 ? 0.22f : -0.22f), 1.0f, z, 0.1f, 0.5f, d); box(x, 0.3f, z - 0.8f, w, 0.6f, 0.1f); box(x, 0.3f, z + 0.8f, w, 0.6f, 0.1f); }
-    }
+    private void bench(float x, float z, boolean alongX) { moebel(Mobiliar.BANK, 0, x, z, alongX ? 0 : x % CELL > 4 ? -1 : 1, alongX ? z % CELL > 4 ? -1 : 1 : 0); }
 
     /** Blumen und hohes Gras auf der Wiese, in Gruppen statt gleichmässig verstreut. */
     private void wiese(int x, int z, float wx, float wz) {
@@ -276,11 +241,7 @@ public final class Strassenbild {
     }
 
     private void umbrella(float x, float z, float h) {
-        box(x, 1.4f, z, 0.14f, 2.8f, 0.14f, 0.85f, 0.85f, 0.85f);
-        float[][] pal = {{0.9f, 0.2f, 0.2f}, {0.2f, 0.5f, 0.9f}, {0.95f, 0.8f, 0.2f}, {0.2f, 0.75f, 0.5f}};
-        float[] q = pal[(int) (h * 1000) % 4];
-        box(x, 2.85f, z, 3.2f, 0.18f, 3.2f, q[0], q[1], q[2]);
-        box(x, 3.05f, z, 1.8f, 0.18f, 1.8f, q[0] * 0.9f, q[1] * 0.9f, q[2] * 0.9f);
+        moebel(Mobiliar.SCHIRM, (int) (h * 1000) % 4, x, z, 0, 1);
         box(x + 2.8f, 0.07f, z + 1.4f, 1.3f, 0.06f, 2.2f, 1f, 1f, 0.95f);
     }
 

@@ -157,6 +157,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.world.LoseSachen(this));
         systems.add(new ch.blockcity.world.Adressen(this));
         systems.add(new ch.blockcity.spass.Luft(this));
+        systems.add(new ch.blockcity.spass.Versteckis(this));
         systems.add(new ch.blockcity.spass.Abriss(this));
         systems.add(new ch.blockcity.anlass.Fasnacht(this));
         systems.add(new ch.blockcity.vehicles.Driftspur(this));

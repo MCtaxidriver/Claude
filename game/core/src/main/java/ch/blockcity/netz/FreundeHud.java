@@ -73,7 +73,7 @@ public final class FreundeHud implements Hud.Overlay {
         var cam = w.camera.cam;
         for (Mitspieler m : n.leute) {
             boolean da = w.npcs.contains(m, true);
-            if (!da || w.player.vehicle != null && w.player.vehicle == m.geist) continue;
+            if (!da || m.moebel > 0 || w.player.vehicle != null && w.player.vehicle == m.geist) continue;
             v.set(m.pos).add(0, m.vehicle != null ? 2.6f : 2.25f, 0);
             float weit = v.dst(cam.position), tief = (v.x - cam.position.x) * cam.direction.x + (v.y - cam.position.y) * cam.direction.y + (v.z - cam.position.z) * cam.direction.z;
             if (tief < .5f) continue;

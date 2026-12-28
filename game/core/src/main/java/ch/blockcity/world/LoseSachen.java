@@ -4,6 +4,7 @@ import ch.blockcity.GameWorld;
 import ch.blockcity.audio.AudioSystem;
 import ch.blockcity.city.CityMap;
 import ch.blockcity.city.Mobiliar;
+import ch.blockcity.city.Moebel;
 import ch.blockcity.entity.Car;
 import ch.blockcity.entity.Player;
 import ch.blockcity.entity.Vehicle;
@@ -72,12 +73,12 @@ public final class LoseSachen implements GameSystem {
     private void krach(Stueck s, float v) { if (klang > 0) return; klang = .12f; AudioSystem.playAt(s.art == Mobiliar.BANK || s.art == Mobiliar.KIOSK || s.art == Mobiliar.SCHIRM ? "door" : "crash", s.pos, Math.min(1, .3f + v * .04f)); }
 
     private Stueck loesen(int x, int z, int art, float ax, float az, float dx, float dz) {
-        while (stuecke.size >= GRENZE) zurueck(0); Stueck s = new Stueck(); s.art = art; s.x = x; s.z = z; s.r = art == Mobiliar.BANK || art == Mobiliar.VELO ? .85f : art == Mobiliar.KIOSK ? 1.3f : .55f; s.hoch = mitte(art); s.pos.set(ax, w.city.boden(ax, az) + s.hoch, az); s.q.setFromAxisRad(0, 1, 0, dx == 0 && dz == 0 ? 0 : MathUtils.atan2(dx, dz)); s.bild = new ModelInstance(modell(art, x, z));
+        while (stuecke.size >= GRENZE) zurueck(0); Stueck s = new Stueck(); s.art = art; s.x = x; s.z = z; s.r = art == Mobiliar.BANK || art == Mobiliar.VELO ? .85f : art == Mobiliar.KIOSK ? 1.3f : .55f; s.hoch = mitte(art); s.pos.set(ax, w.city.boden(ax, az) + s.hoch, az); s.q.setFromAxisRad(0, 1, 0, dx == 0 && dz == 0 ? 0 : MathUtils.atan2(dx, dz) + (art == Mobiliar.KIOSK ? MathUtils.PI : 0)); s.bild = new ModelInstance(modell(art, x, z));
         w.city.loesen(x, z, ax, az, art == Mobiliar.KIOSK || art == Mobiliar.SCHIRM ? 2 : 1.3f); if (CityRenderer.letzter != null) CityRenderer.letzter.neuBauen(x, z); stuecke.add(s); return s;
     }
     /** Die Stadt räumt auf: Das Stück steht wieder an seinem Platz. */
     private void zurueck(int i) { Stueck s = stuecke.removeIndex(i); w.city.aufstellen(s.x, s.z); if (CityRenderer.letzter != null) CityRenderer.letzter.neuBauen(s.x, s.z); }
-    private static float mitte(int art) { return switch (art) { case Mobiliar.LATERNE -> 3.1f; case Mobiliar.KIOSK -> 1.3f; case Mobiliar.SCHIRM -> 1.5f; case Mobiliar.KUEBEL -> .75f; default -> .6f; }; }
+    public static float mitte(int art) { return switch (art) { case Mobiliar.LATERNE -> 3.1f; case Mobiliar.KIOSK -> 1.3f; case Mobiliar.SCHIRM -> 1.5f; case Mobiliar.KUEBEL -> .75f; default -> .6f; }; }
 
     private void bewegen(Stueck s, float dt) {
         if (s.ruhe > .6f) return; s.v.y -= FALL * dt; s.pos.mulAdd(s.v, dt); hq.setFromAxis(s.achse, s.dreh * dt); s.q.mulLeft(hq).nor();
@@ -94,17 +95,10 @@ public final class LoseSachen implements GameSystem {
     private static float halb(int art, int i) { return switch (art) { case Mobiliar.BANK -> i == 0 ? .95f : i == 1 ? .6f : .28f; case Mobiliar.VELO -> i == 0 ? .84f : i == 1 ? .42f : .5f; case Mobiliar.KUEBEL -> i == 1 ? .75f : .6f; case Mobiliar.HYDRANT -> i == 1 ? .4f : .24f; case Mobiliar.LATERNE -> i == 1 ? 3.1f : .3f; case Mobiliar.KIOSK -> i == 0 ? 1.5f : i == 1 ? 1.35f : 1.2f; default -> i == 1 ? 1.45f : 1.3f; }; }
 
     // ---------------------------------------------------------------- Bild
-    private com.badlogic.gdx.graphics.g3d.Model modell(int art, int x, int z) {
+    /** Auch das Versteckis leiht sich hier seine Bänke. */
+    public com.badlogic.gdx.graphics.g3d.Model modell(int art, int x, int z) {
         int f = art == Mobiliar.KUEBEL ? (int) (Mobiliar.hash(x, z, 8) * 3) : art == Mobiliar.KIOSK ? (int) (Mobiliar.hash(x, z, 73) * 3) % 3 : art == Mobiliar.SCHIRM ? (int) (Mobiliar.hash(x, z, 19) * 1000) % 4 : 0, k = art * 10 + f; com.badlogic.gdx.graphics.g3d.Model m = modelle.get(k); if (m != null) return m; Bau b = new Bau(); float o = -mitte(art);
-        switch (art) {
-            case Mobiliar.BANK -> { b.q(0x80542e, 0, .65f + o, 0, 1.9f, .12f, .55f).q(0x80542e, 0, 1 + o, -.22f, 1.9f, .5f, .1f); for (int s = -1; s <= 1; s += 2) b.q(0x6a4526, s * .8f, .35f + o, 0, .1f, .5f, .55f); }
-            case Mobiliar.VELO -> { for (int s = -1; s <= 1; s++) b.q(0x99a1ab, s * .8f, .55f + o, 0, .08f, .85f, 1); }
-            case Mobiliar.KUEBEL -> { b.q(0x80786e, 0, .4f + o, 0, 1.1f, .8f, 1.1f).q(0x338038, 0, 1.15f + o, 0, 1.3f, .8f, 1.3f); if (f > 0) for (int s = 0; s < 4; s++) b.q(s % 2 == 0 ? 0xf08070 : 0xf2c0a0, (s % 2 - .5f) * .7f, 1.62f + o, (s / 2 - .5f) * .7f, .3f, .22f, .3f); }
-            case Mobiliar.HYDRANT -> b.q(0xd1291f, 0, .5f + o, 0, .34f, .8f, .34f).q(0xebe6d9, 0, .75f + o, 0, .62f, .2f, .26f);
-            case Mobiliar.LATERNE -> b.q(0x2e2e33, 0, 3.1f + o, 0, .2f, 6.2f, .2f).q(0xfff2bf, 0, 6.3f + o, .5f, .5f, .3f, 1);
-            case Mobiliar.KIOSK -> { int[] c = {0xd94033, 0x339966, 0x4080d9}; b.q(c[f], 0, 1.2f + o, 0, 2.6f, 2.4f, 2).q(0xf2f2e6, 0, 2.6f + o, 0, 3.2f, .3f, 2.6f).q(0x26334d, 0, 1.5f + o, 1.02f, 1.8f, .9f, .08f).q(0x80542e, 0, .95f + o, 1.1f, 2.2f, .12f, .35f); }
-            default -> { int[] c = {0xe63333, 0x3380e6, 0xf2cc33, 0x33bf80}; b.q(0xd9d9d9, 0, 1.4f + o, 0, .14f, 2.8f, .14f).q(c[f], 0, 2.85f + o, 0, 3.2f, .18f, 3.2f).q(c[f], 0, 3.05f + o, 0, 1.8f, .18f, 1.8f); }
-        }
+        Moebel.baue((rgb, px, py, pz, bw, bh, bd) -> b.q(rgb, px, py + o, pz, bw, bh, bd), art, f); if (art == Mobiliar.LATERNE) b.q(0xfff2bf, 0, 6.3f + o, .5f, .5f, .3f, 1);
         m = b.modell(Bau.matt()); modelle.put(k, m); return m;
     }
     @Override public void render3d(GameWorld world, RenderContext ctx) {

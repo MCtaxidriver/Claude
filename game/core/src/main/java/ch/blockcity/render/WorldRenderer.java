@@ -254,7 +254,7 @@ public class WorldRenderer implements Disposable {
         Vector3 cp = ctx.cam.position;
         for (int i = 0; i < w.npcs.size; i++) {
             Character c = w.npcs.get(i);
-            if (c.instance == null || c.vehicle != null || H_NPC || innen.nurDurchTuer(c) || vorDerLinse(w, c, cp)) continue;
+            if (c.instance == null || c.vehicle != null || H_NPC || c instanceof ch.blockcity.netz.Mitspieler m && m.moebel > 0 || innen.nurDurchTuer(c) || vorDerLinse(w, c, cp)) continue;
             float d2 = c.pos.dst2(cp);
             if (d2 > npcMax * npcMax) continue;
             if (c.look != null) { // Aus einem Guss: ein Zeichenaufruf, fern nur der grobe Umriss
@@ -282,7 +282,7 @@ public class WorldRenderer implements Disposable {
         if (w.player.verreist) { /* sitzt in der Rakete */ }
         else if (w.player.vehicle == null) {
             w.player.syncInstance(); // auch in der Ego-Perspektive: Waffenmodul braucht die Armstellung
-            if (!w.camera.firstPerson(w)) batch.render(w.player.instance, innen.lichtFuer(w.player, env));
+            if (!w.camera.firstPerson(w) && !ch.blockcity.spass.Versteckis.unsichtbar(w, w.player)) batch.render(w.player.instance, innen.lichtFuer(w.player, env));
         } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
             renderRider(w.player, w.player.vehicle, w.player.vehicle instanceof ch.blockcity.netz.Geist ? -.65f : 0);
         }

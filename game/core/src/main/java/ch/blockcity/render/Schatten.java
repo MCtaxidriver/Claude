@@ -142,8 +142,8 @@ final class Schatten implements ShadowMap {
             boolean rad = f.width < 1.2f;
             quader(w, f.pos.x, f.pos.y, f.pos.z, f.yaw, f.width * (rad ? .5f : .96f), f.length * .96f, rad ? .9f : Math.min(2.6f, f.width * .7f), kraft);
         }
-        for (int i = 0; i < w.npcs.size; i++) { Character p = w.npcs.get(i); if (p.vehicle == null && p.instance != null && p.pos.dst2(c.position) < 45 * 45 && c.frustum.sphereInFrustum(p.pos, 3)) figur(w, p, kraft); }
-        if (w.player.vehicle == null && !w.player.verreist && !w.player.swimming && !w.camera.firstPerson(w)) figur(w, w.player, kraft);
+        for (int i = 0; i < w.npcs.size; i++) { Character p = w.npcs.get(i); if (p.vehicle == null && p.instance != null && !(p instanceof ch.blockcity.netz.Mitspieler m && m.moebel > 0) && p.pos.dst2(c.position) < 45 * 45 && c.frustum.sphereInFrustum(p.pos, 3)) figur(w, p, kraft); }
+        if (w.player.vehicle == null && !w.player.verreist && !w.player.swimming && !w.camera.firstPerson(w) && !ch.blockcity.spass.Versteckis.unsichtbar(w, w.player)) figur(w, w.player, kraft);
         if (n == 0) return;
         netz.setVertices(ecken, 0, n * 4);
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST); Gdx.gl.glDepthFunc(GL20.GL_LEQUAL); Gdx.gl.glDepthMask(false); Gdx.gl.glDisable(GL20.GL_CULL_FACE);

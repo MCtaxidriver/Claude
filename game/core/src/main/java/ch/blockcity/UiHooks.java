@@ -32,6 +32,7 @@ public final class UiHooks {
         ch.blockcity.verkehr.Hafenkran.install(s);
         ch.blockcity.world.Adressen.install(s);
         ch.blockcity.spass.Luft.install(s);
+        ch.blockcity.spass.Versteckis.install(s);
         ch.blockcity.spass.Abriss.install(s);
         ch.blockcity.anlass.Fasnacht.install(s);
         ch.blockcity.anlass.Katastrophe.install(s);
