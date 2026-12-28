@@ -403,6 +403,8 @@ public final class Aussehen {
     private static final String[] HUND_NAMEN = {"rumpf", "kopf", "schwanz", "b0", "b1", "b2", "b3"};
     private static final int[] HUND_ELTERN = {-1, 0, 0, -1, -1, -1, -1};
     /** Brauner Mischling, weisser Spitz, schwarzer Labrador, Dackel, Bernhardiner. */
+    /** Nur zum Testen. */
+    public static Model testHund(GameWorld w, int art) { return hund(w, art); }
     static Model hund(GameWorld w, int art) {
         int[] fell = {0x8a5a30, 0xf0ece0, 0x24242a, 0x6a3418, 0xf4efe4}, fleck = {0x6a4020, 0xe0d8c4, 0x34343c, 0xb07038, 0xa05a28};
         float g = new float[]{1f, 0.72f, 1.12f, 0.8f, 1.45f}[art], lang = art == 3 ? 0.78f : 0.54f, hoch = (art == 3 ? 0.15f : 0.27f) * g, dick = (art == 1 ? 0.3f : 0.23f) * g;
@@ -412,15 +414,17 @@ public final class Aussehen {
         ecken.clear();
         q(0, f, 0, hoch + dick * 0.4f, 0, dick * 1.05f, dick, lang); q(0, c, 0, hoch + dick * 0.55f, -lang * 0.12f, dick * 1.08f, dick * 0.76f, lang * 0.42f);
         q(0, 0xc03030, 0, hoch + dick * 0.75f, lang * 0.42f, dick * 1.0f, 0.05f * g, 0.06f * g);
-        q(1, f, 0, ky + 0.06f * g, kz + 0.06f * g, 0.2f * g, 0.2f * g, 0.2f * g); q(1, art == 4 ? 0xf4efe4 : c, 0, ky + 0.02f * g, kz + 0.2f * g, 0.12f * g, 0.1f * g, 0.14f * g); q(1, 0x141214, 0, ky + 0.055f * g, kz + 0.275f * g, 0.055f * g, 0.045f * g, 0.03f * g);
+        int br = art == 4 ? 0xf4efe4 : art == 2 ? 0xb07038 : dunkler(f, 1.18f); // Brust, Schultern, Bauch und Hinterteil geben dem Rumpf eine Form, der Mops und der Dackel bleiben rund
+        q(0, br, 0, hoch + dick * 0.38f, lang * 0.46f, dick * 0.72f, dick * 0.86f, lang * 0.14f); q(0, f, 0, hoch + dick * 0.5f, lang * 0.3f, dick * 1.16f, dick * 1.08f, lang * 0.3f); q(0, f, 0, hoch + dick * 0.5f, -lang * 0.36f, dick * 1.12f, dick * 1.02f, lang * 0.24f); q(0, br, 0, hoch - dick * 0.06f, 0, dick * 0.7f, dick * 0.12f, lang * 0.7f); q(0, 0xe0b840, 0, hoch + dick * 0.52f, lang * 0.54f, 0.05f * g, 0.06f * g, 0.02f * g);
+        q(1, f, 0, ky - 0.04f * g, kz - 0.02f * g, 0.16f * g, 0.18f * g, 0.16f * g); q(1, f, 0, ky + 0.06f * g, kz + 0.06f * g, 0.2f * g, 0.2f * g, 0.2f * g); q(1, 0xd86a78, 0, ky - 0.03f * g, kz + 0.2f * g, 0.06f * g, 0.015f * g, 0.12f * g); q(1, art == 4 ? 0xf4efe4 : c, 0, ky + 0.02f * g, kz + 0.2f * g, 0.12f * g, 0.1f * g, 0.14f * g); q(1, 0x141214, 0, ky + 0.055f * g, kz + 0.275f * g, 0.055f * g, 0.045f * g, 0.03f * g);
         for (int s = -1; s <= 1; s += 2) {
-            q(1, 0x141214, s * 0.055f * g, ky + 0.1f * g, kz + 0.163f * g, 0.03f * g, 0.035f * g, 0.012f);
+            q(1, 0x141214, s * 0.055f * g, ky + 0.1f * g, kz + 0.163f * g, 0.035f * g, 0.04f * g, 0.012f); q(1, 0xffffff, s * 0.049f * g, ky + 0.11f * g, kz + 0.17f * g, 0.012f * g, 0.012f * g, 0.006f); q(1, art == 2 || art == 4 ? 0xb07038 : c, s * 0.055f * g, ky + 0.135f * g, kz + 0.162f * g, 0.05f * g, 0.02f * g, 0.01f);
             if (art == 1) q(1, f, s * 0.07f * g, ky + 0.2f * g, kz + 0.02f * g, 0.06f * g, 0.1f * g, 0.04f * g); else q(1, c, s * 0.115f * g, ky + 0.06f * g, kz + 0.03f * g, 0.04f * g, 0.16f * g, 0.09f * g);
         }
-        q(2, art == 1 ? f : c, 0, hoch + dick * 0.95f, -lang / 2 - 0.05f * g, 0.06f * g, 0.2f * g, 0.07f * g);
+        q(2, art == 1 ? f : c, 0, hoch + dick * 0.85f, -lang / 2 - 0.04f * g, 0.065f * g, 0.07f * g, 0.12f * g); q(2, art == 1 ? f : c, 0, hoch + dick * 0.95f + 0.05f * g, -lang / 2 - 0.1f * g, 0.06f * g, 0.16f * g, 0.06f * g); q(2, br, 0, hoch + dick * 0.95f + 0.15f * g, -lang / 2 - 0.08f * g, 0.05f * g, 0.07f * g, 0.06f * g);
         float bx = dick * 0.36f, bz = lang * 0.38f;
         float[][] gelenk = {{0, hoch + dick * 0.4f, 0}, {0, ky, kz}, {0, hoch + dick * 0.75f, -lang / 2}, {-bx, hoch, bz}, {bx, hoch, bz}, {-bx, hoch, -bz}, {bx, hoch, -bz}};
-        for (int i = 0; i < 4; i++) { q(3 + i, art == 4 ? f : c, gelenk[3 + i][0], hoch / 2, gelenk[3 + i][2], 0.075f * g, hoch + 0.02f, 0.085f * g); q(3 + i, f, gelenk[3 + i][0], 0.025f, gelenk[3 + i][2] + 0.02f * g, 0.08f * g, 0.05f, 0.12f * g); }
+        for (int i = 0; i < 4; i++) { q(3 + i, art == 4 ? f : c, gelenk[3 + i][0], hoch / 2, gelenk[3 + i][2], 0.075f * g, hoch + 0.02f, 0.085f * g); q(3 + i, f, gelenk[3 + i][0], hoch * 0.86f, gelenk[3 + i][2] - (i > 1 ? 0.02f * g : 0), 0.095f * g, hoch * 0.4f, (i > 1 ? 0.16f : 0.12f) * g); q(3 + i, f, gelenk[3 + i][0], 0.025f, gelenk[3 + i][2] + 0.02f * g, 0.08f * g, 0.05f, 0.12f * g); }
         return knochenmodell(w, "hund" + art, HUND_NAMEN, HUND_ELTERN, gelenk);
     }
 
