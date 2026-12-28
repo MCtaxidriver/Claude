@@ -435,7 +435,8 @@ public class Pedestrian extends Character {
 
     /** Setzt sich auf eine Bank (x,z = Sitzposition, faceYaw = Blickrichtung). */
     public void startSit(float x, float z, float faceYaw, float seconds) {
-        pos.set(x, world.groundHeight(x, z, BODEN), z);
+        // Die Bank selber ist fest. Ich sitze darauf und stehe nicht auf ihr, darum zählt der Boden davor
+        pos.set(x, world.groundHeight(x + MathUtils.sin(faceYaw) * 1.1f, z + MathUtils.cos(faceYaw) * 1.1f, world.city.boden(x, z) + .5f), z);
         yaw = faceYaw;
         state = State.SIT;
         stateTimer = seconds;

@@ -15,18 +15,23 @@ public final class Lichter {
         for (var e : nach.entrySet()) { int f = e.getKey(); a.add(new ModelInstance(e.getValue().modell(Bau.leuchten((f >> 16 & 255) / 330f, (f >> 8 & 255) / 330f, (f & 255) / 330f)))); }
         return a;
     }
-    private static final String[] ZEICHEN = {"A010101111101101", "B110101110101110", "C011100100100011", "D110101101101110", "E111100110100111", "F111100110100100", "G011100101101011", "H101101111101101", "I111010010010111", "J001001001101010", "K101101110101101", "L100100100100111", "M101111111101101", "N110101101101101",
-            "O010101101101010", "P110101110100100", "Q010101101110011", "R110101110101101", "S011100010001110", "T111010010010010", "U101101101101111", "V101101101101010", "W101101111111101", "X101101010101101", "Y101101010010010", "Z111001010100111", "Ä101000111101101", "Ö101010101101010", "Ü101000101101111",
-            "0111101101101111", "1010110010010111", "2110001010100111", "3110001010001110", "4101101111001001", "5111100110001110", "6011100111101111", "7111001010010010", "8111101111101111", "9111101111001110", ".000000000000010", "-000000111000000", "!010010010000010"};
-    /** Leuchtschrift, von beiden Seiten lesbar. y ist die Unterkante, g die Grösse eines Punktes. */
+    /** Leuchtschrift, von beiden Seiten lesbar. y ist die Unterkante, vier g sind die Breite eines Buchstabens samt Abstand. Es ist dieselbe Schrift wie in den Menüs. */
     public void schrift(String s, float x, float y, float z, float g, int farbe) { schrift(s, x, y, z, g, farbe, -1, 1); }
     /** Nur auf der Seite gegen Norden (kleineres z), für Tafeln und Wände. */
     public void tafel(String s, float x, float y, float z, float g, int farbe) { schrift(s, x, y, z, g, farbe, -1, -1); }
+    /** Freistehende Schrift: Sie bekommt immer eine dunkle Tafel mit Rahmen, damit sie bei Tag und Nacht lesbar ist. */
+    public void schild(Bau b, String s, float x, float y, float z, float g, int farbe) { float w = s.length() * 4 * g + 5 * g, h = 9 * g; b.q(0x12181f, x, y + 2.4f * g, z, w, h, .14f).q(0xc8ced4, x, y + 2.4f * g + h / 2 + .03f, z, w + .1f, .08f, .2f).q(0xc8ced4, x, y + 2.4f * g - h / 2 - .03f, z, w + .1f, .08f, .2f); schrift(s, x, y, z, g, farbe); }
+    /** Jeder Buchstabe ist flach und nur von vorn zu sehen. Früher schien die gespiegelte Rückseite durch, dann war nichts mehr zu lesen. */
     private void schrift(String s, float x, float y, float z, float g, int farbe, int von, int bis) {
-        Bau b = von(farbe);
+        Bau b = von(farbe); b.farbe(farbe); float p = g * 2 / 3, u = y + (5 * g - 7 * p) / 2;
         for (int seite = von; seite <= bis; seite += 2) {
-            float q = x - seite * (s.length() * 4 - 1) * g / 2 + seite * g / 2;
-            for (char c : s.toCharArray()) { for (String a : ZEICHEN) if (a.charAt(0) == c) for (int i = 0; i < 15; i++) if (a.charAt(i + 1) == '1') b.q(farbe, q + seite * (i % 3) * g, y + (4 - i / 3) * g, z + (seite > 0 ? .08f : -.08f), g * .92f, g * .92f, .08f); q += seite * 4 * g; }
+            float q = x - seite * (s.length() * 6 - 1) * p / 2, f = z + seite * .12f;
+            for (int k = 0; k < s.length(); k++, q += seite * 6 * p) {
+                char c = s.charAt(k); String[] r = ch.blockcity.ui.PixelFont.muster(c); if (r == null) continue;
+                for (int j = 0; j < 7; j++) for (int i = 0; i < 5; i++) { if (r[j].charAt(i) != '#') continue; int e = i; while (e < 5 && r[j].charAt(e) == '#') e++; strich(b, q + seite * i * p, q + seite * e * p, u + (6 - j) * p, p, f, seite); i = e; }
+                if (ch.blockcity.ui.PixelFont.punkte(c)) for (int i = 1; i < 5; i += 2) strich(b, q + seite * i * p, q + seite * (i + 1) * p, u + 7.6f * p, p, f, seite);
+            }
         }
     }
+    private static void strich(Bau b, float x0, float x1, float y, float p, float z, int seite) { b.viereck(x0, y, z, x1, y, z, x1, y + p * 1.02f, z, x0, y + p * 1.02f, z); }
 }

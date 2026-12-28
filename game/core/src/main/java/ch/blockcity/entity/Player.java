@@ -180,7 +180,8 @@ public class Player extends Character {
         if (len > 1) { mx /= len; my /= len; len = 1; }
         if (ch.blockcity.world.Falke.steuern(world, this, c, dt, drin)) return;
         boolean run = c.sprint || len > 0.85f;
-        swimming = world.city.tileAt(pos.x, pos.z) == CityMap.WATER && pos.y < 0.5f;
+        // Auf einem Deck, Steg oder Ponton über dem Wasser stehe ich und schwimme nicht
+        swimming = world.city.tileAt(pos.x, pos.z) == CityMap.WATER && pos.y < 0.5f && world.city.oben(pos.x, pos.z, pos.y + .45f) < pos.y - .4f;
         swimPose = swimming;
         float speed = (run ? runSpeed : walkSpeed) * len * (swimming ? 0.38f : 1f) * (drin ? 0.62f : 1f);
         if (drin) speed = Math.min(speed, 7f);

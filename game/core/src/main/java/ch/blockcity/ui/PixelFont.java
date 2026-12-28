@@ -116,6 +116,12 @@ public class PixelFont implements Disposable {
         umlaut['Ä'] = umlaut['Ö'] = umlaut['Ü'] = true;
     }
 
+    /** Die sieben Zeilen eines Zeichens, auch für Leuchtschriften in der Welt. */
+    public static String[] muster(char c) { return c < 256 ? MUSTER[c] : null; }
+    public static boolean punkte(char c) { return "äöüÄÖÜ".indexOf(c) >= 0; }
+    private static final String[][] MUSTER = new String[256][];
+    static { for (int i = 0; i < G.length; i += 2) MUSTER[G[i].charAt(0)] = G[i + 1].split("/"); for (char c = 'a'; c <= 'z'; c++) MUSTER[c] = MUSTER[c - 32]; MUSTER['Ä'] = MUSTER['ä']; MUSTER['Ö'] = MUSTER['ö']; MUSTER['Ü'] = MUSTER['ü']; }
+
     public Texture textur() { return tex; }
     public TextureRegion weiss() { return white; }
     public TextureRegion zeichen(char c) { return c < 256 ? reg[c] : null; }
