@@ -15,7 +15,7 @@ import java.util.Random;
 /** Stuntrampen auf geraden Strassenstücken. Ab ~15 m/s wird das Auto abgeschossen und fliegt einen Bogen. */
 public class Stunts {
     public static final int RAMPS = 9;
-    private static final float LEN = 9f, WIDTH = 5f, G = 15f;
+    private static final float LEN = 9f, WIDTH = 5f;
     private static final int STEPS = 6;
     private static final int YELLOW = Boxes.rgba(0.95f, 0.8f, 0.1f), DARK = Boxes.rgba(0.15f, 0.15f, 0.17f),
             RED = Boxes.rgba(0.9f, 0.15f, 0.1f);
@@ -28,7 +28,7 @@ public class Stunts {
 
     // Flugzustand
     private Car car;
-    private float vy, y, airTime, startX, startZ;
+    private float airTime, startX, startZ;
     private int rampIdx;
 
     Stunts(Activities a, GameWorld w) {
@@ -98,8 +98,7 @@ public class Stunts {
 
     private void launch(GameWorld w, Car c, int i) {
         car = c; rampIdx = i;
-        y = c.pos.y + 1.0f;
-        vy = MathUtils.clamp(5f + c.speed * 0.28f, 8f, 15f);
+        c.pos.y += .5f; c.stAir = true; c.stVy = MathUtils.clamp(5.5f + c.speed * 0.29f, 8.5f, 16f);
         airTime = 0; startX = c.pos.x; startZ = c.pos.z;
         w.toast("SPRUNG!", 1.2f, new Color(1f, 0.85f, 0.2f, 1));
         w.camera.shake(0.3f);
@@ -109,19 +108,8 @@ public class Stunts {
         Car c = car;
         if (c.removed || c.exploded || w.player.vehicle != c || w.player.dead) { car = null; return; }
         airTime += dt;
-        vy -= G * dt;
-        y += vy * dt;
-        float ground = w.groundHeight(c.pos.x, c.pos.z, y);
         w.camera.fovOffset += 14f;
-        c.pitchVis = MathUtils.clamp(-vy * 0.025f, -0.35f, 0.35f);
-        c.rollVis = MathUtils.sin(airTime * 2f) * 0.05f;
-        if (y <= ground && vy < 0f && airTime > 0.25f) {
-            c.pos.y = ground; w.player.pos.y = ground;
-            land(w, c);
-            car = null;
-            return;
-        }
-        c.pos.y = y; w.player.pos.y = y;
+        if (!c.stAir && airTime > .25f) { land(w, c); car = null; } // fliegen und landen rechnet das Auto selber
     }
 
     private void land(GameWorld w, Car c) {

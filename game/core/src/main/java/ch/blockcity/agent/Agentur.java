@@ -60,17 +60,18 @@ public final class Agentur implements GameSystem {
         b = new Bau(); b.q(0xe8ecf0, 0, 0, 0, .34f, .3f, 3.6f).q(r, 0, .16f, 0, .36f, .06f, 3.4f).farbe(0xe8ecf0).viereck(-.17f, -.15f, 1.8f, .17f, -.15f, 1.8f, .17f, .15f, 2.3f, -.17f, .15f, 2.3f).viereck(-.17f, .15f, 1.8f, .17f, .15f, 1.8f, .17f, .15f, 2.3f, -.17f, .15f, 2.3f); kufe = new ModelInstance(b.modell(Bau.matt()));
         b = new Bau(); b.q(0xf4faff, 0, 0, 0, 1, 1, 1); gischt = new ModelInstance(b.modell(Bau.matt()));
     }
+    private final com.badlogic.gdx.math.Matrix4 lage = new com.badlogic.gdx.math.Matrix4();
     @Override public void render3d(GameWorld world, RenderContext ctx) {
         for (int i = 0; i < w.vehicles.size; i++) {
             Vehicle v = w.vehicles.get(i); if (!(v instanceof Car c) || c.type == null || !c.type.id.equals(Wunderwagen.TYP) || c.instance == null || c.exploded || ctx.cam.position.dst2(c.pos) > 260 * 260 || !ctx.cam.frustum.sphereInFrustum(c.pos, 6)) continue;
             float f, k, gas; if (c instanceof Wunderwagen a) { f = a.fluegel; k = a.kufen; gas = a.art == Wunderwagen.FLIEGT ? MathUtils.clamp(Math.abs(a.speed) / 70, .15f, 1.6f) : 0; } else { boolean nass = w.city.tileAt(c.pos.x, c.pos.z) == ch.blockcity.city.CityMap.WATER; f = c.pos.y > (nass ? 0 : w.city.boden(c.pos.x, c.pos.z)) + 1.5f ? 1 : 0; k = nass && f == 0 ? 1 : 0; gas = f; } // beim Freund schliesse ich aus der Höhe auf die Flügel
-            if (f <= .01f && k <= .01f) continue; if (fluegelL == null) bauen();
+            if (f <= .01f && k <= .01f) continue; if (fluegelL == null) bauen(); c.karosserie(lage);
             if (f > .01f) {
-                fluegelL.transform.set(c.instance.transform).translate(.84f, .62f, -.25f).rotate(Vector3.Z, 100 * (1 - f)); fluegelR.transform.set(c.instance.transform).translate(-.84f, .62f, -.25f).rotate(Vector3.Z, -100 * (1 - f)); ctx.batch.render(fluegelL, ctx.env); ctx.batch.render(fluegelR, ctx.env); leitwerk.transform.set(c.instance.transform).translate(0, .45f + .35f * f, -2); ctx.batch.render(leitwerk, ctx.env);
-                if (gas > 0) for (int s = -1; s <= 1; s += 2) { float z = gas * (1 + .2f * MathUtils.random()); feuer.transform.set(c.instance.transform).translate(s * .52f, .5f, -2.35f).scale(.8f + z * .3f, .8f + z * .3f, .5f + z * 1.5f); ctx.batch.render(feuer, ctx.env); }
+                fluegelL.transform.set(lage).translate(.84f, .62f, -.25f).rotate(Vector3.Z, 100 * (1 - f)); fluegelR.transform.set(lage).translate(-.84f, .62f, -.25f).rotate(Vector3.Z, -100 * (1 - f)); ctx.batch.render(fluegelL, ctx.env); ctx.batch.render(fluegelR, ctx.env); leitwerk.transform.set(lage).translate(0, .45f + .35f * f, -2); ctx.batch.render(leitwerk, ctx.env);
+                if (gas > 0) for (int s = -1; s <= 1; s += 2) { float z = gas * (1 + .2f * MathUtils.random()); feuer.transform.set(lage).translate(s * .52f, .5f, -2.35f).scale(.8f + z * .3f, .8f + z * .3f, .5f + z * 1.5f); ctx.batch.render(feuer, ctx.env); }
             }
             if (k > .01f) {
-                for (int s = -1; s <= 1; s += 2) { kufe.transform.set(c.instance.transform).translate(s * (.75f + .5f * k), .42f, 0); ctx.batch.render(kufe, ctx.env); }
+                for (int s = -1; s <= 1; s += 2) { kufe.transform.set(lage).translate(s * (.75f + .5f * k), .42f, 0); ctx.batch.render(kufe, ctx.env); }
                 float t = Math.min(1, Math.abs(c.speed) / 22); if (t > .1f) for (int n = 0; n < 10; n++) { float q = (w.time * 1.9f + n * .1f) % 1, s = n % 2 == 0 ? 1 : -1, g = (.16f + .3f * q) * t; gischt.transform.set(c.instance.transform).translate(s * (1.1f + q * 1.8f * t), .3f + 1.1f * t * q * (1 - q) * 4 * .5f, 1.6f - n * .12f - q * 4.4f).scale(g, g, g); ctx.batch.render(gischt, ctx.env); }
             }
         }

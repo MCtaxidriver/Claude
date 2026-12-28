@@ -426,7 +426,7 @@ public class TrafficSystem implements GameSystem {
                 if (!(b instanceof Car) || b.removed || a instanceof FremdAuto && b instanceof FremdAuto || a.zug == b || b.zug == a) continue;
                 float dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
                 float rr = (a.length + b.length) * 0.5f + 0.5f;
-                if (dx * dx + dz * dz > rr * rr || Math.abs(a.pos.y - b.pos.y) > 2.5f) continue;
+                if (dx * dx + dz * dz > rr * rr || Math.abs(a.pos.y - b.pos.y) > (ca.stAir || ((Car) b).stAir ? 1.25f : 2.5f)) continue;
                 if (Autopilot.faehrt(ca) || Autopilot.faehrt((Car) b)) continue; // auf Schienen komme ich an allen vorbei
                 float wucht = Car.collide(ca, (Car) b);
                 if (wucht > 1 && Netz.inst != null) { if (a instanceof FremdAuto f && b.driver == pl) Netz.inst.umfeld.gestossen(f); else if (b instanceof FremdAuto f && a.driver == pl) Netz.inst.umfeld.gestossen(f); }
@@ -522,7 +522,7 @@ public class TrafficSystem implements GameSystem {
         float f = rx * fx + rz * fz;
         float lat = rx * fz - rz * fx;
         if (Math.abs(f) > hl + c.radius || Math.abs(lat) > hw + c.radius) return;
-        if (c.pos.y > car.pos.y + 1.8f) return;
+        if (c.pos.y > car.pos.y + 1.8f || car.pos.y > c.pos.y + 1.5f) return;
         float sp = Math.abs(car.speed);
         c.damage(sp * 3f, car.driver != null ? car.driver : car);
         c.knockdownTimer = 2.5f;

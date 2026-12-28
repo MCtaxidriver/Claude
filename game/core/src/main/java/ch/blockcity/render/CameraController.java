@@ -157,7 +157,9 @@ public class CameraController {
             dist = v.cameraDistance(); h = v.cameraHeight();
             // Im Fahrzeug automatisch hinter das Auto schwenken
             if (sinceLook > 1.2f && (Math.abs(v.speed) > 2f || v.isAircraft())) {
-                yaw = ch.blockcity.entity.Character.lerpAngle(yaw, v.yaw, Math.min(1f, 2.5f * dt));
+                // Im Drift schaue ich dorthin, wohin der Wagen rutscht. So sehe ich, wie quer er steht
+                float hin = v instanceof ch.blockcity.entity.Car q && (q.drift > 0 || q.stAir) && q.speed > 4 ? v.yaw + .8f * MathUtils.atan2(q.slip, q.speed) : v.yaw;
+                yaw = ch.blockcity.entity.Character.lerpAngle(yaw, hin, Math.min(1f, 2.5f * dt));
             }
             float sp = Math.abs(v.speed);
             if (sp > 14f) speedKick = Math.min(14f, (sp - 14f) * 0.45f);

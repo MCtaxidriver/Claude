@@ -20,6 +20,7 @@ public class KeyboardControls extends InputAdapter {
         if (Gdx.input.isKeyPressed(Keys.DOWN)) c.lookDY -= 4;
         c.jump |= Gdx.input.isKeyPressed(Keys.SPACE);
         c.brake |= Gdx.input.isKeyPressed(Keys.SPACE);
+        c.hopp |= Gdx.input.isKeyPressed(Keys.C);
         c.sprint |= Gdx.input.isKeyPressed(Keys.SHIFT_LEFT);
         c.fire |= Gdx.input.isKeyPressed(Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Keys.J);
         c.down |= Gdx.input.isKeyPressed(Keys.F);

@@ -46,7 +46,17 @@ public class Car extends Vehicle {
     // Darstellung
     public float wheelSpin, steerVis, rollVis, pitchVis;
     /** Sprungschanzen-Zustand (activities/Stunts): in der Luft, vertikale Geschwindigkeit, auf Rampe. */
-    public boolean stAir, stOnRamp; public float stVy;
+    public boolean stAir, stOnRamp; public float stVy, grundV;
+    /** Sprungknopf: Sekunden bis zum nächsten Sprung. Drift 0..1, Meter im laufenden Drift, letzte Landung in m/s. */
+    public float hoppT, drift, driftWeg, landung; private float driftRuhe;
+    public boolean kannSpringen() { return type != null && type.style != VehicleType.STYLE_PANZER && type.style != VehicleType.STYLE_TRUCK && type.style != VehicleType.STYLE_BUS; }
+    /** Das Auto federt ein und springt ab. Leichte Wagen kommen höher, das Superauto am höchsten. */
+    public boolean springen() {
+        if (stAir || hoppT > 0 || exploded || dead || !kannSpringen()) return false;
+        stAir = true; stOnRamp = false; hoppT = .35f; stVy = type.schutz < 1 ? 12.5f : type.style == VehicleType.STYLE_BIKE ? 9.2f : mass > 2200 ? 7.4f : 8.4f; feder = -.12f;
+        if (world != null) ch.blockcity.audio.AudioSystem.playAt("springen", pos, .9f, .8f);
+        return true;
+    }
     private float prevSpeed, steerIn, latAcc;
     private final Node[] wheels = new Node[6];
     private Node aufbau, tuer, tuerloch; private float tuerT, feder; private static final float TUER = .85f;
@@ -142,6 +152,8 @@ public class Car extends Vehicle {
         if (type != null && type.schutz < 1 && health < maxHealth) health = Math.min(maxHealth, health + maxHealth * .01f * dt); // das Superauto flickt sich selber
         ch.blockcity.vehicles.Autopilot ap = ch.blockcity.vehicles.Autopilot.get(world);
         if (ap != null && ap.fahre(this, c, dt)) { latAcc = 0; steerIn = ap.lenkung(); animate(world, dt); return; }
+        if (hoppT > 0 && !stAir) hoppT -= dt;
+        if (c.hopp) springen();
         drive(world, c.moveY, c.moveX, c.brake, dt);
     }
 
@@ -158,6 +170,10 @@ public class Car extends Vehicle {
         if (hornTimer > 0) hornTimer -= dt;
         float fx = forwardX(), fz = forwardZ();
         float lx = fz, lz = -fx; // links
+        if (stAir && world.city.fremd == null) { fliegend(world, throttle, steer, dt); return; }
+        // Handbremse und Lenken stellt den Wagen quer. Solange ich danach Gas gebe und lenke, rutscht er weiter
+        boolean lenkt = Math.abs(steer) > .2f, quer = handbrake && lenkt && speed > 7 && !panzer();
+        drift = MathUtils.clamp(drift + (quer ? 5 : lenkt && throttle > .1f && speed > 7 ? -.5f : -3) * dt, 0, 1);
         float maxSpeed = this.maxSpeed, accel = this.accel;
         if (throttle > 0.05f) {
             if (speed < 0) speed += brakeDecel * dt * throttle; else if (speed < maxSpeed) speed += accel * dt * throttle * (1f - 0.55f * speed / maxSpeed);
@@ -167,20 +183,24 @@ public class Car extends Vehicle {
             speed *= Math.max(0, 1 - rollwiderstand * dt);
         }
         if (speed > maxSpeed) speed -= (speed - maxSpeed) * Math.min(1f, 2f * dt);
-        if (handbrake) speed *= Math.max(0, 1 - 0.9f * dt);
+        if (handbrake) speed *= Math.max(0, 1 - (0.9f - .7f * drift) * dt);
         speed = Math.max(speed, -maxSpeed * 0.35f);
 
         // Weltgeschwindigkeit aus Längs/Quer (nach Gas/Bremse)
         float vx = fx * speed + lx * slip, vz = fz * speed + lz * slip;
 
-        float g = grip * (type != null && type.schutz < 1 ? 1 : ch.blockcity.weather.WeatherSystem.gripFactor) * (handbrake ? 0.22f : 1f);
+        float g = grip * (type != null && type.schutz < 1 ? 1 : ch.blockcity.weather.WeatherSystem.gripFactor) * (drift > 0 ? 1 - .66f * drift : handbrake ? 0.22f : 1f);
         float sp = Math.abs(speed);
         float spN = Math.min(1f, sp / maxSpeed);
         float steerFactor = MathUtils.clamp(sp / 5f, 0, 1) * (1f - 0.62f * spN * spN - 0.1f * spN);
         float rate = -steer * turnRate * steerFactor * Math.signum(speed);
         // Maximal erlaubte Gierrate ohne Rutschen
         float maxRate = g * 0.98f / Math.max(sp, 1f);
-        if (handbrake) maxRate = Math.max(maxRate, 1.4f * turnRate * steerFactor);
+        if (drift > 0) {
+            // Je weiter der Wagen schon quer steht, desto weniger dreht er noch ein. So gibt es keinen Dreher
+            float winkel = MathUtils.atan2(Math.abs(slip), Math.max(1, speed)), rest = steer * slip > 0 ? MathUtils.clamp((.78f - winkel) / .3f, 0, 1) : 1.25f;
+            float soll = -steer * turnRate * .85f * rest; rate += (soll - rate) * drift; maxRate = Math.max(maxRate, turnRate * drift);
+        } else if (handbrake) maxRate = Math.max(maxRate, 1.4f * turnRate * steerFactor);
         rate = MathUtils.clamp(rate, -maxRate, maxRate);
         float dyaw = rate * dt;
         yaw += dyaw;
@@ -192,7 +212,10 @@ public class Car extends Vehicle {
         // Seitenhaftung
         float cut = g * dt;
         slip -= MathUtils.clamp(slip, -cut, cut);
-        if (handbrake && Math.abs(slip) > 1f) speed *= Math.max(0, 1 - 0.4f * dt);
+        if (drift > 0 && speed > 0) { // die Reifen lenken den Schwung um, statt ihn zu fressen
+            float ganz = vx * vx + vz * vz - slip * slip; if (ganz > speed * speed) speed += ((float) Math.sqrt(ganz) - speed) * .88f * drift;
+        } else if (handbrake && Math.abs(slip) > 1f) speed *= Math.max(0, 1 - 0.4f * dt);
+        if (driver == world.player) driftZaehlen(world, dt);
         latAcc = sp * rate;
         steerIn = steer;
         bergkraft(world, dt);
@@ -200,6 +223,26 @@ public class Car extends Vehicle {
         int n = Math.max(1, MathUtils.ceil((float) Math.sqrt(speed * speed + slip * slip) * dt / 2.6f));
         for (int i = 0; i < n; i++) integrate(world, dt / n);
         animate(world, dt);
+    }
+
+    /** In der Luft greift kein Reifen: Der Schwung bleibt, ich drehe den Wagen nur ein wenig. */
+    private void fliegend(GameWorld world, float throttle, float steer, float dt) {
+        float vx = worldVx(), vz = worldVz(); yaw -= steer * turnRate * .42f * dt; setWorldVel(vx, vz);
+        latAcc = 0; steerIn = steer; int n = Math.max(1, MathUtils.ceil((float) Math.sqrt(speed * speed + slip * slip + stVy * stVy) * dt / 2.6f));
+        for (int i = 0; i < n; i++) integrate(world, dt / n);
+        animate(world, dt);
+    }
+    /** Zählt die Meter im Drift. Wer lange quer fährt, bekommt beim Geradestellen einen Schubs. */
+    private void driftZaehlen(GameWorld world, float dt) {
+        if (Math.abs(slip) > 2.6f && speed > 6) { driftWeg += (float) Math.sqrt(speed * speed + slip * slip) * dt; driftRuhe = .35f; }
+        else if (driftWeg > 0 && (driftRuhe -= dt) <= 0) { ch.blockcity.vehicles.Driftspur.fertig(world, this, driftWeg); driftWeg = 0; }
+    }
+    /** Von Sprungschanzen.applyY: Die Räder sind wieder am Boden. v ist die Fallgeschwindigkeit. */
+    public void aufgesetzt(GameWorld world, float v) {
+        landung = v; feder = -Math.min(.2f, v * .014f); if (v < 3) return;
+        if (driver == world.player) { world.camera.shake(Math.min(.55f, v * .022f)); ch.blockcity.vehicles.Driftspur.staub(world, this, v); }
+        ch.blockcity.audio.AudioSystem.playAt("landen", pos, Math.min(1, .3f + v * .035f), 1.1f);
+        if (v > 19) damage((v - 19) * 3.2f, null); // etwa ab elf Metern Höhe
     }
 
     public float rollwiderstand = 0.5f, hangkraft = 7f;
@@ -244,7 +287,8 @@ public class Car extends Vehicle {
         this.world = world;
         if (hornTimer > 0) hornTimer -= dt;
         if (exploded) wreckAge += dt;
-        if (Math.abs(speed) < 0.03f && Math.abs(slip) < 0.03f) {
+        drift = driftWeg = 0;
+        if (Math.abs(speed) < 0.03f && Math.abs(slip) < 0.03f && !stAir) {
             speed = slip = 0;
             vel.setZero();
         } else {
@@ -480,7 +524,7 @@ public class Car extends Vehicle {
         neigung();
         if (exploded) instance.transform.translate(0, -0.06f, 0).rotate(Vector3.Z, 7f).rotate(Vector3.X, 3f).scale(1f, 0.82f, 1f);
         else {
-            if (aufbau != null && !stAir) { // nur der Aufbau neigt sich, die Räder stehen auf der Strasse
+            if (aufbau != null && !stAir && !isAircraft()) { // nur der Aufbau neigt sich, die Räder stehen auf der Strasse
                 qa.setFromAxisRad(Vector3.Z, rollVis); qb.setFromAxisRad(Vector3.X, pitchVis); aufbau.rotation.set(qa).mul(qb); aufbau.translation.set(0, feder, 0);
             } else {
                 if (aufbau != null) { aufbau.rotation.idt(); aufbau.translation.setZero(); }
@@ -556,6 +600,9 @@ public class Car extends Vehicle {
         updateLooks();
         ch.blockcity.npc.Leib.rechne(instance);
     }
+
+    /** Lage der Karosserie samt Federung und Neigung, für alles, was daran angeschraubt ist. */
+    public com.badlogic.gdx.math.Matrix4 karosserie(com.badlogic.gdx.math.Matrix4 aus) { aus.set(instance.transform); return aufbau == null ? aus : aus.mul(aufbau.globalTransform); }
 
     @Override
     public boolean showsRider() { return type != null && type.style == VehicleType.STYLE_BIKE && !exploded; }

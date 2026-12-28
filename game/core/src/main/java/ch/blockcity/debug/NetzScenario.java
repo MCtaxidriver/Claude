@@ -86,7 +86,8 @@ final class NetzScenario {
             leben0 = v.health; tempo0 = v.speed; v.health = v.maxHealth; leben0 = v.health;
             if ((ringLog -= dt) < 0) { ringLog = 10; System.out.printf("[FAHRT] t=%.0f punkt %d/%d tempo %.0f km/h %s%n", t, pi, nk, v.speed * 3.6f, ch.blockcity.minigames.Minigames.get(w).rennstand()); }
         }
-        if (halten.contains("vor")) c.moveY = 1; if (halten.contains("nitro")) c.sprint = true; if (halten.contains("hoch")) c.jump = true; if (halten.contains("zug")) c.moveY = -1; if (halten.contains("gas")) c.up = true; if (halten.contains("sinke")) c.down = true; if (halten.contains("rechts")) c.moveX = .8f;
+        if (halten.contains("vor")) c.moveY = 1; if (halten.contains("nitro")) c.sprint = true; if (halten.contains("hoch")) c.jump = true; if (halten.contains("zug")) c.moveY = -1; if (halten.contains("gas")) c.up = true; if (halten.contains("sinke")) c.down = true; if (halten.contains("rechts")) c.moveX = .8f; if (halten.contains("links")) c.moveX = -.8f; if (halten.contains("hand")) c.brake = true; if (halten.contains("hopp") && (int) (t * 10) % 25 == 0) c.hopp = true;
+        if (halten.contains("log") && w.player.vehicle instanceof ch.blockcity.entity.Car q) System.out.printf("[AUTO] t=%.2f y=%.2f boden=%.2f v=%.1f slip=%.1f vy=%.1f luft=%b drift=%.2f gier=%.2f leben=%.0f%n", t, q.pos.y, w.groundHeight(q.pos.x, q.pos.z, q.pos.y), q.speed, q.slip, q.stVy, q.stAir, q.drift, q.yaw, q.health);
         if (halten.contains("tippt") && (tippT -= dt) <= 0) { tippT = 2.6f; ch.blockcity.minigames.Minigames.get(w).debugMain = .25f + (nr * 7 + (int) (t * 3)) % 5 * .12f; }
         if (halten.contains("schiess") && !w.npcs.isEmpty()) { zielen(w, c, n); c.fire = t % 1.5f < 1; }
         if (halten.contains("arbeite") && (arbeitT -= dt) <= 0) {
@@ -166,6 +167,8 @@ final class NetzScenario {
                 var tc = ch.blockcity.GameScreen.current.touch; var k = tc.get(b[1]); int y = com.badlogic.gdx.Gdx.graphics.getHeight() - (int) k.y;
                 tc.touchDown((int) k.x, y, 7, 0); tc.touchUp((int) k.x, y, 7, 0);
             }
+            case "tempo" -> w.player.vehicle.speed = Float.parseFloat(b[1]);
+            case "aufdach" -> { float x = Float.parseFloat(b[1]), z = Float.parseFloat(b[2]); var v = w.player.vehicle; v.pos.set(x, w.city.oben(x, z, 1e6f), z); v.yaw = Float.parseFloat(b[3]); v.speed = 0; w.player.pos.set(v.pos); w.camera.yaw = v.yaw; w.camera.snapTo(w); System.out.println("[AUTO] Dach " + v.pos); }
             case "hoch" -> { w.player.pos.y += Float.parseFloat(b[1]); }
             case "ziele" -> { // eine Reihe Autos und Banditen vor mir
                 float sx = MathUtils.sin(w.camera.yaw), cz = MathUtils.cos(w.camera.yaw); float d = Float.parseFloat(b[1]);

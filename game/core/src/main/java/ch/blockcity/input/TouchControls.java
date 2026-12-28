@@ -11,7 +11,7 @@ import com.badlogic.gdx.utils.Array;
 public class TouchControls extends InputAdapter {
     public static final int FOOT = 1, VEHICLE = 2, ALWAYS = 3, MENU_ONLY = 4;
     public static final int ICON_NONE = 0, ICON_LEFT = 1, ICON_RIGHT = 2, ICON_DOOR = 3, ICON_PEDAL = 4, ICON_FLAME = 5, ICON_HAND = 6, ICON_CROSS = 7,
-            ICON_BULLET = 8, ICON_AIM = 9, ICON_JUMP = 10, ICON_PHONE = 11, ICON_PANEL = 12, ICON_ARROW_L = 13, ICON_ARROW_R = 14;
+            ICON_BULLET = 8, ICON_AIM = 9, ICON_JUMP = 10, ICON_PHONE = 11, ICON_PANEL = 12, ICON_ARROW_L = 13, ICON_ARROW_R = 14, ICON_HOPP = 15;
 
     public static class TouchButton {
         public final String id;
@@ -102,6 +102,7 @@ public class TouchControls extends InputAdapter {
         b = addButton("gas", "GAS", -0.13f, 0.23f, 0.1f, VEHICLE); b.driveOnly = true; b.hw = 0.075f; b.hh = 0.19f; b.icon = ICON_PEDAL;
         b = addButton("pedalBrake", "BREMSE", -0.33f, 0.15f, 0.08f, VEHICLE); b.driveOnly = true; b.hw = 0.09f; b.hh = 0.12f; b.icon = ICON_PEDAL;
         b = addButton("handbrake", "", -0.33f, 0.37f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_HAND;
+        b = addButton("hopp", "", -0.5f, 0.375f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_HOPP;
         // Nitro: über der Handbremse (TuningShop schaltet sichtbar)
         b = addButton("nitro", "", -0.33f, 0.56f, 0.065f, VEHICLE); b.driveOnly = true; b.icon = ICON_FLAME; b.progress = 1f; b.visible = false;
         // Kanone, nur im Panzer sichtbar
@@ -186,6 +187,7 @@ public class TouchControls extends InputAdapter {
         if (held("gas")) controls.moveY += 1f;
         if (held("pedalBrake")) controls.moveY -= 1f;
         controls.brake |= held("handbrake");
+        controls.hopp |= pressed("hopp");
         controls.jump |= held("jump") || pressed("jump");
         controls.up |= held("up");
         controls.down |= held("down");
@@ -251,6 +253,8 @@ public class TouchControls extends InputAdapter {
         if (was != driveMode) releaseAll();
         TouchButton kn = get("kanone");
         if (kn != null) kn.visible = p.vehicle instanceof ch.blockcity.entity.Car car && car.panzer();
+        TouchButton hp = get("hopp");
+        if (hp != null) hp.visible = p.vehicle instanceof ch.blockcity.entity.Car hc && hc.kannSpringen() && !(hc instanceof ch.blockcity.entity.Wunderwagen q && q.art != 0) && !ch.blockcity.vehicles.Autopilot.faehrt(hc);
         TouchButton st = get("strahl");
         if (st != null) st.visible = p.vehicle instanceof ch.blockcity.weltraum.Ufo;
         TouchButton cb = get("cam");

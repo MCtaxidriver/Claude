@@ -13,7 +13,7 @@ public class Controls {
 
     // gehaltene Tasten
     public boolean actionHeld; // Aktionsknopf gehalten (Ueberfall)
-    public boolean fire, jump, sprint, brake, up, down;
+    public boolean fire, jump, sprint, brake, up, down, hopp;
 
     // Impulse
     public boolean actionPressed;      // ein-/aussteigen, Shop betreten
@@ -31,7 +31,7 @@ public class Controls {
     /** Zu Beginn jedes Frames: gehaltene Werte zurücksetzen (Eingabequellen addieren danach neu). */
     public void beginFrame() {
         moveX = moveY = 0;
-        fire = jump = sprint = brake = up = down = actionHeld = false;
+        fire = jump = sprint = brake = up = down = hopp = actionHeld = false;
     }
 
     public void endFrame() {

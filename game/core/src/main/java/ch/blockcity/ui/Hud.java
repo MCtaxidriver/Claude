@@ -480,6 +480,10 @@ public class Hud implements Disposable {
         } else if (b.icon == TouchControls.ICON_JUMP) {
             shapes.setColor(0.1f, 0.6f, 0.7f, b.held ? 0.7f : 0.4f); shapes.circle(b.x, b.y, r * 0.9f, 28);
             Icons.draw(shapes, Icons.JUMP, b.x, b.y, r * 1.3f);
+        } else if (b.icon == TouchControls.ICON_HOPP) { // Auto über dem Boden, darunter ein Pfeil nach oben
+            shapes.setColor(0.1f, 0.6f, 0.7f, b.held ? 0.7f : 0.4f); shapes.circle(b.x, b.y, r * 0.9f, 28); shapes.setColor(1, 1, 1, 0.95f);
+            shapes.rect(b.x - r * .5f, b.y + r * .1f, r, r * .2f); shapes.rect(b.x - r * .27f, b.y + r * .28f, r * .54f, r * .2f); shapes.circle(b.x - r * .28f, b.y + r * .08f, r * .12f, 12); shapes.circle(b.x + r * .28f, b.y + r * .08f, r * .12f, 12);
+            shapes.triangle(b.x - r * .22f, b.y - r * .38f, b.x + r * .22f, b.y - r * .38f, b.x, b.y - r * .12f); shapes.rect(b.x - r * .07f, b.y - r * .62f, r * .14f, r * .26f);
         } else if (b.icon == TouchControls.ICON_FLAME) {
             boolean rdy = b.progress >= 1f;
             float pul = rdy ? 1f + 0.06f * (float) Math.sin(System.nanoTime() * 1e-9 * 7.0) : 0.9f;

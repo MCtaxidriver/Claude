@@ -21,7 +21,7 @@ import java.util.Random;
 /** Sprungschanzen: Keil-Rampen mit gelb/schwarzen Streifen, Flugphase fuer Autos, Stunt-Bonus fuer den Spieler. */
 public class Sprungschanzen implements GameSystem {
     public static final int MAX = 15;
-    static final float LEN = 12f, HALF_W = 3.2f, H = 3f, G = 14f, PAY_PER_M = 3f;
+    static final float LEN = 12f, HALF_W = 3.2f, H = 3f, G = 14f, PAY_PER_M = 3f, FALL = 17f;
     private static final long ATTR = Usage.Position | Usage.Normal | Usage.ColorPacked;
     private static final int[] DX = {0, 1, 0, -1}, DZ = {1, 0, -1, 0};
 
@@ -45,14 +45,21 @@ public class Sprungschanzen implements GameSystem {
     public static void applyY(GameWorld w, Car car, float gh, float dt) {
         if (w.city.fremd != null) { mondY(car, gh, w.city.fremd.schwerkraft(), dt); return; }
         Sprungschanzen s = get(w);
-        if (s == null || s.n == 0) { car.pos.y = gh; return; }
-        float rh = s.rampH(car.pos.x, car.pos.z, car.pos.y);
+        float rh = s == null || s.n == 0 ? 0 : s.rampH(car.pos.x, car.pos.z, car.pos.y);
         float surf = Math.max(gh, rh);
         if (car.stAir) {
-            car.stVy -= G * dt;
+            float vor = car.pos.y; car.stVy = Math.max(-60, car.stVy - FALL * dt);
+            if (car.stVy > 0) { // unter einer Brücke oder einem Vordach stosse ich mir den Kopf
+                float dach = car.dachHoehe(), d = w.city.decke(car.pos.x, car.pos.z, car.pos.y + dach, car.pos.y + dach + car.stVy * dt + .05f, .3f);
+                if (d < 1e6f) car.stVy = -1;
+            }
             car.pos.y += car.stVy * dt;
-            if (car == w.player.vehicle) s.airT += dt;
-            if (car.pos.y <= surf) { car.pos.y = surf; car.stAir = false; car.stOnRamp = false; s.land(w, car); }
+            if (s != null && car == w.player.vehicle) s.airT += dt;
+            // Schnelles Fallen darf keine Decke überspringen, darum schaue ich von der alten Höhe aus nach unten
+            if (car.stVy < 0) surf = Math.max(rh, w.groundHeight(car.pos.x, car.pos.z, vor));
+            if (car.pos.y <= surf && car.stVy <= 0) {
+                float v = -car.stVy; car.pos.y = surf; car.stAir = false; car.stOnRamp = false; car.stVy = 0; car.grundV = 0; car.aufgesetzt(w, v); if (s != null) s.land(w, car);
+            }
             return;
         }
         if (car.stOnRamp && rh == 0f && car.pos.y > gh + 0.5f && car.speed > 6f) {
@@ -61,6 +68,14 @@ public class Sprungschanzen implements GameSystem {
             return;
         }
         car.stOnRamp = rh > 0.05f;
+        float weg = (float) Math.sqrt(car.speed * car.speed + car.slip * car.slip) * dt, faellt = car.pos.y - surf, v = -faellt / Math.max(dt, .001f);
+        // Unter den Rädern ist nichts mehr: Ich falle, statt unten aufzutauchen
+        if (faellt > .42f + weg * 1.15f) { car.stAir = true; car.stVy = 0; car.grundV = 0; return; }
+        // Über eine steile Kuppe hebt mein Wagen ab
+        if (car == w.player.vehicle && weg > 0) {
+            float tempo = weg / dt; if (tempo > 15 && car.grundV > 4.5f && car.grundV > .26f * tempo && v < car.grundV * .35f && rh == 0) { car.stAir = true; car.stVy = car.grundV * .62f; car.grundV = 0; return; }
+            car.grundV += (Math.max(-20, Math.min(20, v)) - car.grundV) * Math.min(1, 7 * dt);
+        }
         car.pos.y = surf;
     }
 
