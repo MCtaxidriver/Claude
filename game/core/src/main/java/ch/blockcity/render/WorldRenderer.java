@@ -23,7 +23,7 @@ public class WorldRenderer implements Disposable {
     private final Spiegel spiegel = new Spiegel();
     private final Spiegel.Zeichner stadtBatch = new Spiegel.Zeichner(new StadtShader.Quelle(lowLightConfig(), licht, spiegel));
     public final ModelBatch batch = stadtBatch;
-    private Nachbild nachbild;
+    private Nachbild nachbild; private Niederschlag niederschlag;
     /** Auf langsamen Geräten lasse ich die Spiegelbilder weg, danach auch den letzten Schliff. */
     static boolean sparen, schlicht;
     /** Nur 1 Richtungslicht, keine Punkt-/Spotlichter/Bones: schlankerer Shader. */
@@ -32,7 +32,7 @@ public class WorldRenderer implements Disposable {
         c.numDirectionalLights = 1; c.numPointLights = 0; c.numSpotLights = 0; c.numBones = 12; c.numBoneWeights = 1; // zwölf Knochen für die Leute
         // Hohe Berge und Häuser verschwinden bei klarem Wetter nicht ganz im Nebel. Wie viel übrig bleibt, steht im Alpha der Nebelfarbe
         c.vertexShader = com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.getDefaultVertexShader()
-                .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;\n#ifdef specularFlag\nvarying vec3 v_sonne;\n#endif")
+                .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;")
                 // Umgebungslicht: von oben heller als von der Seite und von unten, sonst verschwimmen Kanten im Schatten
                 .replace("vec3 ambientLight = u_ambientLight;", "vec3 ambientLight = u_ambientLight * (0.93 + 0.15 * normal.y + 0.06 * normal.x);\n#if defined(fogFlag) && !defined(specularFlag)\n\tambientLight += lampenlicht(pos.xyz - u_cameraPosition.xyz, normal);\n#endif")
                 .replace("void main() {", "#if defined(fogFlag) && defined(lightingFlag) && !defined(specularFlag)\n" + Licht.funktion("") + "#endif\nvoid main() {")
@@ -61,7 +61,7 @@ public class WorldRenderer implements Disposable {
     private Fernsicht fern;
     private Himmel himmel;
     private Schatten schatten;
-    public void schattenNeu() { if (schatten != null) schatten.neu(); spiegel.neu(); if (nachbild != null) nachbild.neu(); }
+    public void schattenNeu() { if (schatten != null) schatten.neu(); spiegel.neu(); if (nachbild != null) nachbild.neu(); if (niederschlag != null) niederschlag.neu(); }
     private final Vector3 gestirn = new Vector3();
     private float nacht;
     private final Color fernLicht = new Color();
@@ -233,7 +233,7 @@ public class WorldRenderer implements Disposable {
         boolean schatt = !luftbild && w.city.keller == null && !ch.blockcity.innen.InnenSystem.kameraDrin && ctx.cam.position.y < 160 && sonnenkraft() > .06f;
         if (schatten == null) schatten = new Schatten();
         env.shadowMap = schatt && schatten.vorbereiten(w, city, ctx.cam.position, ctx.cam.direction, sun.direction, ch.blockcity.ui.Settings.schatten ? ch.blockcity.ui.Settings.quality : 0) ? schatten : null;
-        licht.sammeln(w, ctx.cam, Gdx.graphics.getDeltaTime());
+        licht.sammeln(w, ctx.cam, Gdx.graphics.getDeltaTime()); Nass.takt(w, Gdx.graphics.getDeltaTime(), licht.nacht);
         stadtBatch.leer(); ch.blockcity.spass.Wiederholung film = ch.blockcity.spass.Wiederholung.get(); boolean kino = ch.blockcity.spass.Wiederholung.spielt(); if (film != null) film.beginn(Gdx.graphics.getDeltaTime());
         batch.begin(ctx.cam);
         long tc = ch.blockcity.debug.Profiler.t();
@@ -303,6 +303,7 @@ public class WorldRenderer implements Disposable {
         if (schilder == null) schilder = new ch.blockcity.innen.Schilder();
         schilder.zeichnen(w, ctx, com.badlogic.gdx.Gdx.graphics.getDeltaTime(), 0.55f + 0.45f * MathUtils.clamp(MathUtils.sin((w.dayTime - 6f) / 12f * MathUtils.PI) * 2.5f, 0f, 1f));
         boolean draussen = !keller && !ch.blockcity.innen.InnenSystem.kameraDrin && !luftbild;
+        if (!luftbild && !keller && w.city.etage == null && !ch.blockcity.home.HomeSystem.daheim(w)) { if (niederschlag == null) niederschlag = new Niederschlag(); niederschlag.zeichnen(w, ctx.cam, licht, ambient.color, sun.color, nacht, ch.blockcity.innen.InnenSystem.kameraDrin, Gdx.graphics.getDeltaTime()); }
         if (!schlicht && !luftbild && ch.blockcity.ui.Settings.effekte() > 0) {
             if (nachbild == null) nachbild = new Nachbild();
             nachbild.zeichnen(ctx.cam, gestirn, sun.color, draussen ? MathUtils.clamp(1.25f - wetter * 2.5f, 0, 1) * smooth(.05f, .5f, sonnenkraft()) * (1 - nacht) : 0, draussen ? nacht : .35f);
@@ -361,7 +362,7 @@ public class WorldRenderer implements Disposable {
         if (fern != null) fern.dispose();
         if (himmel != null) himmel.dispose();
         if (schatten != null) schatten.dispose();
-        spiegel.dispose(); if (nachbild != null) nachbild.dispose();
+        spiegel.dispose(); if (nachbild != null) nachbild.dispose(); if (niederschlag != null) niederschlag.dispose();
         batch.dispose();
         city.dispose();
     }

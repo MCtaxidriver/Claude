@@ -23,7 +23,7 @@ import java.util.Random;
 public final class Campus implements GameSystem {
     private static final int B = 7;
     private static final class Platz {
-        String name; final Vector3 ort = new Vector3(); float[] fest = {}; String stand = "-"; ModelInstance haus, licht0, kran; final Array<ModelInstance> lichter = new Array<>(); final Array<Statist> leute = new Array<>();
+        String name; final Vector3 ort = new Vector3(); float[] fest = {}; String stand = "-"; ModelInstance haus, bild; final Array<ModelInstance> autos = new Array<>(); final Array<ModelInstance> lichter = new Array<>(); final Array<Statist> leute = new Array<>();
         String firma = ""; int farbe, sektor; final int[] bau = new int[Firma.BAUTEN]; boolean mein, belegt; int imBau = -1; float bauT;
     }
     /** Mitte und Grundfläche je Bau: Büro, Werk, Labor, Lager, Kantine, Kraftwerk, Hauptsitz. */
@@ -68,15 +68,30 @@ public final class Campus implements GameSystem {
     }
     // ---------------------------------------------------------------- Feste Körper
     private static float hoehe(int b, int s) { return s == 0 ? 0 : switch (b) { case Firma.BUERO -> 2.4f + s * 3.2f; case Firma.WERK -> 6.5f + s * .6f; case Firma.LABOR -> 4 + s * 1.6f; case Firma.LAGER -> 5 + s * .5f; case Firma.KANTINE -> 3.6f + s * .5f; case Firma.KRAFTWERK -> 5 + s * 1.8f; default -> 10 + s * 11; }; }
+    private static void f(com.badlogic.gdx.utils.FloatArray n, Platz p, float cx, float cz, float br, float ti, float y0, float y1) { n.addAll(p.ort.x + cx - br / 2, p.ort.y + y0, p.ort.z + cz - ti / 2, p.ort.x + cx + br / 2, p.ort.y + y1, p.ort.z + cz + ti / 2); }
+    /** Fest ist genau das, was man sieht, auch die Krone vom Turm, das Sägedach und die Kamine. */
     private void boxen(Platz p) {
         var a = w.city.festeTeile(); if (p.fest.length > 0) for (int i = 0; i + 5 < a.size; i += 6) if (a.get(i) == p.fest[0] && a.get(i + 1) == p.fest[1] && a.get(i + 2) == p.fest[2] && a.get(i + 4) == p.fest[4]) { a.removeRange(i, i + p.fest.length - 1); break; }
         com.badlogic.gdx.utils.FloatArray n = new com.badlogic.gdx.utils.FloatArray(); float x = p.ort.x, y = p.ort.y, z = p.ort.z;
-        for (int b = 0; b < Firma.BAUTEN; b++) if (p.bau[b] > 0) { float[] l = LAGE[b]; float br = l[2] / 2, ti = l[3] / 2; n.addAll(x + l[0] - br, y, z + l[1] - ti, x + l[0] + br, y + hoehe(b, p.bau[b]), z + l[1] + ti); }
-        for (int i = 0; i < Math.min(3, (p.bau[Firma.LAGER] + 1) / 2); i++) n.addAll(x - 21.2f + i * 4.8f - 1.15f, y, z + 8.75f, x - 21.2f + i * 4.8f + 1.15f, y + 3.1f, z + 14.1f);
+        for (int b = 0; b < Firma.BAUTEN; b++) { int s = p.bau[b]; if (s <= 0) continue; float[] l = LAGE[b]; float cx = l[0], cz = l[1], br = l[2], ti = l[3], h = hoehe(b, s); switch (b) {
+            case Firma.WERK -> { f(n, p, cx, cz, br, ti, 0, h); int t = 3 + s / 2 + 1; float bw = br / t; for (int i = 0; i < t; i++) for (int k = 0; k < 4; k++) f(n, p, cx - br / 2 + (i + (k + .5f) / 4) * bw, cz, bw / 4, ti, h - .1f, h + 2.4f * (1 - k / 4f)); for (int i = 0; i < Math.min(4, 1 + s / 2); i++) f(n, p, cx + br / 2 - 3 - i * 3.4f, cz + ti / 2 - 2.4f, 1.7f, 1.7f, h, h + 9 + s); }
+            case Firma.LABOR -> { f(n, p, cx, cz, br, ti, 0, h - 1.2f); f(n, p, cx, cz, br * .56f, br * .56f, h - 1.3f, h + .9f); f(n, p, cx, cz, br * .34f, br * .34f, h - 1.3f, h + 2.1f); }
+            case Firma.KRAFTWERK -> { f(n, p, cx, cz, 8, 5.4f, 0, h * .6f); f(n, p, cx, cz, 5.4f, 8, 0, h * .6f); f(n, p, cx, cz, 6, 4.2f, h * .3f, h); f(n, p, cx, cz, 4.2f, 6, h * .3f, h); }
+            case Firma.HAUPTSITZ -> { float g = stufe(h); f(n, p, cx, cz, br + 1.2f, ti + 1.2f, 0, 4.2f); f(n, p, cx, cz, br + .2f, ti + .2f, 4, g + .1f); f(n, p, cx, cz, br * .8f + .2f, ti * .8f + .2f, g, h); f(n, p, cx, cz, br * .8f + .5f, ti * .8f + .5f, h - .1f, h + 2.4f); f(n, p, cx, cz, .3f, .3f, h + 2, h + 8); }
+            default -> f(n, p, cx, cz, br + (b == Firma.KANTINE ? .8f : .2f), ti + (b == Firma.KANTINE ? .8f : .2f), 0, h + .3f);
+        } }
+        for (int i = 0; i < Math.min(3, (p.bau[Firma.LAGER] + 1) / 2); i++) n.addAll(x - 21.2f + i * 4.8f - 1.05f, y, z + 8.9f, x - 21.2f + i * 4.8f + 1.05f, y + 2.4f, z + 14.1f);
         for (int s = -1; s <= 1; s += 2) n.addAll(x + s * 4.4f - .4f, y, z - 26.4f, x + s * 4.4f + .4f, y + 5, z - 25.6f);
         for (int s = -1; s <= 1; s += 2) { n.addAll(x + (s < 0 ? -26.4f : 4.8f), y, z - 26.1f, x + (s < 0 ? -4.8f : 26.4f), y + 1.6f, z - 25.9f); n.addAll(x + s * 26.3f - .1f, y, z - 26, x + s * 26.3f + .1f, y + 1.6f, z + 26.3f); } n.addAll(x - 26.4f, y, z + 26.2f, x + 26.4f, y + 1.6f, z + 26.4f);
+        for (float[] q : LATERNEN) n.addAll(x + q[0] - .15f, y, z + q[1] - .15f, x + q[0] + .15f, y + 6.5f, z + q[1] + .15f);
         p.fest = p.belegt ? n.toArray() : new float[0]; a.addAll(p.fest); w.city.koerperNeu();
+        heraus(p, w.player.pos, .5f); for (var q : w.vehicles) heraus(p, q.pos, q.radius);
     }
+    /** Wächst ein Haus dort, wo ich oder ein Auto steht, geht es hinauf aufs Dach statt in die Mauer. */
+    private void heraus(Platz p, Vector3 o, float r) { if (Math.abs(o.x - p.ort.x) > 32 || Math.abs(o.z - p.ort.z) > 32) return; float[] a = p.fest; for (int i = 0; i + 5 < a.length; i += 6) if (o.x > a[i] - r * .4f && o.x < a[i + 3] + r * .4f && o.z > a[i + 2] - r * .4f && o.z < a[i + 5] + r * .4f && o.y > a[i + 1] - .5f && o.y < a[i + 4] - .3f) { o.y = a[i + 4] + .05f; i = -6; } }
+    /** Ab hier ist der Turm schmaler. */
+    private static float stufe(float h) { float y = 4; while (y <= h * .7f) y += 3.2f; return Math.min(y, h); }
+    private static final float[][] LATERNEN = {{-5.2f, -20.5f}, {5.2f, -6.6f}, {-9.6f, .8f}, {24.6f, -3.2f}, {-3.6f, 13}, {24.2f, 16.4f}};
     // ---------------------------------------------------------------- Leute
     private void leute(Platz p, boolean ja, float dt, Firma f) {
         if (!ja) { if (p.leute.size > 0) { for (Statist s : p.leute) s.removed = true; p.leute.clear(); } return; }
@@ -89,60 +104,78 @@ public final class Campus implements GameSystem {
 
     // ---------------------------------------------------------------- Bild
     private void bauen(Platz p) {
-        Bau b = new Bau(); Lichter l = new Lichter(); Random r = new Random(p.sektor * 31 + 7); int c = p.farbe, dun = Bau.heller(c, .6f), grau = 0x9aa0a6, glas = 0x3a6a88, wand = 0xe6e4de, stahl = 0x6a737c;
+        Bau b = new Bau().scheiben(GLAS); Lichter l = new Lichter(); Random r = new Random(p.sektor * 31 + 7); int c = p.farbe, dun = Bau.heller(c, .6f), stahl = STAHL;
         if (!p.belegt) { // Bauland mit Tafel
             b.q(0xb8a070, 0, .035f, 0, 54, .05f, 54); for (int i = 0; i < 60; i++) b.brocken(i % 2 == 0 ? 0x8a7a58 : 0xa08c60, r.nextFloat() * 50 - 25, .05f, r.nextFloat() * 46 - 21, .2f + r.nextFloat() * .5f, r);
-            for (int s = -1; s <= 1; s += 2) b.q(0x6a4a2c, s * 3, 1.6f, -24, .3f, 3.2f, .3f); b.q(0xf4f0e0, 0, 3.4f, -24, 8.4f, 2.6f, .2f).q(0x2f7a4a, 0, 4.4f, -24.02f, 8.4f, .6f, .2f); ch.blockcity.world.Lichter t = new Lichter(); t.tafel("BAULAND", 0, 2.9f, -24.12f, .24f, 0x204030); p.haus = new ModelInstance(b.modell(Bau.matt())); p.lichter.clear(); p.lichter.addAll(t.fertig()); setze(p); return;
+            for (int s = -1; s <= 1; s += 2) b.q(0x6a4a2c, s * 3, 1.6f, -24, .3f, 3.2f, .3f); b.q(0xf4f0e0, 0, 3.4f, -24, 8.4f, 2.6f, .2f).q(0x2f7a4a, 0, 4.4f, -24.02f, 8.4f, .6f, .2f); ch.blockcity.world.Lichter t = new Lichter(); t.tafel("BAULAND", 0, 2.9f, -24.12f, .24f, 0x204030); ersetze(p, b.haus()); p.lichter.clear(); p.lichter.addAll(t.fertig()); setze(p); return;
         }
         // Platz, Strasse, Parkfelder, Zaun und Tor
-        b.q(0x8f9498, 0, .035f, 0, 54, .05f, 54).q(0x585d63, 0, .065f, -13, 7, .03f, 27).q(0x585d63, 0, .066f, -2.6f, 50, .03f, 6).q(0x7aa858, -9, .07f, -7, 5, .05f, 3).q(0x7aa858, 23, .07f, -8, 5, .05f, 8);
+        b.q(0x9e9b95, 0, .035f, 0, 54, .05f, 54).q(0x3b3b40, 0, .065f, -13, 7, .03f, 27).q(0x3b3b40, 0, .066f, -2.6f, 50, .03f, 6).q(0x5a9a44, -9, .07f, -7, 5, .05f, 3).q(0x5a9a44, 23, .07f, -8, 5, .05f, 8);
         for (int i = 0; i < 9; i++) b.q(0xf0f0f0, -24 + i * 2.6f, .09f, -23, .12f, .02f, 4.4f); for (int i = 0; i < 6; i++) b.q(0xf4f4f4, 0, .09f, -25 + i * 4, .2f, .02f, 1.8f);
         for (int s = -1; s <= 1; s += 2) { b.q(dun, s * 4.4f, 2.5f, -26, .8f, 5, .8f); for (int i = 0; i < 11; i++) b.q(stahl, s * (5.8f + i * 2), .8f, -26, .12f, 1.6f, .12f); b.q(stahl, s * 15.5f, 1.5f, -26, 21, .08f, .08f).q(stahl, s * 15.5f, .8f, -26, 21, .08f, .08f).q(stahl, s * 26.3f, 1.5f, 0, .08f, .08f, 52).q(stahl, s * 26.3f, .8f, 0, .08f, .08f, 52); for (int i = 0; i < 14; i++) b.q(stahl, s * 26.3f, .8f, -26 + i * 4, .12f, 1.6f, .12f); }
         b.q(stahl, 0, 1.5f, 26.3f, 52, .08f, .08f).q(stahl, 0, .8f, 26.3f, 52, .08f, .08f).q(c, 0, 5.4f, -26, 10.6f, 1.9f, .7f); l.tafel(kurz(p.firma, 12), 0, 4.9f, -26.4f, Math.min(.22f, 9.6f / (kurz(p.firma, 12).length() * 4)), 0xffffff);
-        b.q(0xc8c4b8, 5.9f, 1.2f, -22.5f, 2, 2.4f, 2.4f).q(glas, 4.88f, 1.6f, -22.5f, .06f, .9f, 1.6f).q(dun, 5.9f, 2.5f, -22.5f, 2.4f, .2f, 2.8f);
+        b.q(0xc8c4b8, 5.9f, 1.2f, -22.5f, 2, 2.4f, 2.4f).q(GLAS, 4.88f, 1.6f, -22.5f, .06f, .9f, 1.6f).q(dun, 5.9f, 2.5f, -22.5f, 2.4f, .2f, 2.8f);
         for (int k = 0; k < Firma.BAUTEN; k++) if (p.bau[k] > 0) haus(b, l, p, k, p.bau[k], r);
         zeichen(b, l, p.sektor, c);
-        p.haus = new ModelInstance(b.modell(Bau.matt())); p.lichter.clear(); p.lichter.addAll(l.fertig()); setze(p);
+        for (float[] q : LATERNEN) { ch.blockcity.city.Moebel.baue(b, ch.blockcity.city.Mobiliar.LATERNE, 0, q[0], 0, q[1], 0); b.lampe(q[0], 6.33f, q[1], .7f, .26f, .7f); ch.blockcity.render.CityRenderer.laterne(p.ort.x + q[0], p.ort.y + 6, p.ort.z + q[1]); }
+        ersetze(p, b.haus()); p.lichter.clear(); p.lichter.addAll(l.fertig()); setze(p); wagen(p);
     }
     private static String kurz(String s, int n) { return s.length() <= n ? s : s.substring(0, Math.max(1, s.indexOf(' ') > 0 ? Math.min(n, s.indexOf(' ')) : n)); }
+    private static void ersetze(Platz p, ModelInstance neu) { ch.blockcity.render.CityRenderer.steht(p.bild, neu); p.haus = p.bild = neu; }
+    /** Lieferwagen rückwärts an der Rampe: dasselbe Modell wie auf der Strasse, in der Farbe der Firma. */
+    private void wagen(Platz p) {
+        p.autos.clear(); com.badlogic.gdx.graphics.Color f = new com.badlogic.gdx.graphics.Color((p.farbe << 8) | 255); for (int i = 0; i < Math.min(3, (p.bau[Firma.LAGER] + 1) / 2); i++) { var c = new ch.blockcity.entity.Car(); ch.blockcity.vehicles.VehicleFactory.fuellen(c, w, ch.blockcity.vehicles.VehicleType.get("van"), f); c.pos.set(p.ort.x - 21.2f + i * 4.8f, p.ort.y + .05f, p.ort.z + 11.5f); c.yaw = MathUtils.PI; c.syncInstance(); p.autos.add(c.instance); }
+    }
     private void setze(Platz p) { p.haus.transform.setToTranslation(p.ort); for (ModelInstance m : p.lichter) m.transform.setToTranslation(p.ort); }
+    private static final int GLAS = 0x3a6a88, SIMS = 0xe9e2d2, SOCKEL = 0x8d877c, STAHL = 0x6a737c, RAHMEN = 0xf0ebdf;
+    /** Mauer wie in der Stadt: Wand, Sockel und ein Gesims rundum. */
+    private static void mauer(Bau b, int f, float x, float z, float br, float ti, float h) { b.q(f, x, h / 2, z, br, h, ti).q(SOCKEL, x, .28f, z, br + .08f, .56f, ti + .08f).q(SIMS, x, h - .1f, z, br + .5f, .4f, ti + .5f); }
+    /** Ein flaches Teil an der Wand. dir: 0 Süden (+z), 1 Norden, 2 Osten (+x), 3 Westen. a läuft der Wand entlang, vor steht es aus der Wand. */
+    private static void an(Bau b, int f, int dir, float x, float z, float br, float ti, float a, float y, float breit, float hoch, float vor) { float v = dir % 2 == 0 ? 1 : -1; if (dir < 2) b.q(f, x + a, y, z + v * (ti / 2 + vor / 2 - .02f), breit, hoch, vor + .04f); else b.q(f, x + v * (br / 2 + vor / 2 - .02f), y, z + a, vor + .04f, hoch, breit); }
+    /** Eine Reihe Fenster mit Rahmen, Kreuz und Sims, genau wie an den Häusern der Stadt. */
+    private static void fenster(Bau b, int dir, float x, float z, float br, float ti, float y, float hoch, int n, float breit) {
+        float w = dir < 2 ? br : ti; for (int i = 0; i < n; i++) { float a = -w / 2 + w * (i + .5f) / n; an(b, RAHMEN, dir, x, z, br, ti, a, y, breit + .32f, hoch + .3f, .05f); an(b, GLAS, dir, x, z, br, ti, a, y, breit, hoch, .08f); int k = Math.max(2, Math.round(breit / 1.2f)); for (int q = 1; q < k; q++) an(b, RAHMEN, dir, x, z, br, ti, a - breit / 2 + breit * q / k, y, .07f, hoch, .11f); an(b, SIMS, dir, x, z, br, ti, a, y - hoch / 2 - .12f, breit + .4f, .12f, .22f); }
+    }
+    /** Rolltor wie an den Hallen im Industriegebiet, mit Lampe darüber. */
+    private static void tor(Bau b, int dir, float x, float z, float br, float ti, float a, float breit, float hoch) { an(b, 0x8f979c, dir, x, z, br, ti, a, hoch / 2, breit, hoch, .06f); for (float y = .5f; y < hoch - .2f; y += .55f) an(b, 0x7d858b, dir, x, z, br, ti, a, y, breit - .1f, .08f, .09f); an(b, 0xf0c020, dir, x, z, br, ti, a, hoch + .12f, breit + .3f, .24f, .12f); float v = dir % 2 == 0 ? 1 : -1; if (dir < 2) b.lampe(x + a, hoch + .5f, z + v * (ti / 2 + .2f), 1.6f, .16f, .3f); else b.lampe(x + v * (br / 2 + .2f), hoch + .5f, z + a, .3f, .16f, 1.6f); }
     private void haus(Bau b, Lichter l, Platz p, int k, int s, Random r) {
-        float[] g = LAGE[k]; float x = g[0], z = g[1], br = g[2], ti = g[3], h = hoehe(k, s); int c = p.farbe, dun = Bau.heller(c, .6f), glas = 0x3a6a88, wand = 0xe6e4de, stahl = 0x6a737c;
+        float[] g = LAGE[k]; float x = g[0], z = g[1], br = g[2], ti = g[3], h = hoehe(k, s); int c = p.farbe, dun = Bau.heller(c, .6f);
         switch (k) {
             case Firma.BUERO -> {
-                b.q(wand, x, h / 2, z, br, h, ti).q(dun, x, h + .15f, z, br + .4f, .3f, ti + .4f);
-                for (int e = 0; e < s + 1 && 1.6f + e * 3.2f < h; e++) for (int i = 0; i < 5; i++) { int f = r.nextInt(4) == 0 ? 0xffe0a0 : glas; float wx = x - br / 2 + 1.8f + i * (br - 3.6f) / 4; if (f == glas) b.q(f, wx, 1.7f + e * 3.2f, z - ti / 2 - .03f, 1.9f, 1.7f, .08f).q(glas, wx, 1.7f + e * 3.2f, z + ti / 2 + .03f, 1.9f, 1.7f, .08f); else { l.q(f, wx, 1.7f + e * 3.2f, z - ti / 2 - .03f, 1.9f, 1.7f, .08f); b.q(glas, wx, 1.7f + e * 3.2f, z + ti / 2 + .03f, 1.9f, 1.7f, .08f); } }
-                b.q(c, x + br / 2 + .02f, h / 2, z, .1f, h, 1.2f).q(glas, x, 1.2f, z - ti / 2 - .1f, 2.4f, 2.4f, .2f).q(c, x, 2.7f, z - ti / 2 - .8f, 3.4f, .18f, 1.8f); b.q(stahl, x - 3, h + .9f, z, 1.6f, 1.2f, 1.6f).q(stahl, x + 3, h + .7f, z + 2, 2.4f, .8f, 1.4f);
+                mauer(b, 0xd9c8a8, x, z, br, ti, h);
+                for (int e = 0; 2.2f + e * 3.2f < h - .7f; e++) for (int d = 0; d < 4; d++) if (e > 0 || d != 1) fenster(b, d, x, z, br, ti, 2 + e * 3.2f, 1.6f, d < 2 ? 4 : 3, 1.9f);
+                for (int q = -1; q <= 1; q += 2) { an(b, RAHMEN, 1, x, z, br, ti, q * 4.4f, 1.65f, 4.4f, 2.4f, .05f); an(b, GLAS, 1, x, z, br, ti, q * 4.4f, 1.65f, 4.1f, 2.1f, .08f); for (int i = -1; i <= 1; i++) an(b, RAHMEN, 1, x, z, br, ti, q * 4.4f + i * 1.02f, 1.65f, .08f, 2.1f, .11f); }
+                an(b, RAHMEN, 1, x, z, br, ti, 0, 1.3f, 2.6f, 2.6f, .06f); an(b, GLAS, 1, x, z, br, ti, 0, 1.25f, 2.3f, 2.4f, .1f); an(b, RAHMEN, 1, x, z, br, ti, 0, 1.25f, .08f, 2.4f, .13f); b.q(c, x, 2.95f, z - ti / 2 - .85f, br - .6f, .2f, 1.7f).q(Bau.heller(c, .8f), x, 2.8f, z - ti / 2 - 1.66f, br - .6f, .3f, .1f); for (int i = -2; i <= 2; i++) b.lampe(x + i * 2.6f, 2.82f, z - ti / 2 - .8f, .5f, .08f, .5f);
+                b.q(0xb3b8bd, x - 3, h + .7f, z, 2.4f, 1.4f, 2.4f).q(0xb3b8bd, x + 3, h + .5f, z + 2, 2.4f, 1, 2.4f);
             }
             case Firma.WERK -> {
-                b.q(0xc8ccd0, x, h / 2, z, br, h, ti).q(c, x, h - .5f, z, br + .1f, .7f, ti + .1f); int n = 3 + s / 2 + 1; float bw = br / n;
-                for (int i = 0; i < n; i++) { float q = x - br / 2 + i * bw; b.farbe(0x8a9298).viereck(q + bw, h, z + ti / 2, q + bw, h, z - ti / 2, q, h + 2.4f, z - ti / 2, q, h + 2.4f, z + ti / 2); b.farbe(0xb0b8be).dreieck(q, h, z - ti / 2, q, h + 2.4f, z - ti / 2, q + bw, h, z - ti / 2).dreieck(q + bw, h, z + ti / 2, q, h + 2.4f, z + ti / 2, q, h, z + ti / 2); l.q(0xffe8b0, q - .02f, h + 1.2f, z, .08f, 1.7f, ti - 1); }
-                for (int i = 0; i < 3; i++) b.q(0x4a525a, x - br / 2 + 5 + i * 8.4f, 2.1f, z - ti / 2 - .05f, 4.6f, 4.2f, .15f).q(0xf0c020, x - br / 2 + 5 + i * 8.4f, 4.35f, z - ti / 2 - .08f, 4.8f, .22f, .16f);
-                for (int i = 0; i < Math.min(4, 1 + s / 2); i++) { float q = x + br / 2 - 3 - i * 3.4f; b.rohr(0xb87058, q, h, z + ti / 2 - 2.4f, .9f, h + 9 + s, .65f, 12).rohr(0xf0f0f0, q, h + 7 + s, z + ti / 2 - 2.4f, .74f, h + 8 + s, .72f, 12); }
+                mauer(b, 0xb0a89c, x, z, br, ti, h); b.q(c, x, h - .75f, z, br + .1f, .5f, ti + .1f); int n = 3 + s / 2 + 1; float bw = br / n;
+                for (int i = 0; i < n; i++) { float q = x - br / 2 + i * bw; b.farbe(0x8a9298).viereck(q + bw, h, z + ti / 2, q + bw, h, z - ti / 2, q, h + 2.4f, z - ti / 2, q, h + 2.4f, z + ti / 2); b.farbe(0xb0a89c).dreieck(q, h, z - ti / 2, q, h + 2.4f, z - ti / 2, q + bw, h, z - ti / 2).dreieck(q + bw, h, z + ti / 2, q, h + 2.4f, z + ti / 2, q, h, z + ti / 2).q(0xb0a89c, q, h + 1.2f, z, .12f, 2.4f, ti); for (int e = 0; e < 5; e++) b.q(GLAS, q - .06f, h + 1.25f, z - ti / 2 + ti * (e + .5f) / 5, .08f, 1.6f, ti / 5 - .3f); }
+                for (int i = 0; i < 3; i++) tor(b, 1, x, z, br, ti, -br / 2 + 5 + i * 8.4f, 4.6f, 4.2f); for (int d = 0; d < 4; d++) if (d != 1) fenster(b, d, x, z, br, ti, h - 2.3f, 1.4f, d < 2 ? 5 : 3, 3.2f);
+                for (int i = 0; i < Math.min(4, 1 + s / 2); i++) { float q = x + br / 2 - 3 - i * 3.4f; b.rohr(0x9e4d40, q, h, z + ti / 2 - 2.4f, .9f, h + 9 + s, .65f, 12).rohr(0xe6e6e6, q, h + 7 + s, z + ti / 2 - 2.4f, .74f, h + 8 + s, .72f, 12); }
             }
             case Firma.LABOR -> {
-                b.q(0xf4f6f8, x, h / 2 - .6f, z, br, h - 1.2f, ti); for (int e = 0; e < s; e++) b.q(0x58b0c8, x, 2.2f + e * 1.6f, z, br + .08f, .7f, ti + .08f);
-                b.kugel((a, q, d) -> (int) (Math.atan2(a, d) * 4 + 20) % 2 == 0 ? 0xa8dcec : 0x7cc0d8, x, h - 1.3f, z, br * .36f, .8f, 14, 8, 0).q(glas, x, 1.2f, z - ti / 2 - .06f, 2.2f, 2.4f, .1f); l.q(0x40e0ff, x, 2.7f, z - ti / 2 - .1f, 3, .16f, .1f); for (int i = 0; i < s; i++) b.rohr(stahl, x - br / 2 + 1 + i * 1.5f, h - 1.2f, z + ti / 2 - 1, .3f, h + 1.4f, .3f, 8);
+                float o = h - 1.2f; mauer(b, 0xe8ecee, x, z, br, ti, o); for (float y = 1.9f; y + .9f < o; y += 3.2f) for (int d = 0; d < 4; d++) { if (d == 1 && y < 2) for (int q = -1; q <= 1; q += 2) { an(b, RAHMEN, 1, x, z, br, ti, q * 4, y, 4.2f, 1.9f, .05f); an(b, GLAS, 1, x, z, br, ti, q * 4, y, 3.9f, 1.6f, .08f); for (int i = -1; i <= 1; i++) an(b, RAHMEN, 1, x, z, br, ti, q * 4 + i, y, .07f, 1.6f, .11f); } else fenster(b, d, x, z, br, ti, y, 1.6f, 3, 3.7f); }
+                b.kugel((a, q, d) -> (int) (Math.atan2(a, d) * 4 + 20) % 2 == 0 ? 0xb8d4dc : 0x8cb8c8, x, h - 1.3f, z, br * .36f, .8f, 14, 8, 0); an(b, RAHMEN, 1, x, z, br, ti, 0, 1.3f, 2.6f, 2.6f, .06f); an(b, GLAS, 1, x, z, br, ti, 0, 1.25f, 2.3f, 2.4f, .1f); an(b, RAHMEN, 1, x, z, br, ti, 0, 1.25f, .08f, 2.4f, .13f); l.q(0x40c8ff, x, 2.78f, z - ti / 2 - .12f, 2.6f, .14f, .1f); for (int i = 0; i < s; i++) b.rohr(0xb3b8bd, x - br / 2 + 1 + i * 1.5f, h - 1.2f, z + ti / 2 - 1, .3f, h + 1.4f, .3f, 8);
             }
             case Firma.LAGER -> {
-                b.q(0xb8bcc0, x, h / 2, z, br, h, ti).q(dun, x, h + .1f, z, br + .3f, .25f, ti + .3f); for (int i = 0; i < 4; i++) b.q(0x50585f, x - 7.2f + i * 4.8f, 1.8f, z - ti / 2 - .05f, 3.2f, 3, .12f).q(0x20242a, x - 7.2f + i * 4.8f, .5f, z - ti / 2 - .3f, 3.4f, .7f, .5f);
-                // Lieferwagen rückwärts an der Rampe, kurz genug für die Gasse zum Labor
-                float v0 = z - ti / 2; for (int i = 0; i < 4; i++) { l.q(0xfff0c8, x - 7.2f + i * 4.8f, 3.75f, v0 - .3f, 2.2f, .16f, .4f); b.q(0xf0c020, x - 8.95f + i * 4.8f, .08f, v0 - 3.4f, .14f, .02f, 6).q(0xf0c020, x - 5.45f + i * 4.8f, .08f, v0 - 3.4f, .14f, .02f, 6).q(0x181a1c, x - 8.2f + i * 4.8f, .85f, v0 - .6f, .3f, .5f, .2f).q(0x181a1c, x - 6.2f + i * 4.8f, .85f, v0 - .6f, .3f, .5f, .2f); }
-                for (int i = 0; i < Math.min(3, (s + 1) / 2); i++) { float q = x - 7.2f + i * 4.8f, f = v0 - 6; b.q(c, q, 1.95f, v0 - 2.6f, 2.2f, 2.3f, 3.8f).q(0xf2f2ee, q, 2, v0 - 2.6f, 2.24f, .5f, 3.4f).q(dun, q, 3.13f, v0 - 2.6f, 2.24f, .1f, 3.84f).q(0x2a2e34, q, .66f, v0 - 3.2f, 1.7f, .3f, 5).q(0xf0f0ec, q, 1.3f, v0 - 5.25f, 2.1f, 1, 1.4f).q(0xf0f0ec, q, 2.1f, v0 - 5.1f, 2, .7f, 1.1f).q(c, q, .98f, v0 - 5.27f, 2.12f, .24f, 1.42f).q(glas, q, 2.1f, v0 - 5.67f, 1.8f, .56f, .08f).q(glas, q, 2.1f, v0 - 5.15f, 2.04f, .5f, .7f).q(0x20242a, q, .72f, f + .02f, 2.1f, .28f, .12f).q(0x20242a, q, 1.22f, f + .03f, 1, .3f, .06f); for (int m = -1; m <= 1; m += 2) { l.q(0xfff4d0, q + m * .78f, 1.2f, f + .02f, .36f, .22f, .08f); b.q(0x20242a, q + m * 1.16f, 2, v0 - 5.5f, .16f, .5f, .1f); for (float d : new float[]{v0 - 1.7f, v0 - 5}) for (int k2 = 0; k2 < 8; k2++) { float w0 = k2 * MathUtils.PI2 / 8, w1 = w0 + MathUtils.PI2 / 8, xo = q + m * 1.08f, y0 = .46f + MathUtils.sin(w0) * .46f, y1 = .46f + MathUtils.sin(w1) * .46f, z0 = d + MathUtils.cos(w0) * .46f, z1 = d + MathUtils.cos(w1) * .46f; b.farbe(0x181a1c).dreieck(xo, .46f, d, xo, m > 0 ? y0 : y1, m > 0 ? z0 : z1, xo, m > 0 ? y1 : y0, m > 0 ? z1 : z0).viereck(xo, y0, z0, xo - m * .3f, y0, z0, xo - m * .3f, y1, z1, xo, y1, z1).viereck(xo, y1, z1, xo - m * .3f, y1, z1, xo - m * .3f, y0, z0, xo, y0, z0).farbe(0xb8bec4).dreieck(xo + m * .02f, .46f, d, xo + m * .02f, .46f + ((m > 0 ? y0 : y1) - .46f) * .5f, d + ((m > 0 ? z0 : z1) - d) * .5f, xo + m * .02f, .46f + ((m > 0 ? y1 : y0) - .46f) * .5f, d + ((m > 0 ? z1 : z0) - d) * .5f); } } }
+                mauer(b, 0xa8a49c, x, z, br, ti, h); b.q(c, x, h - .75f, z, br + .1f, .5f, ti + .1f); for (int d = 0; d < 4; d++) if (d != 1) fenster(b, d, x, z, br, ti, h - 2.2f, 1.2f, d < 2 ? 4 : 2, 2.8f);
+                float v0 = z - ti / 2; for (int i = 0; i < 4; i++) { tor(b, 1, x, z, br, ti, -7.2f + i * 4.8f, 3.2f, 3.2f); b.q(0x20242a, x - 7.2f + i * 4.8f, .4f, v0 - .25f, 3.4f, .7f, .5f).q(0xf4f4f4, x - 8.95f + i * 4.8f, .08f, v0 - 3.4f, .14f, .02f, 6).q(0xf4f4f4, x - 5.45f + i * 4.8f, .08f, v0 - 3.4f, .14f, .02f, 6); }
                 for (int i = 0; i < 5 + s * 2; i++) b.q(i % 3 == 0 ? 0xb08850 : i % 3 == 1 ? 0x9a7440 : 0x4a80a8, x + br / 2 + 1.4f + i % 3 * 1.3f, .6f + i / 6 * 1.1f, z - 3 + i / 3 % 3 * 1.6f, 1.1f, 1.05f, 1.1f);
             }
             case Firma.KANTINE -> {
-                b.q(0xe8d8b8, x, h / 2, z, br, h, ti).q(0xb84a30, x, h + .2f, z, br + .8f, .4f, ti + .8f).q(glas, x, 1.7f, z + ti / 2 + .05f, br - 2, 2, .1f); l.q(0xffd890, x, h - .5f, z + ti / 2 + .1f, br - 2, .2f, .1f);
-                for (int i = 0; i < 2 + s / 2; i++) { float q = x - 3.6f + i * 2.5f, d = z + ti / 2 + 2.3f; b.rohr(0xd8dce0, q, .06f, d, .6f, .8f, .6f, 8).q(0xd8dce0, q, 1.4f, d, .08f, 2.4f, .08f).rohr(i % 2 == 0 ? c : 0xf4f0e8, q, 2.4f, d, 1.3f, 3, .05f, 8); }
+                mauer(b, 0xd8b890, x, z, br, ti, h); b.q(0xb84a30, x, h + .2f, z, br + .8f, .4f, ti + .8f); for (int d = 0; d < 4; d++) fenster(b, d, x, z, br, ti, 1.8f, 1.7f, d < 2 ? 3 : 2, 2.6f); for (int i = -2; i <= 2; i++) b.lampe(x + i * 2.2f, h - .55f, z + ti / 2 + .3f, .3f, .3f, .3f);
+                for (int i = 0; i < 2 + s / 2; i++) { float q = x - 3.6f + i * 3.4f, d = z + ti / 2 + 2.3f; b.rohr(0xd8dce0, q, .06f, d, .6f, .8f, .6f, 8); ch.blockcity.city.Moebel.baue(b, ch.blockcity.city.Mobiliar.SCHIRM, i, q, 0, d, 0); }
             }
             case Firma.KRAFTWERK -> {
-                b.rohr(0xd0d4d8, x, 0, z, 4.2f, h * .6f, 2.9f, 18).rohr(0xe0e4e8, x, h * .6f, z, 2.9f, h, 3.4f, 18).rohr(0xc03028, x, h * .84f, z, 3.2f, h * .92f, 3.33f, 18); l.q(0x60ff90, x, 1.6f, z - 4.3f, 1.4f, .3f, .1f);
+                b.rohr(0xc8c4bc, x, 0, z, 4.2f, h * .6f, 2.9f, 18).rohr(0xd4d0c8, x, h * .6f, z, 2.9f, h, 3.4f, 18).rohr(0xc03028, x, h * .84f, z, 3.2f, h * .92f, 3.33f, 18); l.q(0x60ff90, x, 1.6f, z - 4.3f, 1.4f, .3f, .1f);
                 for (int i = 0; i < s; i++) { b.farbe(0x24406a).viereck(-4.2f + i * 4.5f, .5f, 17.2f, -.5f + i * 4.5f, .5f, 17.2f, -.5f + i * 4.5f, 2.1f, 19.6f, -4.2f + i * 4.5f, 2.1f, 19.6f); b.farbe(0x505860).viereck(-.5f + i * 4.5f, .5f, 17.22f, -4.2f + i * 4.5f, .5f, 17.22f, -4.2f + i * 4.5f, 2.1f, 19.62f, -.5f + i * 4.5f, 2.1f, 19.62f); }
             }
-            default -> { // Turm mit Namen
-                b.q(0x2c343e, x, 2, z, br + 1.2f, 4, ti + 1.2f); int f = Bau.heller(glas, .9f);
-                for (float y = 4; y < h - .1f; y += 3.2f) { float q = y > h * .7f ? .8f : 1, e = Math.min(3.2f, h - y); b.q(f, x, y + e / 2, z, br * q, e, ti * q).q(0xd0d6dc, x, y + .12f, z, br * q + .16f, .24f, ti * q + .16f); if (r.nextInt(3) > 0) l.q(0xffe4a8, x - 2 + r.nextInt(3) * 2, y + 1.7f, z - ti * q / 2 - .05f, 1.6f, 1.5f, .08f); }
-                b.q(c, x, h + 1.2f, z, br * .8f + .4f, 2.4f, ti * .8f + .4f).q(stahl, x, h + 5, z, .2f, 6, .2f); String n = kurz(p.firma, 9); float gr = Math.min(.36f, 8.6f / (n.length() * 4)); l.tafel(n, x, h + .3f, z - ti * .4f - .3f, gr, 0xffffff); l.q(0xff3030, x, h + 8, z, .4f, .4f, .4f); for (int i = 0; i < 4; i++) b.q(glas, x - 3 + i * 2, 1.6f, z - ti / 2 - .65f, 1.7f, 2.8f, .1f);
+            default -> { // Turm mit Namen, gebaut wie die Hochhäuser der Innenstadt
+                int stein = 0x7d8794; float bb = br + 1.2f, bt = ti + 1.2f; mauer(b, 0x5c6066, x, z, bb, bt, 4.2f); for (int d = 0; d < 4; d++) for (int i = 0; i < 4; i++) { float wb = (d < 2 ? bb : bt) / 4, a = (i - 1.5f) * wb; an(b, GLAS, d, x, z, bb, bt, a, 1.95f, wb - .5f, 2.8f, .08f); an(b, 0x3a4048, d, x, z, bb, bt, a, 1.95f, .08f, 2.8f, .12f); }
+                float st = stufe(h); for (float y = 4.2f; y < h - .1f; ) { boolean oben = y >= st - .3f; float q = oben ? .8f : 1, e = Math.min(3.2f, (oben ? h : st) - y); if (e < .5f) { b.q(stein, x, y + e / 2, z, br * q, e, ti * q); y += e; continue; } b.q(stein, x, y + e / 2, z, br * q, e, ti * q).q(0xb8bcc2, x, y + .16f, z, br * q + .2f, .32f, ti * q + .2f); if (e > 2) for (int d = 0; d < 4; d++) { float bw = (d < 2 ? br : ti) * q; for (int i = 0; i < 3; i++) an(b, GLAS, d, x, z, br * q, ti * q, (i - 1) * bw / 3.2f, y + 1.55f, bw / 3.2f - .16f, 1.7f, .07f); } y += e; }
+                b.q(0xb8bcc2, x, st, z, br + .4f, .4f, ti + .4f).q(c, x, h + 1.2f, z, br * .8f + .4f, 2.4f, ti * .8f + .4f).q(SIMS, x, h + 2.42f, z, br * .8f + .7f, .24f, ti * .8f + .7f).q(STAHL, x, h + 5, z, .2f, 6, .2f); String n = kurz(p.firma, 9); float gr = Math.min(.36f, 8.6f / (n.length() * 4)); l.tafel(n, x, h + .3f, z - ti * .4f - .3f, gr, 0xffffff); l.q(0xff3030, x, h + 8, z, .4f, .4f, .4f);
+                b.q(c, x, 3.3f, z - bt / 2 - .9f, 5, .22f, 1.8f); b.lampe(x - 1.4f, 3.16f, z - bt / 2 - .9f, .6f, .08f, .6f).lampe(x + 1.4f, 3.16f, z - bt / 2 - .9f, .6f, .08f, .6f);
             }
         }
     }
@@ -167,7 +200,7 @@ public final class Campus implements GameSystem {
         for (Platz p : plaetze) {
             float d2 = ctx.cam.position.dst2(p.ort.x, ctx.cam.position.y, p.ort.z), weit = ctx.viewDistance + 40; if (d2 > weit * weit) continue;
             v.set(p.ort.x, p.ort.y + 12, p.ort.z); if (!ctx.cam.frustum.sphereInFrustum(v, 62)) continue;
-            if (p.haus == null) bauen(p); ctx.batch.render(p.haus, ctx.env); if (d2 < 260 * 260) for (ModelInstance m : p.lichter) ctx.batch.render(m, ctx.env);
+            if (p.haus == null) bauen(p); ctx.batch.render(p.haus, ctx.env); if (d2 < 260 * 260) for (ModelInstance m : p.lichter) ctx.batch.render(m, ctx.env); if (d2 < 160 * 160) for (ModelInstance m : p.autos) ctx.batch.render(m, ctx.env);
             if (!p.belegt) continue;
             if (rauch == null) { Bau b = new Bau(); rauch = new ModelInstance(b.q(0xe4e6e8, 0, 0, 0, 1, 1, 1).modell(Bau.matt())); b.q(0xf0b020, 0, .5f, 0, .16f, 1, .16f); gerippe = new ModelInstance(b.modell(Bau.matt())); }
             if (p.bau[1] > 0 && d2 < 200 * 200) { float[] g = LAGE[1]; float h = hoehe(1, p.bau[1]) + 9 + p.bau[1]; for (int q = 0; q < Math.min(4, 1 + p.bau[1] / 2); q++) for (int i = 0; i < 4; i++) { float t = (uhr * .16f + i / 4f + q * .13f) % 1, s = .8f + t * 2.2f; rauch.transform.setToTranslation(p.ort.x + g[0] + g[2] / 2 - 3 - q * 3.4f + t * 5, p.ort.y + h + t * 7, p.ort.z + g[1] + g[3] / 2 - 2.4f + MathUtils.sin(t * 5 + i) * .8f).rotate(Vector3.Y, t * 90 + i * 40).scale(s * (1 - t * .3f), s, s * (1 - t * .3f)); ctx.batch.render(rauch, ctx.env); } }

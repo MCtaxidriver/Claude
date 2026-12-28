@@ -13,6 +13,8 @@ final class StadtShader extends DefaultShader {
     @Override public void begin(Camera camera, com.badlogic.gdx.graphics.g3d.utils.RenderContext context) {
         super.begin(camera, context);
         if (program.hasUniform("u_nachtlicht")) q.licht.setzen(program);
+        if (program.hasUniform("u_fein")) program.setUniformf("u_fein", Glanz.aus || ch.blockcity.ui.Settings.quality <= 0 ? 0 : 1);
+        if (program.hasUniform("u_wetter")) program.setUniformf("u_wetter", Nass.zeit, Nass.regen, Nass.tau);
         if (program.hasUniform("u_spiegelAn")) q.spiegel.setzen(program, context, camera);
     }
     static final class Quelle extends DefaultShaderProvider {

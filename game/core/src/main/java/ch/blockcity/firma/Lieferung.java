@@ -82,7 +82,7 @@ public final class Lieferung extends Mission {
 
     @Override public void render3d(RenderContext ctx, MarkerRenderer mr) {
         for (Character c : ownPeople) drawPerson(ctx, c);
-        if (pakete.size == 0) return; if (kiste == null) kiste = new ModelInstance(new Bau().q(0xb08850, 0, .4f, 0, .9f, .8f, .8f).q(0xe0c890, 0, .81f, 0, .16f, .02f, .82f).q(0xe0c890, 0, .4f, .41f, .16f, .8f, .02f).q(0xe0c890, 0, .4f, -.41f, .16f, .8f, .02f).modell(Bau.matt()));
+        if (pakete.size == 0) return; if (kiste == null) kiste = new ModelInstance(new Bau().q(0xb08850, 0, .4f, 0, .9f, .8f, .8f).q(0xe0c890, 0, .81f, 0, .16f, .02f, .82f).q(0xe0c890, 0, .4f, .41f, .16f, .8f, .02f).q(0xe0c890, 0, .4f, -.41f, .16f, .8f, .02f).modell(Bau.glatt()));
         for (Object[] p : pakete) { Vector3 a = (Vector3) p[0], b = (Vector3) p[1]; float t = MathUtils.clamp((Float) p[2] / 1.1f, 0, 1); v.set(b).add(1.3f, 0, 0); v.set(MathUtils.lerp(a.x, v.x, t), MathUtils.lerp(a.y + 1.4f, b.y, t) + 7 * t * (1 - t), MathUtils.lerp(a.z, v.z, t)); kiste.transform.setToTranslation(v).rotate(Vector3.Y, t * 360); ctx.draw(kiste, v, 1.5f); }
     }
 }

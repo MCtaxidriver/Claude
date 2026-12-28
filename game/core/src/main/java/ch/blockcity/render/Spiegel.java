@@ -62,7 +62,7 @@ final class Spiegel {
         boolean geht = stufe > 0 && !WorldRenderer.sparen && c.position.y < 140 && c.position.y > -.3f;
         if (!geht) { an = Math.max(0, an - dt * 3); anW = Math.max(0, anW - dt * 3); return; }
         if ((warte -= dt) <= 0) { warte = .4f; wasser = wasserImBild(w, c); }
-        boolean nass = naesse > .15f; float boden = w.city.boden(w.player.pos.x, w.player.pos.z);
+        naesse = Math.max(naesse, Nass.tau); boolean nass = naesse > .15f; float boden = w.city.boden(w.player.pos.x, w.player.pos.z);
         boolean soll = wasser || nass && Math.abs(boden - w.player.pos.y) < 3 && c.position.y - boden < 40;
         // Bei Regen spiegelt die Strasse, sonst das Wasser. Ein Bild hat nur eine Ebene
         float ziel = nass && boden > -.3f && w.city.tileAt(w.player.pos.x, w.player.pos.z) != CityMap.WATER ? boden + .02f : -.6f;

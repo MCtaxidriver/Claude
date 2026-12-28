@@ -42,7 +42,7 @@ public final class Rover extends Car {
         b.q(weiss, 0, 2.3f, -.7f, 1.5f, .08f, .1f).q(0xfff4c0, -.4f, 2.38f, -.64f, .3f, .18f, .1f).q(0xfff4c0, .4f, 2.38f, -.64f, .3f, .18f, .1f);
         b.rohr(weiss, .5f, 1, -1.45f, .03f, 2.4f, .03f, 5).rohr(weiss, .5f, 2.4f, -1.45f, .06f, 2.65f, .5f, 10);
         b.q(0xd22a22, 0, .8f, 1.67f, .4f, .4f, .04f).q(0xffffff, 0, .8f, 1.7f, .26f, .08f, .03f).q(0xffffff, 0, .8f, 1.7f, .08f, .26f, .03f);
-        b.teil(mb, "rumpf", Bau.matt());
+        b.teil(mb, "rumpf", Bau.glatt());
         for (int i = 0; i < 4; i++) {
             Node n = mb.node();
             n.id = "wheel" + i;
@@ -53,7 +53,7 @@ public final class Rover extends Car {
                 b.farbe(k % 2 == 0 ? 0x5a6068 : 0x40464e).viereck(-.2f, ya, za, -.2f, yb, zb, .2f, yb, zb, .2f, ya, za);
                 b.farbe(0xb8bec4).dreieck(.18f, 0, 0, .18f, ya, za, .18f, yb, zb).dreieck(-.18f, 0, 0, -.18f, yb, zb, -.18f, ya, za);
             }
-            b.teil(mb, "rad" + i, Bau.matt());
+            b.teil(mb, "rad" + i, Bau.glatt());
         }
         return modell = mb.end();
     }

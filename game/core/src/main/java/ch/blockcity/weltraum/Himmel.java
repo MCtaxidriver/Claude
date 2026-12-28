@@ -29,15 +29,15 @@ public final class Himmel {
             b.farbe(i % 9 == 0 ? 0xffd0a0 : i % 7 == 0 ? 0xa8c8ff : i % 3 == 0 ? 0xffffff : 0xb8bcc8);
             stern(b, x, y, q, 900, g);
         }
-        sterne = new ModelInstance(b.modell(Bau.matt()));
+        sterne = new ModelInstance(b.modell(Bau.glatt()));
         b.kugel((x, y, q) -> 0xfffbe8, 0, 0, 0, 26, 1, 12, 8, -1);
-        sonne = new ModelInstance(b.modell(Bau.matt()));
-        Material schein = Bau.matt();
+        sonne = new ModelInstance(b.modell(Bau.glatt()));
+        Material schein = Bau.glatt();
         schein.set(ColorAttribute.createEmissive(.03f, .05f, .1f, 1));
         b.kugel(Himmel::land, 0, 0, 0, 1, 1, 72, 40, -1);
         erde = new ModelInstance(b.modell(schein));
         b.kugel((x, y, q) -> { int g = 120 + (int) (70 * rausch(x * 5 + 3, y * 5, q * 5)); return g << 16 | g << 8 | g + 4; }, 0, 0, 0, 1, 1, 28, 18, -1);
-        mond = new ModelInstance(b.modell(Bau.matt()));
+        mond = new ModelInstance(b.modell(Bau.glatt()));
     }
 
     private static void stern(Bau b, float x, float y, float z, float r, float g) {

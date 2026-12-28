@@ -7,7 +7,7 @@ import com.badlogic.gdx.math.MathUtils;
 
 /**
  * Wetter: sonnig, bewölkt, Nebel, Regen, Gewitter. Wechselt alle paar Spielstunden mit weichen Übergängen.
- * Statische Ausgabewerte werden von WorldRenderer (Licht/Nebel), Car (Grip) und WeatherHud (Regen) gelesen.
+ * Statische Ausgabewerte werden von WorldRenderer (Licht/Nebel), Car (Grip) und dem Niederschlag gelesen.
  */
 public class WeatherSystem implements GameSystem {
     public static final int SUNNY = 0, CLOUDY = 1, FOG = 2, RAIN = 3, STORM = 4;

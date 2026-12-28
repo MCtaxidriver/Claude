@@ -143,7 +143,7 @@ public final class Stadion implements GameSystem, Hud.Overlay {
     private int farbeFremd;
 
     // ---------------------------------------------------------------- Bild
-    private ModelInstance m(Bau b) { return new ModelInstance(b.modell(Bau.matt())); }
+    private ModelInstance m(Bau b) { return ch.blockcity.render.Glanz.draussen(new ModelInstance(b.modell(Bau.matt()))); }
     private void bauen() {
         Bau b = new Bau(); Lichter l = new Lichter(); int we = 0xf6f6f4, be = 0xb0aca4, st = 0x6a7480; for (int i = 0; i < 16; i++) b.q(i % 2 == 0 ? 0x3f9a44 : 0x49aa4e, -HX - 3 + (i + .5f) * (2 * HX + 6) / 16, .02f, 0, (2 * HX + 6) / 16, .1f, 2 * HZ + 6); b.q(0x9a6a50, 0, .0f, 0, 2 * HX + 13, .08f, 2 * HZ + 9);
         for (int s = -1; s <= 1; s += 2) { b.q(we, 0, .08f, s * HZ, 2 * HX, .02f, .16f).q(we, s * HX, .08f, 0, .16f, .02f, 2 * HZ).q(we, s * (HX - 7), .08f, 0, .16f, .02f, 16).q(we, s * (HX - 3.5f), .08f, 8, 7, .02f, .16f).q(we, s * (HX - 3.5f), .08f, -8, 7, .02f, .16f).q(we, s * (HX - 5), .09f, 0, .3f, .02f, .3f); for (int t = -1; t <= 1; t += 2) b.q(we, s * HX, TH / 2, t * TOR, .18f, TH, .18f).q(we, s * (HX + 1.6f), TH / 2, t * TOR, .1f, TH, .1f).q(0xf0c020, s * HX, .7f, t * HZ, .08f, 1.4f, .08f).q(0xe03030, s * HX - .22f, 1.25f, t * HZ, .4f, .3f, .04f); b.q(we, s * HX, TH, 0, .18f, .18f, 2 * TOR + .18f); for (int i = 0; i <= 14; i++) b.q(0xe0e4e8, s * (HX + 1.6f), TH / 2, -TOR + i * .6f, .03f, TH, .03f).q(0xe0e4e8, s * (HX + .8f), TH, -TOR + i * .6f, 1.6f, .03f, .03f); for (int i = 0; i < 6; i++) b.q(0xe0e4e8, s * (HX + 1.6f), .3f + i * .55f, 0, .03f, .03f, 2 * TOR); }

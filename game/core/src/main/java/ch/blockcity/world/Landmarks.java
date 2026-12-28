@@ -148,13 +148,7 @@ public class Landmarks implements GameSystem {
                 break;
             }
             case LIGHTHOUSE: {
-                box(0, 0, 0, 11, 0.3f, 11, 0x7a7a72);
-                for (int i = 0; i < 6; i++) { float w = 5f - i * 0.3f; box(0, 0.3f + i * 4f, 0, w, 4f, w, i % 2 == 0 ? 0xd83a30 : 0xf2f2f2); }
-                box(0, 24.3f, 0, 6.2f, 0.5f, 6.2f, 0x404048);
-                for (int i = 0; i < 4; i++) { float a = i * 90f; rbox(MathUtils.cosDeg(a) * 3f, 25.1f, MathUtils.sinDeg(a) * 3f, 0.15f, 1.1f, 0.15f, 0, 1, 0, 0, 0x404048); }
-                box(0, 24.8f, 0, 3.2f, 3.6f, 3.2f, 0xaad8f0);
-                pyramid(0, 28.4f, 0, 4.2f, 2.6f, 4, 0x303038);
-                box(5f, 0.3f, 0f, 4f, 3f, 4f, 0xf2f2f2); box(5f, 3.3f, 0, 4.6f, 0.4f, 4.6f, 0xb04030);
+                ch.blockcity.city.Moebel.leuchtturm((f, px, py, pz, lb, lh, lt) -> box(px, py - lh / 2, pz, lb, lh, lt, f)); // derselbe wie auf den anderen Inseln
                 break;
             }
             case STADIUM: {
@@ -357,8 +351,7 @@ public class Landmarks implements GameSystem {
             }
             case LIGHTHOUSE: {
                 begin(true);
-                box(0, -0.4f, 0, 1.2f, 0.8f, 1.2f, 0xfff0a0);
-                box(0, -0.25f, 18f, 0.5f, 0.5f, 36f, 0xfff0a0); box(0, -0.25f, -18f, 0.5f, 0.5f, -36f, 0xfff0a0);
+                box(0, -1.2f, 0, 3.74f, 2.4f, 3.74f, 0xfff0a0);
                 return end();
             }
             case WINDMILLS: {
@@ -492,7 +485,7 @@ public class Landmarks implements GameSystem {
                 lbox(c, l, -2.5f, -10.5f, 2.5f, -5.5f, 20f);
                 break;
             case LIGHTHOUSE:
-                lbox(c, l, -2.5f, -2.5f, 2.5f, 2.5f, 24f); lbox(c, l, 3f, -2f, 7f, 2f, 3f);
+                lbox(c, l, -6.4f, -6.4f, 6.4f, 6.4f, 28f);
                 break;
             case RADIO:
                 lbox(c, l, -2.5f, -2.5f, 2.5f, 2.5f, 20f);
@@ -739,7 +732,8 @@ public class Landmarks implements GameSystem {
                 }
                 case LIGHTHOUSE: {
                     if (dark > 0.15f) {
-                        l.animI.transform.setToTranslation(l.x, l.y + 26.6f, l.z).rotate(Vector3.Y, t * 60f);
+                        ch.blockcity.render.CityRenderer.leuchtturm(l.x, l.y + ch.blockcity.city.Moebel.FEUER, l.z);
+                        l.animI.transform.setToTranslation(l.x, l.y + ch.blockcity.city.Moebel.FEUER, l.z).rotate(Vector3.Y, t * 60f);
                         ctx.batch.render(l.animI, ctx.env);
                     }
                     break;

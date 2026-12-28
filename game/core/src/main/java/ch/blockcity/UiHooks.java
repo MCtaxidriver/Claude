@@ -40,7 +40,6 @@ public final class UiHooks {
         s.hud.overlays.add(ch.blockcity.netz.Raeuber.get(s.world));
         // [HOME]
         ch.blockcity.home.HomeHud.install(s);
-        ch.blockcity.weather.WeatherHud.install(s);
         // [COMBAT]
         ch.blockcity.combat.CombatHud.install(s.hud, s.touch);
         // [AIRCRAFT]

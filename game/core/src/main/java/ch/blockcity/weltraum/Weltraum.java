@@ -580,14 +580,14 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         }
         b.rohr(0xf0f2f4, 14, 0, -16, 3, 5.5f, 3, 14).kugel((x, y, z) -> 0xf0f2f4, 14, 5.5f, -16, 3, .6f, 14, 6, 0).q(0x2a6fb8, 14, 3, -12.95f, 2.4f, 1, .12f);
         b.rohr(0xf0f2f4, 21, 0, -16, 3, 5.5f, 3, 14).kugel((x, y, z) -> 0xf0f2f4, 21, 5.5f, -16, 3, .6f, 14, 6, 0).q(rot, 21, 3, -12.95f, 2.4f, 1, .12f);
-        platz = new ModelInstance(b.modell(Bau.matt()));
+        platz = new ModelInstance(b.modell(Bau.glatt()));
     }
 
     private void raketeBauen() {
         platzBauen();
         rakete = new ModelInstance(Rakete.modell());
         flamme = Rakete.flamme();
-        rauch = new ModelInstance(new Bau().kugel((x, y, z) -> y > 0 ? 0xf0f0f0 : 0xb8b8bc, 0, 0, 0, 1, .8f, 8, 6, -1).modell(Bau.matt()));
+        rauch = new ModelInstance(new Bau().kugel((x, y, z) -> y > 0 ? 0xf0f0f0 : 0xb8b8bc, 0, 0, 0, 1, .8f, 8, 6, -1).modell(Bau.glatt()));
         kugel = new ModelInstance(new Bau().kugel((x, y, z) -> 0x90ff80, 0, 0, 0, .28f, 1, 8, 6, -1).modell(Bau.leuchten(.3f, .8f, .3f)));
     }
 
@@ -603,7 +603,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
                 Bau b = new Bau(), l = new Bau();
                 Tiefsee.bootForm(b, l, 0, 0, 0);
                 com.badlogic.gdx.graphics.g3d.utils.ModelBuilder mb = new com.badlogic.gdx.graphics.g3d.utils.ModelBuilder();
-                mb.begin(); b.teil(mb, "boot", Bau.matt()); l.teil(mb, "licht", Bau.leuchten(.3f, .35f, .35f));
+                mb.begin(); b.teil(mb, "boot", Bau.glatt()); l.teil(mb, "licht", Bau.leuchten(.3f, .35f, .35f));
                 steg = new ModelInstance(mb.end());
             }
             float x = q[0] + q[2] * 11, z = q[1] + q[3] * 11;

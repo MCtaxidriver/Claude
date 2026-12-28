@@ -92,7 +92,8 @@ final class HouseBuilder {
     static void col(int rgb, float glow) {
         Color c = new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);
         Material m = glow > 0 ? new Material(ColorAttribute.createDiffuse(c), ColorAttribute.createEmissive(new Color(c.r * glow, c.g * glow, c.b * glow, 1f)))
-                : new Material(ColorAttribute.createDiffuse(c));
+                : ch.blockcity.render.Glanz.koernig(new Material(ColorAttribute.createDiffuse(c)));
+        if (rgb == 0x8cc4e0 || rgb == 0x9ac8e8) m.id = "villenglas"; // bekommt später die Scheiben der Stadt
         b = mb.part("p" + (part++), GL20.GL_TRIANGLES, ATTR, m);
     }
     /** Haustür mit der Angel im Ursprung, das Blatt läuft nach +X. */

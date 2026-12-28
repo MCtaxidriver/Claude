@@ -154,9 +154,9 @@ public class HomeSystem implements GameSystem {
             h.spec = sp; h.ox = o[0]; h.oz = o[1];
             h.oy = klippe ? ch.blockcity.city.Klippe.H : ch.blockcity.minigames.Sites.ground(world, h.ox, h.oz);
             h.model = HouseBuilder.build(sp);
-            h.inst = new com.badlogic.gdx.graphics.g3d.ModelInstance(h.model);
+            h.inst = ch.blockcity.render.Glanz.stadtscheiben(new com.badlogic.gdx.graphics.g3d.ModelInstance(h.model));
             h.inst.transform.setToTranslation(h.ox, h.oy, h.oz);
-            h.roofInst = new com.badlogic.gdx.graphics.g3d.ModelInstance(HouseBuilder.buildRoof(sp));
+            h.roofInst = ch.blockcity.render.Glanz.stadtscheiben(new com.badlogic.gdx.graphics.g3d.ModelInstance(HouseBuilder.buildRoof(sp)));
             h.roofInst.transform.setToTranslation(h.ox, h.oy, h.oz);
             HouseBuilder.colliders(city, sp, h.ox, h.oy, h.oz);
             h.center.set(h.ox, h.oy, h.oz);

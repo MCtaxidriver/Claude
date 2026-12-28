@@ -54,7 +54,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     private final Material material = new Material("base", ColorAttribute.createDiffuse(Color.WHITE));
     private final Material wasserMat = Glanz.auf(new Material("wasser", ColorAttribute.createDiffuse(Color.WHITE)), Glanz.WASSER);
     /** Scheiben von Räumen, in denen nachts kein Licht brennt. */
-    private final Material glasMat = Glanz.auf(new Material("glas", ColorAttribute.createDiffuse(Color.WHITE)), Glanz.SCHEIBE);
+    public final Material glasMat = Glanz.auf(new Material("glas", ColorAttribute.createDiffuse(Color.WHITE)), Glanz.SCHEIBE);
     private final Material propMat = new Material("props", ColorAttribute.createDiffuse(Color.WHITE)), zierMat = new Material("zier", ColorAttribute.createDiffuse(Color.WHITE));
     /** Gemeinsame Materialien: Farben werden zur Laufzeit gesetzt (siehe setNight). */
     public final Material windowMat = new Material("win", ColorAttribute.createDiffuse(0.2f, 0.26f, 0.4f, 1f),
@@ -69,7 +69,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     private final Material kontaktMat = new Material("kontakt", ColorAttribute.createDiffuse(Color.WHITE),
             new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(true, GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA, 1f), new com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute(GL20.GL_LEQUAL, false));
     private boolean scheint; private float altX, altZ, vorX, vorZ; private int schub; // nach einem Sprung an einen anderen Ort baue ich kurz mit voller Kraft
-    private final Color dayWin = new Color(0.27f, 0.37f, 0.54f, 1), nightWin = new Color(1f, 0.82f, 0.45f, 1);
+    private final Color dayWin = new Color(0.27f, 0.37f, 0.54f, 1), nightWin = new Color(1f, 0.83f, 0.52f, 1);
     public float lodDistance = 190f;
     public long lastBuildNanos, maxBuildNanos;
     MeshPartBuilder p;
@@ -82,8 +82,16 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
 
     /** Nur für Tests. */
     public static CityRenderer letzter;
+    /** Häuser ausserhalb des Stadtplans, zum Beispiel Firmen. Sie werfen denselben Schatten wie alle anderen. */
+    private final com.badlogic.gdx.utils.Array<ModelInstance> zusatz = new com.badlogic.gdx.utils.Array<>(); private int zusatzStand;
+    /** Ein Haus kommt dazu oder wird ersetzt. Beide dürfen null sein. */
+    public static void steht(ModelInstance alt, ModelInstance neu) { CityRenderer c = letzter; if (c == null) return; if (alt != null) c.zusatz.removeValue(alt, true); if (neu != null) c.zusatz.add(neu); c.zusatzStand++; }
+    /** Hier dreht sich in der Nacht ein Leuchtfeuer. Mehrmals melden schadet nicht. */
+    public static void leuchtturm(float x, float y, float z) { Niederschlag.turm(x, y, z); }
+    /** Laterne ausserhalb des Strassenplans: ihr Licht fällt auf Boden und Wände wie bei allen anderen. */
+    public static void laterne(float x, float y, float z) { Licht.extra(x, y, z); }
     public CityRenderer(CityMap city) {
-        letzter = this;
+        letzter = this; Licht.leer(); zusatz.clear();
         this.city = city;
         strasse = new ch.blockcity.city.Strassenbild(city, this);
         float pad = 34f;
@@ -181,12 +189,13 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     int bauStand(float mx, float mz, float r) {
         int s = 0, b = CHUNK * (int) CELL;
         for (int z = Math.max(0, (int) ((mz - r) / b)); z <= Math.min(CHUNKS - 1, (int) ((mz + r) / b)); z++) for (int x = Math.max(0, (int) ((mx - r) / b)); x <= Math.min(CHUNKS - 1, (int) ((mx + r) / b)); x++) { int i = z * CHUNKS + x; s = s * 3 + (instances[i] != null ? 1 : 0) + (details[i] != null ? 1 : 0); }
-        return s;
+        return s * 31 + zusatzStand;
     }
     /** Blumenkisten und Rahmen zeichne ich nur in der Nähe und nie im Schattenbild, sonst ruckeln dichte Städte. */
     private void schmuck(ModelInstance m, boolean an) { for (Node n : m.nodes) for (NodePart np : n.parts) if (np.material == zierMat) np.enabled = an; }
     /** Alles, was in der Nähe Schatten wirft. */
     void schatten(com.badlogic.gdx.graphics.g3d.ModelBatch batch, float mx, float mz, float r) {
+        for (ModelInstance i : zusatz) { float dx = i.transform.val[12] - mx, dz = i.transform.val[14] - mz; if (dx * dx + dz * dz < (r + 45) * (r + 45)) batch.render(i); }
         float b = CHUNK * CELL;
         for (int z = Math.max(0, (int) ((mz - r) / b)); z <= Math.min(CHUNKS - 1, (int) ((mz + r) / b)); z++) for (int x = Math.max(0, (int) ((mx - r) / b)); x <= Math.min(CHUNKS - 1, (int) ((mx + r) / b)); x++) {
             int i = z * CHUNKS + x;
@@ -310,7 +319,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             case 1 -> { int z = z0 + zeile; for (int x = x0; x < x0 + CHUNK; x++) { ground(x, z); if (x >= 512 || z >= 512) { hang(x, z); strasse.fern(x, z); gerade(); } } if (++zeile == CHUNK) naechste(); }
             case 2 -> { if (city.roads != null) roadRibbons(x0, z0); naechste(); }
             case 3 -> { if (city.gelaende != null) gipfelwege(x0 * CELL, z0 * CELL, (x0 + CHUNK) * CELL, (z0 + CHUNK) * CELL); naechste(); }
-            case 4 -> { if (bl != null && zeile < bl.size()) { haus(bl.get(zeile)); plan.koerper(bl.get(zeile)); tuer = null; zeile++; } else naechste(); }
+            case 4 -> { if (bl != null && zeile < bl.size()) { if (p.lastIndex() > 32800) p = mb.part("c", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, material); haus(bl.get(zeile)); plan.koerper(bl.get(zeile)); tuer = null; zeile++; } else naechste(); }
             case 5 -> {
                 boolean anyWater = false; for (int z = z0; z < z0 + CHUNK && !anyWater; z++) for (int x = x0; x < x0 + CHUNK; x++) { byte t = city.tiles[idx(x, z)]; if (t == WATER || t == BRIDGE) { anyWater = true; break; } }
                 // Ein neues Stück schliesst das vorherige ab, darum kommt das Wasser zuletzt
@@ -840,7 +849,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
                 }
             }
             if (((i - p0) & 3) < 2 && s0 > 6f && s1 < len - 6f && !n.andereFahrbahn(e, (ax + bx) / 2, (az + bz) / 2, 1.2f)) {
-                if (grid && !bridge) p.setColor(0.95f, 0.85f, 0.2f, 1); else p.setColor(0.95f, 0.95f, 0.9f, 1);
+                p.setColor(0.95f, 0.95f, 0.9f, 1); // Mittellinien sind überall weiss, in der Stadt und auf dem Land
                 float w = 0.11f;
                 quadXZ(ax - t0z * w, az + t0x * w, bx - t1z * w, bz + t1x * w, bx + t1z * w, bz - t1x * w, ax + t0z * w, az - t0x * w, RY + 0.02f);
             }

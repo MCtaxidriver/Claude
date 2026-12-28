@@ -29,7 +29,7 @@ public final class Jetpack {
                 for (int s = -1; s <= 1; s += 2) b.rohr(0xd8dce2, s * .15f, .08f, -.3f, .13f, .66f, .13f, 10).rohr(0xd83a2c, s * .15f, .66f, -.3f, .13f, .84f, .02f, 10).rohr(0x40464e, s * .15f, -.04f, -.3f, .12f, .08f, .07f, 10).q(0xd83a2c, s * .15f, .3f, -.3f, .28f, .06f, .28f);
                 b.q(0x30363e, 0, .4f, -.2f, .42f, .4f, .08f).q(0xf0c020, 0, .42f, -.42f, .1f, .24f, .06f);
                 ModelBuilder mb = new ModelBuilder();
-                mb.begin(); mb.node().id = "jetpack"; b.teil(mb, "jetpack", Bau.matt());
+                mb.begin(); mb.node().id = "jetpack"; b.teil(mb, "jetpack", Bau.glatt());
                 modell = mb.end();
                 flamme = new ModelInstance(b.rohr(0xffb030, 0, -.7f, 0, 0, 0, .1f, 7).rohr(0xfff0a0, 0, -.4f, 0, 0, .01f, .06f, 7).modell(Bau.leuchten(.7f, .5f, .15f)));
             }

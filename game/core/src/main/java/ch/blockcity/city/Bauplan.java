@@ -269,16 +269,13 @@ public final class Bauplan {
             }
     }
 
+    /** Stapel aus denselben Containern, die auch der Hafenkran hebt. */
     private void containers(CityMap.Building bd, float cx, float cz, float w, float d) {
-        int layers = Math.max(1, Math.round(bd.height / 3f));
-        float[][] pal = {{0.75f, 0.2f, 0.15f}, {0.15f, 0.35f, 0.7f}, {0.2f, 0.55f, 0.3f}, {0.9f, 0.55f, 0.1f},
-                {0.85f, 0.85f, 0.8f}, {0.9f, 0.8f, 0.2f}, {0.45f, 0.3f, 0.2f}};
-        for (int l = 0; l < layers; l++)
-            for (int j = 0; j < 2; j++) {
-                float[] q = pal[(int) (hash(bd.x0 + j, bd.z0 * 3 + l, 11) * pal.length)];
-                farbe(q[0], q[1], q[2], 1);
-                roh(cx, 1.4f + l * 2.9f, cz - d / 4 + j * d / 2, w - 0.6f, 2.8f, d / 2 - 0.5f);
-            }
+        int hoch = Math.max(1, Math.round(bd.height / 3f)), nx = Math.max(1, Math.round(w / 12.6f)), nz = Math.max(1, (int) (d / 3.6f)); float dx = nx > 1 ? 12.35f : 0, dz = 3.5f;
+        for (int l = 0; l < hoch; l++) for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) {
+            final float ox = cx + (i - (nx - 1) / 2f) * dx, oy = l * 2.8f, oz = cz + (j - (nz - 1) / 2f) * dz;
+            Moebel.container((q, x, y, z, a, b, c) -> { farbe((q >> 16 & 255) / 255f, (q >> 8 & 255) / 255f, (q & 255) / 255f, 1); roh(ox + x, oy + y, oz + z, a, b, c); }, Moebel.CONTAINER[(int) (hash(bd.x0 + j * 3 + i, bd.z0 * 3 + l, 11) * 7) % 7], 12.2f, 2.9f, 2.8f, (j == nz - 1 ? Moebel.SUED : 0) | (j == 0 ? Moebel.NORD : 0) | (i == nx - 1 ? Moebel.TUER : 0) | (i == 0 ? Moebel.ENDE : 0) | (l == hoch - 1 ? Moebel.DECKEL : 0));
+        }
     }
 
     public static boolean altstadt(CityMap.Building b) {

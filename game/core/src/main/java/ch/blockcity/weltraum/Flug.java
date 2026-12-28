@@ -106,7 +106,7 @@ final class Flug extends Fremdwelt {
             Random r = new Random(5);
             Bau q = new Bau();
             brocken = new ModelInstance[4];
-            for (int i = 0; i < 4; i++) { q.brocken(new int[]{0x8a7a6c, 0x74706e, 0x92806a, 0x6a6460}[i], 0, 0, 0, 1, r).brocken(0x5e5650, .5f, .3f, .2f, .6f, r); brocken[i] = new ModelInstance(q.modell(Bau.matt())); }
+            for (int i = 0; i < 4; i++) { q.brocken(new int[]{0x8a7a6c, 0x74706e, 0x92806a, 0x6a6460}[i], 0, 0, 0, 1, r).brocken(0x5e5650, .5f, .3f, .2f, .6f, r); brocken[i] = new ModelInstance(q.modell(Bau.glatt())); }
             for (int i = 0; i < 5; i++) {
                 float a = i * 72, c = a + 36, e = a - 36;
                 for (int v = -1; v <= 1; v += 2) {

@@ -17,7 +17,8 @@ import com.badlogic.gdx.utils.FloatArray;
 /** Sammelt Dreiecke mit Farbe und flachem Licht und macht daraus Modelle. */
 public final class Bau {
     private static final int WERTE = 7, PAKET = 60000;
-    private final FloatArray d = new FloatArray(4096);
+    private FloatArray d = new FloatArray(4096);
+    private final FloatArray wand = d, hell = new FloatArray(), dunkel = new FloatArray(), lampen = new FloatArray(); private int[] scheiben;
     private float farbe = Color.WHITE.toFloatBits();
     private float dx, dy, dz, sin = 0, cos = 1;
 
@@ -45,8 +46,11 @@ public final class Bau {
         return dreieck(ax, ay, az, bx, by, bz, cx, cy, cz).dreieck(ax, ay, az, cx, cy, cz, ex, ey, ez);
     }
 
+    /** Quader in diesen Farben sind Fensterscheiben: Sie spiegeln wie in der Stadt und nachts brennt hinter zwei von drei Licht. Danach mit haus() abschliessen. */
+    public Bau scheiben(int... farben) { scheiben = farben; return this; }
     /** Quader um die Mitte (x, y, z). */
     public Bau q(int rgb, float x, float y, float z, float sx, float sy, float sz) {
+        if (scheiben != null) for (int f : scheiben) if (f == rgb) { int[] merk = scheiben; scheiben = null; boolean an = MathUtils.sin(x * 12.9f + y * 78.2f + z * 37.7f) * 43758.5f % 1 > -.3f; d = an ? hell : dunkel; q(an ? 0xffffff : 0x1c2638, x, y, z, sx, sy, sz); d = wand; scheiben = merk; return this; }
         farbe(rgb);
         float a = x - sx / 2, b = x + sx / 2, c = y - sy / 2, e = y + sy / 2, f = z - sz / 2, g = z + sz / 2;
         viereck(a, c, g, b, c, g, b, e, g, a, e, g); viereck(b, c, f, a, c, f, a, e, f, b, e, f);
@@ -103,10 +107,23 @@ public final class Bau {
 
     public boolean leer() { return d.size == 0; }
 
-    public static Material matt() { return new Material(ColorAttribute.createDiffuse(Color.WHITE)); }
-    public static Material glas(float a) { Material m = matt(); m.set(new BlendingAttribute(true, a)); return m; }
-    public static Material leuchten(float r, float g, float b) { Material m = matt(); m.set(ColorAttribute.createEmissive(r, g, b, 1)); return m; }
+    /** Gebautes: dieselbe Körnung wie die Häuser der Stadt, damit nichts daneben glatt aussieht. */
+    public static Material matt() { return ch.blockcity.render.Glanz.koernig(glatt()); }
+    /** Blech, Stoff, Haut und Kleinkram ohne Körnung. */
+    public static Material glatt() { return new Material(ColorAttribute.createDiffuse(Color.WHITE)); }
+    public static Material glas(float a) { Material m = glatt(); m.set(new BlendingAttribute(true, a)); return m; }
+    public static Material leuchten(float r, float g, float b) { Material m = glatt(); m.set(ColorAttribute.createEmissive(r, g, b, 1)); return m; }
 
+    /** Leuchtet nur in der Nacht, genau wie die Köpfe der Strassenlaternen. */
+    public Bau lampe(float x, float y, float z, float sx, float sy, float sz) { d = lampen; int[] m = scheiben; scheiben = null; q(0xfff2bf, x, y, z, sx, sy, sz); scheiben = m; d = wand; return this; }
+    /** Fertiges Haus: Wände mit Körnung, Nässe und Schnee, dazu die Scheiben im selben Material wie die Fenster der Stadt. */
+    public com.badlogic.gdx.graphics.g3d.ModelInstance haus() {
+        ch.blockcity.render.CityRenderer c = ch.blockcity.render.CityRenderer.letzter; ModelBuilder mb = new ModelBuilder(); mb.begin(); teil(mb, "fest", ch.blockcity.render.Glanz.koernig(glatt()));
+        d = hell; if (!leer()) teil(mb, "hell", glatt()); d = dunkel; if (!leer()) teil(mb, "dunkel", glatt()); d = lampen; if (!leer()) teil(mb, "lampe", glatt()); d = wand;
+        com.badlogic.gdx.graphics.g3d.ModelInstance i = new com.badlogic.gdx.graphics.g3d.ModelInstance(mb.end());
+        for (var n : i.nodes) for (var p : n.parts) { if (p.meshPart.id.startsWith("fest")) ch.blockcity.render.Glanz.draussen(p.material); else if (c != null) p.material = p.meshPart.id.startsWith("hell") ? c.windowMat : p.meshPart.id.startsWith("lampe") ? c.lampMat : c.glasMat; }
+        return i;
+    }
     public Model modell(Material m) {
         ModelBuilder mb = new ModelBuilder();
         mb.begin();

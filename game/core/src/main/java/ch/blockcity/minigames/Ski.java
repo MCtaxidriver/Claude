@@ -78,20 +78,20 @@ final class Ski extends Buehne {
                 tanne(b, mitte(q) - m0 + w, y(q, w) - h0 - .2f, q - q0, .9f + z.nextFloat() * .9f);
             }
             for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 3; k++) { float q = q0 + k * 10; b.q(k % 2 == 0 ? 0xd83a30 : 0x2a60b8, mitte(q) - m0 + s * BREIT, y(q, 0) - h0 + .5f, q - q0, .1f, 1, .1f); }
-            piste[i] = new ModelInstance(b.modell(Bau.matt()));
+            piste[i] = new ModelInstance(b.modell(Bau.glatt()));
         }
-        tanne(b, 0, -.2f, 0, 1); baum = new ModelInstance(b.modell(Bau.matt()));
-        b.brocken(0x70747c, 0, .5f, 0, 1.1f, z).q(0xf4f8ff, 0, 1.2f, 0, 1.2f, .3f, 1.2f); fels = new ModelInstance(b.modell(Bau.matt()));
+        tanne(b, 0, -.2f, 0, 1); baum = new ModelInstance(b.modell(Bau.glatt()));
+        b.brocken(0x70747c, 0, .5f, 0, 1.1f, z).q(0xf4f8ff, 0, 1.2f, 0, 1.2f, .3f, 1.2f); fels = new ModelInstance(b.modell(Bau.glatt()));
         b.farbe(0xd8e8f8).viereck(-3.5f, 0, -4, -3.5f, 1.7f, 2, 3.5f, 1.7f, 2, 3.5f, 0, -4); b.farbe(0xe86a20).viereck(3.5f, 0, 2, 3.5f, 1.7f, 2, -3.5f, 1.7f, 2, -3.5f, 0, 2);
         for (int k = -1; k <= 1; k += 2) b.q(0xe86a20, k * 3.5f, 1, 2, .2f, 2.2f, .2f);
-        schanze = new ModelInstance(b.modell(Bau.matt()));
+        schanze = new ModelInstance(b.modell(Bau.glatt()));
         stangeR = klotz(0xe02820); stangeB = klotz(0x2050d0); tuch = klotz(0xe02820); tuchB = klotz(0x2050d0);
         // Fahrer in Hocke mit Helm und Stöcken, die Skier getrennt
         b.q(0x24283a, -.16f, .32f, 0, .19f, .5f, .24f).q(0x24283a, .16f, .32f, 0, .19f, .5f, .24f).q(0xd82a22, 0, .82f, .12f, .56f, .62f, .4f).q(0xffffff, 0, .86f, -.09f, .3f, .1f, .02f).q(0xffffff, 0, .86f, -.09f, .1f, .3f, .02f);
         for (int k = -1; k <= 1; k += 2) b.q(0xd82a22, k * .38f, .8f, .28f, .17f, .2f, .56f).q(0x202020, k * .4f, .78f, .58f, .16f, .16f, .16f).q(0xc8c8d0, k * .42f, .62f, .1f, .03f, .03f, 1.1f);
         b.kugel((a, c, d) -> d > .55f && Math.abs(c) < .45f ? 0x30c8f0 : Math.abs(a) < .2f ? 0xffffff : 0xd82a22, 0, 1.32f, .22f, .24f, 1, 14, 10, -1);
-        fahrer = new ModelInstance(b.modell(Bau.matt()));
-        for (int k = 0; k < 2; k++) { b.q(0xf0c020, 0, .05f, .1f, .11f, .04f, 1.75f).q(0xf0c020, 0, .1f, 1.02f, .11f, .04f, .22f).q(0x202020, 0, .1f, 0, .13f, .1f, .34f); ModelInstance m = new ModelInstance(b.modell(Bau.matt())); if (k == 0) skiL = m; else skiR = m; }
+        fahrer = new ModelInstance(b.modell(Bau.glatt()));
+        for (int k = 0; k < 2; k++) { b.q(0xf0c020, 0, .05f, .1f, .11f, .04f, 1.75f).q(0xf0c020, 0, .1f, 1.02f, .11f, .04f, .22f).q(0x202020, 0, .1f, 0, .13f, .1f, .34f); ModelInstance m = new ModelInstance(b.modell(Bau.glatt())); if (k == 0) skiL = m; else skiR = m; }
         // Bergkulisse
         for (int i = 0; i < 26; i++) {
             float a = -2.2f + i * .18f, d = 330, r = 50 + z.nextFloat() * 50, h = 55 + z.nextFloat() * 95, px = MathUtils.sin(a) * d, pz = MathUtils.cos(a) * d;
@@ -104,11 +104,11 @@ final class Ski extends Buehne {
             float a = i * MathUtils.PI2 / 20, c = a + MathUtils.PI2 / 20, y0 = k == 0 ? -260 : -40 + k * 60, y1 = 20 + k * 60, r = 435;
             b.farbe(blau[k]).viereck(MathUtils.sin(c) * r, y0, MathUtils.cos(c) * r, MathUtils.sin(a) * r, y0, MathUtils.cos(a) * r, MathUtils.sin(a) * r, y1, MathUtils.cos(a) * r, MathUtils.sin(c) * r, y1, MathUtils.cos(c) * r);
         }
-        himmel = new ModelInstance(b.modell(Bau.matt()));
+        himmel = new ModelInstance(b.modell(Bau.glatt()));
         for (int k = -1; k <= 1; k += 2) b.q(0x303840, k * 9, 3, 0, .5f, 6, .5f);
         b.q(0xd82a22, 0, 6, 0, 19, 1.8f, .4f); for (int i = 0; i < 24; i++) b.q((i + i / 12) % 2 == 0 ? 0xffffff : 0x181818, -5.5f + i % 12, 5.6f + i / 12 * .8f, -.22f, 1, .8f, .05f);
         for (int i = 0; i < 40; i++) { float k = i % 2 == 0 ? -1 : 1; b.q(new int[]{0xe04040, 0x40a0e0, 0xf0c030, 0x50b060, 0xa050c0}[i % 5], k * (11 + i % 6 * .8f), .8f, -8 + i * .45f, .5f, 1.5f, .35f).q(0xf0c8a0, k * (11 + i % 6 * .8f), 1.75f, -8 + i * .45f, .3f, .35f, .3f); }
-        ziel = new ModelInstance(b.modell(Bau.matt()));
+        ziel = new ModelInstance(b.modell(Bau.glatt()));
         wolke = kugel(0xffffff, 1);
     }
     /** Hang quer zur Fahrt: Die Piste ist flach, daneben steigt es an. */

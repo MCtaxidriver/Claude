@@ -33,7 +33,7 @@ final class Rakete {
         b.ort().q(rot, 0, 6.9f, 1.9f, 1.4f, 1.4f, .12f).q(0xffffff, 0, 6.9f, 1.97f, .9f, .28f, .08f).q(0xffffff, 0, 6.9f, 1.97f, .28f, .9f, .08f);
         for (int s = -1; s <= 1; s += 2) b.q(0x9aa0a8, s * .4f, 2.9f, 2.15f, .08f, 5.8f, .08f);
         for (int i = 0; i < 11; i++) b.q(0x9aa0a8, 0, .4f + i * .5f, 2.15f, .8f, .07f, .07f);
-        return modell = b.modell(Bau.matt());
+        return modell = b.modell(Bau.glatt());
     }
 
     static ModelInstance flamme() {

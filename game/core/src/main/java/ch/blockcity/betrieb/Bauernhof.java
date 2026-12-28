@@ -140,7 +140,7 @@ public final class Bauernhof implements GameSystem, Hud.Overlay {
     }
 
     // ---------------------------------------------------------------- Bild
-    private ModelInstance m(Bau b) { return new ModelInstance(b.modell(Bau.matt())); }
+    private ModelInstance m(Bau b) { return ch.blockcity.render.Glanz.draussen(new ModelInstance(b.modell(Bau.matt()))); }
     private void dach(Bau b, float cx, float cz, float hx, float hz, float y, float hoch, int f) { for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 8; i++) { float x0 = s * hx * (1 - i / 8f), x1 = s * hx * (1 - (i + 1) / 8f), y0 = y + hoch * i / 8, y1 = y + hoch * (i + 1) / 8; b.farbe(i % 2 == 0 ? f : Bau.heller(f, 1.12f)); if (s > 0) b.viereck(cx + x0, y0, cz + hz, cx + x0, y0, cz - hz, cx + x1, y1, cz - hz, cx + x1, y1, cz + hz); else b.viereck(cx + x0, y0, cz - hz, cx + x0, y0, cz + hz, cx + x1, y1, cz + hz, cx + x1, y1, cz - hz); } }
     private void bauen() {
         Bau b = new Bau(); Lichter l = new Lichter(); java.util.Random z = new java.util.Random(8); int rot = 0x9a3a2c, holz = 0x7a4e2e, wand = 0xf0e8d6; // Scheune

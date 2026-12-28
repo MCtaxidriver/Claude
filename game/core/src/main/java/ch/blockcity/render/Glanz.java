@@ -15,6 +15,10 @@ import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
  * Bei Körnung heisst r = 1, dass Schnee liegt.
  */
 public final class Glanz {
+    /** Nur die Körnung, ohne Nässe und Schnee: für alles Gebaute, auch drinnen und auf Rädern. */
+    public static Material koernig(Material m) { return ch.blockcity.ui.Settings.quality > 0 && !aus && com.badlogic.gdx.Gdx.gl != null ? auf(m, KORN) : m; }
+    /** Setzt bei einer Villa die Scheiben der Stadt ein, mit Spiegelung am Tag und Zimmern in der Nacht. */
+    public static com.badlogic.gdx.graphics.g3d.ModelInstance stadtscheiben(com.badlogic.gdx.graphics.g3d.ModelInstance i) { CityRenderer c = CityRenderer.letzter; if (c != null) for (var n : i.nodes) for (var p : n.parts) if ("villenglas".equals(p.material.id)) p.material = c.windowMat; return i; }
     static final int WASSER = 0, SCHEIBE = 1, AUTO = 2, LACK = 3, KORN = 4;
     private Glanz() { }
     private static final long START = System.nanoTime();
@@ -69,12 +73,12 @@ public final class Glanz {
 
     /** v_lightSpecular trägt bei mir den Weg vom Punkt zur Kamera. */
     static String ecken(String s) {
-        return s.replace("v_lightSpecular = vec3(0.0);", "v_lightSpecular = u_cameraPosition.xyz - pos.xyz; v_sonne = vec3(0.0, 1.0, 0.0);")
+        return s.replace("void main() {", "#ifdef specularFlag\nvarying vec3 v_lokal;\nvarying vec3 v_lokalN;\nvarying vec3 v_sonne;\n#endif\nvoid main() {").replace("v_lightSpecular = vec3(0.0);", "v_lightSpecular = u_cameraPosition.xyz - pos.xyz; v_sonne = vec3(0.0, 1.0, 0.0); v_lokal = a_position; v_lokalN = a_normal;")
                 .replace("v_lightSpecular += value * pow(halfDotView, u_shininess);", "v_sonne = lightDir;");
     }
 
     static String punkte(String s) {
-        return s.replace("varying vec3 v_lightSpecular;", "varying HIGH vec3 v_lightSpecular;\nvarying vec3 v_sonne;\nuniform HIGH vec4 u_cameraPosition;")
+        return s.replace("varying vec3 v_lightSpecular;", "varying HIGH vec3 v_lightSpecular;\nvarying HIGH vec3 v_lokal;\nvarying vec3 v_lokalN;\nvarying vec3 v_sonne;\nuniform HIGH vec4 u_cameraPosition;")
                 .replace("uniform vec4 u_specularColor;", "uniform HIGH vec4 u_specularColor;")
                 .replace("vec3 specular = u_specularColor.rgb * v_lightSpecular;", "#if defined(fogFlag)\n\t\t\tvec3 specular = diffuse.rgb * lampenlicht(-v_lightSpecular, normal);\n\t\t#else\n\t\t\tvec3 specular = vec3(0.0);\n\t\t#endif")
                 // Schatten liegen auf dem Wasser nur schwach
@@ -85,9 +89,11 @@ public final class Glanz {
 
     private static final String HILFE = """
             #if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)
+            uniform float u_fein;
             HIGH float zufall(HIGH vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 4375.85); }
             vec3 himmel(float hoch) { return mix(u_fogColor.rgb, u_fogColor.rgb * vec3(0.46, 0.7, 0.98), clamp(hoch * 1.7, 0.0, 1.0)); }
             uniform sampler2D u_spiegel;
+            uniform HIGH vec3 u_wetter; // Zeit, Regen, feuchte Nacht
             uniform samplerCube u_wuerfel;
             uniform HIGH mat4 u_spiegelMat;
             uniform HIGH vec3 u_spiegelAn;
@@ -106,6 +112,7 @@ public final class Glanz {
                 HIGH vec3 ort = u_cameraPosition.xyz - v_lightSpecular;
                 if (u_specularColor.g < -0.5) {
                     // Jedes Klötzchen von einem halben Meter ist ein wenig heller oder dunkler. Weit weg blende ich das aus, sonst flimmert es
+                    if (u_fein < 0.5 && u_specularColor.r < 0.5) return farbe;
                     float nahe = max(1.0 - weit * 0.014, 0.0);
                     #ifdef colorFlag
                     if (u_specularColor.r > 0.5 && normal.y > 0.55) {
@@ -118,15 +125,30 @@ public final class Glanz {
                     }
                     #endif
                     if (nahe <= 0.0) return farbe;
-                    HIGH vec3 k = floor((ort - normal * 0.03) * 2.0);
+                    HIGH vec3 k = floor((v_lokal - v_lokalN * 0.03) * 2.0);
                     HIGH vec3 m = floor(k * 0.25);
                     float z = zufall(k.xz + k.y * 7.31) - 0.5 + (zufall(m.zx + m.y * 3.17) - 0.5) * 0.6;
                     farbe *= 1.0 + z * 0.13 * nahe;
-                    if (u_specularColor.b > 0.01 && normal.y > 0.8) { // Regen: Der Boden wird dunkler und spiegelt, in Pfützen am stärksten
+                    float nass = u_specularColor.b, matt = 1.0;
+                    #ifdef colorFlag
+                    // In der Nacht ist der Asphalt feucht und glänzt, auch wenn es nicht regnet
+                    // Wiese, Erde und Sand saugen das Wasser auf, nur Stein und Asphalt spiegeln richtig
+                    { float gx = max(v_color.r, max(v_color.g, v_color.b)), gn = min(v_color.r, min(v_color.g, v_color.b)); matt = 1.0 - 0.82 * smoothstep(0.18, 0.4, 1.0 - gn / max(gx, 0.01)); }
+                    if (u_wetter.z > 0.0 && normal.y > 0.8 && u_specularColor.r < 0.5) { float gr = max(v_color.r, max(v_color.g, v_color.b)); nass = max(nass, u_wetter.z * (1.0 - smoothstep(0.34, 0.62, gr)) * step(gr - min(v_color.r, min(v_color.g, v_color.b)), 0.1)); }
+                    #endif
+                    if (nass > 0.01 && normal.y > 0.8) { // Regen: Der Boden wird dunkler und spiegelt, in Pfützen am stärksten
                         HIGH vec2 q = ort.xz * 0.45;
                         float tief = smoothstep(0.35, 0.75, 0.5 + 0.25 * sin(q.x + 1.7 * sin(q.y * 0.6)) + 0.25 * sin(q.y * 1.3 + 1.3 * sin(q.x * 0.7)));
-                        float s = (0.1 + 0.3 * tief + 0.45 * pow(1.0 - max(blick.y, 0.0), 3.0)) * u_specularColor.b * nahe;
-                        farbe = mix(farbe * (1.0 - 0.3 * u_specularColor.b * nahe), spiegelbild(himmel(abs(blick.y)) * 0.9, -v_lightSpecular.y, vec2(zufall(k.xz) - 0.5, zufall(k.zx) - 0.5) * 0.012 * (1.0 - tief)), min(s * 1.35, 0.85));
+                        float s = (0.1 + 0.3 * tief + 0.45 * pow(1.0 - max(blick.y, 0.0), 3.0)) * nass * nahe;
+                        vec2 welle = vec2(zufall(k.xz) - 0.5, zufall(k.zx) - 0.5) * 0.012 * (1.0 - tief);
+                        if (u_wetter.y > 0.05 && weit < 22.0) { // Jeder Tropfen zieht einen Ring
+                            for (int i = 0; i < 2; i++) { HIGH vec2 w = ort.xz * (i == 0 ? 1.7 : 2.6) + float(i) * 3.7; HIGH vec2 z = floor(w); float t = u_wetter.x * (0.9 + 0.5 * zufall(z)) + zufall(z.yx + 3.0) * 7.0; HIGH vec2 m2 = z + floor(t); vec2 d = fract(w) - 0.3 - 0.4 * vec2(zufall(m2), zufall(m2.yx + 1.0)); float a = fract(t), l = length(d) + 0.001; float ring = max(1.0 - abs(l - a * 0.42) * 16.0, 0.0) * (1.0 - a) * step(zufall(m2 + 9.0), u_wetter.y); welle += d / l * ring * 0.03; s += ring * 0.12 * nass; }
+                        }
+                        HIGH float eb = -v_lightSpecular.y; vec3 him = himmel(abs(blick.y)) * 0.9;
+                        // Rauer Asphalt zieht Lichter in die Länge, nur Pfützen spiegeln scharf
+                        vec3 bild = spiegelbild(him, eb, welle); float lang = 0.035 * (1.0 - tief * 0.85);
+                        if (weit < 48.0 && u_spiegelAn.x > 0.0) bild = bild * 0.4 + spiegelbild(him, eb, welle + vec2(0.002, lang)) * 0.25 + spiegelbild(him, eb, welle - vec2(0.002, lang)) * 0.2 + spiegelbild(him, eb, welle + vec2(-0.001, lang * 2.4)) * 0.15;
+                        farbe = mix(farbe * (1.0 - 0.3 * nass * nahe), bild, min(s * 1.35, 0.85) * matt) + max(bild - 0.45, 0.0) * nass * nahe * 0.35 * matt;
                     }
                     return farbe;
                 }
@@ -159,7 +181,18 @@ public final class Glanz {
                     HIGH vec2 z = vec2(floor((ort.x + ort.z) * 0.34), floor(ort.y * 0.333));
                     float z1 = zufall(z + 5.0), z2 = zufall(z.yx + 11.0), hoehe = fract(ort.y * 0.333);
                     vec3 raum = mix(vec3(1.0, 0.93, 0.8), vec3(0.85, 0.96, 1.15), step(0.8, z2)) * (0.3 + 0.6 * z1) * (0.55 + 0.65 * hoehe);
-                    farbe = mix(farbe, farbe * raum, u_specularColor.b * max(1.0 - weit * 0.004, 0.35));
+                    vec3 weitweg = farbe * raum;
+                    float nah = (1.0 - smoothstep(28.0, 46.0, weit)) * step(abs(normal.y), 0.3) * u_fein;
+                    if (nah > 0.0 && dot(farbe, vec3(0.33)) > 0.25) { // Hinter der Scheibe steht ein Zimmer: Ich verfolge den Blick bis zur Rückwand, zur Seite, zum Boden oder zur Decke
+                        vec3 e = -blick; HIGH float u = fract((ort.x + ort.z) * 0.34) * 2.94, y = fract(ort.y * 0.333) * 3.0; float du = e.x * abs(normal.z) + e.z * abs(normal.x), dz = max(-dot(e, normal), 0.04), tief = 2.4 + 1.6 * z1;
+                        float tb = tief / dz, ts = (du > 0.0 ? 2.94 - u : u) / max(abs(du), 0.001), tv = (e.y > 0.0 ? 3.0 - y : y) / max(abs(e.y), 0.001), t = min(tb, min(ts, tv));
+                        HIGH vec2 q = vec2(u + du * t, y + e.y * t); float hinten = dz * t / tief; vec3 w = z2 > 0.66 ? vec3(1.0, 0.86, 0.7) : z2 > 0.33 ? vec3(0.86, 0.95, 0.9) : vec3(1.0, 0.95, 0.86);
+                        if (t == tb) { HIGH vec2 b = floor(q * 2.5); float m = zufall(b + z * 3.1); w *= 0.62; // Rückwand mit Regal, Schrank und Bildern
+                            if (q.y < 1.9 && zufall(vec2(floor(q.x * 0.9), z.x + z.y)) > 0.35) w = mix(vec3(0.42, 0.26, 0.15), vec3(0.5 + 0.5 * m, 0.4 + 0.4 * zufall(b.yx), 0.35), step(0.16, fract(q.y * 2.5)) * step(0.35, m)); }
+                        else if (t == ts) w *= 0.78 - 0.2 * hinten; else if (e.y < 0.0) w = vec3(0.5, 0.34, 0.22) * (1.0 - 0.3 * hinten); else w = vec3(1.0) * (1.05 - 0.25 * hinten) + step(abs(q.x - 1.47), 0.5) * step(abs(hinten - 0.5), 0.2) * 0.9;
+                        weitweg = mix(weitweg, farbe * w * (0.5 + 0.55 * z1) * (0.75 + 0.35 * q.y * 0.333) * 1.15, nah);
+                    }
+                    farbe = mix(farbe, weitweg, u_specularColor.b * max(1.0 - weit * 0.004, 0.35));
                 }
                 vec3 n = normalize(normal + (h - 0.5) * vec3(0.05, 0.07, 0.05));
                 vec3 r = reflect(-blick, n);
@@ -167,6 +200,7 @@ public final class Glanz {
                 float haus = step(r.y, 0.05 + 0.24 * zufall(vec2(floor(atan(r.x, r.z) * 6.0), 3.0)));
                 vec3 bild = mix(himmel(r.y), u_fogColor.rgb * vec3(0.32, 0.36, 0.43), haus);
                 if (auto_ > 0.5 && u_spiegelAn.z > 0.0) bild = mix(bild, textureCube(u_wuerfel, r).rgb, u_spiegelAn.z);
+                if (auto_ < 0.5 && u_spiegelAn.z > 0.0) bild = mix(bild, textureCube(u_wuerfel, r).rgb, u_spiegelAn.z * 0.6 * max(1.0 - weit * 0.014, 0.0)); // Schaufenster und Scheiben zeigen die Strasse
                 float f = (0.2 + 0.1 * h + 0.55 * pow(1.0 - max(dot(n, blick), 0.0), 3.0)) * (1.0 - 0.9 * u_specularColor.b);
                 return mix(farbe, bild, f) + vec3(1.0, 0.92, 0.75) * pow(max(dot(r, v_sonne), 0.0), 120.0) * sonne * 1.2;
             }

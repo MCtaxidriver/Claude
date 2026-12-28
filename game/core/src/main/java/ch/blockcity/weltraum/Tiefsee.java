@@ -170,7 +170,7 @@ public final class Tiefsee extends Fremdwelt {
                 else if (k % 4 == 2) ast(b, f, x, y, q, z.nextFloat() * 6, .9f + z.nextFloat(), 3, z);
                 else { float r = .7f + z.nextFloat() * .7f; for (int i = 0; i < 3; i++) b.rohr(hell(f, 1 - i * .12f), x + i * .22f, y + i * .42f, q, .15f, y + i * .42f + .22f, r * (1 - i * .22f), 9); }
             }
-            ModelInstance s = new ModelInstance(b.modell(Bau.matt()));
+            ModelInstance s = new ModelInstance(b.modell(Bau.glatt()));
             s.transform.setToTranslation(mx, 0, mz);
             stuecke.add(s);
             float x = (cx + STUECK / 2f) * ZELLE - HALB, q = (cz + STUECK / 2f) * ZELLE - HALB;
@@ -179,7 +179,7 @@ public final class Tiefsee extends Fremdwelt {
         boot(b, l); stadt(b, l, z); wrack(b, z);
         // Leuchtsteine am Grabenrand weisen den Weg nach unten
         for (int i = 0; i < 16; i++) { float w = i * .3927f, r = i % 2 == 0 ? 36 : 27, x = GRABEN[0] + MathUtils.sin(w) * r, q = GRABEN[1] + MathUtils.cos(w) * r; l.brocken(i % 3 == 0 ? 0xc060ff : 0x40e8d0, x, boden(mx + x, mz + q) + .4f, q, .8f, z); }
-        bauten = stelle(b.modell(Bau.matt())); leuchtet = stelle(l.modell(Bau.leuchten(.5f, .5f, .45f)));
+        bauten = stelle(b.modell(Bau.glatt())); leuchtet = stelle(l.modell(Bau.leuchten(.5f, .5f, .45f)));
         for (int i = 0; i < 16; i++) { // Lichtbahnen von der Oberfläche
             float x = (z.nextFloat() - .5f) * 260, q = (z.nextFloat() - .5f) * 260, r = 1.5f + z.nextFloat() * 2, a = z.nextFloat() * 3;
             float ax = MathUtils.sin(a) * r, az = MathUtils.cos(a) * r;
@@ -191,21 +191,21 @@ public final class Tiefsee extends Fremdwelt {
             for (int i = 0; i < 7; i++) { float a = -1.2f + i * .4f, c = a + .4f; int f = i % 2 == 0 ? 0xe8c8b8 : 0xc898a8; float y = s == 0 ? -.35f : .35f;
                 b.farbe(f).dreieck(0, 0, -.7f, MathUtils.sin(a) * 1.1f, y * .3f, .2f + MathUtils.cos(a) * .8f, MathUtils.sin(c) * 1.1f, y * .3f, .2f + MathUtils.cos(c) * .8f).dreieck(0, 0, -.7f, MathUtils.sin(c) * 1.1f, y * .3f, .2f + MathUtils.cos(c) * .8f, MathUtils.sin(a) * 1.1f, y * .3f, .2f + MathUtils.cos(a) * .8f);
                 b.farbe(hell(f, .85f)).dreieck(0, y, -.1f, MathUtils.sin(a) * 1.1f, y * .3f, .2f + MathUtils.cos(a) * .8f, MathUtils.sin(c) * 1.1f, y * .3f, .2f + MathUtils.cos(c) * .8f).dreieck(0, y, -.1f, MathUtils.sin(c) * 1.1f, y * .3f, .2f + MathUtils.cos(c) * .8f, MathUtils.sin(a) * 1.1f, y * .3f, .2f + MathUtils.cos(a) * .8f); }
-            ModelInstance m = new ModelInstance(b.modell(Bau.matt()));
+            ModelInstance m = new ModelInstance(b.modell(Bau.glatt()));
             if (s == 0) muschelU = m; else muschelO = m;
         }
         perle = new ModelInstance(b.kugel((x, y, q) -> 0xfff4f8, 0, .2f, .2f, .24f, 1, 12, 8, -1).modell(Bau.leuchten(.5f, .45f, .5f)));
         b.q(0x7a4a24, 0, .3f, 0, 1.3f, .6f, .8f); for (int i = -1; i <= 1; i++) b.q(0xd8a838, i * .55f, .3f, 0, .1f, .62f, .84f); b.q(0xffd860, 0, .6f, 0, 1.1f, .08f, .6f); for (int i = 0; i < 9; i++) b.brocken(i % 3 == 0 ? 0xff4060 : i % 3 == 1 ? 0xffe070 : 0x50e0a0, -.45f + i * .11f, .68f, -.2f + i % 3 * .2f, .1f, z);
-        truheU = new ModelInstance(b.modell(Bau.matt()));
+        truheU = new ModelInstance(b.modell(Bau.glatt()));
         b.q(0x8a5a2c, 0, .12f, .4f, 1.34f, .26f, .84f); for (int i = -1; i <= 1; i++) b.q(0xd8a838, i * .55f, .12f, .4f, .1f, .29f, .88f); b.q(0xf0c850, 0, .02f, .84f, .2f, .24f, .06f);
-        truheO = new ModelInstance(b.modell(Bau.matt()));
+        truheO = new ModelInstance(b.modell(Bau.glatt()));
         blase = new ModelInstance(b.kugel((x, y, q) -> 0xd8f8ff, 0, 0, 0, 1, 1, 7, 5, -1).modell(Bau.glas(.5f)));
         qualle = new ModelInstance(b.kugel((x, y, q) -> y > .7f ? 0xffc0f0 : 0xf080e0, 0, 0, 0, .8f, .8f, 11, 8, 0).rohr(0xffa0f0, -.3f, -1.6f, 0, .02f, 0, .06f, 4).rohr(0xffa0f0, .3f, -1.9f, 0, .02f, 0, .06f, 4).rohr(0xffa0f0, 0, -1.4f, .3f, .02f, 0, .06f, 4).rohr(0xffa0f0, 0, -2.1f, -.3f, .02f, 0, .06f, 4).modell(Bau.leuchten(.45f, .2f, .45f)));
         haiI = new ModelInstance(haiModell(b)); walModell(b); krakenModell(b, l);
         int[][] art = {{0xf08028, 0xffffff}, {0xf0d030, 0x2850b0}, {0x3088e0, 0xf0e040}, {0xc8d8e0, 0x4878a0}, {0xe04868, 0xf8c8d0}, {0x40c890, 0x106048}};
         for (int[] f : art) {
             for (int i = 0; i < 18; i++) { float w = i * 2.4f, r = .4f + i * .17f; fisch(b, f[0], f[1], MathUtils.sin(w) * r, MathUtils.sin(i * 1.7f) * 1.3f, MathUtils.cos(w) * r * 1.4f, .8f + i % 3 * .25f); }
-            tiere.add(new ModelInstance(b.modell(Bau.matt())));
+            tiere.add(new ModelInstance(b.modell(Bau.glatt())));
         }
     }
     private ModelInstance stelle(Model m) { ModelInstance i = new ModelInstance(m); i.transform.setToTranslation(mx, 0, mz); return i; }
@@ -300,7 +300,7 @@ public final class Tiefsee extends Fremdwelt {
             b.q(0x101010, s * .32f, .14f, 1.45f, .06f, .1f, .1f);
         }
         for (int i = -2; i <= 2; i++) b.q(0xffffff, i * .09f, -.18f, 1.6f - Math.abs(i) * .06f, .06f, .09f, .05f);
-        return b.q(0x8a2030, 0, -.23f, 1.5f, .42f, .04f, .3f).modell(Bau.matt());
+        return b.q(0x8a2030, 0, -.23f, 1.5f, .42f, .04f, .3f).modell(Bau.glatt());
     }
     private void walModell(Bau b) {
         int o = 0x38587a, u = 0xb8c8d0;
@@ -310,17 +310,17 @@ public final class Tiefsee extends Fremdwelt {
             b.farbe(i > 3 && i < 10 ? i % 2 == 0 ? u : hell(u, .9f) : o).viereck(MathUtils.sin(a) * r[k][1], MathUtils.cos(a) * r[k][2], r[k][0], MathUtils.sin(a) * r[k + 1][1], MathUtils.cos(a) * r[k + 1][2], r[k + 1][0], MathUtils.sin(c) * r[k + 1][1], MathUtils.cos(c) * r[k + 1][2], r[k + 1][0], MathUtils.sin(c) * r[k][1], MathUtils.cos(c) * r[k][2], r[k][0]);
         }
         for (int s = -1; s <= 1; s += 2) { b.farbe(o).dreieck(s * 2, -.6f, 3.6f, s * 5.4f, -1.8f, .6f, s * 2, -.6f, 1.6f).dreieck(s * 2, -.6f, 3.6f, s * 2, -.6f, 1.6f, s * 5.4f, -1.8f, .6f); b.q(0xffffff, s * 1.75f, .1f, 5.9f, .1f, .3f, .34f).q(0x101010, s * 1.8f, .1f, 5.95f, .1f, .18f, .18f); }
-        walI = new ModelInstance(b.modell(Bau.matt()));
+        walI = new ModelInstance(b.modell(Bau.glatt()));
         for (int s = -1; s <= 1; s += 2) b.farbe(o).dreieck(0, 0, .6f, s * 3, .1f, -1.6f, 0, 0, -.7f).dreieck(0, 0, .6f, 0, 0, -.7f, s * 3, .1f, -1.6f);
-        walFluke = new ModelInstance(b.modell(Bau.matt()));
+        walFluke = new ModelInstance(b.modell(Bau.glatt()));
     }
     private void krakenModell(Bau b, Bau l) {
         b.kugel((x, y, z) -> Himmel.rausch(x * 4 + 9, y * 4, z * 4) > .55f ? 0xb03878 : 0x8a2a68, 0, 6.2f, 0, 4.2f, 1.25f, 18, 13, -1).rohr(0x7a2460, 0, -.4f, 0, 5, 3, 3, 14);
         for (int s = -1; s <= 1; s += 2) { l.kugel((x, y, z) -> 0xffe040, s * 1.9f, 4.4f, 3.4f, 1, 1, 12, 9, -1).q(0x100808, s * 1.95f, 4.4f, 4.36f, .28f, 1.2f, .2f); b.ort(s * 1.9f, 5.5f, 3.7f, 0).q(0x6a1c50, 0, 0, 0, 2.2f, .5f, 1.4f).ort(); }
         ModelBuilder mb = new ModelBuilder();
-        mb.begin(); b.teil(mb, "haut", Bau.matt()); l.teil(mb, "auge", Bau.leuchten(.5f, .4f, .1f));
+        mb.begin(); b.teil(mb, "haut", Bau.glatt()); l.teil(mb, "auge", Bau.leuchten(.5f, .4f, .1f));
         kopf = new ModelInstance(mb.end());
-        glied = new ModelInstance(b.kugel((x, y, z) -> y < -.35f ? 0xf0b8d0 : 0x9a3070, 0, 0, 0, 1, 1, 9, 7, -1).modell(Bau.matt()));
+        glied = new ModelInstance(b.kugel((x, y, z) -> y < -.35f ? 0xf0b8d0 : 0x9a3070, 0, 0, 0, 1, 1, 9, 7, -1).modell(Bau.glatt()));
     }
 
     // ------------------------------------------------------------------ Ablauf

@@ -72,7 +72,7 @@ public final class Agentur implements GameSystem {
             }
             if (k > .01f) {
                 for (int s = -1; s <= 1; s += 2) { kufe.transform.set(lage).translate(s * (.75f + .5f * k), .42f, 0); ctx.batch.render(kufe, ctx.env); }
-                float t = Math.min(1, Math.abs(c.speed) / 22); if (t > .1f) for (int n = 0; n < 10; n++) { float q = (w.time * 1.9f + n * .1f) % 1, s = n % 2 == 0 ? 1 : -1, g = (.16f + .3f * q) * t; gischt.transform.set(c.instance.transform).translate(s * (1.1f + q * 1.8f * t), .3f + 1.1f * t * q * (1 - q) * 4 * .5f, 1.6f - n * .12f - q * 4.4f).scale(g, g, g); ctx.batch.render(gischt, ctx.env); }
+                float t = Math.min(1, Math.abs(c.speed) / 22); if (t > .1f) for (int n = 0; n < 10; n++) { float q = (w.time * 1.9f + n * .1f) % 1, s = n % 2 == 0 ? 1 : -1, g = (.16f + .3f * q) * t; gischt.transform.set(c.instance.transform).translate(s * (1.1f + q * 1.8f * t), .58f + 1.1f * t * q * (1 - q) * 4 * .5f, 1.6f - n * .12f - q * 4.4f).scale(g, g, g); ctx.batch.render(gischt, ctx.env); }
             }
         }
     }

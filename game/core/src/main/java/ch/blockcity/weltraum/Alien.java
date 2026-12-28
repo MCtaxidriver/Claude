@@ -23,7 +23,7 @@ public final class Alien extends Character {
             Bau b = new Bau();
             b.kugel((a, c, d) -> 0x74e060, 0, .34f, 0, .42f, .95f, 12, 8, -1);
             for (int s = -1; s <= 1; s += 2) b.kugel((a, c, d) -> 0x0a0c14, s * .17f, .36f, .3f, .15f, 1.35f, 8, 6, -1).rohr(0x58b848, s * .16f, .68f, 0, .025f, 1, .02f, 5).kugel((a, c, d) -> 0xffe060, s * .16f, 1.03f, 0, .06f, 1, 6, 4, -1);
-            kopf = b.modell(Bau.matt());
+            kopf = b.modell(Bau.glatt());
         }
         Node n = instance.getNode("head");
         for (Node k : kopf.nodes) n.addChild(k.copy());

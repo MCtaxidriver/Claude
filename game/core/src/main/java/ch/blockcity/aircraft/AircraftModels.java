@@ -157,7 +157,7 @@ public final class AircraftModels {
         }
         platte(b, ro, 0, 1.4f, -11.4f, 0, 5.9f, -14.6f, 0, 5.9f, -16.6f, 0, 1.4f, -16, .26f);
         b.q(du, 0, -2.6f, 11.4f, .5f, .9f, .9f); b.q(gr, 0, -1.9f, 11.4f, .25f, 1, .25f);
-        ModelBuilder mb = new ModelBuilder(); mb.begin(); Material m = ch.blockcity.weltraum.Bau.matt(); m.id = "rumpf"; mb.node().id = "body"; b.teil(mb, "f", m);
+        ModelBuilder mb = new ModelBuilder(); mb.begin(); Material m = ch.blockcity.weltraum.Bau.glatt(); m.id = "rumpf"; mb.node().id = "body"; b.teil(mb, "f", m);
         return mb.end();
     }
 
@@ -187,7 +187,7 @@ public final class AircraftModels {
         b.farbe(0x8a7434); float[][] g = {{4.9f, .3f, .36f, .4f}, {3.9f, .46f, .98f, .62f}, {2.6f, .5f, 1.12f, .76f}, {1.4f, .3f, .9f, .82f}};
         for (int i = 0; i < 3; i++) { float[] a = g[i], c = g[i + 1]; for (int s = -1; s <= 1; s += 2) seite(b, 0x8a7434, s, 0, a[2], a[0], a[1] * s, a[3], a[0], c[1] * s, c[3], c[0], 0, c[2], c[0]); }
         ModelBuilder mb = new ModelBuilder(); mb.begin();
-        Material m = ch.blockcity.weltraum.Bau.matt(); m.id = "paint"; mb.node().id = "body"; b.teil(mb, "f", m);
+        Material m = ch.blockcity.weltraum.Bau.glatt(); m.id = "paint"; mb.node().id = "body"; b.teil(mb, "f", m);
         com.badlogic.gdx.graphics.g3d.model.Node n = mb.node(); n.id = "brenner"; n.translation.set(0, .02f, -7.1f);
         for (int i = 0; i < 10; i++) { float a = i * com.badlogic.gdx.math.MathUtils.PI2 / 10, c = (i + 1) * com.badlogic.gdx.math.MathUtils.PI2 / 10, r = .42f; l.farbe(i % 2 == 0 ? 0x70c8ff : 0xffb060); l.dreieck(com.badlogic.gdx.math.MathUtils.sin(a) * r, com.badlogic.gdx.math.MathUtils.cos(a) * r, 0, com.badlogic.gdx.math.MathUtils.sin(c) * r, com.badlogic.gdx.math.MathUtils.cos(c) * r, 0, 0, 0, -3.4f); l.dreieck(com.badlogic.gdx.math.MathUtils.sin(c) * r, com.badlogic.gdx.math.MathUtils.cos(c) * r, 0, com.badlogic.gdx.math.MathUtils.sin(a) * r, com.badlogic.gdx.math.MathUtils.cos(a) * r, 0, 0, 0, -3.4f); }
         l.teil(mb, "g", ch.blockcity.weltraum.Bau.leuchten(.7f, .6f, .5f));

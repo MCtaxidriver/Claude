@@ -52,15 +52,15 @@ final class Boxen extends Buehne {
             b.q(0x17151c, 0, 3, 11.5f, 30, 9, .2f).q(0x17151c, 11, 3, 3, .2f, 9, 24).q(0x17151c, -11, 3, 3, .2f, 9, 24).q(0x100f14, 0, 7, 3, 30, .1f, 26);
             b.q(0x30303a, 0, 4.6f, 1.2f, 4, .1f, .1f).q(0x30303a, 0, 4.6f, 3.2f, 4, .1f, .1f);
             com.badlogic.gdx.graphics.g3d.utils.ModelBuilder mb = new com.badlogic.gdx.graphics.g3d.utils.ModelBuilder(); mb.begin();
-            b.teil(mb, "halle", Bau.matt());
+            b.teil(mb, "halle", Bau.glatt());
             for (int i = -1; i <= 1; i++) for (int e = 0; e < 2; e++) b.q(0xfff4d0, i * 1.5f, 4.45f, 1.2f + e * 2, .6f, .2f, .4f);
             b.q(0xf0c030, 0, 4.3f, 11.3f, 7, 1.1f, .1f); b.teil(mb, "licht", Bau.leuchten(.7f, .66f, .5f));
             String[] text = {"##.  ### #.#", "#.#  #.# #.#", "##.  #.# .#.", "#.#  #.# #.#", "##.  ### #.#"}; // BOX aus Klötzen, links liegt bei +X
             for (int z = 0; z < 5; z++) for (int k = 0; k < text[z].length(); k++) if (text[z].charAt(k) == '#') b.q(0x17151c, 1.1f - k * .2f, 4.64f - z * .17f, 11.22f, .2f, .17f, .08f);
-            b.teil(mb, "schrift", Bau.matt());
+            b.teil(mb, "schrift", Bau.glatt());
             raum = new ModelInstance(mb.end());
-            meiner = new ModelInstance(new Bau().kugel((x, y, z) -> z < -.75f ? 0xf0f0f0 : 0xd02820, 0, 0, 0, .115f, .95f, 12, 9, -1).kugel((x, y, z) -> 0xb82018, 0, .02f, -.02f, .1f, 1.1f, 10, 8, -1).q(0xf0f0f0, 0, 0, -.13f, .15f, .15f, .08f).modell(Bau.matt()));
-            meinArm = new ModelInstance(new Bau().q(0xd8a880, 0, 0, -.5f, .1f, .1f, 1).modell(Bau.matt()));
+            meiner = new ModelInstance(new Bau().kugel((x, y, z) -> z < -.75f ? 0xf0f0f0 : 0xd02820, 0, 0, 0, .115f, .95f, 12, 9, -1).kugel((x, y, z) -> 0xb82018, 0, .02f, -.02f, .1f, 1.1f, 10, 8, -1).q(0xf0f0f0, 0, 0, -.13f, .15f, .15f, .08f).modell(Bau.glatt()));
+            meinArm = new ModelInstance(new Bau().q(0xd8a880, 0, 0, -.5f, .1f, .1f, 1).modell(Bau.glatt()));
         }
         if (gebaut == gegner) return;
         gebaut = gegner;
@@ -71,18 +71,18 @@ final class Boxen extends Buehne {
         for (int s = -1; s <= 1; s += 2) b.q(heller(h, 1.04f), s * .12f * breit, .3f, -.13f, .2f * breit, .16f, .03f).kugel((x, y, z) -> h, s * .3f * breit, .4f, 0, .12f, 1, 10, 8, -1);
         b.q(ho, 0, -.16f, 0, .44f * breit, .3f, .27f).q(0xf4f4f0, 0, -.03f, 0, .45f * breit, .08f, .28f).q(h, 0, .52f, 0, .16f, .12f, .16f);
         if (gegner == 3) b.q(0xf0c030, 0, -.04f, -.15f, .22f, .15f, .02f);
-        rumpf = new ModelInstance(b.modell(Bau.matt()));
+        rumpf = new ModelInstance(b.modell(Bau.glatt()));
         b.q(h, 0, .14f, 0, .25f, .29f, .26f).q(heller(h, .88f), 0, .12f, -.145f, .055f, .08f, .05f).q(0x7a3a30, 0, .045f, -.132f, .1f, .022f, .01f);
         for (int s = -1; s <= 1; s += 2) b.q(0xffffff, s * .06f, .175f, -.132f, .055f, .035f, .01f).q(0x20140c, s * .055f, .172f, -.138f, .024f, .03f, .01f).q(HAAR[gegner], s * .06f, .215f, -.134f, .07f, .018f, .02f).q(heller(h, .92f), s * .135f, .14f, 0, .03f, .08f, .07f);
         if (gegner == 0) b.q(0xf8f8f4, 0, .34f, 0, .29f, .13f, .3f).q(0xf8f8f4, 0, .43f, .01f, .34f, .12f, .34f).q(HAAR[0], 0, .075f, -.137f, .13f, .025f, .02f);
         else if (gegner == 1) b.q(HAAR[1], 0, .06f, -.02f, .262f, .12f, .235f).q(0x7a3a30, 0, .06f, -.139f, .1f, .022f, .01f);
         else if (gegner == 2) b.q(HAAR[2], 0, .3f, .01f, .27f, .06f, .28f).q(HAAR[2], 0, .16f, .14f, .27f, .3f, .04f).q(HAAR[2], 0, .02f, .17f, .1f, .25f, .06f);
         else b.q(HAAR[3], 0, .3f, .02f, .07f, .12f, .26f).q(0xf0c030, 0, .25f, 0, .262f, .035f, .272f);
-        kopf = new ModelInstance(b.modell(Bau.matt()));
+        kopf = new ModelInstance(b.modell(Bau.glatt()));
         int hs = SCHUH[gegner];
-        handschuh = new ModelInstance(b.kugel((x, y, z) -> hs, 0, 0, 0, .13f, .95f, 12, 9, -1).q(0xf4f4f0, 0, 0, .13f, .16f, .16f, .07f).modell(Bau.matt()));
-        arm = new ModelInstance(b.q(h, 0, 0, 0, .11f, .11f, 1).modell(Bau.matt()));
-        bein = new ModelInstance(b.q(h, 0, -.28f, 0, .15f, .5f, .16f).q(ho, 0, -.06f, 0, .19f, .2f, .22f).q(hs, 0, -.62f, -.02f, .15f, .26f, .2f).q(hs, 0, -.72f, -.06f, .15f, .08f, .3f).modell(Bau.matt()));
+        handschuh = new ModelInstance(b.kugel((x, y, z) -> hs, 0, 0, 0, .13f, .95f, 12, 9, -1).q(0xf4f4f0, 0, 0, .13f, .16f, .16f, .07f).modell(Bau.glatt()));
+        arm = new ModelInstance(b.q(h, 0, 0, 0, .11f, .11f, 1).modell(Bau.glatt()));
+        bein = new ModelInstance(b.q(h, 0, -.28f, 0, .15f, .5f, .16f).q(ho, 0, -.06f, 0, .19f, .2f, .22f).q(hs, 0, -.62f, -.02f, .15f, .26f, .2f).q(hs, 0, -.72f, -.06f, .15f, .08f, .3f).modell(Bau.glatt()));
     }
     private static void mensch(Bau b, float x, float y, float z, int f, java.util.Random zf) {
         int haut = zf.nextInt(3) == 0 ? 0x9a6a48 : 0xe0b490, haar = new int[]{0x2a1a10, 0x6a4a2a, 0xd0b060, 0x707070}[zf.nextInt(4)];

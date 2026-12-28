@@ -58,13 +58,13 @@ final class Billard extends Buehne {
         // Queues an der Wand und ein Tischchen
         b.q(0x5a3018, -3.5f, 1.3f, -1, .06f, .1f, 1.2f);
         for (int i = 0; i < 5; i++) b.q(i % 2 == 0 ? 0xd8a860 : 0xb87838, -3.44f, 1.1f, -1.4f + i * .2f, .03f, 1.45f, .03f);
-        raum = new ModelInstance(b.modell(Bau.matt()));
+        raum = new ModelInstance(b.modell(Bau.glatt()));
         for (int i = 0; i < N; i++) {
             int f = i == 0 ? 0xf8f6ec : i == SCHWARZ ? 0x16161a : i < 6 ? 0xd02a22 : 0x2450c8;
             boolean punkt = i > 0;
             kugeln[i] = new ModelInstance(kugelModell((a, c, e) -> punkt && c > .8f ? 0xf4f0e4 : f, R));
         }
-        queue = new ModelInstance(new Bau().q(0xe0b070, 0, 0, -.75f, .018f, .018f, .9f).q(0x5a2a14, 0, 0, -1.35f, .026f, .026f, .4f).q(0xf0f0e8, 0, 0, -.31f, .017f, .017f, .03f).q(0x3a70b0, 0, 0, -.29f, .016f, .016f, .012f).modell(Bau.matt()));
+        queue = new ModelInstance(new Bau().q(0xe0b070, 0, 0, -.75f, .018f, .018f, .9f).q(0x5a2a14, 0, 0, -1.35f, .026f, .026f, .4f).q(0xf0f0e8, 0, 0, -.31f, .017f, .017f, .03f).q(0x3a70b0, 0, 0, -.29f, .016f, .016f, .012f).modell(Bau.glatt()));
         linie = leuchtklotz(0xf0f0e0); ring = leuchtklotz(0xffd040);
     }
 

@@ -43,8 +43,12 @@ public final class Wunderwagen extends Car {
     private void nass(GameWorld w, float dt) {
         if (exploded) return; boolean n = bleibtNass(w, pos.x, pos.z); if (n && art == FAEHRT) { art = SCHWIMMT; AudioSystem.playAt("platsch", pos, .9f, 1); }
         if (!n && art == SCHWIMMT) { art = FAEHRT; pos.y = Math.max(pos.y, w.groundHeight(pos.x, pos.z, 2)); }
-        if (art == SCHWIMMT) { wogen += dt; float gleit = MathUtils.clamp(Math.abs(speed) / 26, 0, 1); pos.y = -.62f + .07f * MathUtils.sin(wogen * 1.7f) * (1 - .6f * gleit) + .16f * gleit; }
-    }
+        if (art == SCHWIMMT) { wogen += dt; float gleit = MathUtils.clamp(Math.abs(speed) / 26, 0, 1); 
+            // Es taucht bis zu den Kufen ein, die Räder sind unter Wasser. In Fahrt hebt sich der Bug aus dem Wasser
+            taucht += (1 - taucht) * Math.min(1, dt * 2.5f); float welle = 1 - .6f * gleit; pos.y = TIEF * taucht - .62f * (1 - taucht) + .07f * MathUtils.sin(wogen * 1.7f) * welle + .2f * gleit;
+            pitchVis = -.085f * gleit + .028f * MathUtils.sin(wogen * 1.25f + .8f) * welle; rollVis = .04f * MathUtils.sin(wogen * 1.05f) * welle; } else taucht = 0; }
+    /** So tief liegen die Räder, wenn der Wagen schwimmt. Der Wasserspiegel ist bei -0.6. */
+    private static final float TIEF = -1.14f; private float taucht;
 
     @Override protected void integrate(GameWorld w, float dt) {
         float vx = worldVx(), vz = worldVz(), nx = pos.x + vx * dt, nz = pos.z + vz * dt;

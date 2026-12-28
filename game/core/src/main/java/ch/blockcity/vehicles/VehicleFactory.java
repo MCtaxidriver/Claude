@@ -363,9 +363,10 @@ public final class VehicleFactory {
                 bogen(s, dark, W / 2f - .02f, .06f, R, wf, R * 1.17f, R * 1.36f);
                 if (!feuer) { // Koffer mit Rahmen, Windabweiser, Tank, Unterfahrschutz
                     float kv = ch0 - .14f, kh = -L / 2 + .06f, kl = kv - kh, kz = (kv + kh) / 2, ku = y0 + .34f, ko = dach + .62f, km = (ku + ko) / 2, kd = ko - ku;
-                    s.box(cargo, 0, km, kz, W - .04f, kd, kl); s.box(silber, 0, ku, kz, W + .02f, .1f, kl + .02f); s.box(silber, 0, ko, kz, W, .06f, kl + .02f);
+                    s.box(paint, 0, km, kz, W - .04f, kd, kl); // der Koffer trägt die Farbe des Wagens, darum erkennt man die eigene Firma
+                    s.box(silber, 0, ku, kz, W + .02f, .1f, kl + .02f); s.box(silber, 0, ko, kz, W, .06f, kl + .02f);
                     for (float z : new float[]{kv - .03f, kh + .03f}) { s.paar(silber, W / 2 - .01f, km, z, .07f, kd, .07f); s.box(silber, 0, ko - .04f, z, W, .07f, .07f); }
-                    s.paar(accent, W / 2 - .012f, km + kd * .1f, kz, .012f, kd * .34f, kl * .86f); s.paar(paint, W / 2 - .008f, km + kd * .1f, kz, .012f, kd * .16f, kl * .86f);
+                    s.paar(plate, W / 2 - .012f, km + kd * .1f, kz, .012f, kd * .34f, kl * .86f); s.paar(paint, W / 2 - .008f, km + kd * .1f, kz, .012f, kd * .16f, kl * .86f);
                     for (int k = 1; k < 6; k++) s.paar(dark, W / 2 - .016f, km, kh + kl * k / 6, .01f, kd * .96f, .014f);
                     s.stumpf(paint, 0, dach + .1f, L / 2 - .08f - cl * .42f, W * .86f, .5f, cl * .8f, .1f, .62f, 0); s.paar(paint, W * .45f, gurt + gh * .5f, ch0 - .02f, .06f, gh, .24f); for (int k = -2; k <= 2; k++) s.box(orange, k * W * .17f, dach + .13f, L / 2 - .3f, .14f, .07f, .1f);
                     s.box(dark, 0, km, kh - .012f, .03f, kd, .02f); for (int sx = -1; sx <= 1; sx += 2) { s.box(chrome, sx * W * .13f, km, kh - .03f, .035f, kd * .94f, .03f); s.box(chrome, sx * W * .35f, km, kh - .03f, .035f, kd * .94f, .03f); s.box(dark, sx * W * .13f, ku + .5f, kh - .045f, .22f, .05f, .03f); for (int k = 0; k < 4; k++) s.box(silber, sx * (W / 2 - .05f), ku + .25f + k * kd * .26f, kh - .025f, .1f, .09f, .03f); }

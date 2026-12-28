@@ -43,12 +43,12 @@ final class Darts extends Buehne {
         b.q(0x24201e, 0, TAFEL_Y, 2.52f, 1.05f, 1.05f, .05f).q(0xd8c060, 0, .012f, .03f, .9f, .01f, .04f).q(0x2a3a2e, 0, .008f, 1.2f, .8f, .01f, 2.4f);
         for (int s = -1; s <= 1; s += 2) b.q(0x7a4a28, s * .56f, TAFEL_Y, 2.5f, .07f, 1.2f, .08f).q(0x7a4a28, 0, TAFEL_Y + s * .56f, 2.5f, 1.19f, .07f, .08f);
         b.q(0x182a20, -1.15f, TAFEL_Y, 2.52f, .7f, .9f, .04f).q(0x8a5a30, -1.15f, TAFEL_Y + .47f, 2.51f, .76f, .05f, .06f).q(0x8a5a30, -1.15f, TAFEL_Y - .47f, 2.51f, .76f, .05f, .06f);
-        raum = new ModelInstance(b.modell(Bau.matt()));
+        raum = new ModelInstance(b.modell(Bau.glatt()));
         // Scheibe: zwanzig Felder mit Ringen, von vorne (aus -Z) gesehen
         b.rohr(0x121212, 0, 0, 0, .3f, .03f, .3f, 40);
         ring(b, 0, BULL, 0xc02a22, 0xc02a22); ring(b, BULL, HALB, 0x1f8a48, 0x1f8a48);
         ring(b, HALB, T0, 0x18181a, 0xe8dcb8); ring(b, T0, T1, 0xc02a22, 0x1f8a48); ring(b, T1, D0, 0x18181a, 0xe8dcb8); ring(b, D0, D1, 0xc02a22, 0x1f8a48);
-        scheibe = new ModelInstance(b.modell(Bau.matt()));
+        scheibe = new ModelInstance(b.modell(Bau.glatt()));
         pfeilIch = pfeil(0xd83028); pfeilEr = pfeil(0x3060d8);
         faden = leuchtklotz(0xffe060);
     }
@@ -62,7 +62,7 @@ final class Darts extends Buehne {
     }
     private static ModelInstance pfeil(int f) {
         Bau b = new Bau().q(0xc8c8d0, 0, 0, -.02f, .004f, .004f, .04f).q(0xb09040, 0, 0, -.07f, .013f, .013f, .06f).q(0x303030, 0, 0, -.125f, .006f, .006f, .05f);
-        return new ModelInstance(b.q(f, 0, 0, -.165f, .045f, .003f, .045f).q(f, 0, 0, -.165f, .003f, .045f, .045f).modell(Bau.matt()));
+        return new ModelInstance(b.q(f, 0, 0, -.165f, .045f, .003f, .045f).q(f, 0, 0, -.165f, .003f, .045f, .045f).modell(Bau.glatt()));
     }
 
     @Override public void begin() {

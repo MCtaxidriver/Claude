@@ -160,7 +160,7 @@ final class Station extends Fremdwelt {
         // Dockluke im Boden, darunter hängt die Rakete
         b.rohr(0xe8b020, 0, -2.86f, 0, 1.5f, -2.78f, 1.5f, 16).rohr(0x505a64, 0, -2.8f, 0, 1.25f, -2.72f, 1.25f, 16).rohr(0xc4c9d0, 0, -4.4f, 0, .9f, -3, 1.6f, 12);
         ModelBuilder mb = new ModelBuilder();
-        mb.begin(); b.teil(mb, "station", Bau.matt());
+        mb.begin(); b.teil(mb, "station", Bau.glatt());
         return mb.end();
     }
 

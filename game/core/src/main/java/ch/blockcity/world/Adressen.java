@@ -159,7 +159,7 @@ public final class Adressen implements GameSystem, Hud.Overlay {
 
     // ---------------------------------------------------------------- Bild
     private ModelInstance jachtB, jachtG, pavillon, kabine, kuppel, kuppelG, klubB, steg, wal, wasser, funke; private final ModelInstance[] fisch = new ModelInstance[4], funkeF = new ModelInstance[6]; private Array<ModelInstance> jachtL, pavL, kabL, kupL, klubL; private final Array<float[]> schwarm = new Array<>();
-    private static ModelInstance m(Bau b) { return new ModelInstance(b.modell(Bau.matt())); }
+    private static ModelInstance m(Bau b) { return ch.blockcity.render.Glanz.draussen(new ModelInstance(b.modell(Bau.matt()))); }
     /** Innenräume leuchten selber, dort scheint keine Sonne. */
     private static ModelInstance hell(Bau b, float r, float g, float bl) { ModelInstance m = m(b); for (var q : m.materials) q.set(ColorAttribute.createEmissive(r, g, bl, 1)); return m; }
     private void bauen() {

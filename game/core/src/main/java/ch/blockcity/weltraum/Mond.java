@@ -136,7 +136,7 @@ public final class Mond extends Fremdwelt {
                 b.brocken(k % 3 == 0 ? 0x77777c : 0x8d8c90, x, y + r * .3f, q, r, z);
                 if (r > 1) fest(x, y + r * .3f, q, r * 1.7f, r * 1.5f, r * 1.7f);
             }
-            ModelInstance s = new ModelInstance(b.modell(Bau.matt()));
+            ModelInstance s = new ModelInstance(b.modell(Bau.glatt()));
             s.transform.setToTranslation(mx, 0, mz);
             stuecke.add(s);
             float x = (cx + STUECK / 2f) * ZELLE - HALB, q = (cz + STUECK / 2f) * ZELLE - HALB;
@@ -208,7 +208,7 @@ public final class Mond extends Fremdwelt {
         b.q(0xb06a3a, 2, .7f, -1.8f, .5f, 1.3f, .5f).q(0xc8ccd0, 2.1f, 1.7f, -1.8f, .05f, .9f, .05f).q(0xc8ccd0, 1.9f, 1.6f, -1.7f, .05f, .7f, .05f);
         b.ort();
         ModelBuilder mb = new ModelBuilder();
-        mb.begin(); b.teil(mb, "basis", Bau.matt());
+        mb.begin(); b.teil(mb, "basis", Bau.glatt());
         return mb.end();
     }
 

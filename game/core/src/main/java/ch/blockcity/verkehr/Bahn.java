@@ -105,7 +105,7 @@ public final class Bahn extends Linie {
             for (float t = .15f; t < 1; t += .34f) { float x = a.x + (c.x - a.x) * t, z = a.z + (c.z - a.z) * t, y = a.y + (c.y - a.y) * t; b.farbe(dunkel).viereck(x - cs * 1.25f - sn * .3f, y - .06f, z + sn * 1.25f - cs * .3f, x - cs * 1.25f + sn * .3f, y - .06f, z + sn * 1.25f + cs * .3f, x + cs * 1.25f + sn * .3f, y - .06f, z - sn * 1.25f + cs * .3f, x + cs * 1.25f - sn * .3f, y - .06f, z - sn * 1.25f - cs * .3f); }
             if (i % 5 == 0) { byte t = w.city.tileAt(a.x, a.z); if (!CityMap.roadTile(t) && t != CityMap.BRIDGE) { float u = t == CityMap.WATER ? -4 : w.city.boden(a.x, a.z) - 1; b.q(beton, a.x, (u + a.y - .9f) / 2, a.z, 1.7f, a.y - .9f - u, 1.7f).q(hell, a.x, a.y - 1.25f, a.z, 3.2f, .7f, 3.2f); } }
             if (i % 8 == 4) { float x = a.x - cs * 2.7f, z = a.z + sn * 2.7f; b.q(stahl, x, a.y + 2.8f, z, .22f, 6.2f, .22f); balken2(b, stahl, x, a.y + 5.7f, z, a.x + cs * .3f, a.z - sn * .3f, .12f); } }
-        stueck[k] = new ModelInstance(b.modell(Bau.matt()));
+        stueck[k] = ch.blockcity.render.Glanz.draussen(new ModelInstance(b.modell(Bau.matt())));
     }
     private static void balken2(Bau b, int f, float x, float y, float z, float x1, float z1, float d) { int n = 6; for (int i = 0; i < n; i++) { float t = (i + .5f) / n; b.q(f, x + (x1 - x) * t, y, z + (z1 - z) * t, .6f, d, .6f); } }
     /** Kasten zwischen zwei Punkten, von l bis r quer und von u bis o hoch. */

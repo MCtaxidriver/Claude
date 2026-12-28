@@ -87,6 +87,6 @@ final class WeaponModels {
                 for (int i = -1; i <= 1; i++) b.q(GD, 0, .02f + i * .03f, .03f, .109f, .008f, .088f);
                 break;
         }
-        return b.modell(ch.blockcity.weltraum.Bau.matt());
+        return b.modell(ch.blockcity.weltraum.Bau.glatt());
     }
 }

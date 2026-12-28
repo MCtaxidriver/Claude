@@ -35,8 +35,8 @@ final class Angeln extends Buehne {
 
     @Override public void begin() {
         if (rute == null) {
-            schwimmer = new ModelInstance(new Bau().kugel((a, b, c) -> b > 0 ? 0xe03020 : 0xf8f8f4, 0, 0, 0, .13f, 1.1f, 10, 8, -1).q(0xf8f8f4, 0, .2f, 0, .03f, .16f, .03f).modell(Bau.matt()));
-            rute = new ModelInstance(new Bau().q(0x3a2818, 0, 0, .15f, .045f, .045f, .6f).q(0x8a5a30, 0, 0, 1.2f, .028f, .028f, 1.6f).q(0xb07840, 0, 0, 2.4f, .016f, .016f, .9f).q(0x303038, 0, -.06f, .35f, .08f, .1f, .1f).modell(Bau.matt()));
+            schwimmer = new ModelInstance(new Bau().kugel((a, b, c) -> b > 0 ? 0xe03020 : 0xf8f8f4, 0, 0, 0, .13f, 1.1f, 10, 8, -1).q(0xf8f8f4, 0, .2f, 0, .03f, .16f, .03f).modell(Bau.glatt()));
+            rute = new ModelInstance(new Bau().q(0x3a2818, 0, 0, .15f, .045f, .045f, .6f).q(0x8a5a30, 0, 0, 1.2f, .028f, .028f, 1.6f).q(0xb07840, 0, 0, 2.4f, .016f, .016f, .9f).q(0x303038, 0, -.06f, .35f, .08f, .1f, .1f).modell(Bau.glatt()));
             schnur = klotz(0xf0f0f0);
             ring = klotz(0xd8ecf4);
         }
@@ -128,7 +128,7 @@ final class Angeln extends Buehne {
             if (a == 0) for (int i = 0; i < 4; i++) b.q(0x4a5a28, -.26f + i * .16f, .06f, 0, .035f, .26f, .2f);
             if (a == 6) for (int s = -1; s <= 1; s += 2) b.q(0x3a3a32, -.52f, -.03f, s * .1f, .2f, .015f, .015f);
         }
-        return fisch[a] = new ModelInstance(b.modell(Bau.matt()));
+        return fisch[a] = new ModelInstance(b.modell(Bau.glatt()));
     }
     private static void schwanz(Bau b, float x, float y, float x1, float h, float z, int s) {
         if (s > 0) b.dreieck(x, y, z, x1, y - h, z, x1, y + h, z); else b.dreieck(x, y, z, x1, y + h, z, x1, y - h, z);

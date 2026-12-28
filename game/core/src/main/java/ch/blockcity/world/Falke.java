@@ -70,17 +70,17 @@ public final class Falke implements GameSystem {
             l.q(t, s * .12f, .14f, -.28f, .1f, .1f, .06f);
         }
         l.farbe(t); l.dreieck(-.1f, .52f, .252f, 0, .36f, .252f, .1f, .52f, .252f); l.q(t, 0, .54f, .24f, .22f, .03f, .03f);
-        mb.node().id = "torso"; b.teil(mb, "a", Bau.matt()); l.teil(mb, "b", Bau.leuchten(.3f, .9f, .85f));
+        mb.node().id = "torso"; b.teil(mb, "a", Bau.glatt()); l.teil(mb, "b", Bau.leuchten(.3f, .9f, .85f));
         // Helm mit Schnabelkante und Visierband
         b = new Bau(); l = new Bau();
         b.q(p, 0, .24f, -.02f, .44f, .4f, .42f).q(h, 0, .46f, -.04f, .1f, .08f, .44f).q(d, 0, .06f, .17f, .3f, .12f, .1f); b.farbe(h); fl(b, -.2f, .3f, .2f, 0, .2f, .32f, 0, .27f, .33f, -.2f, .38f, .2f); fl(b, .2f, .3f, .2f, 0, .2f, .32f, 0, .27f, .33f, .2f, .38f, .2f);
         l.q(t, 0, .2f, .2f, .34f, .06f, .03f);
-        mb.node().id = "head"; b.teil(mb, "c", Bau.matt()); l.teil(mb, "d", Bau.leuchten(.3f, .9f, .85f));
+        mb.node().id = "head"; b.teil(mb, "c", Bau.glatt()); l.teil(mb, "d", Bau.leuchten(.3f, .9f, .85f));
         // Handschuhe und Stiefel
-        for (String n : new String[]{"armL", "armR"}) { b = new Bau(); l = new Bau(); b.q(h, 0, -.16f, 0, .2f, .1f, .2f).q(p, 0, -.05f, 0, .2f, .14f, .2f); l.q(t, 0, -.22f, 0, .205f, .02f, .205f); mb.node().id = n; b.teil(mb, n + "1", Bau.matt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
-        for (String n : new String[]{"legL", "legR"}) { b = new Bau(); l = new Bau(); b.q(h, 0, -.3f, .02f, .22f, .1f, .24f).q(p, 0, -.14f, .02f, .22f, .2f, .24f); l.q(t, 0, -.24f, .15f, .1f, .03f, .02f); mb.node().id = n; b.teil(mb, n + "1", Bau.matt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
-        for (String n : new String[]{"ellL", "ellR"}) { b = new Bau(); l = new Bau(); b.q(p, 0, -.1f, 0, .185f, .16f, .205f).q(h, 0, -.19f, 0, .19f, .05f, .21f).q(d, 0, -.28f, .005f, .14f, .17f, .17f); l.q(t, 0, -.36f, .005f, .08f, .02f, .1f); mb.node().id = n; b.teil(mb, n + "1", Bau.matt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
-        for (String n : new String[]{"kneeL", "kneeR"}) { b = new Bau(); l = new Bau(); b.q(h, 0, -.01f, .03f, .225f, .13f, .23f).q(p, 0, -.2f, 0, .22f, .2f, .24f).q(d, 0, -.32f, 0, .23f, .06f, .25f); l.q(t, 0, -.2f, .125f, .04f, .14f, .012f); mb.node().id = n; b.teil(mb, n + "1", Bau.matt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
+        for (String n : new String[]{"armL", "armR"}) { b = new Bau(); l = new Bau(); b.q(h, 0, -.16f, 0, .2f, .1f, .2f).q(p, 0, -.05f, 0, .2f, .14f, .2f); l.q(t, 0, -.22f, 0, .205f, .02f, .205f); mb.node().id = n; b.teil(mb, n + "1", Bau.glatt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
+        for (String n : new String[]{"legL", "legR"}) { b = new Bau(); l = new Bau(); b.q(h, 0, -.3f, .02f, .22f, .1f, .24f).q(p, 0, -.14f, .02f, .22f, .2f, .24f); l.q(t, 0, -.24f, .15f, .1f, .03f, .02f); mb.node().id = n; b.teil(mb, n + "1", Bau.glatt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
+        for (String n : new String[]{"ellL", "ellR"}) { b = new Bau(); l = new Bau(); b.q(p, 0, -.1f, 0, .185f, .16f, .205f).q(h, 0, -.19f, 0, .19f, .05f, .21f).q(d, 0, -.28f, .005f, .14f, .17f, .17f); l.q(t, 0, -.36f, .005f, .08f, .02f, .1f); mb.node().id = n; b.teil(mb, n + "1", Bau.glatt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
+        for (String n : new String[]{"kneeL", "kneeR"}) { b = new Bau(); l = new Bau(); b.q(h, 0, -.01f, .03f, .225f, .13f, .23f).q(p, 0, -.2f, 0, .22f, .2f, .24f).q(d, 0, -.32f, 0, .23f, .06f, .25f); l.q(t, 0, -.2f, .125f, .04f, .14f, .012f); mb.node().id = n; b.teil(mb, n + "1", Bau.glatt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
         return teile = mb.end();
     }
     private static void fl(Bau b, float... p) { b.viereck(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11]); b.viereck(p[9], p[10], p[11], p[6], p[7], p[8], p[3], p[4], p[5], p[0], p[1], p[2]); }
@@ -403,7 +403,7 @@ public final class Falke implements GameSystem {
                 Bau b = new Bau(), l = new Bau();
                 b.rohr(0x2a3038, 0, 0, 0, 1.05f, .22f, .95f, 6).rohr(0xc87a44, 0, .22f, 0, .96f, .27f, .96f, 6).rohr(0x2a3038, 0, 2.75f, 0, .9f, 2.95f, 1, 6); for (int i = 0; i < 3; i++) { float a = i * 2.0944f + 3.1416f; b.q(0x3a424c, MathUtils.sin(a) * .85f, 1.5f, MathUtils.cos(a) * .85f, .12f, 2.6f, .12f); }
                 l.rohr(0x60fff0, 0, .27f, 0, .8f, .3f, .8f, 6).rohr(0x60fff0, 0, 2.7f, 0, .7f, 2.75f, .7f, 6);
-                ModelBuilder mb = new ModelBuilder(); mb.begin(); b.teil(mb, "s", Bau.matt()); l.teil(mb, "l", Bau.leuchten(.3f, .9f, .85f)); sockel = new ModelInstance(mb.end());
+                ModelBuilder mb = new ModelBuilder(); mb.begin(); b.teil(mb, "s", Bau.glatt()); l.teil(mb, "l", Bau.leuchten(.3f, .9f, .85f)); sockel = new ModelInstance(mb.end());
                 puppe = new ModelInstance(w.models.get("human")); kleiden(puppe, true);
                 for (String[] q : new String[][]{{"shirt", "p"}, {"pants", "d"}, {"skin", "d"}, {"hair", "d"}}) if (puppe.getMaterial(q[0]) != null) puppe.getMaterial(q[0]).set(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.createDiffuse(q[1].equals("p") ? PETROL : DUNKEL));
             }

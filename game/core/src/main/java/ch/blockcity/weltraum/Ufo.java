@@ -65,7 +65,7 @@ public final class Ufo extends Helicopter {
         b.rohr(0x40e890, 0, -.9f, 0, 1.1f, -.74f, 1.3f, 14);
         b.kugel((x, y, z) -> y > .5f ? 0xa8ffe0 : 0x58c8b0, 0, .7f, 0, 1.75f, .8f, 16, 8, 0);
         for (int i = 0; i < 3; i++) { float a = i * 120 + 30, s = MathUtils.sinDeg(a), c = MathUtils.cosDeg(a); b.rohr(0x5a626c, s * 2, -1.5f, c * 2, .28f, -.35f, .14f, 6); }
-        b.teil(mb, "rumpf", Bau.matt());
+        b.teil(mb, "rumpf", Bau.glatt());
         Node n = mb.node();
         n.id = "ring";
         for (int i = 0; i < 12; i++) { float a = i * 30, s = MathUtils.sinDeg(a) * 3.55f, c = MathUtils.cosDeg(a) * 3.55f; b.kugel((x, y, z) -> 0xffffff, s, .3f, c, .24f, 1, 6, 4, -1); b.q(new int[]{0x40ffa0, 0xff50c0, 0xffd040}[i % 3], s, .32f, c, .4f, .3f, .4f); }

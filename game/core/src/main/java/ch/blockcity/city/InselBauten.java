@@ -117,16 +117,7 @@ public final class InselBauten {
                     b(GLAS,x+s*3,7.6f,z+s*10,4.2f,1.8f,4.2f);
                 }
             }
-            case "Leuchtturm" -> {
-                for(int k=0;k<5;k++) b(k%2==0?WEISS:ROT,x,2.6f+k*5.2f,z,12-k,5.21f,12-k);
-                b(DUNKEL,x,26,z,12,1,12);
-                b(0xffe983,x,28.6f,z,7,4.3f,7);
-                for(int i:new int[]{-1,1}) for(int j:new int[]{-1,1})
-                    b(DUNKEL,x+3.6f*i,28.5f,z+3.6f*j,.4f,4,.4f);
-                b(ROT,x,31,z,10,1,10);
-                b(ROT,x,32,z,6,1,6);
-                b(DUNKEL,x-6,2,z,.4f,4,2.5f);
-            }
+            case "Leuchtturm" -> { final float lx = x, lz = z; Moebel.leuchtturm((f, px, py, pz, lb, lh, lt) -> b(f, lx + px, py, lz + pz, lb, lh, lt)); }
             case "Villa" -> {
                 // Haus 24 auf 16 Meter in der Mitte, Eingang im Norden, Terrasse mit Pool im Süden, Treppe aufs Dach im Osten
                 int holz=0xa9744a, stein=0xdfcfac, hecke=0x3f7a34, art=(h.x0*7+h.z0*3)%3, wand=art==0?WEISS:art==1?0xe9dcc4:0xdfe5e8;

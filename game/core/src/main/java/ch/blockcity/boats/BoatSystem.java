@@ -148,6 +148,7 @@ public class BoatSystem implements GameSystem {
             }
             b.wakeAcc = acc;
         }
+        if (p.vehicle instanceof ch.blockcity.entity.Wunderwagen a && a.art == ch.blockcity.entity.Wunderwagen.SCHWIMMT) schaum(a, dt); // auch das Schwimmauto zieht Schaum hinter sich her
         for (int i = 0; i < POOL; i++) {
             if (life[i] <= 0) continue;
             age[i] += dt;
@@ -165,6 +166,15 @@ public class BoatSystem implements GameSystem {
         age[i] = 0; life[i] = life0; size[i] = size0;
     }
 
+    private float schaumT;
+    /** Im Stand plätschert es rund um den Wagen, in Fahrt kommt das Kielwasser vom Heck und eine Welle vom Bug. */
+    private void schaum(ch.blockcity.entity.Vehicle a, float dt) {
+        float sp = Math.abs(a.speed), fx = a.forwardX(), fz = a.forwardZ(); schaumT += dt * (5 + sp * 1.6f);
+        while (schaumT >= 1) {
+            schaumT -= 1; float s = MathUtils.randomBoolean() ? 1 : -1, l = sp > 3 ? MathUtils.randomBoolean(.6f) ? -a.length * .5f : a.length * .45f : MathUtils.random(-.5f, .5f) * a.length, q = s * (sp > 3 && l < 0 ? MathUtils.random(.2f, a.width * .55f) : a.width * .56f), k = sp > 3 ? .5f + sp * .06f : .12f;
+            emit(a.pos.x + fx * l + fz * q, Boat.WATER_Y + .04f, a.pos.z + fz * l - fx * q, fz * s * k, 0, -fx * s * k, sp > 3 ? 1.5f : 1.1f, (sp > 3 ? .3f : .16f) + MathUtils.random() * .2f);
+        }
+    }
     private void emitWake(Boat b, float sp) {
         float side = (MathUtils.random() - 0.5f) * b.width * 0.9f;
         Vector3 s = b.sternPos(side);

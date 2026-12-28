@@ -56,7 +56,7 @@ public final class Haustier implements GameSystem {
     }
 
     // ---------------------------------------------------------------- Bild: Rumpf und vier Beine (oder zwei)
-    private ModelInstance m(Bau b) { return new ModelInstance(b.modell(Bau.matt())); }
+    private ModelInstance m(Bau b) { return new ModelInstance(b.modell(Bau.glatt())); }
     private void bauen() {
         bild = new ModelInstance[ART.length][]; Bau b = new Bau(); int sw = 0x1c1c20, we = 0xf4f0e8, br = 0x9a5426, au = 0x101010; ModelInstance r, k, s;
         // Berner Sennenhund

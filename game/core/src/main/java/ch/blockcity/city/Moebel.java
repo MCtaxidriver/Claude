@@ -25,6 +25,27 @@ public final class Moebel {
             default -> { }
         }
     }
+    /** Die Farben aller Container, am Hafen, auf dem Schiff, auf der Bahn und im Gewerbegebiet. */
+    public static final int[] CONTAINER = {0xc03a2c, 0x2a5ab0, 0x3a8c4e, 0xe08a1c, 0xd8d6cc, 0xe0c233, 0x7a4c34};
+    public static final int SUED = 1, NORD = 2, TUER = 4, ENDE = 8, DECKEL = 16, ALLE = 31;
+    /** Container, lang in X, Unterkante auf 0. seiten sagt, welche Seiten man sieht. Im Stapel zeichne ich nur diese mit Rillen, Rahmen, Türen und Schild. */
+    public static void container(Kasten k, int f, float l, float b, float h, int seiten) {
+        int d = Bau.heller(f, .8f), r = Bau.heller(f, 1.12f); k.q(f, 0, h / 2, 0, l - .1f, h - .1f, b - .1f); float t = b / 2.9f;
+        for (int s = -1; s <= 1; s += 2) {
+            if ((seiten & (s > 0 ? SUED : NORD)) != 0) { for (float x = -l / 2 + .7f; x < l / 2 - .5f; x += .8f) k.q(d, x, h / 2, s * (b / 2 - .02f), .34f, h - .5f, .06f); for (int e = -1; e <= 1; e += 2) { k.q(r, 0, h / 2 + e * (h / 2 - .1f), s * (b / 2 - .08f), l, .2f, .18f); k.q(r, e * (l / 2 - .1f), h / 2, s * (b / 2 - .1f), .22f, h, .22f); } k.q(0xf0f0ea, -s * l * .123f, h * .62f, s * (b / 2 + .02f), l * .28f, h * .25f, .05f); }
+            if ((seiten & (s > 0 ? TUER : ENDE)) != 0) for (int e = -1; e <= 1; e += 2) { k.q(r, s * (l / 2 - .08f), h / 2 + e * (h / 2 - .1f), 0, .18f, .2f, b); k.q(r, s * (l / 2 - .1f), h / 2, e * (b / 2 - .1f), .22f, h, .22f); if (s > 0) { k.q(d, l / 2, h / 2, e * .68f * t, .06f, h - .5f, 1.2f * t); for (int g = 0; g < 2; g++) k.q(0xd8dade, l / 2 + .05f, h / 2, e * (.4f + g * .6f) * t, .06f, h - .5f, .07f); } }
+        }
+        if ((seiten & DECKEL) != 0) { for (float x = -l / 2 + .7f; x < l / 2 - .5f; x += .8f) k.q(r, x, h - .05f, 0, .34f, .06f, b - .5f); for (int s = -1; s <= 1; s += 2) k.q(r, 0, h - .1f, s * (b / 2 - .08f), l, .2f, .18f); }
+    }
+    /** So hoch über dem Boden dreht sich das Feuer im Leuchtturm. */
+    public static final float FEUER = 31.3f;
+    /** Der Leuchtturm, überall derselbe: weisses Wärterhaus, darauf der schlanke Turm mit Galerie und Laterne. Tür im Westen. */
+    public static void leuchtturm(Kasten k) {
+        int weiss = 0xf2efe6, rot = 0xd13a2e, dunkel = 0x33383f, glas = 0xaad8f0; k.q(0x8c8378, 0, .15f, 0, 13, .3f, 13); k.q(weiss, 0, 2.6f, 0, 12, 5.2f, 12); k.q(rot, 0, 5.35f, 0, 12.8f, .5f, 12.8f); k.q(rot, 0, 5.8f, 0, 10, .5f, 10);
+        for (int i = 0; i < 6; i++) { float b = 7.2f - i * .42f; k.q(i % 2 == 0 ? weiss : rot, 0, 7.9f + i * 3.7f, 0, b, 3.72f, b); if (i % 2 == 0) for (int s = -1; s <= 1; s += 2) { k.q(dunkel, s * (b / 2 + .02f), 8.2f + i * 3.7f, 0, .1f, 1.3f, .8f); k.q(dunkel, 0, 8.2f + i * 3.7f, s * (b / 2 + .02f), .8f, 1.3f, .1f); } }
+        k.q(dunkel, 0, 28.4f, 0, 7.8f, .5f, 7.8f); for (int s = -1; s <= 1; s += 2) { k.q(dunkel, s * 3.75f, 29.6f, 0, .1f, .1f, 7.6f); k.q(dunkel, 0, 29.6f, s * 3.75f, 7.6f, .1f, .1f); for (int i = -2; i <= 2; i++) { k.q(dunkel, s * 3.75f, 29.1f, i * 1.87f, .1f, 1, .1f); k.q(dunkel, i * 1.87f, 29.1f, s * 3.75f, .1f, 1, .1f); } for (int e = -1; e <= 1; e += 2) k.q(dunkel, s * 1.95f, 30.6f, e * 1.95f, .22f, 3.9f, .22f); }
+        k.q(weiss, 0, 29, 0, 3.9f, .8f, 3.9f); k.q(glas, 0, 31, 0, 3.7f, 3.2f, 3.7f); k.q(rot, 0, 32.8f, 0, 5, .5f, 5); k.q(rot, 0, 33.3f, 0, 3.6f, .6f, 3.6f); k.q(rot, 0, 33.9f, 0, 2.2f, .7f, 2.2f); k.q(dunkel, 0, 34.8f, 0, .3f, 1.4f, .3f); k.q(dunkel, -6, 2, 0, .4f, 4, 2.5f);
+    }
     /** Einzelnes Stück in ein Modell setzen, zum Beispiel eine Bank an einer Haltestelle. */
     public static void baue(Bau b, int art, int f, float x, float y, float z, float grad) { float s = com.badlogic.gdx.math.MathUtils.sinDeg(grad), c = com.badlogic.gdx.math.MathUtils.cosDeg(grad); boolean quer = Math.abs(s) > .7f; baue((rgb, px, py, pz, w, h, d) -> b.q(rgb, x + px * c + pz * s, y + py, z - px * s + pz * c, quer ? d : w, h, quer ? w : d), art, f); }
     public static void bank(Bau b, float x, float y, float z, float grad) { baue(b, Mobiliar.BANK, 0, x, y, z, grad); }

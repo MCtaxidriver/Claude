@@ -35,11 +35,11 @@ final class Anzug {
             mb.node().id = "helm";
             if (nass) b.kugel((x, y, z) -> z > .7f || Math.abs(x) > .86f ? 0x9ae0f0 : 0xc88a3a, 0, .24f, 0, .4f, .95f, 16, 10, -1).rohr(0xa87028, 0, -.12f, 0, .36f, .02f, .32f, 12).q(0xe0a850, 0, .62f, 0, .12f, .08f, .12f);
             else b.kugel((x, y, z) -> z > .52f && y > -.45f && y < .6f ? 0xe0a030 : 0xf2f4f6, 0, .24f, 0, .4f, .95f, 16, 10, -1).rohr(0xc0c4ca, 0, -.1f, 0, .3f, 0, .3f, 12).q(0xd22a22, 0, .63f, 0, .1f, .05f, .5f);
-            b.teil(mb, "helm", Bau.matt());
+            b.teil(mb, "helm", Bau.glatt());
             mb.node().id = "tornister";
             if (nass) { for (int i = -1; i <= 1; i += 2) b.rohr(0xf0c020, i * .14f, .1f, -.3f, .12f, .72f, .12f, 9).rohr(0x505860, i * .14f, .72f, -.3f, .05f, .84f, .05f, 6); b.q(0x20242a, 0, .4f, -.18f, .5f, .1f, .1f); }
             else b.q(0xe6e8ec, 0, .4f, -.3f, .5f, .66f, .3f).q(0x8a9098, 0, .4f, -.47f, .34f, .4f, .06f).q(0xd22a22, 0, .62f, .165f, .16f, .16f, .03f).q(0xffffff, 0, .62f, .185f, .11f, .035f, .02f).q(0xffffff, 0, .62f, .185f, .035f, .11f, .02f).q(0x50606c, 0, .3f, .17f, .26f, .18f, .06f).q(0x50e080, -.06f, .32f, .205f, .06f, .05f, .02f);
-            b.teil(mb, "tornister", Bau.matt());
+            b.teil(mb, "tornister", Bau.glatt());
             modelle[nr] = mb.end();
         }
         helm = modelle[nr].getNode("helm").copy(); tornister = modelle[nr].getNode("tornister").copy();
