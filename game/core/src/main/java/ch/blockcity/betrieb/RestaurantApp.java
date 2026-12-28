@@ -12,7 +12,7 @@ import com.badlogic.gdx.math.MathUtils;
 /** App RESTAURANT: Kasse, Personal, Speisekarte und die Küche. Kochen: Drei Pfannen brutzeln, ich tippe jede an, sobald das Essen golden ist. */
 public final class RestaurantApp extends PhoneApp {
     private static final float ZEIT = 60; private static final int[] ROH = {0xf0e4b0, 0xf8f0c0, 0xf4ead0, 0xf8ecb8, 0xc8dca0, 0xfcfaf4}, GOLDEN = {0xe8a828, 0xf4b828, 0xe89c30, 0xf0b030, 0xa8a830, 0xf0c060};
-    private boolean kocht, fertig; private float zeit; private int geld, gut, halb, weg, roh, serie; private String kritik = "";
+    private long sperre; private boolean kocht, fertig; private float zeit; private int geld, gut, halb, weg, roh, serie; private String kritik = "";
     /** Drei Pfannen: Gericht, Zeit in der Pfanne, wann es golden ist, und kurz das Ergebnis vom letzten Tipp. */
     private final Pfanne[] pfannen = {new Pfanne(), new Pfanne(), new Pfanne()};
     private static final class Pfanne { int gericht; float t, gar, meldT; String meld = ""; Color farbe = GOLD; }
@@ -39,7 +39,7 @@ public final class RestaurantApp extends PhoneApp {
     }
     private void kueche(Hud hud, Restaurant r, float x, float y, float w, float h, float m) {
         float dt = Math.min(.1f, Gdx.graphics.getDeltaTime()), o = y + h; zeit -= dt; if (debugReaktion >= 0) for (Pfanne p : pfannen) if (p.t > p.gar + debugReaktion) { tippe(p); break; } for (Pfanne p : pfannen) { p.t += dt; if (p.meldT > 0) p.meldT -= dt; if (p.t > p.gar + golden() + dunkel()) { weg++; serie = 0; sag(p, "VERBRANNT", RED); AudioSystem.play(world, "rascheln", .7f); neu(p, .9f); } }
-        if (zeit <= 0) { if (debugReaktion >= 0) System.out.println("[KOCHEN] gut " + gut + " halb " + halb + " weg " + weg + " roh " + roh + " geld " + geld); debugReaktion = -1; kocht = false; fertig = true; int n = gut + halb; float guete = (gut + .4f * halb) / Math.max(1, n + weg + .5f * roh); kritik = r.schicht(Math.round(100 * guete * Math.min(1, n / 18f)), geld); AudioSystem.play(world, guete > .5f ? "erfolg" : "kasse", .9f); return; }
+        if (zeit <= 0) { if (debugReaktion >= 0) System.out.println("[KOCHEN] gut " + gut + " halb " + halb + " weg " + weg + " roh " + roh + " geld " + geld); debugReaktion = -1; kocht = false; fertig = true; sperre = System.currentTimeMillis() + 700; int n = gut + halb; float guete = (gut + .4f * halb) / Math.max(1, n + weg + .5f * roh); kritik = r.schicht(Math.round(100 * guete * Math.min(1, n / 18f)), geld); AudioSystem.play(world, guete > .5f ? "erfolg" : "kasse", .9f); return; }
         float zb = m * .9f; box(hud, x, o - zb, w, zb, .1f, .1f, .13f, 1); box(hud, x, o - zb, w * zeit / ZEIT, zb, zeit < 10 ? .85f : .25f, zeit < 10 ? .3f : .6f, zeit < 10 ? .25f : .85f, 1); o -= zb + m * .6f;
         fit(hud, "TIPP AUF DIE PFANNE, WENN SIE GRÜN WIRD", x, o, w * .56f, .95f, WHITE, 0); fit(hud, (serie > 2 ? serie + " IN SERIE   " : "") + MenuUi.chf(geld), x + w, o, w * .42f, 1.1f, serie > 2 ? GOLD : GREEN, 2); o -= m * 2; float pw = (w - m * 1.2f) / 3, ph = o - y;
         for (int i = 0; i < 3; i++) { Pfanne p = pfannen[i]; int s = stand(p); float px = x + i * (pw + m * .6f), hell = s == 2 ? .85f + .15f * MathUtils.sin(p.t * 14) : 1; box(hud, px, y, pw, ph, s == 2 ? .16f * hell : s == 3 ? .5f : .14f, s == 2 ? .62f * hell : s == 3 ? .26f : .18f, s == 2 ? .3f * hell : s == 3 ? .1f : .26f, 1); region(px, y, pw, ph, 40 + i);
@@ -63,6 +63,7 @@ public final class RestaurantApp extends PhoneApp {
     }
     @Override protected void press(int id) {
         Restaurant r = Restaurant.get(world); if (kocht) { if (id >= 40 && id < 43) tippe(pfannen[id - 40]); return; }
+        if (id >= 40 || fertig && System.currentTimeMillis() < sperre) return; // der letzte Tipp auf eine Pfanne soll keinen Knopf treffen
         switch (id) { case 1 -> { if (world.player.pos.dst2(Restaurant.X, world.player.pos.y, Restaurant.Z) > 40 * 40) say("DIE KÜCHE IST IM RESTAURANT", 2); else los(); } case 2 -> { var t = r.tuer(); Navigator.get(world).setWaypoint(t.x, t.z, "Goldene Rösti"); closePhone.run(); } case 3 -> r.abholen(); case 9 -> fertig = false; default -> { if (id >= 30) { int g = id - 30; if (world.spendMoney(Restaurant.LERNEN[g], "Rezept")) { r.gerichte |= 1 << g; r.merke(); } else say("ZU WENIG GELD", 2); } else if (id >= 20) { int i = id - 20; if (world.spendMoney(r.lohn(i), "Personal")) { r.stab[i]++; r.merke(); } else say("ZU WENIG GELD", 2); } } }
     }
     /** Nur für Tests: spielt selber, mit so vielen Sekunden Reaktion. */
