@@ -21,7 +21,7 @@ public final class Moebel {
             case Mobiliar.VELO -> { for (int i = -1; i <= 1; i++) { for (int s = -1; s <= 1; s += 2) k.q(0x99a1ab, i * .8f, .42f, s * .45f, .08f, .84f, .08f); k.q(0x99a1ab, i * .8f, .86f, 0, .08f, .08f, .98f); } }
             case Mobiliar.LATERNE -> { k.q(METALL, 0, .25f, 0, .36f, .5f, .36f); k.q(METALL, 0, 3.3f, 0, .2f, 5.8f, .2f); k.q(METALL, 0, 6.17f, 0, .5f, .08f, .5f); k.q(METALL, 0, 6.5f, 0, .9f, .1f, .9f); k.q(METALL, 0, 6.58f, 0, .4f, .08f, .4f); }
             case Mobiliar.KIOSK -> { int c = KIOSK[(f % 3 + 3) % 3]; k.q(c, 0, 1.2f, 0, 2.6f, 2.4f, 2); k.q(0xf2f2e6, 0, 2.55f, -.1f, 3, .26f, 2.4f); for (int i = 0; i < 6; i++) k.q(i % 2 == 0 ? c : 0xf4f0e4, -1.25f + i * .5f, 2.28f, 1.3f, .5f, .14f, .62f); k.q(0x26334d, 0, 1.5f, 1.02f, 1.8f, .9f, .08f); k.q(HOLZ, 0, .95f, 1.12f, 2.2f, .1f, .35f); }
-            case Mobiliar.SCHIRM -> { int c = STOFF[(f % 4 + 4) % 4]; k.q(0xd9d9d9, 0, 1.4f, 0, .14f, 2.8f, .14f); k.q(c, 0, 2.85f, 0, 3.2f, .18f, 3.2f); k.q(Bau.heller(c, 1.12f), 0, 3.03f, 0, 1.8f, .18f, 1.8f); k.q(0xf4f0e4, 0, 2.76f, 0, 3.22f, .08f, 3.22f); }
+            case Mobiliar.SCHIRM -> { int c = STOFF[(f % 4 + 4) % 4]; k.q(0xd9d9d9, 0, 1.4f, 0, .14f, 2.8f, .14f); k.q(0xf4f0e4, 0, 2.79f, 0, 3.2f, .3f, 3.2f); k.q(c, 0, 2.87f, 0, 3.26f, .17f, 3.26f); k.q(Bau.heller(c, 1.12f), 0, 3.03f, 0, 1.8f, .18f, 1.8f); }
             default -> { }
         }
     }
