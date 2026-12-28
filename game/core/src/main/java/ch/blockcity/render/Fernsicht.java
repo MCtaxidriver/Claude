@@ -43,6 +43,8 @@ final class Fernsicht {
     private final BoundingBox[] kasten = new BoundingBox[TEILE * TEILE];
     private final ShaderProgram wand, boden;
     private final Texture karte;
+    /** Die Welt von oben, eine Zelle pro Pixel. Der Bildschirm im Auto zeigt sie auch. */
+    static Texture bild;
     private final PerspectiveCamera cam = new PerspectiveCamera();
     private final FloatArray[] punkte = new FloatArray[TEILE * TEILE];
     private final ShortArray[] ecken = new ShortArray[TEILE * TEILE];
@@ -65,9 +67,9 @@ final class Fernsicht {
                 + "float h = abs(v_weg.y) / w, g = 0.07 + 0.78 * pow(1.0 - h, 3.4); vec3 s = mix(vec3(0.15, 0.42, 0.72) * v_licht, mix(u_himmel, u_himmel * vec3(0.46, 0.7, 0.98), min(h * 1.7, 1.0)), g); f = mix(s, f, smoothstep(0.12, 0.36, t.a)); gl_FragColor = vec4(mix(u_himmel, f, exp(-w * u_dunst)), 1.0); }");
         for (ShaderProgram s : new ShaderProgram[]{wand, boden}) { Nass.ablegen(s); if (!s.isCompiled()) Gdx.app.error("Fernsicht", s.getLog()); }
         for (int i = 0; i < folge.length; i++) folge[i] = i;
-        Pixmap bild = new Pixmap(CityMap.SIZE, CityMap.SIZE, Pixmap.Format.RGBA8888); bild.setBlending(Pixmap.Blending.None);
-        for (int z = 0; z < CityMap.SIZE; z++) for (int x = 0; x < CityMap.SIZE; x++) bild.drawPixel(x, z, r.fernfarbe(x, z));
-        karte = new Texture(bild, true); karte.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear); bild.dispose();
+        Pixmap pix = new Pixmap(CityMap.SIZE, CityMap.SIZE, Pixmap.Format.RGBA8888); pix.setBlending(Pixmap.Blending.None);
+        for (int z = 0; z < CityMap.SIZE; z++) for (int x = 0; x < CityMap.SIZE; x++) pix.drawPixel(x, z, r.fernfarbe(x, z));
+        karte = Fernsicht.bild = new Texture(pix, true); karte.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear); pix.dispose();
         landBauen(m);
         for (int i = 0; i < punkte.length; i++) { punkte[i] = new FloatArray(); ecken[i] = new ShortArray(); }
         haeuser(m); schliessen();
@@ -175,5 +177,5 @@ final class Fernsicht {
         s.setUniformf("u_dunst", dunst); s.setUniformf("u_nah", nah); s.setUniformf("u_nacht", nacht); s.setUniformf("u_schnee", ch.blockcity.world.Winter.an() ? .9f : 0);
     }
 
-    void dispose() { for (Mesh n : haus) if (n != null) n.dispose(); for (Mesh n : land) if (n != null) n.dispose(); wand.dispose(); boden.dispose(); karte.dispose(); }
+    void dispose() { for (Mesh n : haus) if (n != null) n.dispose(); for (Mesh n : land) if (n != null) n.dispose(); wand.dispose(); boden.dispose(); if (bild == karte) bild = null; karte.dispose(); }
 }

@@ -33,11 +33,14 @@ final class Spiegel {
     private FrameBuffer bild; private FrameBufferCubemap wuerfel;
     private final PerspectiveCamera unten = new PerspectiveCamera(), rund = new PerspectiveCamera(90, 1, 1);
     private final Matrix4 alt = new Matrix4(), sicht = new Matrix4(), hilf = new Matrix4(); private final Vector3 v = new Vector3(), v2 = new Vector3();
+    private FrameBuffer rueckB; private boolean rueckDa; private final PerspectiveCamera rund2 = new PerspectiveCamera();
+    /** Der Blick nach hinten für die Rückspiegel, oder null. */
+    Texture hinten() { return rueckDa && rueckB != null ? rueckB.getColorBufferTexture() : null; }
     private Texture leer; private Cubemap leerW;
     private boolean zeichnet; private float an, ebene, warte, anW; private boolean wasser; private int takt, seite, seiten;
 
     /** Nach dem Zurückkehren in die App sind die Bilder verloren. */
-    void neu() { if (bild != null) bild.dispose(); if (wuerfel != null) wuerfel.dispose(); bild = null; wuerfel = null; seiten = 0; an = anW = 0; }
+    void neu() { if (rueckB != null) rueckB.dispose(); rueckB = null; rueckDa = false; if (bild != null) bild.dispose(); if (wuerfel != null) wuerfel.dispose(); bild = null; wuerfel = null; seiten = 0; an = anW = 0; }
 
     void setzen(ShaderProgram s, com.badlogic.gdx.graphics.g3d.utils.RenderContext k, Camera c) {
         if (leer == null) { Pixmap p = new Pixmap(1, 1, Pixmap.Format.RGB888); leer = new Texture(p); leerW = new Cubemap(p, p, p, p, p, p); p.dispose(); }
@@ -60,7 +63,7 @@ final class Spiegel {
     void zeichnen(GameWorld w, Zeichner b, Environment env, PerspectiveCamera c, Szene s, float dt, float naesse) {
         int stufe = ch.blockcity.ui.Settings.effekte(); takt++;
         boolean geht = stufe > 0 && !WorldRenderer.sparen && c.position.y < 140 && c.position.y > -.3f;
-        if (!geht) { an = Math.max(0, an - dt * 3); anW = Math.max(0, anW - dt * 3); return; }
+        if (!geht) { rueckDa = false; an = Math.max(0, an - dt * 3); anW = Math.max(0, anW - dt * 3); return; }
         if ((warte -= dt) <= 0) { warte = .4f; wasser = wasserImBild(w, c); }
         naesse = Math.max(naesse, Nass.tau); boolean nass = naesse > .15f; float boden = w.city.boden(w.player.pos.x, w.player.pos.z);
         boolean soll = wasser || nass && Math.abs(boden - w.player.pos.y) < 3 && c.position.y - boden < 40;
@@ -79,8 +82,18 @@ final class Spiegel {
             for (int i = 0; i < b.gemerkt.size; i++) { ModelInstance m = b.gemerkt.get(i); Matrix4 l = b.lage.get(i); l.getTranslation(v); if (v.len2() > 1 && v.dst2(c.position) > 130 * 130) continue; alt.set(m.transform); m.transform.set(l); b.render(m, b.licht.get(i)); m.transform.set(alt); }
             b.end(); bild.end(); sicht.set(unten.combined);
         }
+        // In der Ego-Sicht sehe ich den eigenen Lack kaum, dafür den Rückspiegel
+        Cockpit.Sitz sitz = w.camera.firstPerson(w) ? Cockpit.sitz(w.player.vehicle) : null; boolean rueck = sitz != null && (sitz.art == Cockpit.AUTO || sitz.art == Cockpit.LASTER || sitz.art == Cockpit.TOEFF);
+        if (!rueck) rueckDa = false; else if (takt % (stufe > 1 ? 2 : 3) == 1) {
+            if (rueckB == null) { rueckB = new FrameBuffer(Pixmap.Format.RGB888, stufe > 1 ? 384 : 256, stufe > 1 ? 112 : 80, true); rueckB.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); }
+            ch.blockcity.entity.Vehicle ich = w.player.vehicle; v.set(ich.forwardX(), 0, ich.forwardZ()); rund2.viewportWidth = rueckB.getWidth(); rund2.viewportHeight = rueckB.getHeight(); rund2.fieldOfView = 26; rund2.near = .4f; rund2.far = 260;
+            rund2.position.set(ich.pos).mulAdd(v, -ich.length * .5f + .1f).add(0, sitz.y + .1f, 0); rund2.direction.set(-v.x, -.05f, -v.z).nor(); rund2.up.set(0, 1, 0); rund2.update();
+            rueckB.begin(); Gdx.gl.glClearColor(.4f, .5f, .6f, 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); s.himmel(rund2); b.merken = false; b.begin(rund2); s.stadt(rund2, stufe > 1 ? 260 : 180, stufe > 1 ? 110 : 60);
+            for (ch.blockcity.entity.Vehicle f : w.vehicles) if (f != ich && f.instance != null && f.pos.dst2(rund2.position) < 95 * 95 && rund2.frustum.sphereInFrustum(f.pos, Math.max(4, f.length))) { f.syncInstance(); b.render(f.instance, env); }
+            b.end(); rueckB.end(); rueckDa = true;
+        }
         // Eine Seite des Würfels für die Autos
-        if (takt % (stufe > 1 ? 2 : 5) == 1) {
+        if (!rueck && takt % (stufe > 1 ? 2 : 5) == 1) {
             if (wuerfel == null) { wuerfel = new FrameBufferCubemap(Pixmap.Format.RGB888, stufe > 1 ? 128 : 64, stufe > 1 ? 128 : 64, true); wuerfel.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); }
             v.set(w.player.pos).add(0, 1.6f, 0); Cubemap.CubemapSide q = Cubemap.CubemapSide.values()[seite];
             rund.viewportWidth = rund.viewportHeight = wuerfel.getWidth(); rund.near = 2.6f; rund.far = c.far; rund.position.set(v); rund.direction.set(q.getDirection(v2)); rund.up.set(q.getUp(v2)); rund.update();

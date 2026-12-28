@@ -23,7 +23,7 @@ public class WorldRenderer implements Disposable {
     private final Spiegel spiegel = new Spiegel();
     private final Spiegel.Zeichner stadtBatch = new Spiegel.Zeichner(new StadtShader.Quelle(lowLightConfig(), licht, spiegel));
     public final ModelBatch batch = stadtBatch;
-    private Nachbild nachbild; private Niederschlag niederschlag;
+    private Cockpit cockpit; private Nachbild nachbild; private Niederschlag niederschlag;
     /** Auf langsamen Geräten lasse ich die Spiegelbilder weg, danach auch den letzten Schliff. */
     static boolean sparen, schlicht;
     /** Nur 1 Richtungslicht, keine Punkt-/Spotlichter/Bones: schlankerer Shader. */
@@ -239,7 +239,7 @@ public class WorldRenderer implements Disposable {
         float vehMax = Math.min(ctx.viewDistance, ch.blockcity.ui.Settings.vehicleDistance());
         city.lodDistance = ch.blockcity.ui.Settings.detailDistance();
         for (Vehicle v : w.vehicles) {
-            if (v.instance == null || H_VEH || kino) continue;
+            if (v.instance == null || H_VEH || kino || Cockpit.ersetzt(w, v)) continue;
             float vm = v.length > 9f || v instanceof ch.blockcity.aircraft.Airplane ? ctx.viewDistance : vehMax;
             if (v.pos.dst2(ctx.cam.position) > vm * vm) continue;
             v.syncInstance();
@@ -280,7 +280,7 @@ public class WorldRenderer implements Disposable {
         else if (w.player.vehicle == null) {
             w.player.syncInstance(); // auch in der Ego-Perspektive: Waffenmodul braucht die Armstellung
             if (!w.camera.firstPerson(w) && !ch.blockcity.spass.Versteckis.unsichtbar(w, w.player)) batch.render(w.player.instance, innen.lichtFuer(w.player, env));
-        } else if (w.player.vehicle.showsRider() && w.player.vehicle.instance != null && !w.player.dead) {
+        } else if (w.player.vehicle.showsRider() && !(w.camera.firstPerson(w) && Cockpit.sitz(w.player.vehicle) != null) && w.player.vehicle.instance != null && !w.player.dead) {
             renderRider(w.player, w.player.vehicle, w.player.vehicle instanceof ch.blockcity.netz.Geist ? -.65f : 0);
         }
         if (!H_SYS && !kino) for (int i = 0; i < w.systems.size; i++) {
@@ -299,6 +299,7 @@ public class WorldRenderer implements Disposable {
         schilder.zeichnen(w, ctx, com.badlogic.gdx.Gdx.graphics.getDeltaTime(), 0.55f + 0.45f * MathUtils.clamp(MathUtils.sin((w.dayTime - 6f) / 12f * MathUtils.PI) * 2.5f, 0f, 1f));
         boolean draussen = !keller && !ch.blockcity.innen.InnenSystem.kameraDrin && !luftbild;
         if (!luftbild && !keller && w.city.etage == null && !ch.blockcity.home.HomeSystem.daheim(w)) { if (niederschlag == null) niederschlag = new Niederschlag(); niederschlag.zeichnen(w, ctx.cam, licht, ambient.color, sun.color, nacht, ch.blockcity.innen.InnenSystem.kameraDrin, Gdx.graphics.getDeltaTime()); }
+        if (!luftbild && w.camera.firstPerson(w)) { if (cockpit == null) cockpit = new Cockpit(); env.remove(ColorAttribute.Fog); cockpit.zeichnen(w, ctx.cam, batch, env, sun, ambient.color, licht, spiegel.hinten(), !draussen, Gdx.graphics.getDeltaTime()); env.set(fog); }
         if (!schlicht && !luftbild && ch.blockcity.ui.Settings.effekte() > 0) {
             if (nachbild == null) nachbild = new Nachbild();
             nachbild.zeichnen(ctx.cam, gestirn, sun.color, draussen ? MathUtils.clamp(1.25f - wetter * 2.5f, 0, 1) * smooth(.05f, .5f, sonnenkraft()) * (1 - nacht) : 0, draussen ? nacht : .35f);
@@ -355,7 +356,7 @@ public class WorldRenderer implements Disposable {
     public void dispose() {
         if (schilder != null) schilder.dispose();
         if (fern != null) fern.dispose();
-        if (himmel != null) himmel.dispose();
+        if (himmel != null) himmel.dispose(); if (cockpit != null) cockpit.dispose();
         if (schatten != null) schatten.dispose();
         spiegel.dispose(); if (nachbild != null) nachbild.dispose(); if (niederschlag != null) niederschlag.dispose();
         batch.dispose();

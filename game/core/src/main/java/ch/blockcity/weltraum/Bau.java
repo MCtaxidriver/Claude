@@ -22,7 +22,20 @@ public final class Bau {
     private float farbe = Color.WHITE.toFloatBits();
     private float dx, dy, dz, sin = 0, cos = 1;
 
-    public Bau farbe(int rgb) { farbe = Color.toFloatBits((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1); return this; }
+    private float alpha = 1;
+    public Bau farbe(int rgb) { farbe = Color.toFloatBits((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha); return this; }
+    /** Alpha der folgenden Teile. Was es bedeutet, entscheidet der Shader. */
+    public Bau alpha(float a) { alpha = a; return this; }
+    /** Rohe Ecken zu je sieben Zahlen: Ort, Richtung, Farbe. */
+    public float[] werte() { return d.items; }
+    public int ecken() { return d.size / WERTE; }
+    public Bau leeren() { d.clear(); lage = null; alpha = 1; return this; }
+    private final com.badlogic.gdx.math.Matrix4 stab = new com.badlogic.gdx.math.Matrix4(), lage2 = new com.badlogic.gdx.math.Matrix4(); private final com.badlogic.gdx.math.Vector3 sx = new com.badlogic.gdx.math.Vector3(), sy = new com.badlogic.gdx.math.Vector3(), sz = new com.badlogic.gdx.math.Vector3();
+    /** Vierkantstab von a nach b, w breit und h hoch. */
+    public Bau balken(int rgb, float ax, float ay, float az, float bx, float by, float bz, float w, float h) {
+        sz.set(bx - ax, by - ay, bz - az); float l = sz.len(); if (l < 1e-5f) return this; sz.scl(1 / l); sx.set(0, 1, 0).crs(sz); if (sx.len2() < 1e-4f) sx.set(1, 0, 0); sx.nor(); sy.set(sz).crs(sx).nor();
+        stab.idt(); float[] t = stab.val; t[0] = sx.x; t[1] = sx.y; t[2] = sx.z; t[4] = sy.x; t[5] = sy.y; t[6] = sy.z; t[8] = sz.x; t[9] = sz.y; t[10] = sz.z; t[12] = (ax + bx) / 2; t[13] = (ay + by) / 2; t[14] = (az + bz) / 2; com.badlogic.gdx.math.Matrix4 alt = lage; if (alt != null) stab.mulLeft(alt); lage = stab; q(rgb, 0, 0, 0, w, h, l); lage = alt; return this;
+    }
     /** Folgende Teile verschieben und um die Hochachse drehen. */
     public Bau ort(float x, float y, float z, float grad) { dx = x; dy = y; dz = z; sin = MathUtils.sinDeg(grad); cos = MathUtils.cosDeg(grad); return this; }
     public Bau ort() { return ort(0, 0, 0, 0); }

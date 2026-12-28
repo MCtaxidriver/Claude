@@ -272,13 +272,28 @@ public class CameraController {
 
     private static boolean fernrohr(GameWorld w) { if (w.player.vehicle != null) return false; ch.blockcity.combat.WeaponSystem s = ch.blockcity.combat.WeaponSystem.get(w); return s != null && s.fernrohr(); }
     private final Vector3 eye = new Vector3();
+    /** Wohin ich im Fahrzeug schaue, von geradeaus gemessen, und wie weit der Kopf aus der Ruhelage ist. */
+    private float blick, kopfV, kopfZeit; public final Vector3 kopf = new Vector3(); private final com.badlogic.gdx.math.Matrix4 lage = new com.badlogic.gdx.math.Matrix4(); private final com.badlogic.gdx.math.Quaternion dreh = new com.badlogic.gdx.math.Quaternion(); private float altYaw;
+    /** Ich sitze drin: Die Augen hängen fest am Fahrzeug und neigen sich mit ihm. */
+    private void imSitz(GameWorld w, Vehicle v, Cockpit.Sitz s, float dt) {
+        v.syncInstance(); float d = Math.min(dt, .1f), sens = 0.005f * Settings.sensitivity; if (!hasSmooth || dt >= 1) { blick = 0; kopf.setZero(); kopfV = v.speed; hasSmooth = true; pitch = .04f; }
+        blick = MathUtils.clamp(blick - w.controls.lookDX * sens, -2.7f, 2.7f); if (sinceLook > .9f) { blick -= blick * Math.min(1, 5 * d); pitch += (.04f - pitch) * Math.min(1, 4 * d); } pitch = MathUtils.clamp(pitch, -1.1f, 1.1f);
+        // In der Kurve schaue ich hinein, beim Bremsen nickt der Kopf nach vorn
+        float lenkt = v instanceof ch.blockcity.entity.Car c ? c.steerVis * .32f : 0, schub = d > 0 ? MathUtils.clamp((v.speed - kopfV) / Math.max(d, .008f), -30, 30) : 0; kopfV = v.speed; kopfZeit += d * (4 + Math.min(40, Math.abs(v.speed)) * .7f); float zit = Math.min(1, Math.abs(v.speed) / 45) * .0028f;
+        eye.set(v instanceof ch.blockcity.entity.Car c ? -c.rollVis * .35f : 0, MathUtils.sin(kopfZeit * 1.9f) * zit, -schub * .0022f); kopf.lerp(eye, Math.min(1, 7 * d));
+        if (v instanceof ch.blockcity.entity.Car c) c.karosserie(lage); else lage.set(v.instance.transform); lage.getRotation(dreh, true);
+        cam.position.set(s.x, s.y, s.z).add(kopf).mul(lage); float b = blick + lenkt * (1 - Math.min(1, Math.abs(blick))), cp = MathUtils.cos(pitch), sp = MathUtils.sin(pitch);
+        cam.direction.set(MathUtils.sin(b) * cp, -sp, MathUtils.cos(b) * cp).mul(dreh).nor(); cam.up.set(0, 1, 0).mul(dreh).nor(); yaw = v.yaw + blick; smoothTarget.set(cam.position); cam.near = .1f; shoulderWanted = false; shoulder = 0;
+        float spd = Math.abs(v.speed), kick = spd > 14 ? Math.min(12, (spd - 14) * .3f) : 0; fovKick += (kick - fovKick) * Math.min(1, 3 * d); updateAimZoom(dt, false); cam.fieldOfView = baseFov + 4 + fovKick + fovOffset; fovOffset = 0; Vector3 hoch = eye.set(cam.up); applyShake(d); if (trauma <= 0) cam.up.set(hoch); cam.update();
+    }
 
     /**
      * Ego-Perspektive: Kamera in den Augen der Figur. Zu Fuss dreht sich die Figur mit dem Blick (Player),
      * im Fahrzeug sitzt die Kamera vorne über dem Dach und schwenkt nach dem Umschauen zurück nach vorn.
      */
     private void updateFirstPerson(GameWorld w, Vehicle v, float dt) {
-        ch.blockcity.entity.Player p = w.player;
+        ch.blockcity.entity.Player p = w.player; Cockpit.Sitz sitz = Cockpit.sitz(v);
+        if (sitz != null && v.instance != null) { imSitz(w, v, sitz, dt); return; } kopf.setZero();
         if (v != null) {
             if (sinceLook > 0.8f) {
                 yaw = ch.blockcity.entity.Character.lerpAngle(yaw, v.yaw, Math.min(1f, 4f * dt));
@@ -301,7 +316,9 @@ public class CameraController {
             }
         } else {
             float eh = p.swimPose ? 0.55f : p.knockdownTimer > 0 ? 0.5f : 1.62f;
-            eye.set(p.pos.x, p.pos.y + eh, p.pos.z);
+            // Schritte: Der Kopf wippt leicht und kippt ein wenig zur Seite
+            float lauf = p.onGround && !p.swimPose && !fernrohr(w) ? Math.min(1, (float) Math.sqrt(p.vel.x * p.vel.x + p.vel.z * p.vel.z) / 5) * (p.aiming ? .3f : 1) : 0; kopfV += (lauf - kopfV) * Math.min(1, 8 * Math.min(dt, .1f)); if (kopfV > 1) kopfV = 1;
+            float seit = MathUtils.sin(p.walkPhase) * .03f * kopfV; eye.set(p.pos.x + MathUtils.cos(yaw) * seit, p.pos.y + eh - Math.abs(MathUtils.cos(p.walkPhase)) * .055f * kopfV, p.pos.z - MathUtils.sin(yaw) * seit);
         }
         if (!hasSmooth || dt >= 1f || smoothTarget.dst2(eye) > 25f) { smoothTarget.set(eye); hasSmooth = true; }
         else { // nur die Höhe glätten (Treppen, Bordsteine), seitlich direkt folgen

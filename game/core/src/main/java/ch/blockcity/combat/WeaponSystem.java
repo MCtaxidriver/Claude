@@ -973,7 +973,9 @@ public class WeaponSystem implements GameSystem, GameListener {
     // ---------- 3D ----------
 
     /** Darstellungsgroesse der Waffe in der Hand (Klötzchen-Proportionen, gut sichtbar von hinten). */
-    private static final float GUN_SCALE = 1.9f;
+    /** Das Modell einer Waffe. In der Ego-Sicht hält sie das Cockpit in den Händen. */
+    public ModelInstance bild(int id) { return weaponInstances[id]; }
+    public static final float GUN_SCALE = 1.9f;
 
     /** Waffe, die eine Figur sichtbar in der Hand hält, 0 = keine. */
     public static int waffeVon(Character c) {
@@ -989,19 +991,6 @@ public class WeaponSystem implements GameSystem, GameListener {
     public void render3d(GameWorld w, RenderContext ctx) {
         Player p = w.player;
         boolean fp = w.camera.firstPerson(w) && p.vehicle == null;
-        // Ego-Perspektive: Waffe rechts unten vor der Kamera
-        if (fp && current != Weapon.FISTS) {
-            ModelInstance wi = weaponInstances[current];
-            if (wi != null) {
-                com.badlogic.gdx.graphics.PerspectiveCamera cam = w.camera.cam;
-                float yawDeg = w.camera.yaw * MathUtils.radiansToDegrees, pitchDeg = w.camera.pitch * MathUtils.radiansToDegrees;
-                float kick = cooldown > 0f && firing ? 0.03f : 0f; // kleiner Rückstoss beim Schiessen
-                float rx = -MathUtils.cos(w.camera.yaw), rz = MathUtils.sin(w.camera.yaw); // rechts von der Blickrichtung
-                v3.set(cam.position).mulAdd(cam.direction, 0.42f - kick).add(rx * 0.24f, 0f, rz * 0.24f).mulAdd(cam.up, -0.22f);
-                wi.transform.setToTranslation(v3).rotate(Vector3.Y, yawDeg).rotate(Vector3.X, pitchDeg).rotate(Vector3.Y, 180f).scale(GUN_SCALE * 0.45f, GUN_SCALE * 0.45f, GUN_SCALE * 0.45f);
-                ctx.batch.render(wi, ctx.env);
-            }
-        }
         // Waffe in der Hand
         if (!fp && p.vehicle == null && !p.dead && current != Weapon.FISTS && p.instance != null) {
             ModelInstance wi = weaponInstances[current];

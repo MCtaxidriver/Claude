@@ -39,20 +39,21 @@ public class AircraftHud implements Hud.Overlay {
         boolean heli = mode == 2;
         float by = 70f * s, bw = 150f * s, bx = W * .385f - bw / 2;
 
-        ShapeRenderer sh = hud.shapes;
+        boolean innen = w.camera.firstPerson(w) && ch.blockcity.render.Cockpit.sitz(a) != null; // dort zeigen es die Instrumente
+        float f = Math.max(0f, Math.min(1f, a.throttle));
+        ShapeRenderer sh = hud.shapes; if (!innen) {
         sh.begin(ShapeRenderer.ShapeType.Filled);
         sh.setColor(0f, 0f, 0f, 1f);
         sh.rect(bx - 2, by - 2, bw + 4, 10f * s);
-        float f = Math.max(0f, Math.min(1f, a.throttle));
         if (a.stalled) sh.setColor(1f, 0.2f, 0.15f, 1f); else sh.setColor(0.3f, 0.9f, 1f, 1f);
         sh.rect(bx, by, bw * f, 6f * s);
-        sh.end();
+        sh.end(); }
 
         sb.setLength(0);
         sb.append("HÖHE ").append(Math.round(a.altAgl)).append(" m   TEMPO ").append(Math.round(Math.abs(a.kmh()))).append(" KM/H");
         if (!heli) sb.append("   GAS ").append(Math.round(f * 100f)).append('%');
         if (!letzter.contentEquals(sb)) letzter = sb.toString();
-        hud.drawText(letzter, W * .385f, by + 28f * s, .72f, Color.WHITE, 1);
+        if (!innen) hud.drawText(letzter, W * .385f, by + 28f * s, .72f, Color.WHITE, 1);
         if (fl != null && fl.lotse >= 0) hud.drawText("LOTSE LANDET: " + Fluglotse.NAMEN[fl.lotse], W * .385f, by + 45 * s, .72f, GRUEN, 1); else if (fl != null && fl.grounded && ch.blockcity.ui.Settings.flughilfe && fl.speed < 8) hud.drawText("GAS+ HALTEN, ES HEBT VON SELBST AB", W * .385f, by + 45 * s, .72f, GRUEN, 1);
         if (a.stalled && ((int) (w.time * 5f) & 1) == 0) hud.drawText("STRÖMUNGSABRISS", W * 0.5f, hud.H() * 0.62f, 1.1f, ROT, 1);
     }
