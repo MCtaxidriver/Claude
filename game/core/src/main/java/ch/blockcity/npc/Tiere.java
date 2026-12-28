@@ -248,12 +248,16 @@ public final class Tiere implements GameSystem {
 
     @Override public void render3d(GameWorld w, RenderContext ctx) {
         for (Herde h : herden) if (h.tiere != null) for (int i = 0; i < h.tiere.size; i++) {
-            Tier t = h.tiere.get(i);
+            zeichne(w, ctx, h.tiere.get(i), i % 2 == 1);
+        }
+    }
+    /** Ein einzelnes Tier, auch für die Kühe auf den Bauernhöfen. */
+    public void zeichne(GameWorld w, RenderContext ctx, Tier t, boolean gefleckt) {
             CityMap m = w.city;
             v.set(t.x, m.boden(t.x, t.z), t.z);
-            if (v.dst2(ctx.cam.position) > 110 * 110) continue;
+            if (v.dst2(ctx.cam.position) > 110 * 110) return;
             if (t.bild == null) {
-                int a = t.art == KUH && i % 2 == 1 ? 3 : t.art;
+                int a = t.art == KUH && gefleckt ? 3 : t.art;
                 if (modelle[a] == null) modelle[a] = bauen(w, a);
                 t.bild = new ModelInstance(modelle[a]);
                 t.kopfNode = t.bild.getNode("kopf"); t.schwanz = t.bild.getNode("schwanz"); for (int k = 0; k < 4; k++) { t.beine[k] = t.bild.getNode("bein" + k); t.knie[k] = t.bild.getNode("knie" + k); if (k < 2) t.ohr[k] = t.bild.getNode("ohr" + k); }
@@ -274,6 +278,5 @@ public final class Tiere implements GameSystem {
             t.bild.transform.setToTranslation(v).rotateRad(Vector3.Y, t.yaw).rotateRad(Vector3.X, -nick);
             v.y += .8f;
             ctx.draw(t.bild, v, 2);
-        }
     }
 }

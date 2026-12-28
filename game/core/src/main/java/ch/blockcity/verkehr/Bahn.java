@@ -62,6 +62,8 @@ public final class Bahn extends Linie {
         return mitte;
     }
     /** Nach dem Gelände. */
+    /** Verlauf der Gleise, x und z abwechselnd. Wer vorher baut, hält Abstand zu den Pfeilern. */
+    public static float[] gleise() { Strecke s = new Strecke(WEG); float[] o = new float[s.n * 2]; for (int i = 0; i < s.n; i++) { o[i * 2] = s.x[i]; o[i * 2 + 1] = s.z[i]; } return o; }
     public void aufstellen() {
         CityMap m = w.city; Strecke s = new Strecke(WEG); for (int i = 0; i < s.n; i++) { float h = 0; for (int k = -8; k <= 8; k++) { int j = Math.floorMod(i + k, s.n); h = Math.max(h, m.boden(s.x[j], s.z[j])); } s.y[i] = 8.2f + h; } s.glatt(120); for (int i = 0; i < s.n; i++) s.y[i] = Math.max(s.y[i], m.boden(s.x[i], s.z[i]) + 6.2f); s.glatt(6); st = s; stueck = new ModelInstance[s.n / 20 + 1];
         for (int i = 0; i < s.n; i++) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { int k = CityMap.idx(MathUtils.clamp(CityMap.cellOf(s.x[i]) + a, 0, CityMap.SIZE - 1), MathUtils.clamp(CityMap.cellOf(s.z[i]) + b, 0, CityMap.SIZE - 1)); if (m.tiles[k] == CityMap.TREE) m.tiles[k] = CityMap.GRASS; }

@@ -29,7 +29,7 @@ public class PhoneHud implements Hud.Overlay {
     /** Reihenfolge der Startseite. Apps, die hier fehlen, hänge ich hinten an. */
     /** Die Startseite: zwölf Kacheln, jede heisst so, wie sie funktioniert. Wo mehrere Apps zusammengehören, stehen sie oben als Reiter. KARTE öffnet die grosse Karte. */
     private static final String[][] GRUPPE = {{"KARTE", "WEGE, ÖV, TAXI"}, {"AUFGABEN", "GESCHICHTE UND JOBS", "AUFGABEN", "AUFTRÄGE"}, {"FREIZEIT", "SPORT, SPIELE, FESTE", "AKTIVITÄTEN", "SPIELE", "FUSSBALL", "ANLÄSSE", "HAUSTIER"}, {"FREUNDE", "ZUSAMMEN SPIELEN", "MEHRSPIELER", "FREUNDE", "GESTEN"},
-            {"BANK", "KONTO UND AKTIEN", "BANK", "BATZEN", "BÖRSE"}, {"FIRMA", "VERDIENT VON SELBST", "FIRMA"}, {"AUTOS", "AUCH FLUGZEUGE", "AUTOS", "FLUGZEUGE"}, {"HÄUSER", "KAUFEN UND WOHNEN", "IMMOBILIEN", "RESTAURANT"}, {"WAFFEN", "KAUFEN UND WÄHLEN", "WAFFEN"}, {"KAMERA", "FOTO UND SELFIE", "KAMERA"}, {"SPEICHERN", "SPIELSTAND", "SPEICHERN"}, {"MEHR", "ERFOLGE, WETTER, CODES"}};
+            {"BANK", "KONTO UND AKTIEN", "BANK", "BATZEN", "BÖRSE"}, {"FIRMA", "VERDIENT VON SELBST", "FIRMA"}, {"AUTOS", "AUCH FLUGZEUGE", "AUTOS", "FLUGZEUGE"}, {"HÄUSER", "HÖFE UND RESTAURANT", "IMMOBILIEN", "BAUERNHÖFE", "RESTAURANT"}, {"WAFFEN", "KAUFEN UND WÄHLEN", "WAFFEN"}, {"KAMERA", "FOTO UND SELFIE", "KAMERA"}, {"SPEICHERN", "SPIELSTAND", "SPEICHERN"}, {"MEHR", "ERFOLGE, WETTER, CODES"}};
     private static final int[] GRUPPE_FARBE = {0x2a7a4a, 0xc06a1c, 0x8a3a8c, 0x2a86b0, 0x1f7a4c, 0x2f62a8, 0xa8542a, 0x3a7a78, 0x6a3030, 0x4a4a8a, 0x3a6a9a, 0x4a5568}; private static final int B_GRUPPE0 = 330, B_REITER0 = 350, MEHR = 40; private int gruppe = -1; private String eltern;
     /** Wie ein Reiter heisst, wenn der App Name nicht passt. */
     private static String reiter(String n) { return switch (n) { case "BATZEN" -> "SENDEN"; case "AUFGABEN" -> "GESCHICHTE, JOBS"; case "AKTIVITÄTEN" -> "SPORT, SPASS"; case "IMMOBILIEN" -> "HÄUSER"; default -> n; }; }
@@ -48,7 +48,7 @@ public class PhoneHud implements Hud.Overlay {
     private final GarageApp garageApp = new GarageApp();
     private final AuftraegeApp auftraege = new AuftraegeApp(false);
     private final ch.blockcity.activities.spiele.SpieleApp spiele = new ch.blockcity.activities.spiele.SpieleApp();
-    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new AufgabenApp(), new ch.blockcity.anlass.AnlaesseApp(), new ch.blockcity.fussball.FussballApp(), new ch.blockcity.betrieb.RestaurantApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WeatherApp(), camera, casino, new FlugApp(), new TreasureApp(), new ImmobilienApp(), auftraege, new AuftraegeApp(true), spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new BoersenApp(), new BatzenApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new AufgabenApp(), new ch.blockcity.anlass.AnlaesseApp(), new ch.blockcity.fussball.FussballApp(), new ch.blockcity.betrieb.RestaurantApp(), new ch.blockcity.betrieb.HofApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WeatherApp(), camera, casino, new FlugApp(), new TreasureApp(), new ImmobilienApp(), auftraege, new AuftraegeApp(true), spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new BoersenApp(), new BatzenApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -478,8 +478,8 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     /** Der längste Name würde alle anderen klein machen. */
-    /** Allein braucht es die Liste der Freunde nicht, ohne Restaurant auch dessen Reiter nicht. */
-    private boolean reiterDa(int i) { String n = GRUPPE[gruppe][i]; return !(n.equals("FREUNDE") && !ch.blockcity.Worlds.netzErlaubt()) && !(n.equals("RESTAURANT") && !ch.blockcity.betrieb.Restaurant.get(world).mein); }
+    /** Allein braucht es die Liste der Freunde nicht, das Restaurant bleibt immer sichtbar, sonst findet es niemand. */
+    private boolean reiterDa(int i) { String n = GRUPPE[gruppe][i]; return !(n.equals("FREUNDE") && !ch.blockcity.Worlds.netzErlaubt()); }
     private void kacheln(Hud hud, float x, float y, float w, float h, float m) {
         float g = m * 1.1f, unten = hud.textHeight(.7f) * 1.7f, kw = (w - 5 * g) / 4, kh = (h - unten - 4 * g) / 3; for (int i = 0; i < GRUPPE.length; i++) { int f = GRUPPE_FARBE[i]; float kx = x + g + i % 4 * (kw + g), ky = y + h - g - (i / 4 + 1) * kh - i / 4 * g, r = (f >> 16 & 255) / 255f, gr = (f >> 8 & 255) / 255f, b = (f & 255) / 255f; PhoneApp.box(hud, kx, ky, kw, kh, r * .8f, gr * .8f, b * .8f, 1); PhoneApp.box(hud, kx, ky + kh * .42f, kw, kh * .58f, r, gr, b, 1); PhoneApp.fit(hud, GRUPPE[i][0], kx + kw / 2, ky + kh * .37f, kw * .92f, 1.15f, WHITE, 1); PhoneApp.fit(hud, GRUPPE[i][1], kx + kw / 2, ky + kh * .16f, kw * .92f, .62f, WHITE, 1); add(kx, ky, kw, kh, B_GRUPPE0 + i); }
         hud.drawText(ch.blockcity.Worlds.titel(ch.blockcity.Worlds.current), x + w / 2, y + unten * .8f, .7f, GRAY, 1); ch.blockcity.ui.Icons.start(hud); karte(hud.shapes, x + g + kw / 2, y + h - g - kh * .3f, kh * .44f); for (int i = 1; i < GRUPPE.length; i++) ch.blockcity.ui.Icons.draw(hud.shapes, GRUPPE_BILD[i], x + g + i % 4 * (kw + g) + kw / 2, y + h - g - (i / 4 + 1) * kh - i / 4 * g + kh * .7f, Math.min(kh * .5f, kw * .5f)); ch.blockcity.ui.Icons.ende(hud);
@@ -547,6 +547,7 @@ public class PhoneHud implements Hud.Overlay {
             case "ÖV": cr = .78f; cg = .14f; cb = .18f; break;
             case "ANLÄSSE": cr = .55f; cg = .2f; cb = .5f; break;
             case "FUSSBALL": cr = .2f; cg = .55f; cb = .25f; break;
+            case "BAUERNHÖFE": cr = .62f; cg = .5f; cb = .14f; break;
             case "RESTAURANT": cr = .7f; cg = .3f; cb = .12f; break;
             case "HAUSTIER": cr = .55f; cg = .38f; cb = .24f; break;
             case "GESTEN": cr = .1f; cg = .5f; cb = .55f; break;

@@ -168,6 +168,7 @@ public class GameWorld {
         tueren();
         ch.blockcity.city.Feinschliff.anwenden(city);
         for (int i = 0; i < schanzen.n; i++) city.fest(schanzen.rx[i], schanzen.rz[i], 4);
+        ch.blockcity.betrieb.Bauernhof.get(this).planen();
         ch.blockcity.city.Gelaende.anwenden(city);
         ch.blockcity.world.Gipfel.get(this).aufstellen(this);
         ch.blockcity.politik.Weltapero.get(this).aufstellen();
