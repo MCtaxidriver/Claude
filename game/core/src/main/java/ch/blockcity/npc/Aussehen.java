@@ -86,6 +86,8 @@ public final class Aussehen {
                 case "b": return bande(w, p[1], farbe(p[2]), farbe(p[3]), farbe(p[4]), Integer.parseInt(p[5]));
                 case "p": return personal(w, farbe(p[1]), Integer.parseInt(p[2]));
                 case "f": { ch.blockcity.story.Person q = ch.blockcity.story.Person.valueOf(p[1]); return figur(w, q.name(), q.hemd, q.hose, q.haut, q.haar, q.haarart, q.bart, q.brille, q.frau); }
+                case "t": return tyrann(w, Integer.parseInt(p[1]));
+                case "g": return garde(w, Integer.parseInt(p[1]), Integer.parseInt(p[2]));
                 default: break;
             }
         } catch (RuntimeException e) { /* andere Version des Spiels */ }
@@ -131,6 +133,23 @@ public final class Aussehen {
             if (haarart == 6) { k.hut = CAP; k.hutfarbe = dunkler(k.hemd, 0.8f); }
             k.guertel = 0x201a16;
         }), "f:" + name);
+    }
+
+    /** Die drei erfundenen Tyrannen: 0 Pompo, 1 Frostina, 2 Zack. Hüte und Umhänge kommen in {@link ch.blockcity.story.Tyrannen} dazu. */
+    public static Aussehen tyrann(GameWorld w, int art) {
+        return mitPlan(eigen(w, "tyrann" + art, Rolle.PASSANT, k -> {
+            k.stiefel = true; k.schuh = 0x181418; k.hut = OHNE;
+            switch (art) {
+                case 0 -> { k.hemd = 0x6a2a9a; k.jacke = 0x5a2088; k.hose = 0xf0f0ea; k.haut = 0xe8b890; k.haar = 0x2f9a4a; k.frisur = GLATZE; k.bart = 1; k.guertel = 0xf0c030; k.bauch = .16f; k.breite = 1.24f; k.groesse = 1.2f; }
+                case 1 -> { k.frau = k.lippen = true; k.hemd = 0x6ac8f0; k.hose = 0x9adcf4; k.rock = 0x9adcf4; k.rocklaenge = .7f; k.haut = 0xc4e2f0; k.haar = 0xf4fbff; k.frisur = LANG; k.schal = 0xf4fbff; k.guertel = 0xf4fbff; k.groesse = 1.26f; }
+                default -> { k.hemd = 0x16181c; k.jacke = 0x20242a; k.hose = 0x24282e; k.haut = 0xe0b080; k.haar = 0x2ad0c0; k.frisur = STOPPEL; k.brille = 2; k.guertel = 0xa8e020; k.breite = 1.34f; k.kopf = 1.18f; k.groesse = 1.18f; }
+            }
+        }), "t:" + art);
+    }
+    /** Leibgarde in den Farben des jeweiligen Landes. */
+    public static Aussehen garde(GameWorld w, int art, int nr) {
+        int v = Math.floorMod(nr, 4), f = new int[]{0x8a48c0, 0xd8f0fa, 0x3a4048}[art], z = new int[]{0xf0c030, 0x3a9ad0, 0xa8e020}[art];
+        return mitPlan(eigen(w, "garde" + art + "_" + v, Rolle.RAEUBER, k -> { mensch(k, new Random(v * 57L + art), v == 2, 0); k.rock = k.rucksack = k.tasche = k.schal = k.krawatte = k.streifen = -1; k.kurzeAermel = k.kurzeHose = k.armfrei = false; k.hemd = f; k.hose = dunkler(f, .55f); k.hut = art == 0 ? HUT : art == 1 ? MUETZE : HELM; k.hutfarbe = z; k.guertel = z; k.emblem = z; k.stiefel = true; k.schuh = 0x1a1a1e; k.jacke = -1; k.weste = -1; k.schuerze = -1; if (art == 1) k.schal = z; }), "g:" + art + ":" + v);
     }
 
     private static void pruefe(GameWorld w) {

@@ -26,6 +26,8 @@ public final class StoryMission extends Mission {
     int ab;
     /** Fahrzeug der Mission. */
     Vehicle wagen;
+    /** Aufbauten der Mission, die in jedem Schritt zu sehen sind. */
+    java.util.function.Consumer<RenderContext> kulisse;
     /** Letzter Schauplatz, zum Beispiel wo der Transporter liegen blieb. */
     final Vector3 ort = new Vector3();
     final Array<Figur> figuren = new Array<>();
@@ -52,7 +54,7 @@ public final class StoryMission extends Mission {
     StoryMission s(Schritt x) { schritte.add(x); return this; }
 
     @Override protected void onStart() {
-        schritte.clear(); figuren.clear(); wagen = null;
+        schritte.clear(); figuren.clear(); wagen = null; kulisse = null;
         bau.bau(this, sys.orte());
         nr = Math.min(ab, schritte.size - 1);
         if (nr > 0) sys.ladeTruppe(this);
@@ -83,7 +85,7 @@ public final class StoryMission extends Mission {
         beginne();
     }
 
-    @Override public void render3d(RenderContext ctx, MarkerRenderer mr) { Schritt x = schritt(); if (x != null) x.zeichne(ctx, mr); }
+    @Override public void render3d(RenderContext ctx, MarkerRenderer mr) { if (kulisse != null) kulisse.accept(ctx); Schritt x = schritt(); if (x != null) x.zeichne(ctx, mr); }
 
     @Override public void cleanup() {
         Schritt x = schritt();

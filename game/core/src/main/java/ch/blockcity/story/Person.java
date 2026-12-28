@@ -19,7 +19,11 @@ public enum Person {
     GERBER("Zugchefin Gerber", 0xb02028, 0x20242c, 0xf0c8a0, 0xa04a28, HumanLook.CAP, false, false, true, 0xff9080),
     MOSER("Kapitän Moser", 0x1c2c4c, 0xe8e8e4, 0xa87048, 0xe8e8e8, HumanLook.CAP, true, false, false, 0x80b8ff),
     BRUN("Offizierin Brun", 0x4a5a4a, 0x3a4a3a, 0x8a5a3c, 0x181414, HumanLook.DUTT, false, false, true, 0xb0e090),
-    HEIRI("Pöstler Heiri", 0xf0c020, 0x2a2e38, 0xf4d4b8, 0x8a5a30, HumanLook.SHORT, true, true, false, 0xffe070);
+    HEIRI("Pöstler Heiri", 0xf0c020, 0x2a2e38, 0xf4d4b8, 0x8a5a30, HumanLook.SHORT, true, true, false, 0xffe070),
+    ZOPF("Friedensrätin Zopf", 0x3a8a6a, 0x2a3440, 0xf0c8a0, 0xc8a050, HumanLook.PONY, false, true, true, 0xa0f0c8),
+    POMPO("Generalissimus Pompo", 0x6a2a9a, 0xf0f0ea, 0xe8b890, 0x2f9a4a, HumanLook.BALD, true, false, false, 0xffd060),
+    FROSTINA("Kaiserin Frostina", 0x6ac8f0, 0x9adcf4, 0xc4e2f0, 0xf4fbff, HumanLook.LONG, false, false, true, 0xa8e8ff),
+    ZACK("Oberst Zack", 0x16181c, 0x24282e, 0xe0b080, 0x2ad0c0, HumanLook.BUZZ, false, true, false, 0xc0f040);
 
     public final String name;
     public final int haarart;
