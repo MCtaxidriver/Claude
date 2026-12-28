@@ -14,6 +14,8 @@ public final class Ortstafel implements GameSystem, Hud.Overlay {
     private static final Color GOLD = new Color(1, .85f, .3f, 1), GRAU = new Color(.9f, .92f, .96f, 1); private final GameWorld w; private int ort = -1, zeigt = -1; private float zeit, takt; private final float[] zuletzt = new float[ORTE.length];
     public Ortstafel(GameWorld w) { this.w = w; java.util.Arrays.fill(zuletzt, -999); }
     public static Ortstafel get(GameWorld w) { return w.system(Ortstafel.class); }
+    /** Steht gerade gross ein Ortsname oben im Bild? */
+    public boolean zeigtTitel() { return zeit > 0 && zeigt >= 0; }
     private static int bei(float x, float z) { int b = -1; float bd = 1; for (int i = 0; i < ORTE.length; i++) { float r = (Float) ORTE[i][3], d = ((Float) ORTE[i][1] - x) * ((Float) ORTE[i][1] - x) + ((Float) ORTE[i][2] - z) * ((Float) ORTE[i][2] - z); d /= r * r; if (d < bd) { bd = d; b = i; } } return b; }
     @Override public void update(GameWorld world, float dt) {
         if (zeit > 0) zeit -= dt; if ((takt -= dt) > 0) return; takt = .4f; var p = w.player; if (p.dead || w.city.fremd != null || w.city.keller != null || p.pos.y > 260 || Netzplan.get(w).karte.laeuft()) return; int b = bei(p.pos.x, p.pos.z); if (b < 0 || b == ort) return; ort = b; if (w.time < 6 || w.time - zuletzt[b] < 150) { zuletzt[b] = w.time; return; } zuletzt[b] = w.time; zeigt = b; zeit = 4.6f;
