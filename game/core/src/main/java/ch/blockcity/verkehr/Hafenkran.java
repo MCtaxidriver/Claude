@@ -37,7 +37,45 @@ public final class Hafenkran implements GameSystem, Hud.Overlay {
     public Hafenkran(GameWorld w) { this.w = w; }
     public static void install(ch.blockcity.GameScreen s) { s.hud.overlays.add(get(s.world)); }
     private ch.blockcity.input.TouchControls.TouchButton bGreif;
-    private void knopf(boolean an) { ch.blockcity.GameScreen g = ch.blockcity.GameScreen.current; if (g == null) return; if (bGreif == null || g.touch.get("kranAn") != bGreif) bGreif = g.touch.addButton("kranAn", "GREIFEN", -.2f, .3f, .11f, ch.blockcity.input.TouchControls.FOOT); bGreif.visible = an; bGreif.label = ich != null && (ich.last != null || ich.wagen != null) ? "ABSETZEN" : "GREIFEN"; g.touch.fahrt = an; if (an && bGreif.getippt) druck = true; }
+    private void knopf(boolean an) { ch.blockcity.GameScreen g = ch.blockcity.GameScreen.current; if (g == null) return; if (bGreif == null || g.touch.get("kranAn") != bGreif) bGreif = g.touch.addButton("kranAn", "GREIFEN", -.2f, .3f, .11f, ch.blockcity.input.TouchControls.FOOT); bGreif.visible = an; bGreif.label = ich != null && (ich.last != null || ich.wagen != null) ? "ABSETZEN" : "GREIFEN"; g.touch.fahrt = an; if (an && bGreif.getippt) druck = true; duellKnopf(an); }
+    // ---------------------------------------------------------------- Duell
+    /** Kran gegen Kran: Beide Schiffe sind leer, vier Container stehen auf dem Platz. Wer zuerst voll beladen hat, gewinnt. Allein fährt der Computer den anderen Kran. */
+    private Kran gegner; private boolean bot; private float duellT, duellStart; private static float botTempo = 1; private int botS; private Kiste botK; private float bx, bz, by, botWarte; private boolean tippDuell; private ch.blockcity.input.TouchControls.TouchButton bDuell; private static final int SIEG = 1500;
+    public boolean duell() { return gegner != null; }
+    private void duellKnopf(boolean an) { ch.blockcity.GameScreen g = ch.blockcity.GameScreen.current; if (g == null) return; if (bDuell == null || g.touch.get("duellAn") != bDuell) bDuell = g.touch.addButton("duellAn", "DUELL", -.46f, .16f, .075f, ch.blockcity.input.TouchControls.FOOT); bDuell.visible = an && ich != null && ich.ziel != null; bDuell.label = gegner == null ? "DUELL" : "AUFGEBEN"; if (an && bDuell.getippt) tippDuell = true; }
+    public void herausfordern() {
+        if (ich == null || ich.ziel == null) return; if (ich.last != null || ich.wagen != null) { warnen("Zuerst absetzen."); return; } Kran g = null; float bd = 1e18f; for (Kran k : kraene) { if (k == ich || k.ziel == null) continue; float d = Vector3.dst2(k.x, 0, k.z, ich.x, 0, ich.z) - (k.fremdT > 0 ? 1e12f : 0); if (d < bd) { bd = d; g = k; } } if (g == null) return;
+        boolean mensch = g.fremdT > 0; if (mensch) Netz.inst.sende("XD|" + ich.nr + "|" + g.nr); los(g, !mensch);
+    }
+    private void los(Kran g, boolean computer) { gegner = g; bot = computer; duellT = 0; duellStart = 3.5f; botS = 0; botK = null; botWarte = 1.5f; ruesten(ich); ruesten(g); AudioSystem.play(w, "horn", .8f); w.toast(computer ? "Der andere Kran nimmt an. Vier Container aufs Schiff, wer ist schneller?" : "Kranduell! Vier Container aufs Schiff, wer ist schneller?", 5, GOLD); }
+    /** Schiff an den Platz, Deck leer, seine Container auf den Boden daneben. */
+    private void ruesten(Kran k) {
+        Ziel t = k.ziel; t.weg = t.wegZiel = t.rest = 0; t.laden = true; if (t.boden == null) boden(t, true); int frei = 0; for (Kiste c : kisten) if (!c.haengt && c.auf == null && erreichbar(k, c.x, c.z)) frei++;
+        for (Kiste c : kisten) { if (c.auf != t || c.haengt) continue; fest(c, false); c.auf = null; float[] q = stellplatz(k); if (q == null) { c.auf = t; c.x = t.x; c.z = t.z; c.y = -40; c.auf = null; continue; } setzen(c, q[0], q[1], q[2], q[3] > 0, null); }
+    }
+    private boolean erreichbar(Kran k, float x, float z) { float d = Vector3.dst(x, 0, z, k.x, 0, k.z); return d > NAH && d < WEIT; }
+    private float[] stellplatz(Kran k) {
+        for (float r = 13; r < WEIT - 3; r += 3.2f) for (int i = 0; i < 24; i++) for (int l = 0; l < 2; l++) { float g = i * MathUtils.PI2 / 24, x = k.x + MathUtils.sin(g) * r, z = k.z + MathUtils.cos(g) * r, ax = (l == 1 ? L : B) / 2 + .4f, az = (l == 1 ? B : L) / 2 + .4f, lo = 1e9f, hi = -1e9f; boolean gut = true; if (Math.abs(x - k.x) < ax + 5 && Math.abs(z - k.z) < az + 5) continue; for (float a = -1; a <= 1.01f && gut; a += .25f) for (float b = -1; b <= 1.01f; b += .25f) { float px = x + a * ax, pz = z + b * az; if (w.city.wasser(px, pz) || w.city.oben(px, pz, 1e6f) > -500) { gut = false; break; } float h = w.city.boden(px, pz); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (gut && hi - lo < .4f) return new float[]{x, hi, z, l}; }
+        return null;
+    }
+    private void duell(float dt) {
+        if (gegner == null) return; if (ich == null || ich.ziel == null) { ende(false, "Du bist ausgestiegen. Das Duell geht an den anderen Kran."); return; } if (duellStart > 0) { float v0 = duellStart; duellStart -= dt; if (MathUtils.ceil(v0) != MathUtils.ceil(duellStart)) AudioSystem.play(w, "klack", 1); return; } duellT += dt;
+        if (bot) computer(gegner, dt * botTempo); if (belegt(ich.ziel) >= ich.ziel.plaetze.size) { ende(true, "Gewonnen in " + Math.round(duellT) + " Sekunden!"); return; } if (belegt(gegner.ziel) >= gegner.ziel.plaetze.size) ende(false, "Der andere Kran war schneller.");
+    }
+    private void ende(boolean sieg, String text) { if (bot) { botTempo = MathUtils.clamp(botTempo + (sieg ? .15f : -.1f), .7f, 2); if (gegner.last != null) { Kiste c = gegner.last; gegner.last = null; float[] q = stellplatz(gegner); if (q != null) setzen(c, q[0], q[1], q[2], q[3] > 0, null); else c.haengt = false; } } gegner = null; w.toast(text, 5, sieg ? GRUEN : ROT); if (sieg) { w.addMoney(SIEG, "Kranduell gewonnen"); ch.blockcity.missions.Achievements.gib(w, "Hafenmeisterin"); } AudioSystem.play(sieg ? "erfolg" : "gescheitert", .8f, 1); }
+    /** Der Computer macht dieselben Bewegungen wie ich: hinfahren, senken, packen, heben, zum Schiff, absetzen. */
+    private void computer(Kran k, float dt) {
+        if ((botWarte -= dt) > 0) return; switch (botS) {
+            case 0 -> { botK = null; float bd = 1e9f; for (Kiste c : kisten) { if (c.haengt || c.auf != null || c.fest == null || !erreichbar(k, c.x, c.z) || oben(c)) continue; float d = Vector3.dst2(c.x, 0, c.z, k.ziel.x, 0, k.ziel.z); if (d < bd) { bd = d; botK = c; } } if (botK == null) { botWarte = 2; return; } bx = botK.x; bz = botK.z; by = botK.y - k.y + H; botS = 1; }
+            case 1, 4 -> { if (hin(k, dt)) { botS++; botWarte = .5f; } }
+            case 2 -> { k.h -= 12 * dt; if (k.h <= by) { k.h = by; if (botK.haengt || botK.auf != null) { botS = 6; return; } k.last = botK; botK.haengt = true; fest(botK, false); AudioSystem.playAt("klack", v.set(botK.x, botK.y, botK.z), .6f); botS = 3; botWarte = .4f; } }
+            case 3 -> { k.h += 12 * dt; if (k.h >= OBEN - 2) { float[] s = platz(k.ziel, k.ziel.x, k.ziel.z, 1000); if (s == null) { botS = 6; return; } bx = k.ziel.x + s[0]; bz = k.ziel.z + s[2]; by = k.ziel.deck + s[1] - k.y + H; botS = 4; } }
+            case 5 -> { k.h -= 12 * dt; if (k.h <= by) { k.h = by; Kiste c = k.last; k.last = null; if (c != null) { setzen(c, bx, by + k.y - H, bz, k.ziel.laengs, k.ziel); AudioSystem.playAt("crash", v.set(c.x, c.y, c.z), .6f); } botS = 6; botWarte = .4f; } }
+            default -> { k.h += 12 * dt; if (k.h >= OBEN - 2) botS = 0; }
+        } mittragen(k, dt);
+    }
+    private boolean hin(Kran k, float dt) { float dx = bx - k.x, dz = bz - k.z, r = (float) Math.sqrt(dx * dx + dz * dz), a = MathUtils.atan2(dx, dz) - k.a; while (a > MathUtils.PI) a -= MathUtils.PI2; while (a < -MathUtils.PI) a += MathUtils.PI2; k.a += MathUtils.clamp(a, -.36f * dt, .36f * dt); k.r += MathUtils.clamp(r - k.r, -6 * dt, 6 * dt); return Math.abs(a) < .003f && Math.abs(r - k.r) < .03f; }
+
     /** Der nächste Kran, für die Karte und das Handy. */
     public Vector3 ort(int i) { Kran k = kraene.get(i); return new Vector3(k.x + 4, k.y, k.z + 4); }
 
@@ -72,7 +110,7 @@ public final class Hafenkran implements GameSystem, Hud.Overlay {
     private int belegt(Ziel t) { int n = 0; for (Kiste c : kisten) if (c.auf == t && !c.haengt) n++; return n; }
     private float hx(Kran k) { return k.x + MathUtils.sin(k.a) * k.r; } private float hz(Kran k) { return k.z + MathUtils.cos(k.a) * k.r; }
     @Override public void update(GameWorld world, float dt) {
-        if (warnT > 0) warnT -= dt; for (Kran k : kraene) { if (k.ziel != null) fahrplan(k.ziel, dt); if (k.fremdT > 0) k.fremdT -= dt; }
+        if (warnT > 0) warnT -= dt; duell(dt); for (Kran k : kraene) { if (k.ziel != null) fahrplan(k.ziel, dt); if (k.fremdT > 0) k.fremdT -= dt; }
         Player p = w.player; if (ich == null) { if (p.dead || p.vehicle != null || w.city.fremd != null || w.city.keller != null || p.swimming || ch.blockcity.economy.MenuUi.isOpen()) return;
             for (Kran k : kraene) { float dx = p.pos.x - k.x, dz = p.pos.z - k.z; if (dx * dx + dz * dz > 6.4f * 6.4f || p.pos.y > k.y + 3) continue; p.claimAction(k.fremdT > 0 ? "BESETZT" : "KRAN"); if (w.controls.actionPressed) { w.controls.actionPressed = false; if (k.fremdT <= 0) einsteigen(k); } return; }
             for (Kiste c : kisten) { if (c.haengt || c.offen || c.fest == null || Math.abs(p.pos.y - c.y) > 1) continue; float ex = Math.abs(p.pos.x - c.x) - (c.laengs ? L : B) / 2, ez = Math.abs(p.pos.z - c.z) - (c.laengs ? B : L) / 2; if ((c.laengs ? ex : ez) > 0 && (c.laengs ? ex : ez) < 1.2f && (c.laengs ? ez : ex) < 0) { p.claimAction("ÖFFNEN"); if (w.controls.actionPressed) { w.controls.actionPressed = false; oeffnen(c); } return; } } return; }
@@ -83,7 +121,7 @@ public final class Hafenkran implements GameSystem, Hud.Overlay {
     public void aussteigen(boolean stehen) { Kran k = ich; ich = null; w.camera.override = false; knopf(false); if (stehen) { w.player.pos.set(k.x + 5, k.y + .05f, k.z + 5); w.player.vel.setZero(); w.player.gesteT = 0; } w.camera.snapTo(w); }
 
     private void fahren(Kran k, float dt) {
-        Player p = w.player; var c = w.controls; knopf(true); p.claimAction("AUSSTEIGEN"); if (c.actionPressed) { c.actionPressed = false; if (k.schritt == 0) { aussteigen(true); return; } } boolean greif = druck || c.jump && k.schritt == 0; druck = false; float mx = c.moveX, my = c.moveY; c.moveX = c.moveY = 0; c.jump = c.fire = false;
+        Player p = w.player; var c = w.controls; knopf(true); if (tippDuell) { tippDuell = false; if (gegner == null) herausfordern(); else ende(false, "Aufgegeben."); } if (duellStart > 0 && gegner != null) { c.moveX = c.moveY = 0; druck = false; } p.claimAction("AUSSTEIGEN"); if (c.actionPressed) { c.actionPressed = false; if (k.schritt == 0) { aussteigen(true); return; } } boolean greif = druck || c.jump && k.schritt == 0; druck = false; float mx = c.moveX, my = c.moveY; c.moveX = c.moveY = 0; c.jump = c.fire = false;
         boolean voll = k.last != null || k.wagen != null; float ziel = 0;
         if (k.schritt == 0) { k.v += (-mx * .62f - k.v) * Math.min(1, dt * 3); k.a += k.v * dt; k.r = MathUtils.clamp(k.r + my * 11 * dt, NAH, WEIT); if (Math.abs(mx) + Math.abs(my) < .1f) helfen(k, dt); float o = OBEN - 1; k.h += MathUtils.clamp(o - (voll ? 0 : 1) - k.h, -9 * dt, 9 * dt); if (greif) start(k); }
         else if (k.schritt == 1) { k.v = 0; k.h -= 13 * dt; if (k.h <= k.hebtBis) { k.h = k.hebtBis; unten(k); k.schritt = 2; } } else { k.h += 13 * dt; if (k.h >= OBEN - 2) k.schritt = 0; }
@@ -142,6 +180,7 @@ public final class Hafenkran implements GameSystem, Hud.Overlay {
     private static float weg(Ziel t) { return t.weg * t.weg * t.weit; }
 
     public void vonNetz(String[] p) {
+        if (p[1].equals("XD")) { int m = Integer.parseInt(p[3]); if (ich != null && ich.nr == m && gegner == null && ich.last == null && ich.ziel != null) { int q = Integer.parseInt(p[2]); if (q >= 0 && q < kraene.size && kraene.get(q).ziel != null) los(kraene.get(q), false); } return; }
         int n = Integer.parseInt(p[2]); if (n < 0 || n >= kraene.size) return; Kran k = kraene.get(n); if (k == ich) return;
         if (p[1].equals("XK")) { k.fremdT = 1.5f; k.a = Float.parseFloat(p[3]); k.r = Float.parseFloat(p[4]); k.h = Float.parseFloat(p[5]); int i = Integer.parseInt(p[6]); if (i >= 0 && i < kisten.size && k.last != kisten.get(i)) { k.last = kisten.get(i); k.last.haengt = true; k.last.auf = null; fest(k.last, false); } if (i < 0) k.last = null; mittragen(k, .2f); return; }
         int i = Integer.parseInt(p[3]); if (i < 0 || i >= kisten.size) return; if (k.last == kisten.get(i)) k.last = null; setzen(kisten.get(i), Float.parseFloat(p[4]), Float.parseFloat(p[5]), Float.parseFloat(p[6]), p[7].equals("1"), p[8].equals("1") ? k.ziel : null);
@@ -150,7 +189,8 @@ public final class Hafenkran implements GameSystem, Hud.Overlay {
     // ---------------------------------------------------------------- Bild
     @Override public void draw(GameWorld world, Hud hud) {
         if (ich == null || w.paused || hud.hideHud) return; float s = hud.scale, W = hud.W(), H2 = hud.H(); Ziel t = ich.ziel; String a = t == null ? "FREIER KRAN" : t.weg > 0 || t.wegZiel > 0 ? t.name + (t.wegZiel > 0 ? " FÄHRT AB" : " KOMMT ZURÜCK") : t.laden ? t.name + " BELADEN  " + belegt(t) + " VON " + t.plaetze.size : t.name + " AUSLADEN, NOCH " + belegt(t), b = t == null ? "STAPLE, WAS DU WILLST" : t.weg > 0 || t.wegZiel > 0 ? "STAPLE SOLANGE, WAS DU WILLST" : t.laden ? "VOM PLATZ AUFS DECK, " + LOHN + " CHF PRO STÜCK, VOLL " + BONUS : "VOM DECK AUF DEN PLATZ, " + LOHN + " CHF PRO STÜCK";
-        float bw = Math.max(hud.textWidth(a, 1.1f), hud.textWidth(b, .7f)) + 24 * s, bh = 46 * s, x = W / 2 - bw / 2, y = 14 * s; ch.blockcity.activities.PhoneApp.box(hud, x, y, bw, bh, .05f, .07f, .1f, .8f); hud.drawText(a, W / 2, y + bh - 8 * s, 1.1f, GOLD, 1); hud.drawText(b, W / 2, y + 15 * s, .7f, Color.WHITE, 1);
+        if (gegner != null) { a = duellStart > 0 ? "START IN " + MathUtils.ceil(duellStart) : "DU " + belegt(ich.ziel) + "   GEGNER " + belegt(gegner.ziel) + "   VON 4"; b = duellStart > 0 ? "KRAN GEGEN KRAN, WER HAT ZUERST VIER AUF DEM DECK?" : Math.round(duellT) + " SEKUNDEN, DER SIEGER BEKOMMT " + SIEG + " CHF"; }
+        ch.blockcity.spass.Spass.tafel(hud, a, b, GOLD);
     }
     private static Bau kiste(int f) {
         Bau b = new Bau(); int d = dunkel(f, .8f), h = dunkel(f, 1.12f); b.q(f, 0, H / 2, 0, L - .1f, H - .1f, B - .1f); for (int s = -1; s <= 1; s += 2) { for (float x = -L / 2 + .7f; x < L / 2 - .5f; x += .8f) b.q(d, x, H / 2, s * (B / 2 - .02f), .34f, H - .5f, .06f); for (int e = -1; e <= 1; e += 2) { b.q(h, s * (L / 2 - .1f), H / 2, e * (B / 2 - .1f), .22f, H, .22f); b.q(h, 0, H / 2 + e * (H / 2 - .1f), s * (B / 2 - .08f), L, .2f, .18f); b.q(h, s * (L / 2 - .08f), H / 2 + e * (H / 2 - .1f), 0, .18f, .2f, B); } }
@@ -185,7 +225,7 @@ public final class Hafenkran implements GameSystem, Hud.Overlay {
     private float naechsteDrehung(Kran k, float x, float z) { float best = 7 * 7, a = k.naechste; for (Kiste c : kisten) { if (c.haengt) continue; float d = Vector3.dst2(c.x, 0, c.z, x, 0, z); if (d < best) { best = d; a = c.laengs ? 0 : 90; } } return a; }
     /** Nur für Tests. selbst: verlädt den nächsten sinnvollen Container ohne Hände. */
     public String debug(String a) {
-        if (a.startsWith("hin")) { Kran k = kraene.get(a.length() > 3 ? a.charAt(3) - '0' : 0); w.player.pos.set(k.x + 5, k.y, k.z + 5); w.camera.yaw = w.player.yaw = 3.9f; w.camera.snapTo(w); } else if (a.equals("rein")) { for (Kran k : kraene) if (Vector3.dst2(k.x, 0, k.z, w.player.pos.x, 0, w.player.pos.z) < 100) einsteigen(k); } else if (a.equals("raus")) aussteigen(true); else if (a.equals("knopf")) druck = true;
+        if (a.startsWith("hin")) { Kran k = kraene.get(a.length() > 3 ? a.charAt(3) - '0' : 0); w.player.pos.set(k.x + 5, k.y, k.z + 5); w.camera.yaw = w.player.yaw = 3.9f; w.camera.snapTo(w); } else if (a.equals("rein")) { for (Kran k : kraene) if (Vector3.dst2(k.x, 0, k.z, w.player.pos.x, 0, w.player.pos.z) < 100) einsteigen(k); } else if (a.equals("raus")) aussteigen(true); else if (a.equals("knopf")) druck = true; else if (a.equals("duell")) herausfordern();
         else if (a.equals("auto") && ich != null) { for (Vehicle q : w.vehicles) if (q instanceof Car && q.driver == null) { float r = Vector3.dst(q.pos.x, 0, q.pos.z, ich.x, 0, ich.z); if (r > NAH && r < WEIT) { ich.r = r; ich.a = MathUtils.atan2(q.pos.x - ich.x, q.pos.z - ich.z); } } } else if (a.equals("ziel") && ich != null && ich.ziel != null) { Kran k = ich; float x = 0, z = 0; if (k.last == null) { float best = 1e9f; for (Kiste c : kisten) { if (c.haengt || oben(c) || (k.ziel.laden ? c.auf != null : c.auf != k.ziel)) continue; float r = Vector3.dst(c.x, 0, c.z, k.x, 0, k.z); if (r < best && r > NAH && r < WEIT) { best = r; x = c.x; z = c.z; } } } else if (k.ziel.laden) { float[] s = platz(k.ziel, k.ziel.x, k.ziel.z, 20); x = k.ziel.x + s[0]; z = k.ziel.z + s[2]; } else { suche: for (float r = 12; r < WEIT; r += 3) for (float g = 0; g < 6.28f; g += .2f) { x = k.x + MathUtils.sin(g) * r; z = k.z + MathUtils.cos(g) * r; k.a = g; k.r = r; warnT = 9; int alt = k.schritt; start(k); if (k.schritt == 1 && zt == null) { k.schritt = alt; break suche; } k.schritt = alt; } } k.a = MathUtils.atan2(x - k.x, z - k.z); k.r = Vector3.dst(x, 0, z, k.x, 0, k.z); }
         StringBuilder s = new StringBuilder("[KRAN] " + a + " kisten " + kisten.size + " geld " + w.money); for (Kran k : kraene) s.append(" | ").append(k.nr).append(" ").append(Math.round(k.x)).append(",").append(Math.round(k.z)).append(k.ziel == null ? " ohne Ziel" : " " + k.ziel.name + " " + Math.round(k.ziel.x) + "," + Math.round(k.ziel.z) + " laden " + k.ziel.laden + " drauf " + belegt(k.ziel) + " weg " + Math.round(k.ziel.weg * 100) + " weit " + Math.round(k.ziel.weit)); return s + (ich == null ? "" : " schritt " + ich.schritt + " last " + (ich.last == null ? "-" : ich.last.nr) + " wagen " + (ich.wagen == null ? "-" : ich.wagen.pos) + " winkel " + ich.a + " r " + ich.r);
     }
