@@ -11,7 +11,6 @@ import com.badlogic.gdx.utils.Array;
 /** Ein Bauernhof mit Feld, Weide, Käserei und bis zu vier Angestellten. Mit allen vieren läuft er von selber, auch wenn ich weit weg bin. */
 public final class Hof {
     public static final int FAHRER = 0, MELKERIN = 1, KAESER = 2, CHAUFFEURIN = 3;
-    public static final String[] BERUF = {"TRAKTORFAHRER", "MELKERIN", "KÄSER", "CHAUFFEURIN"}, ARBEIT = {"MÄHT DEN WEIZEN", "MELKT DIE KÜHE", "MACHT DEN KÄSE", "VERKAUFT DEN KÄSE"};
     /** Anstellen kostet einmal, der Lohn geht jede Minute weg. Pro Laib bekommt die Chauffeurin etwas weniger, als ich am Bahnhof selber bekäme. */
     public static final int ANSTELLEN = 4000, LOHN = 20, PRO_LAIB = 150, KESSEL_MAX = 4; static final float FELD = 5, NACHWACHSEN = 210, PAUSE = 58, WENDE = 3, TEMPO = 2.4f;
 
@@ -43,6 +42,9 @@ public final class Hof {
         if (!mein) return 0; float g = -LOHN * angestellte(); if (da[FAHRER]) g += 35 * Math.min(FX * 60 / zyklus(), FX * FZ * 60 / NACHWACHSEN);
         if (da[MELKERIN] && da[KAESER] && da[CHAUFFEURIN]) { boolean futter = da[FAHRER] || heu > 20; float liter = futter ? Math.min(6, kuehe * 60 / 70f) * 8.5f : kuehe * 60 / 90f * 5.4f; g += Math.min(1, liter / 20) * proKessel() * PRO_LAIB; } return Math.round(g / 10) * 10;
     }
+
+    /** Was er mit allen vier Angestellten brächte. */
+    public int mitAllen() { boolean[] alt = da.clone(); java.util.Arrays.fill(da, true); int g = proMinute(); System.arraycopy(alt, 0, da, 0, 4); return g; }
 
     /** Eine Runde Alltag. Gibt zurück, wie viel Geld gerade hereinkam oder als Lohn wegging. */
     int lauf(int kasse, float dt, Runnable fertig) {
