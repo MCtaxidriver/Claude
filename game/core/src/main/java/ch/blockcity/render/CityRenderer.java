@@ -65,6 +65,9 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     private final Material scheinMat = new Material("schein", ColorAttribute.createDiffuse(Color.WHITE), ColorAttribute.createEmissive(1f, .74f, .38f, 1),
             new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(true, GL20.GL_SRC_ALPHA, GL20.GL_ONE, 1f),
             new com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute(GL20.GL_LEQUAL, false));
+    /** Weicher Schatten, wo Hauswand und Boden zusammenkommen. Ohne ihn schweben Klötze. */
+    private final Material kontaktMat = new Material("kontakt", ColorAttribute.createDiffuse(Color.WHITE),
+            new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(true, GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA, 1f), new com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute(GL20.GL_LEQUAL, false));
     private boolean scheint; private float altX, altZ, vorX, vorZ; private int schub; // nach einem Sprung an einen anderen Ort baue ich kurz mit voller Kraft
     private final Color dayWin = new Color(0.27f, 0.37f, 0.54f, 1), nightWin = new Color(1f, 0.82f, 0.45f, 1);
     public float lodDistance = 190f;
@@ -129,6 +132,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             else if ("zier".equals(np.material.id)) np.material = zierMat;
             else if ("lamp".equals(np.material.id)) np.material = lampMat;
             else if ("schein".equals(np.material.id)) { np.material = scheinMat; np.enabled = scheint; }
+            else if ("kontakt".equals(np.material.id)) { np.material = kontaktMat; np.enabled = ch.blockcity.ui.Settings.effekte() > 0; }
             else if ("wasser".equals(np.material.id)) np.material = wasserMat;
             else if ("glas".equals(np.material.id)) np.material = glasMat;
         }
@@ -188,6 +192,16 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             int i = z * CHUNKS + x;
             if (instances[i] != null) batch.render(instances[i]);
             if (details[i] != null) { schmuck(details[i], false); batch.render(details[i]); } else if (fars[i] != null) batch.render(fars[i]);
+        }
+    }
+
+    /** Das Spiegelbild der Stadt: gleiche Stücke, aber weniger weit und nur in der Nähe mit Kleinteilen. Hier baue ich nichts neu. */
+    void spiegelbild(com.badlogic.gdx.graphics.g3d.ModelBatch batch, com.badlogic.gdx.graphics.g3d.Environment env, com.badlogic.gdx.graphics.PerspectiveCamera c, float weit, float nah) {
+        float b = CHUNK * CELL, mx = c.position.x, mz = c.position.z, h = b * .5f;
+        for (int z = Math.max(0, (int) ((mz - weit) / b)); z <= Math.min(CHUNKS - 1, (int) ((mz + weit) / b)); z++) for (int x = Math.max(0, (int) ((mx - weit) / b)); x <= Math.min(CHUNKS - 1, (int) ((mx + weit) / b)); x++) {
+            int i = z * CHUNKS + x; if (instances[i] == null || !c.frustum.boundsInFrustum(bounds[i])) continue; batch.render(instances[i], env);
+            float dx = Math.max(0, Math.abs((x + .5f) * b - mx) - h), dz = Math.max(0, Math.abs((z + .5f) * b - mz) - h); boolean fein = dx * dx + dz * dz < nah * nah && details[i] != null;
+            if (fein) { schmuck(details[i], false); batch.render(details[i], env); } else if (fars[i] != null) batch.render(fars[i], env);
         }
     }
 
@@ -321,7 +335,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             case 7 -> { if (b == null) { p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat); naechste(); break; } haus(b); dunkel = true; windows(b); dunkel = false; zeile++; } // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
             case 8 -> { if (b == null) { p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat); naechste(); break; } haus(b); windows(b); zeile++; }
             case 9 -> { for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); lamps(x, z); gerade(); } if (++zeile == CHUNK) naechste(); }
-            case 10 -> { if (city.roads != null) roadLamps(x0, z0); naechste(); }
+            case 10 -> { if (city.roads != null) roadLamps(x0, z0); if (bl != null) { p = mb.part("kontakt", GL20.GL_TRIANGLES, attr, kontaktMat); for (CityMap.Building k : bl) kontakt(k); } naechste(); }
             case 11 -> { if (b == null) { p = mb.part("schein", GL20.GL_TRIANGLES, attr, scheinMat); naechste(); break; } glow(b); zeile++; }
             case 12 -> {
                 for (int q = z0; q < z0 + CHUNK; q++) for (int x = x0; x < x0 + CHUNK; x++) if (city.tiles[idx(x, q)] == SIDEWALK && Mobiliar.art(city, x, q, mob) == Mobiliar.LATERNE) { hang(x, q); schein(mob[0] + mob[2] * .5f, mob[1] + mob[3] * .5f, .16f); gerade(); }
@@ -1339,6 +1353,23 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     }
 
     // ------------------------------------------------------------------ detail: leuchtende Teile (Lampen)
+
+    private void kontakt(CityMap.Building b) {
+        if (b.weg || inseln.eigen(b) || b.height < 4 || b.name != null && b.sign == 0) return;
+        float x0 = b.x0 * CELL, x1 = b.x1 * CELL, z0 = b.z0 * CELL, z1 = b.z1 * CELL, h = city.boden(x0 - 1, z0 - 1); if (Math.abs(city.boden(x1 + 1, z1 + 1) - h) > .02f || Math.abs(city.boden(x0 - 1, z1 + 1) - h) > .02f || Math.abs(city.boden(x1 + 1, z0 - 1) - h) > .02f || Math.abs(city.boden((x0 + x1) / 2, (z0 + z1) / 2) - h) > .02f) return;
+        float[] x = {x0, x1, x1, x0}, z = {z0, z0, z1, z1}; float r = 1.5f, y = h + .165f, o = .035f;
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) % 4; float nx = i == 1 ? 1 : i == 3 ? -1 : 0, nz = i == 0 ? -1 : i == 2 ? 1 : 0, ex = (x[i] < (x0 + x1) / 2 ? -1 : 1) * r, ez = (z[i] < (z0 + z1) / 2 ? -1 : 1) * r, fx = (x[j] < (x0 + x1) / 2 ? -1 : 1) * r, fz = (z[j] < (z0 + z1) / 2 ? -1 : 1) * r;
+            vier(x[i], y, z[i], .42f, x[j], y, z[j], .42f, x[j] + fx, y, z[j] + fz, 0, x[i] + ex, y, z[i] + ez, 0, 0, 1, 0);
+            float ax = x[i] + nx * o, az = z[i] + nz * o, bx = x[j] + nx * o, bz = z[j] + nz * o; vier(bx, h, bz, .4f, ax, h, az, .4f, ax, h + 2.4f, az, 0, bx, h + 2.4f, bz, 0, nx, 0, nz);
+        }
+    }
+    private void vier(float ax, float ay, float az, float a, float bx, float by, float bz, float b, float cx, float cy, float cz, float c, float dx, float dy, float dz, float d, float nx, float ny, float nz) {
+        // Beide Dreiecke in der Reihenfolge, in der die Vorderseite zur Normale zeigt
+        float ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az; boolean gut = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz > 0;
+        eck[0].setPos(ax, ay, az).setNor(nx, ny, nz).setCol(0, 0, .02f, a).setUV(null); eck[1].setPos(bx, by, bz).setNor(nx, ny, nz).setCol(0, 0, .02f, b).setUV(null); eck[2].setPos(cx, cy, cz).setNor(nx, ny, nz).setCol(0, 0, .02f, c).setUV(null); if (gut) p.triangle(eck[0], eck[1], eck[2]); else p.triangle(eck[0], eck[2], eck[1]);
+        eck[1].setPos(dx, dy, dz).setCol(0, 0, .02f, d); if (gut) p.triangle(eck[0], eck[2], eck[1]); else p.triangle(eck[0], eck[1], eck[2]);
+    }
 
     private void schein(float x, float z, float y) {
         final int n = 10;

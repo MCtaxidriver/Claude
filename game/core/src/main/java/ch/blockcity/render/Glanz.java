@@ -76,10 +76,10 @@ public final class Glanz {
     static String punkte(String s) {
         return s.replace("varying vec3 v_lightSpecular;", "varying HIGH vec3 v_lightSpecular;\nvarying vec3 v_sonne;\nuniform HIGH vec4 u_cameraPosition;")
                 .replace("uniform vec4 u_specularColor;", "uniform HIGH vec4 u_specularColor;")
-                .replace("vec3 specular = u_specularColor.rgb * v_lightSpecular;", "vec3 specular = vec3(0.0);")
+                .replace("vec3 specular = u_specularColor.rgb * v_lightSpecular;", "#if defined(fogFlag)\n\t\t\tvec3 specular = diffuse.rgb * lampenlicht(-v_lightSpecular, normal);\n\t\t#else\n\t\t\tvec3 specular = vec3(0.0);\n\t\t#endif")
                 // Schatten liegen auf dem Wasser nur schwach
                 .replace("(getShadow() * v_lightDiffuse + v_ambientLight)", "(mix(getShadow(), 1.0, clamp(u_specularColor.g, 0.0, 1.0) * 0.65) * v_lightDiffuse + v_ambientLight)")
-                .replace("void main() {", HILFE + "void main() {")
+                .replace("void main() {", "#if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)\n" + Licht.funktion("HIGH") + "#endif\n" + HILFE + "void main() {")
                 .replace("\t#ifdef fogFlag\n\t\tgl_FragColor.rgb = mix(", "\t#if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)\n\t\tgl_FragColor.rgb = glanz(gl_FragColor.rgb, normal);\n\t#endif\n\t#ifdef fogFlag\n\t\tgl_FragColor.rgb = mix(");
     }
 
@@ -87,6 +87,19 @@ public final class Glanz {
             #if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)
             HIGH float zufall(HIGH vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 4375.85); }
             vec3 himmel(float hoch) { return mix(u_fogColor.rgb, u_fogColor.rgb * vec3(0.46, 0.7, 0.98), clamp(hoch * 1.7, 0.0, 1.0)); }
+            uniform sampler2D u_spiegel;
+            uniform samplerCube u_wuerfel;
+            uniform HIGH mat4 u_spiegelMat;
+            uniform HIGH vec3 u_spiegelAn;
+            // Das kleine Spiegelbild, wo es zu dieser Höhe passt, sonst die gerechnete Himmelsfarbe
+            vec3 spiegelbild(vec3 sonst, HIGH float hoehe, vec2 welle) {
+                float da = u_spiegelAn.x * (1.0 - smoothstep(0.55, 1.1, abs(hoehe - u_spiegelAn.y)));
+                if (da <= 0.0) return sonst;
+                HIGH vec4 p = u_spiegelMat * vec4(-v_lightSpecular, 1.0);
+                HIGH vec2 u = p.xy / p.w * 0.5 + 0.5 + welle;
+                vec2 r = abs(u - 0.5);
+                return mix(sonst, texture2D(u_spiegel, u).rgb, da * (1.0 - smoothstep(0.46, 0.5, max(r.x, r.y))));
+            }
             vec3 glanz(vec3 farbe, vec3 normal) {
                 HIGH float weit = length(v_lightSpecular);
                 vec3 blick = v_lightSpecular / weit;
@@ -113,7 +126,7 @@ public final class Glanz {
                         HIGH vec2 q = ort.xz * 0.45;
                         float tief = smoothstep(0.35, 0.75, 0.5 + 0.25 * sin(q.x + 1.7 * sin(q.y * 0.6)) + 0.25 * sin(q.y * 1.3 + 1.3 * sin(q.x * 0.7)));
                         float s = (0.1 + 0.3 * tief + 0.45 * pow(1.0 - max(blick.y, 0.0), 3.0)) * u_specularColor.b * nahe;
-                        farbe = mix(farbe * (1.0 - 0.25 * u_specularColor.b * nahe), himmel(abs(blick.y)) * 0.9, s);
+                        farbe = mix(farbe * (1.0 - 0.3 * u_specularColor.b * nahe), spiegelbild(himmel(abs(blick.y)) * 0.9, -v_lightSpecular.y, vec2(zufall(k.xz) - 0.5, zufall(k.zx) - 0.5) * 0.012 * (1.0 - tief)), min(s * 1.35, 0.85));
                     }
                     return farbe;
                 }
@@ -127,23 +140,33 @@ public final class Glanz {
                     float nah = 1.0 / (1.0 + weit * 0.02);
                     vec2 g = (a * w1 + b * w2 * 0.7 + c * w3) * (0.075 * nah + 0.012);
                     vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
-                    float f = 0.05 + 0.62 * pow(1.0 - max(dot(n, blick), 0.0), 4.0);
+                    float f = 0.07 + 0.78 * pow(1.0 - max(dot(n, blick), 0.0), 3.4);
                     vec3 r = reflect(-blick, n);
                     float kamm = (w1 + w2 * 0.7 + w3) * 0.05 * nah;
-                    return mix(farbe * (0.92 + kamm * 2.0) + kamm * 0.12 * sonne, himmel(abs(r.y)), f) + vec3(1.0, 0.9, 0.68) * pow(max(dot(r, v_sonne), 0.0), 90.0) * sonne * 0.9;
+                    return mix(farbe * (0.92 + kamm * 2.0) + kamm * 0.12 * sonne, spiegelbild(himmel(abs(r.y)), -v_lightSpecular.y, -n.xz * vec2(0.22, 0.45) * nah), f) + vec3(1.0, 0.9, 0.68) * pow(max(dot(r, v_sonne), 0.0), 90.0) * sonne * 0.9;
                 }
                 if (u_specularColor.r < -1.5) { // Lack: nur der Himmel und ein Lichtpunkt der Sonne
                     vec3 l = reflect(-blick, normal);
-                    float s = 0.06 + 0.5 * pow(1.0 - max(dot(normal, blick), 0.0), 3.0);
-                    return mix(farbe, himmel(max(l.y, 0.0)), s * step(-0.05, l.y)) + vec3(1.0, 0.95, 0.85) * pow(max(dot(l, v_sonne), 0.0), 40.0) * sonne * 0.5;
+                    float s = 0.1 + 0.55 * pow(1.0 - max(dot(normal, blick), 0.0), 3.0);
+                    float w = u_spiegelAn.z;
+                    vec3 b = himmel(max(l.y, 0.0));
+                    if (w > 0.0) b = mix(b, textureCube(u_wuerfel, l).rgb, w);
+                    return mix(farbe, b, s * max(step(-0.05, l.y), w)) + vec3(1.0, 0.95, 0.85) * pow(max(dot(l, v_sonne), 0.0), 40.0) * sonne * 0.5;
                 }
                 float auto_ = step(u_specularColor.r, -0.5);
                 float h = mix(zufall(vec2(floor((ort.x + ort.z) * 0.34), floor(ort.y * 0.333))), 0.5, auto_);
+                if (u_specularColor.b > 0.02 && auto_ < 0.5) { // Nachts ist jedes Zimmer anders hell, warm oder kühl, und das Licht kommt von der Decke
+                    HIGH vec2 z = vec2(floor((ort.x + ort.z) * 0.34), floor(ort.y * 0.333));
+                    float z1 = zufall(z + 5.0), z2 = zufall(z.yx + 11.0), hoehe = fract(ort.y * 0.333);
+                    vec3 raum = mix(vec3(1.0, 0.93, 0.8), vec3(0.85, 0.96, 1.15), step(0.8, z2)) * (0.3 + 0.6 * z1) * (0.55 + 0.65 * hoehe);
+                    farbe = mix(farbe, farbe * raum, u_specularColor.b * max(1.0 - weit * 0.004, 0.35));
+                }
                 vec3 n = normalize(normal + (h - 0.5) * vec3(0.05, 0.07, 0.05));
                 vec3 r = reflect(-blick, n);
                 // Gegenüber stehen Häuser: Unten spiegelt sich eine Silhouette, darüber der Himmel
                 float haus = step(r.y, 0.05 + 0.24 * zufall(vec2(floor(atan(r.x, r.z) * 6.0), 3.0)));
                 vec3 bild = mix(himmel(r.y), u_fogColor.rgb * vec3(0.32, 0.36, 0.43), haus);
+                if (auto_ > 0.5 && u_spiegelAn.z > 0.0) bild = mix(bild, textureCube(u_wuerfel, r).rgb, u_spiegelAn.z);
                 float f = (0.2 + 0.1 * h + 0.55 * pow(1.0 - max(dot(n, blick), 0.0), 3.0)) * (1.0 - 0.9 * u_specularColor.b);
                 return mix(farbe, bild, f) + vec3(1.0, 0.92, 0.75) * pow(max(dot(r, v_sonne), 0.0), 120.0) * sonne * 1.2;
             }

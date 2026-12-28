@@ -19,7 +19,13 @@ import com.badlogic.gdx.utils.Disposable;
 public class WorldRenderer implements Disposable {
     /** Debug (BLOCKCITY_HOHL=1), siehe NetzScenario "hohl". */
     public static final boolean HOHL = System.getenv("BLOCKCITY_HOHL") != null;
-    public final ModelBatch batch = new ModelBatch(new com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider(lowLightConfig()), new ShaderSorter());
+    private final Licht licht = new Licht();
+    private final Spiegel spiegel = new Spiegel();
+    private final Spiegel.Zeichner stadtBatch = new Spiegel.Zeichner(new StadtShader.Quelle(lowLightConfig(), licht, spiegel));
+    public final ModelBatch batch = stadtBatch;
+    private Nachbild nachbild;
+    /** Auf langsamen Geräten lasse ich die Spiegelbilder weg, danach auch den letzten Schliff. */
+    static boolean sparen, schlicht;
     /** Nur 1 Richtungslicht, keine Punkt-/Spotlichter/Bones: schlankerer Shader. */
     private static com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config lowLightConfig() {
         com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config c = new com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config();
@@ -28,7 +34,8 @@ public class WorldRenderer implements Disposable {
         c.vertexShader = com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.getDefaultVertexShader()
                 .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;\n#ifdef specularFlag\nvarying vec3 v_sonne;\n#endif")
                 // Umgebungslicht: von oben heller als von der Seite und von unten, sonst verschwimmen Kanten im Schatten
-                .replace("vec3 ambientLight = u_ambientLight;", "vec3 ambientLight = u_ambientLight * (0.93 + 0.15 * normal.y + 0.06 * normal.x);")
+                .replace("vec3 ambientLight = u_ambientLight;", "vec3 ambientLight = u_ambientLight * (0.93 + 0.15 * normal.y + 0.06 * normal.x);\n#if defined(fogFlag) && !defined(specularFlag)\n\tambientLight += lampenlicht(pos.xyz - u_cameraPosition.xyz, normal);\n#endif")
+                .replace("void main() {", "#if defined(fogFlag) && defined(lightingFlag) && !defined(specularFlag)\n" + Licht.funktion("") + "#endif\nvoid main() {")
                 // Weit weg vom Kartenursprung ist die gemeinsame Matrix zu ungenau, dann flackern Scheiben vor der Wand. Darum zuerst die Kamera abziehen
                 .replace("uniform mat4 u_projViewTrans;", "uniform mat4 u_projViewTrans;\nuniform mat4 u_projTrans;\nuniform mat4 u_viewTrans;")
                 .replace("gl_Position = u_projViewTrans * pos;", "#ifdef cameraPositionFlag\n\tgl_Position = u_projTrans * vec4((u_viewTrans * vec4(pos.xyz - u_cameraPosition.xyz, 0.0)).xyz, 1.0);\n#else\n\tgl_Position = u_projViewTrans * pos;\n#endif")
@@ -54,7 +61,7 @@ public class WorldRenderer implements Disposable {
     private Fernsicht fern;
     private Himmel himmel;
     private Schatten schatten;
-    public void schattenNeu() { if (schatten != null) schatten.neu(); }
+    public void schattenNeu() { if (schatten != null) schatten.neu(); spiegel.neu(); if (nachbild != null) nachbild.neu(); }
     private final Vector3 gestirn = new Vector3();
     private float nacht;
     private final Color fernLicht = new Color();
@@ -113,7 +120,7 @@ public class WorldRenderer implements Disposable {
         else if (e >= -0.12f) tmpSky.set(SKY_TWI).lerp(SKY_DUSK, smooth(-0.12f, 0.04f, e));
         else tmpSky.set(SKY_NIGHT).lerp(SKY_TWI, smooth(-0.32f, -0.12f, e));
         tmpSun.set(SUN_NIGHT).lerp(SUN_DAY, day).lerp(SUN_DUSK, MathUtils.clamp(dusk * 0.6f, 0, 0.6f) * day);
-        float amb = 0.24f + 0.2f * day;
+        float amb = 0.28f + 0.17f * day;
         setLighting(tmpSky, amb, tmpSun);
         float side = MathUtils.cos(ang);                     // Ost->West
         float el = Math.max(0.25f, e);                       // nachts schwaches Mondlicht von oben
@@ -177,13 +184,15 @@ public class WorldRenderer implements Disposable {
     private float messZeit; private int messBilder;
     /** Schafft das Gerät keine 26 Bilder pro Sekunde, lasse ich zuerst den Glanz weg und danach den Schatten. Den Schatten kann man in den Einstellungen wieder anschalten. */
     private void tempoPruefen(GameWorld w) {
-        if (w.time < 20 || Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop || Glanz.aus && env.shadowMap == null) return;
+        if (w.time < 20 || Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop || Glanz.aus && sparen && schlicht && env.shadowMap == null) return;
         float dt = Gdx.graphics.getDeltaTime();
         if (dt > .5f) return; // Tab war weg oder das Handy gesperrt
         messZeit += dt; messBilder++;
         if (messZeit < 8) return;
         if (messBilder / messZeit < 26) {
-            if (!Glanz.aus) { Glanz.aus = true; w.toast("Einfachere Oberflächen, damit es flüssig läuft", 3f); }
+            if (!sparen && ch.blockcity.ui.Settings.effekte() > 0) { sparen = true; w.toast("Spiegelbilder aus, damit es flüssig läuft", 3f); }
+            else if (!schlicht && ch.blockcity.ui.Settings.effekte() > 0) { schlicht = true; w.toast("Einfacheres Bild, damit es flüssig läuft", 3f); }
+            else if (!Glanz.aus) { Glanz.aus = true; w.toast("Einfachere Oberflächen, damit es flüssig läuft", 3f); }
             else { ch.blockcity.ui.Settings.schatten = false; ch.blockcity.ui.Settings.save(); w.toast("Schatten ausgeschaltet, damit es flüssig läuft", 3f); }
         }
         messZeit = 0; messBilder = 0;
@@ -223,11 +232,14 @@ public class WorldRenderer implements Disposable {
         boolean schatt = !luftbild && w.city.keller == null && !ch.blockcity.innen.InnenSystem.kameraDrin && ctx.cam.position.y < 160 && sonnenkraft() > .06f;
         if (schatten == null) schatten = new Schatten();
         env.shadowMap = schatt && schatten.vorbereiten(w, city, ctx.cam.position, ctx.cam.direction, sun.direction, ch.blockcity.ui.Settings.schatten ? ch.blockcity.ui.Settings.quality : 0) ? schatten : null;
+        licht.sammeln(w, ctx.cam, Gdx.graphics.getDeltaTime());
+        stadtBatch.gemerkt.clear(); stadtBatch.licht.clear(); stadtBatch.merken = false;
         batch.begin(ctx.cam);
         long tc = ch.blockcity.debug.Profiler.t();
         boolean keller = w.city.keller != null; // unten in der Tiefgarage ist von der Stadt nichts zu sehen
         if (!H_CITY && !keller) city.render(ctx);
         ch.blockcity.debug.Profiler.addSystem(city, tc);
+        stadtBatch.merken = !keller && !ch.blockcity.innen.InnenSystem.kameraDrin;
         float vehMax = Math.min(ctx.viewDistance, ch.blockcity.ui.Settings.vehicleDistance());
         city.lodDistance = ch.blockcity.ui.Settings.detailDistance();
         for (Vehicle v : w.vehicles) {
@@ -281,15 +293,28 @@ public class WorldRenderer implements Disposable {
             ctx.env = env;
         }
         batch.end();
+        stadtBatch.merken = false;
         tempoPruefen(w);
         env.shadowMap = null;
         if (schatt) schatten.flache(w, ctx.cam, sun.direction, Math.min(.34f, sonnenkraft() * .55f));
         innen.tuerblick(w, ctx);
         if (schilder == null) schilder = new ch.blockcity.innen.Schilder();
         schilder.zeichnen(w, ctx, com.badlogic.gdx.Gdx.graphics.getDeltaTime(), 0.55f + 0.45f * MathUtils.clamp(MathUtils.sin((w.dayTime - 6f) / 12f * MathUtils.PI) * 2.5f, 0f, 1f));
+        boolean draussen = !keller && !ch.blockcity.innen.InnenSystem.kameraDrin && !luftbild;
+        if (!schlicht && !luftbild && ch.blockcity.ui.Settings.effekte() > 0) {
+            if (nachbild == null) nachbild = new Nachbild();
+            nachbild.zeichnen(ctx.cam, gestirn, sun.color, draussen ? MathUtils.clamp(1.25f - wetter * 2.5f, 0, 1) * smooth(.05f, .5f, sonnenkraft()) * (1 - nacht) : 0, draussen ? nacht : .35f);
+        }
+        if (draussen) spiegel.zeichnen(w, stadtBatch, env, ctx.cam, szene, Gdx.graphics.getDeltaTime(), ch.blockcity.weather.WeatherSystem.naesse);
         ctx.cam.near=vorher;
         if (luftbild) env.set(fog);
     }
+
+    /** Himmel und Stadt noch einmal für die Spiegelbilder, mit weniger Einzelheiten. */
+    private final Spiegel.Szene szene = new Spiegel.Szene() {
+        @Override public void himmel(com.badlogic.gdx.graphics.PerspectiveCamera c) { himmel.nochmal = true; himmel.zeichnen(c, sky, gestirn, sun.color, nacht, Math.min(1, ch.blockcity.weather.WeatherSystem.dark * 1.3f), smooth(.3f, .9f, ch.blockcity.weather.WeatherSystem.fogMul)); himmel.nochmal = false; fern.zeichnen(c, sky, fernLicht, fog.color.a, c.far); }
+        @Override public void stadt(com.badlogic.gdx.graphics.PerspectiveCamera c, float weit, float nah) { city.spiegelbild(batch, env, c, Math.min(weit, ctx.viewDistance), nah); }
+    };
 
     /** Fahrer sitzt sichtbar auf Motorrad/Boot: Figur an der Sitzposition, Beine/Arme nach vorn. */
     /** Steht jemand direkt vor der Kamera, sähe ich nur noch einen Hinterkopf. Dann zeichne ich ihn für den Moment nicht. */
@@ -334,6 +359,7 @@ public class WorldRenderer implements Disposable {
         if (fern != null) fern.dispose();
         if (himmel != null) himmel.dispose();
         if (schatten != null) schatten.dispose();
+        spiegel.dispose(); if (nachbild != null) nachbild.dispose();
         batch.dispose();
         city.dispose();
     }

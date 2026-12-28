@@ -1,0 +1,94 @@
+package ch.blockcity.render;
+
+import ch.blockcity.GameWorld;
+import ch.blockcity.city.CityMap;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g3d.Environment;
+import com.badlogic.gdx.graphics.g3d.ModelBatch;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.graphics.g3d.RenderableProvider;
+import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.badlogic.gdx.graphics.glutils.FrameBufferCubemap;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
+
+/**
+ * Echte Spiegelbilder. Für Wasser und nasse Strassen zeichne ich die Stadt klein und von unten gesehen noch einmal,
+ * für den Lack der Autos eine Seite eines Würfels rund um die Kamera pro Bild. Beides nur, wenn man es auch sieht.
+ */
+final class Spiegel {
+    /** Der Zeichner merkt sich, was ausser der Stadt im Bild war. Im Spiegelbild kommen dieselben Autos, Leute und Schiffe noch einmal. */
+    static final class Zeichner extends ModelBatch {
+        final Array<ModelInstance> gemerkt = new Array<>(false, 256); final Array<Environment> licht = new Array<>(false, 256); boolean merken;
+        Zeichner(com.badlogic.gdx.graphics.g3d.utils.ShaderProvider p) { super(p, new ShaderSorter()); }
+        @Override public void render(RenderableProvider r, Environment e) { if (merken && r instanceof ModelInstance m) { gemerkt.add(m); licht.add(e); } super.render(r, e); }
+    }
+    interface Szene { void himmel(PerspectiveCamera c); void stadt(PerspectiveCamera c, float weit, float nah); }
+
+    private FrameBuffer bild; private FrameBufferCubemap wuerfel;
+    private final PerspectiveCamera unten = new PerspectiveCamera(), rund = new PerspectiveCamera(90, 1, 1);
+    private final Matrix4 sicht = new Matrix4(), hilf = new Matrix4(); private final Vector3 v = new Vector3(), v2 = new Vector3();
+    private Texture leer; private Cubemap leerW;
+    private boolean zeichnet; private float an, ebene, warte, anW; private boolean wasser; private int takt, seite, seiten;
+
+    /** Nach dem Zurückkehren in die App sind die Bilder verloren. */
+    void neu() { if (bild != null) bild.dispose(); if (wuerfel != null) wuerfel.dispose(); bild = null; wuerfel = null; seiten = 0; an = anW = 0; }
+
+    void setzen(ShaderProgram s, com.badlogic.gdx.graphics.g3d.utils.RenderContext k, Camera c) {
+        if (leer == null) { Pixmap p = new Pixmap(1, 1, Pixmap.Format.RGB888); leer = new Texture(p); leerW = new Cubemap(p, p, p, p, p, p); p.dispose(); }
+        boolean da = !zeichnet && an > .01f && bild != null, w = !zeichnet && anW > .01f && wuerfel != null;
+        s.setUniformf("u_spiegelAn", da ? an : 0, ebene - c.position.y, w ? anW : 0);
+        if (s.hasUniform("u_spiegel")) s.setUniformi("u_spiegel", k.textureBinder.bind(da ? bild.getColorBufferTexture() : leer));
+        if (s.hasUniform("u_wuerfel")) s.setUniformi("u_wuerfel", k.textureBinder.bind(w ? wuerfel.getColorBufferTexture() : leerW));
+        if (da) s.setUniformMatrix("u_spiegelMat", hilf.set(sicht).translate(c.position));
+    }
+
+    private boolean wasserImBild(GameWorld w, PerspectiveCamera c) {
+        int cx = CityMap.cellOf(c.position.x), cz = CityMap.cellOf(c.position.z);
+        for (int r = 0; r <= 24; r += r < 6 ? 1 : 3) for (int i = -r; i <= r; i += r < 6 ? 1 : 3) for (int k = 0; k < 4; k++) {
+            int x = cx + (k == 0 ? i : k == 1 ? i : k == 2 ? -r : r), z = cz + (k == 0 ? -r : k == 1 ? r : i); if (w.city.tile(x, z) != CityMap.WATER) continue;
+            if (c.frustum.sphereInFrustum(CityMap.cellCenter(x), -.6f, CityMap.cellCenter(z), 6)) return true;
+        }
+        return false;
+    }
+
+    void zeichnen(GameWorld w, Zeichner b, Environment env, PerspectiveCamera c, Szene s, float dt, float naesse) {
+        int stufe = ch.blockcity.ui.Settings.effekte(); takt++;
+        boolean geht = stufe > 0 && !WorldRenderer.sparen && c.position.y < 140 && c.position.y > -.3f;
+        if (!geht) { an = Math.max(0, an - dt * 3); anW = Math.max(0, anW - dt * 3); return; }
+        if ((warte -= dt) <= 0) { warte = .4f; wasser = wasserImBild(w, c); }
+        boolean nass = naesse > .15f; float boden = w.city.boden(w.player.pos.x, w.player.pos.z);
+        boolean soll = wasser || nass && Math.abs(boden - w.player.pos.y) < 3 && c.position.y - boden < 40;
+        // Bei Regen spiegelt die Strasse, sonst das Wasser. Ein Bild hat nur eine Ebene
+        float ziel = nass && boden > -.3f && w.city.tileAt(w.player.pos.x, w.player.pos.z) != CityMap.WATER ? boden + .02f : -.6f;
+        if (Math.abs(ziel - ebene) > .4f) an = 0; if (soll) ebene = ziel;
+        an = soll ? Math.min(1, an + dt * 2.5f) : Math.max(0, an - dt * 2.5f);
+        com.badlogic.gdx.graphics.g3d.environment.ShadowMap schatten = env.shadowMap; env.shadowMap = null; zeichnet = true;
+        if (soll && takt % (stufe > 1 ? 2 : 3) == 0 && c.position.y > ebene + .2f) {
+            int bw = Math.max(64, Gdx.graphics.getBackBufferWidth() / (stufe > 1 ? 3 : 4)), bh = Math.max(64, Gdx.graphics.getBackBufferHeight() / (stufe > 1 ? 3 : 4));
+            if (bild == null || bild.getWidth() != bw || bild.getHeight() != bh) { if (bild != null) bild.dispose(); bild = new FrameBuffer(Pixmap.Format.RGB888, bw, bh, true); bild.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); bild.getColorBufferTexture().setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge); }
+            unten.fieldOfView = c.fieldOfView; unten.viewportWidth = c.viewportWidth; unten.viewportHeight = c.viewportHeight; unten.near = Math.max(.3f, c.near); unten.far = c.far;
+            unten.position.set(c.position.x, 2 * ebene - c.position.y, c.position.z); unten.direction.set(c.direction.x, -c.direction.y, c.direction.z); unten.up.set(-c.up.x, c.up.y, -c.up.z); unten.update();
+            bild.begin(); Gdx.gl.glClearColor(.5f, .6f, .7f, 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); s.himmel(unten);
+            b.merken = false; b.begin(unten); s.stadt(unten, stufe > 1 ? 330 : 220, stufe > 1 ? 130 : 70);
+            for (int i = 0; i < b.gemerkt.size; i++) { ModelInstance m = b.gemerkt.get(i); m.transform.getTranslation(v); if (v.len2() > 1 && v.dst2(c.position) > 130 * 130) continue; b.render(m, b.licht.get(i)); }
+            b.end(); bild.end(); sicht.set(unten.combined);
+        }
+        // Eine Seite des Würfels für die Autos
+        if (takt % (stufe > 1 ? 2 : 5) == 1) {
+            if (wuerfel == null) { wuerfel = new FrameBufferCubemap(Pixmap.Format.RGB888, stufe > 1 ? 128 : 64, stufe > 1 ? 128 : 64, true); wuerfel.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); }
+            v.set(w.player.pos).add(0, 1.6f, 0); Cubemap.CubemapSide q = Cubemap.CubemapSide.values()[seite];
+            rund.viewportWidth = rund.viewportHeight = wuerfel.getWidth(); rund.near = 2.6f; rund.far = c.far; rund.position.set(v); rund.direction.set(q.getDirection(v2)); rund.up.set(q.getUp(v2)); rund.update();
+            wuerfel.begin(); Gdx.gl.glFramebufferTexture2D(GL20.GL_FRAMEBUFFER, GL20.GL_COLOR_ATTACHMENT0, q.glEnum, wuerfel.getColorBufferTexture().getTextureObjectHandle(), 0);
+            Gdx.gl.glClearColor(.3f, .3f, .3f, 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); s.himmel(rund);
+            b.merken = false; b.begin(rund); s.stadt(rund, 200, 45); b.end(); wuerfel.end();
+            seite = (seite + 1) % 6; if (seiten < 6) seiten++;
+        }
+        anW = seiten >= 6 ? Math.min(1, anW + dt * 2) : 0;
+        zeichnet = false; env.shadowMap = schatten;
+    }
+    void dispose() { neu(); if (leer != null) { leer.dispose(); leerW.dispose(); } }
+}

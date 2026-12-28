@@ -30,7 +30,7 @@ final class Himmel {
             + " gl_FragColor=vec4(c,1.0); }";
     private final Mesh netz = new Mesh(true, 3, 0, new VertexAttribute(1, 2, "a_position"));
     private final ShaderProgram shader = new ShaderProgram(VERT, FRAG);
-    private float wind;
+    private float wind; boolean nochmal;
 
     Himmel() {
         netz.setVertices(new float[]{-1, -1, 3, -1, -1, 3});
@@ -40,7 +40,7 @@ final class Himmel {
     /** @param sicht 1 im Freien bei klarem Wetter, gegen 0 im Nebel */
     void zeichnen(PerspectiveCamera c, Color rand, Vector3 sonne, Color farbe, float nacht, float grau, float sicht) {
         if (!shader.isCompiled()) return;
-        wind += Gdx.graphics.getDeltaTime() * .12f;
+        if (!nochmal) wind += Gdx.graphics.getDeltaTime() * .12f;
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST); Gdx.gl.glDepthMask(false); Gdx.gl.glDisable(GL20.GL_CULL_FACE); Gdx.gl.glDisable(GL20.GL_BLEND);
         shader.bind();
         shader.setUniformMatrix("u_inv", c.invProjectionView);

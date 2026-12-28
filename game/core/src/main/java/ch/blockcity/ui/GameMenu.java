@@ -31,7 +31,7 @@ public class GameMenu implements Hud.Overlay {
     private final int[] bid = new int[24];
     private final boolean[] barrow = new boolean[24];
     private int nb;
-    private final String[] setLabels = new String[17];
+    private final String[] setLabels = new String[18];
     private boolean setDirty = true;
     private String[] statLines = new String[0];
     private float anim;
@@ -217,7 +217,7 @@ public class GameMenu implements Hud.Overlay {
     }
 
     /** Links Ton, Bild und Spiel, rechts alles zur Kamera und zum Gyroskop. */
-    private static final int[] SET_ORDNUNG = {0, 1, 4, 14, 7, 6, 5, 13, 16, 2, 3, 10, 11, 12, 15, 8, 9};
+    private static final int[] SET_ORDNUNG = {0, 1, 4, 14, 17, 7, 6, 5, 13, 16, 2, 3, 10, 11, 12, 15, 8, 9};
     private void changeSetting(int i, int d) {
         switch (i) {
             case 0: Settings.volume = Math.max(0f, Math.min(1f, Math.round((Settings.volume + d * 0.1f) * 10f) / 10f)); break;
@@ -232,6 +232,7 @@ public class GameMenu implements Hud.Overlay {
             case 9: Settings.gpsArrow = !Settings.gpsArrow; break;
             case 12: Settings.invertGyro = !Settings.invertGyro; break;
             case 14: Settings.schatten = !Settings.schatten; break;
+            case 17: Settings.effekte = !Settings.effekte; break;
             case 16: Settings.flughilfe = !Settings.flughilfe; break;
             case 15: Settings.invertFlug = !Settings.invertFlug; break;
             case 13: Settings.autosave = !Settings.autosave; break;
@@ -256,6 +257,7 @@ public class GameMenu implements Hud.Overlay {
         setLabels[12] = "GYRO OBEN/UNTEN: " + (Settings.invertGyro ? "UMGEKEHRT" : "NORMAL");
         setLabels[13] = "AUTOSPEICHERN: " + (Settings.autosave ? "AN" : "AUS");
         setLabels[14] = "SCHATTEN: " + (!Settings.schatten ? "AUS" : Settings.quality == 0 ? "ERST AB MITTEL" : "AN");
+        setLabels[17] = "SPIEGELUNG UND LICHT: " + (!Settings.effekte ? "AUS" : Settings.quality == 0 ? "ERST AB MITTEL" : "AN");
         setLabels[16] = "EINFACHES FLIEGEN: " + (Settings.flughilfe ? "AN" : "AUS");
         setLabels[15] = "RAKETE OBEN/UNTEN: " + (Settings.invertFlug ? "UMGEKEHRT" : "NORMAL");
         setDirty = false;
@@ -480,7 +482,7 @@ public class GameMenu implements Hud.Overlay {
                 if (setDirty) buildSettingLabels();
                 float h = H * 0.064f, g = H * 0.01f, colW = W * 0.44f, gap = W * 0.03f;
                 float y0 = H * 0.82f - h;
-                for (int n = 0; n < 17; n++) {
+                for (int n = 0; n < 18; n++) {
                     int i = SET_ORDNUNG[n], col = n < 9 ? 0 : 1, row = n % 9;
                     float x = col == 0 ? cx - gap / 2 - colW : cx + gap / 2;
                     btn(B_SET0 + i, setLabels[i], x, y0 - row * (h + g), colW, h, i == 0 || i == 2 || i == 4 || i == 11);
