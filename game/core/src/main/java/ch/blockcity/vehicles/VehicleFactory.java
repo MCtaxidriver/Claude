@@ -168,28 +168,33 @@ public final class VehicleFactory {
 
     /** Kampfpanzer: Wanne, Ketten mit Rollen und ein Turm (Knoten "turm"), der sich unabhängig dreht. */
     private static Model panzer(ModelBuilder mb, VehicleType t, Material paint, Material dark, Material tire, Material light, Material tail, Material smoke, Material flame) {
-        float L = t.length, W = t.width;
-        ShellBuilder s = new ShellBuilder();
-        Material fleck = mat("accent", 0.22f, 0.25f, 0.14f);
-        s.box(paint, 0, 0.95f, 0, W * 0.62f, 0.7f, L * 0.94f);
-        s.box(paint, 0, 1.32f, -L * 0.04f, W, 0.24f, L * 0.9f);
-        s.box(paint, 0, 1.12f, L * 0.45f, W * 0.62f, 0.4f, L * 0.1f);
+        float L = t.length, W = t.width; ShellBuilder s = new ShellBuilder(); Material fleck = mat("accent", 0.22f, 0.25f, 0.14f), stahl = mat("chrome", .42f, .43f, .42f), holz = mat("holz", .5f, .36f, .2f), hell = mat("hellgruen", .42f, .46f, .28f);
+        // Wanne mit schräger Front und schrägem Heck
+        s.box(paint, 0, .95f, 0, W * .6f, .62f, L * .86f); s.stumpf(paint, 0, 1.24f, 0, W * .98f, .26f, L * .96f, .06f, .62f, .12f); s.stumpf(paint, 0, .72f, L * .4f, W * .6f, .54f, L * .16f, 0, .12f, 0);
         for (int x = -1; x <= 1; x += 2) {
-            float kx = x * W * 0.4f;
-            s.box(tire, kx, 0.62f, 0, W * 0.2f, 1.02f, L * 0.74f); s.box(tire, kx, 0.74f, L * 0.4f, W * 0.2f, 0.72f, L * 0.12f); s.box(tire, kx, 0.74f, -L * 0.4f, W * 0.2f, 0.72f, L * 0.12f);
-            for (int k = 0; k < 6; k++) { float z = -L * 0.33f + k * L * 0.132f; s.box(paint, x * (W * 0.5f + 0.01f), 0.46f, z, 0.04f, 0.56f, 0.56f); s.box(dark, x * (W * 0.5f + 0.03f), 0.46f, z, 0.03f, 0.2f, 0.2f); }
-            s.box(fleck, x * (W * 0.5f + 0.005f), 1.32f, -L * 0.2f, 0.02f, 0.25f, 1.3f); s.box(fleck, x * (W * 0.5f + 0.005f), 1.32f, L * 0.22f, 0.02f, 0.25f, 0.8f);
-            s.box(light, x * W * 0.4f, 1.34f, L * 0.415f, 0.3f, 0.16f, 0.06f); s.box(tail, x * W * 0.4f, 1.34f, -L * 0.495f, 0.3f, 0.12f, 0.06f);
+            float kx = x * W * .4f, kb = W * .2f; // Kette als geschlossenes Band: unten gerade, vorn und hinten rund hochgezogen
+            s.box(tire, kx, .09f, 0, kb, .12f, L * .66f); s.box(tire, kx, 1.08f, 0, kb, .1f, L * .78f);
+            for (int e = -1; e <= 1; e += 2) { s.scheibe(tire, kx - kb / 2, .74f, e * L * .41f, .4f, kb); s.scheibe(stahl, kx + x * kb / 2 - .02f, .74f, e * L * .41f, .27f, .05f); s.scheibe(dark, kx + x * kb / 2 + .01f, .74f, e * L * .41f, .1f, .05f); for (int k = 0; k < 4; k++) s.box(tire, kx, .14f + k * .13f, e * (L * .335f + k * .105f), kb, .17f, .2f); }
+            for (int k = 0; k < 24; k++) { float z = -L * .32f + k * L * .64f / 23; s.box(dark, kx, .035f, z, kb + .03f, .05f, .1f); } // Kettenglieder
+            for (int k = 0; k < 6; k++) { float z = -L * .3f + k * L * .12f; s.scheibe(tire, kx - kb * .45f, .46f, z, .33f, kb * .9f); s.scheibe(paint, kx + x * kb * .45f - .02f, .46f, z, .24f, .05f); s.scheibe(stahl, kx + x * kb * .45f + .01f, .46f, z, .1f, .05f); }
+            for (int k = 0; k < 6; k++) s.box(k % 3 == 1 ? fleck : paint, x * (W * .5f + .01f), 1.14f, -L * .375f + k * L * .15f, .06f, .36f, L * .143f); // Schürzen
+            s.box(dark, x * W * .38f, 1.4f, L * .44f, .42f, .26f, .1f); s.box(light, x * W * .38f, 1.41f, L * .452f, .26f, .16f, .06f); s.box(tail, x * W * .4f, 1.28f, -L * .488f, .3f, .12f, .05f); s.box(stahl, x * W * .22f, 1.0f, L * .475f, .14f, .16f, .16f);
+            s.box(hell, x * W * .42f, 1.56f, -L * .1f, W * .13f, .16f, 1.5f); // Staukisten
         }
-        s.box(fleck, W * 0.2f, 1.445f, L * 0.26f, 1f, 0.02f, 0.9f); s.box(dark, 0, 1.46f, -L * 0.36f, W * 0.55f, 0.05f, L * 0.16f);
+        s.box(holz, W * .33f, 1.56f, L * .16f, .07f, .06f, 1.3f); s.box(stahl, W * .33f, 1.57f, L * .27f, .2f, .05f, .24f); s.box(fleck, -W * .2f, 1.505f, L * .27f, .9f, .02f, .8f); s.box(dark, W * .1f, 1.54f, L * .33f, .5f, .1f, .4f); s.box(stahl, W * .1f, 1.6f, L * .36f, .4f, .06f, .06f); // Luke des Fahrers
+        for (int k = 0; k < 7; k++) s.box(dark, 0, 1.52f, -L * .28f - k * .2f, W * .52f, .06f, .1f); s.box(stahl, -W * .3f, 1.62f, -L * .4f, .22f, .2f, .9f); s.box(dark, -W * .3f, 1.62f, -L * .475f, .16f, .14f, .06f); // Motorgitter und Auspuff
         s.build(mb, "shell");
-        com.badlogic.gdx.graphics.g3d.model.Node n = mb.node(); n.id = "turm"; n.translation.set(0, 1.44f, -0.25f);
+        com.badlogic.gdx.graphics.g3d.model.Node n = mb.node(); n.id = "turm"; n.translation.set(0, 1.5f, -.25f);
+        // Turm: Keil vorn, Kasten hinten, langes Rohr mit Rauchabsauger und Mündungsbremse
         MeshPartBuilder b = mb.part("turmP", GL20.GL_TRIANGLES, Models.ATTR, paint);
-        BoxShapeBuilder.build(b, 0, 0.34f, -0.1f, 2.1f, 0.62f, 2.6f); BoxShapeBuilder.build(b, 0, 0.3f, 1.35f, 1.4f, 0.46f, 0.4f); BoxShapeBuilder.build(b, 0, 0.32f, 2.9f, 0.24f, 0.24f, 2.9f);
+        BoxShapeBuilder.build(b, 0, .34f, -.5f, 2.3f, .6f, 2); BoxShapeBuilder.build(b, 0, .34f, .7f, 2, .56f, .5f); BoxShapeBuilder.build(b, 0, .34f, 1.1f, 1.6f, .5f, .4f); BoxShapeBuilder.build(b, 0, .34f, 1.42f, 1, .44f, .34f); BoxShapeBuilder.build(b, 0, .36f, 3f, .2f, .2f, 3.1f); BoxShapeBuilder.build(b, 0, .36f, 2.7f, .3f, .3f, .7f); BoxShapeBuilder.build(b, .5f, .78f, -.4f, .78f, .3f, .78f); BoxShapeBuilder.build(b, -.55f, .7f, -.5f, .66f, .14f, .66f);
         b = mb.part("turmF", GL20.GL_TRIANGLES, Models.ATTR, fleck);
-        BoxShapeBuilder.build(b, -0.6f, 0.66f, -0.5f, 0.7f, 0.03f, 1.1f); BoxShapeBuilder.build(b, 1.055f, 0.34f, 0.3f, 0.02f, 0.5f, 0.9f); BoxShapeBuilder.build(b, -1.055f, 0.34f, -0.6f, 0.02f, 0.5f, 0.9f);
+        BoxShapeBuilder.build(b, -.6f, .65f, -1.1f, .7f, .02f, .5f); for (int x = -1; x <= 1; x += 2) { BoxShapeBuilder.build(b, x * 1.17f, .36f, x * .3f - .3f, .06f, .44f, .9f); for (int k = 0; k < 3; k++) BoxShapeBuilder.build(b, x * 1.12f, .5f, .56f + k * .14f, .2f, .1f, .1f); }
         b = mb.part("turmD", GL20.GL_TRIANGLES, Models.ATTR, dark);
-        BoxShapeBuilder.build(b, 0, 0.32f, 4.42f, 0.36f, 0.36f, 0.42f); BoxShapeBuilder.build(b, 0.5f, 0.72f, -0.4f, 0.62f, 0.14f, 0.62f); BoxShapeBuilder.build(b, -0.8f, 1.1f, -1.2f, 0.04f, 1.5f, 0.04f); BoxShapeBuilder.build(b, 0, 0.3f, -1.5f, 1.7f, 0.4f, 0.3f);
+        BoxShapeBuilder.build(b, 0, .36f, 4.62f, .32f, .3f, .44f); BoxShapeBuilder.build(b, 0, .36f, 4.62f, .4f, .16f, .3f); BoxShapeBuilder.build(b, .5f, .95f, -.4f, .62f, .06f, .62f); BoxShapeBuilder.build(b, .5f, .8f, .02f, .5f, .12f, .06f); BoxShapeBuilder.build(b, -.8f, 1.3f, -1.3f, .035f, 1.5f, .035f); BoxShapeBuilder.build(b, .9f, 1.1f, -1.3f, .035f, 1.1f, .035f); BoxShapeBuilder.build(b, -.55f, .8f, -.5f, .5f, .06f, .5f);
+        BoxShapeBuilder.build(b, .5f, 1.13f, .1f, .09f, .1f, 1.1f); BoxShapeBuilder.build(b, .5f, 1.08f, -.3f, .16f, .2f, .5f); BoxShapeBuilder.build(b, .72f, 1.08f, -.2f, .22f, .2f, .26f); // Maschinengewehr
+        for (int k = 0; k < 3; k++) BoxShapeBuilder.build(b, 0, .14f + k * .2f, -2.05f, 2.1f, .04f, .04f); for (int k = -3; k <= 3; k++) BoxShapeBuilder.build(b, k * .34f, .34f, -2.05f, .04f, .44f, .04f); for (int x = -1; x <= 1; x += 2) BoxShapeBuilder.build(b, x * 1.03f, .34f, -1.78f, .04f, .44f, .56f);
+        b = mb.part("turmH", GL20.GL_TRIANGLES, Models.ATTR, hell); BoxShapeBuilder.build(b, -.4f, .32f, -1.8f, .9f, .34f, .4f); BoxShapeBuilder.build(b, .55f, .28f, -1.8f, .7f, .26f, .4f);
         for (int i = 0; i < 3; i++) box(mb, "smoke" + i, smoke, 0, 1.6f, -L * 0.3f, 0.6f, 0.6f, 0.6f);
         for (int i = 0; i < 2; i++) box(mb, "flame" + i, flame, 0, 1.6f, 0, 0.5f, 0.5f, 0.5f);
         return mb.end();
@@ -313,7 +318,17 @@ public final class VehicleFactory {
                     s.paar(glass,W*.49f,top+ch*.72f,-L*.13f,.06f,.46f,L*.24f);
                     s.paar(accent,W*.49f,top+ch+.06f,-L*.16f,.16f,.19f,L*.66f);
                 }
-                if (t.id.equals("ambulance")) { // Kreuze
+                Material zier = mat("zier", .3f, .3f, .32f);
+                for (int sx = -1; sx <= 1; sx += 2) { // Schiene der Schiebetür, Griffe, Falz im Blech, Scharniere der Hecktüren
+                    s.box(zier, sx * (W * .49f + .012f), top + ch * .06f, -L * .3f, .03f, .035f, L * .34f); s.box(chrome, sx * (W * .49f + .03f), top + ch * .1f, L * .06f, .035f, .16f, .05f); if (!t.id.equals("ferien") && !t.id.equals("ambulance")) for (int k = 0; k < 3; k++) s.box(zier, sx * (W * .49f + .004f), top + ch * .55f, -L * .02f - k * L * .17f, .012f, ch * .6f, .02f);
+                    for (int k = 0; k < 2; k++) s.box(chrome, sx * W * .47f, top + ch * (.2f + k * .55f), -L / 2f - .015f, .08f, .07f, .03f); s.box(chrome, sx * .1f, top + ch * .1f, -L / 2f - .03f, .04f, .26f, .04f); s.box(glass, sx * W * .23f, top + ch * .7f, -L / 2f - .006f, W * .3f, ch * .34f, .02f); s.box(zier, sx * W * .36f, top + ch + .02f, -L * .16f, .05f, .05f, L * .6f);
+                }
+                s.box(zier, 0, y0 + bh * .14f, -L / 2f - .07f, W * .9f, .07f, .16f);
+                if (t.id.equals("van")) { for (int k = 0; k < 4; k++) s.box(zier, 0, top + ch + .06f, -L * .4f + k * L * .16f, W * .74f, .04f, .06f); s.box(chrome, W * .18f, top + ch + .12f, -L * .16f, .05f, .06f, L * .58f); s.box(chrome, W * .32f, top + ch + .12f, -L * .16f, .05f, .06f, L * .58f); for (int k = 0; k < 9; k++) s.box(chrome, W * .25f, top + ch + .12f, -L * .43f + k * L * .068f, W * .14f, .04f, .04f); } // Leiter auf dem Dach
+                if (t.id.equals("ambulance")) { // Koffer mit Schachbrett, Blaulichtbalken, Kreuze
+                    Material gelb = mat("ngelb", .92f, .95f, .2f), weiss = mat("weiss", .95f, .95f, .94f); s.stumpf(weiss, 0, top + ch - .02f, -L * .17f, W * 1.02f, .2f, L * .68f, .08f, .1f, .06f);
+                    for (int sx = -1; sx <= 1; sx += 2) { for (int k = 0; k < 14; k++) for (int q = 0; q < 2; q++) s.box((k + q) % 2 == 0 ? gelb : accent, sx * (W / 2f + .006f), y0 + bh * .56f + q * .17f, -L * .47f + k * L * .066f, .014f, .17f, L * .066f); s.box(glass, sx * (W * .49f + .01f), top + ch * .72f, -L * .02f, .02f, ch * .3f, L * .13f); s.box(barBm, sx * W * .4f, top + ch + .22f, -L * .47f, .22f, .12f, .14f); s.box(light, sx * (W * .5f + .02f), top + ch + .05f, -L * .3f, .05f, .1f, .3f); s.box(dark, sx * W * .3f, bumpY + bumpH * .8f, frontZ + .08f, .16f, .12f, .05f); }
+                    for (int k = -2; k <= 2; k++) for (int q = 0; q < 2; q++) s.box((k + q & 1) == 0 ? gelb : accent, k * W * .18f, y0 + bh * .62f + q * .17f, -L / 2f - .012f, W * .18f, .17f, .014f); s.box(accent, 0, top + .1f, L * .455f, W * .7f, .02f, .12f);
                     for (int sx = -1; sx <= 1; sx += 2) {
                         s.box(accent, sx * (W * 0.49f + 0.012f), top + ch * 0.55f, -L * 0.2f, 0.02f, 0.5f, 0.14f);
                         s.box(accent, sx * (W * 0.49f + 0.012f), top + ch * 0.55f, -L * 0.2f, 0.02f, 0.14f, 0.5f);
