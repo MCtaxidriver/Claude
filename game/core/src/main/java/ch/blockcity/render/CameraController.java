@@ -136,7 +136,7 @@ public class CameraController {
             w.toast(Settings.firstPerson ? "Ego-Perspektive" : "Kamera hinter der Figur", 1.2f);
         }
         boolean fp = firstPerson(w);
-        float sens = 0.005f * Settings.sensitivity * (0.4f + 0.6f * aimZoom);
+        float sens = 0.005f * Settings.sensitivity * (aimZoom < .4f ? .1f + aimZoom * .7f : 0.4f + 0.6f * aimZoom);
         if (w.controls.lookDX != 0 || w.controls.lookDY != 0 || w.player.vehicle instanceof ch.blockcity.netz.Geist && w.controls.fire) sinceLook = 0; else sinceLook += dt;
         yaw -= w.controls.lookDX * sens;
         float dy = w.controls.lookDY * sens * (Settings.invertLook ? -1f : 1f);
@@ -265,9 +265,10 @@ public class CameraController {
 
     /** Ego-Perspektive aktiv (nicht im Orbit, nicht bei fester Minigame-Kamera, nicht tot). */
     public boolean firstPerson(GameWorld w) {
-        return Settings.firstPerson && !orbit && !override && !w.player.dead;
+        return (Settings.firstPerson || fernrohr(w)) && !orbit && !override && !w.player.dead;
     }
 
+    private static boolean fernrohr(GameWorld w) { if (w.player.vehicle != null) return false; ch.blockcity.combat.WeaponSystem s = ch.blockcity.combat.WeaponSystem.get(w); return s != null && s.fernrohr(); }
     private final Vector3 eye = new Vector3();
 
     /**

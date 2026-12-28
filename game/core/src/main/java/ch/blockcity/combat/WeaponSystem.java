@@ -265,7 +265,14 @@ public class WeaponSystem implements GameSystem, GameListener {
     }
 
     /** Zoomfaktor fuers Sichtfeld im Zielmodus (Scharfschuetzengewehr zoomt staerker). */
-    private float aimZoom(Weapon wpn) { return wpn.id == Weapon.SNIPER ? 0.3f : wpn.isMelee() ? 0.86f : 0.68f; }
+    private float aimZoom(Weapon wpn) { return wpn.id == Weapon.SNIPER ? 0.19f : wpn.isMelee() ? 0.86f : 0.68f; }
+
+    /** Schaue ich gerade durchs Zielfernrohr? Dann sitzt die Kamera am Auge. */
+    public boolean fernrohr() { return aimMode && current == Weapon.SNIPER && !reloading && shopOpen == null; }
+    /** Zählt jeden Schuss, damit ein Auftrag merkt, dass ich danebengeschossen habe. */
+    public int schuesse;
+    /** Nimmt eine geliehene Waffe wieder weg. */
+    public void zurueckgeben(int id) { if (id <= 0 || id >= N) return; owned[id] = false; clip[id] = reserve[id] = 0; if (current == id) { current = Weapon.FISTS; aimMode = reloading = false; } }
 
     /** Am Schiessstand ist die Pistole geliehen. Hier steht meine eigene Munition für den Spielstand, -1 ohne eigene Pistole, -2 ausserhalb. */
     public int eigenePistole = -2;
@@ -604,7 +611,7 @@ public class WeaponSystem implements GameSystem, GameListener {
             return;
         }
         if (!ch.blockcity.activities.Cheats.ammo) clip[current]--;
-        cooldown = wpn.interval;
+        schuesse++; cooldown = wpn.interval;
         if (wpn.kind == Weapon.ROCKET) {
             launchRocket(w, p, muzzle, dir, wpn);
             effects.muzzleFlash(muzzle, dir, wpn.id);

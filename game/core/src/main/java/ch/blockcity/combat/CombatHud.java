@@ -64,6 +64,23 @@ public class CombatHud implements Hud.Overlay {
         return true; // Menü schluckt alle Touches
     }
 
+    public static void fernrohr(GameWorld w, ShapeRenderer sh, float W, float H, float s) { WeaponSystem ws = WeaponSystem.get(w); if (ws != null && ws.fernrohr() && ws.crosshair && w.player.vehicle == null && !w.player.dead) fernrohr(sh, W, H, s, ws); }
+    /** Zielfernrohr: runder Ausschnitt, feines Kreuz mit Strichen und roter Punkt, sobald jemand im Kreuz steht. */
+    private static void fernrohr(ShapeRenderer sh, float W, float H, float s, WeaponSystem ws) {
+        float cx = W * WeaponSystem.CROSS_X, cy = H * WeaponSystem.CROSS_Y, r = H * .42f; int n = 64;
+        sh.setColor(.015f, .02f, .025f, .97f); sh.rect(0, 0, cx - r, H); sh.rect(cx + r, 0, W - cx - r, H); sh.rect(cx - r, cy + r, 2 * r, H - cy - r); sh.rect(cx - r, 0, 2 * r, cy - r);
+        for (int i = 0; i < n; i++) { // Ecken zwischen Quadrat und Kreis füllen
+            float a = i * com.badlogic.gdx.math.MathUtils.PI2 / n, b = (i + 1) * com.badlogic.gdx.math.MathUtils.PI2 / n, ax = cx + r * com.badlogic.gdx.math.MathUtils.cos(a), ay = cy + r * com.badlogic.gdx.math.MathUtils.sin(a), bx = cx + r * com.badlogic.gdx.math.MathUtils.cos(b), by = cy + r * com.badlogic.gdx.math.MathUtils.sin(b), m = (a + b) / 2;
+            float ex = cx + Math.signum(com.badlogic.gdx.math.MathUtils.cos(m)) * r, ey = cy + Math.signum(com.badlogic.gdx.math.MathUtils.sin(m)) * r; sh.triangle(ax, ay, bx, by, ex, ey);
+            sh.setColor(.12f, .14f, .16f, 1); sh.rectLine(ax, ay, bx, by, 5 * s); sh.setColor(.015f, .02f, .025f, .97f);
+        }
+        boolean z = ws.target != null; sh.setColor(0, 0, 0, .8f); float d = 1.3f * s, l = 14 * s; sh.rect(cx - r, cy - d / 2, r - l, d); sh.rect(cx + l, cy - d / 2, r - l, d); sh.rect(cx - d / 2, cy - r, d, r - l); sh.rect(cx - d / 2, cy + l, d, r - l);
+        for (int i = 1; i < 7; i++) { float q = l + i * (r - l) / 7, t = (i % 2 == 0 ? 6 : 4) * s; sh.rect(cx - q, cy - t, d, 2 * t); sh.rect(cx + q, cy - t, d, 2 * t); sh.rect(cx - t, cy - q, 2 * t, d); }
+        sh.rect(cx - r, cy - 2.5f * s, r * .4f, 5 * s); sh.rect(cx + r * .6f, cy - 2.5f * s, r * .4f, 5 * s); sh.rect(cx - 2.5f * s, cy - r, 5 * s, r * .4f);
+        sh.setColor(1, z ? .15f : .35f, z ? .1f : .3f, z ? 1 : .6f); sh.circle(cx, cy, (z ? 3.2f : 2) * s, 12);
+        if (ws.hitMarker > 0 || ws.hitMarkerKill > 0) { if (ws.hitMarkerKill > 0) sh.setColor(1f, 0.15f, 0.1f, 1f); else sh.setColor(1f, 1f, 1f, 1f); float g = 20 * s; for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) sh.rectLine(cx + i * g, cy + k * g, cx + i * g * .5f, cy + k * g * .5f, 2.6f * s); }
+    }
+
     private static final Color RED = new Color();
     private WeaponSystem lastWs;
     private final TouchControls.MenuTouchHandler handler = this::onMenuTouch;
@@ -124,7 +141,8 @@ public class CombatHud implements Hud.Overlay {
         if (live && ws.shopOpen == null) {
             sh.begin(ShapeRenderer.ShapeType.Filled);
             // Fadenkreuz: fest auf dem Bildschirm (leicht ueber der Mitte)
-            if (ws.crosshair) {
+            if (ws.fernrohr() && ws.crosshair && w.player.vehicle == null) { }
+            else if (ws.crosshair) {
                 float cx = W * WeaponSystem.CROSS_X, cy = H * WeaponSystem.CROSS_Y;
                 float g = (ws.firing ? 10f : 6f) * s, l = 8f * s, th = 1.8f * s;
                 boolean onT = ws.target != null;

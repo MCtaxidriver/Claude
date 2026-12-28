@@ -59,8 +59,8 @@ public class MissionHud implements Hud.Overlay {
             float bw = Math.min(W * 0.5f, 520f * s), bx = (W - bw) / 2f;
             // Nicht ueber Geld/Sterne (rechts oben, Anker W-0.53H) und Minimap (links) legen
             float moneyLeft = W - hud.safeX() - 0.53f * H - hud.textWidth("CHF 0'000'000", 1.25f) - 8 * s;
-            float minX = Math.max(hud.miniX + hud.miniSize, Math.max(30 * s, hud.safeX() + 14 * s) + 100 * s) + 10 * s;
-            if (bx + bw > moneyLeft) { bx = Math.max(minX, moneyLeft - bw); bw = Math.min(bw, moneyLeft - bx); }
+            float minX = Math.max(hud.miniX + hud.miniSize, Math.max(30 * s, hud.safeX() + 14 * s) + 100 * s) + 10 * s; minX = Math.max(minX, hud.safeX() + .43f * H); // rechts neben dem Knopf 1P
+            if (bx < minX) bx = minX; if (bx + bw > moneyLeft) { bx = Math.max(minX, moneyLeft - bw); bw = Math.min(bw, moneyLeft - bx); }
             // Lange Aufträge brechen um, statt unlesbar klein zu werden
             if (!m.objective.equals(auftrag) || bw != auftragBreite) { auftrag = m.objective; auftragBreite = bw; zeilen = ch.blockcity.story.StoryHud.umbruch(hud, m.objective, bw - 16 * s, 0.75f); }
             boolean unten = m.timer >= 0 || m.hasTarget;

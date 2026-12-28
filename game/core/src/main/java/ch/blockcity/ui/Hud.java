@@ -239,6 +239,7 @@ public class Hud implements Disposable {
 
             // Balken und Touch-Knöpfe
             shapes.begin(ShapeRenderer.ShapeType.Filled);
+            ch.blockcity.combat.CombatHud.fernrohr(w, shapes, W, H, s); // zuerst, damit alle Knöpfe darüber liegen
             // Balken unter der Minimap: Leben (rot) + Weste (blau) nebeneinander, darunter Fahrzeug-Leben (orange)
             float msz = 95 * s, bx = Math.max(10 * s, touch.safeX), by = H - 30 * s - msz - 36 * s, bh = 8 * s;
             boolean arm = w.player.armor > 0;
