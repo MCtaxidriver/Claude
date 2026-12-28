@@ -203,7 +203,7 @@ public final class Heimat implements GameSystem, Hud.Overlay {
         if (spiel == 0 || w.paused) return;
         float W = hud.W(), H = hud.H(), b = W * .46f, x = (W - b) / 2, y = H * .2f, h = H * .045f;
         String t = spiel == SCHWINGEN ? GEGNER[Math.min(rang, 4)].toUpperCase(java.util.Locale.ROOT) + "   DU " + gut + " : " + schlecht : spiel == APFEL ? "SCHUSS " + Math.min(5, runde + (pause > 0 && wurf >= 0 ? 0 : 1)) + " VON 5   TREFFER " + gut : (runde == 0 ? "ANLAUF" : "STOSS") + "   REKORD " + String.valueOf(weit).replace('.', ',') + " M";
-        PhoneApp.box(hud, x - H * .01f, y - H * .01f, b + H * .02f, h * 3.2f, 0, 0, 0, .7f);
+        PhoneApp.box(hud, x - H * .01f, y - H * .01f, b + H * .02f, h * 3.2f, .05f, .07f, .1f, .8f);
         hud.drawText(t, W / 2, y + h * 2.7f, .8f, Color.WHITE, 1);
         if (!meldung.isEmpty()) hud.drawText(meldung, W / 2, H * .72f, 1.4f, GOLD, 1);
         if (pause > 0) return;

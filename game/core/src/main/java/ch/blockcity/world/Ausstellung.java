@@ -207,9 +207,7 @@ public final class Ausstellung implements GameSystem {
             float z = -19 + i * 13; int f = new int[]{0xd02a2a, 0x2a68b0, 0xf0c030, 0x2f8a4c}[i];
             b.rohr(0xc8ccd0, s * 24, 0, z, .1f, 6.4f, .06f, 7).q(f, s * 24 - s * .75f, 5.6f, z, 1.4f, 1.3f, .06f).q(0xffffff, s * 24 - s * .75f, 5.6f, z, .8f, .24f, .08f).q(0xffffff, s * 24 - s * .75f, 5.6f, z, .24f, .8f, .08f);
             float q = z + 6.5f;
-            b.q(0x8a5a30, s * 23.6f, .5f, q, .5f, .1f, 2).q(0x8a5a30, s * 23.9f, .85f, q, .08f, .45f, 2).q(0x404448, s * 23.6f, .25f, q, .4f, .5f, .12f);
-            b.q(0x7a7268, s * 5.2f, .35f, z + 6, 1.1f, .7f, 1.1f).q(0x4c9a40, s * 5.2f, .85f, z + 6, .95f, .45f, .95f);
-            for (int k = 0; k < 4; k++) b.q(f, s * 5.2f - .28f + k % 2 * .56f, 1.12f, z + 5.72f + k / 2 * .56f, .24f, .16f, .24f);
+            ch.blockcity.city.Moebel.bank(b, s * 23.6f, 0, q, -90 * s); ch.blockcity.city.Moebel.baue(b, ch.blockcity.city.Mobiliar.KUEBEL, i, s * 5.2f, 0, z + 6, 0);
         }
         for (float[] p : PLATZ) if (p[0] != 0) b.q(0x6a3a34, p[0], .09f, p[1], 8.6f, .1f, 13).q(0x7c4840, p[0], .11f, p[1], 8, .1f, 12.4f);
         // Dampflok auf Schienen

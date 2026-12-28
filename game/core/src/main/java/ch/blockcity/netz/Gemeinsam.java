@@ -90,7 +90,7 @@ public final class Gemeinsam {
             hud.drawText((rechts ? "" : "< ") + t + (rechts ? " >" : ""), x, ty, .65f, m.farbe, rechts ? 2 : 0);
         }
     }
-    private static void balken(Hud hud, String t, float x, float y, Color c) { float h = hud.textHeight(.85f), b = hud.textWidth(t, .85f); ch.blockcity.activities.PhoneApp.box(hud, x - b / 2 - h, y - h * 1.5f, b + 2 * h, h * 2.1f, .05f, .07f, .11f, .85f); hud.drawText(t, x, y, .85f, c, 1); }
+    private static void balken(Hud hud, String t, float x, float y, Color c) { float h = hud.textHeight(.85f), b = hud.textWidth(t, .85f); ch.blockcity.activities.PhoneApp.box(hud, x - b / 2 - h, y - h * 1.5f, b + 2 * h, h * 2.1f, .05f, .07f, .1f, .8f); hud.drawText(t, x, y, .85f, c, 1); }
     /** Balken unter dem Namen: grün Leben, orange das Auto. */
-    static void leben(Hud hud, Mitspieler m, float x, float y, float gr) { float b = 46 * hud.scale * gr, h = 4 * hud.scale * gr, k = MathUtils.clamp(m.health / Math.max(1, m.maxHealth), 0, 1); hud.box(x - b / 2 - 1, y - 1, b + 2, h + 2, 0, 0, 0, .6f); hud.box(x - b / 2, y, b * k, h, k < .35f ? 1 : .3f, k < .35f ? .3f : .9f, .35f, 1); if (m.geist != null) { y -= h + 3; hud.box(x - b / 2 - 1, y - 1, b + 2, h + 2, 0, 0, 0, .6f); hud.box(x - b / 2, y, b * m.autoLeben, h, 1, .6f, .15f, 1); } }
+    static void leben(Hud hud, Mitspieler m, float x, float y, float gr) { float b = 46 * hud.scale * gr, h = 4 * hud.scale * gr, k = MathUtils.clamp(m.health / Math.max(1, m.maxHealth), 0, 1); hud.box(x - b / 2 - 1, y - 1, b + 2, h + 2, .05f, .07f, .1f, .8f); hud.box(x - b / 2, y, b * k, h, k < .35f ? 1 : .3f, k < .35f ? .3f : .9f, .35f, 1); if (m.geist != null) { y -= h + 3; hud.box(x - b / 2 - 1, y - 1, b + 2, h + 2, .05f, .07f, .1f, .8f); hud.box(x - b / 2, y, b * m.autoLeben, h, 1, .6f, .15f, 1); } }
 }

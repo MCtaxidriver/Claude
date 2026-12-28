@@ -150,7 +150,7 @@ public final class Gefaengnis implements GameSystem, Hud.Overlay {
     public static void install(GameScreen s) { s.hud.overlays.add(get(s.world)); }
     @Override public void draw(GameWorld world, Hud hud) {
         float W = hud.W(), H = hud.H(), s = hud.scale; if (drin && !w.paused && !hud.hideHud) {
-            boolean hof = phase > EIN; float bw = 330 * s, bx = W / 2 - bw / 2, by = H * .05f; hud.box(bx, by, bw, 40 * s, .06f, .08f, .12f, .85f); hud.drawText("STRAFE NOCH " + MathUtils.ceil(rest) + " S", bx + 10 * s, by + 31 * s, .9f, GOLD, 0); hud.drawText(hof ? "HOFGANG " + MathUtils.ceil(EIN + HOF - phase) + " S" : "EINSCHLUSS " + MathUtils.ceil(EIN - phase) + " S", bx + bw - 10 * s, by + 31 * s, .9f, hof ? GRUEN : ROT, 2);
+            boolean hof = phase > EIN; float bw = 330 * s, bx = W / 2 - bw / 2, by = H * .05f; hud.box(bx, by, bw, 40 * s, .05f, .07f, .1f, .8f); hud.drawText("STRAFE NOCH " + MathUtils.ceil(rest) + " S", bx + 10 * s, by + 31 * s, .9f, GOLD, 0); hud.drawText(hof ? "HOFGANG " + MathUtils.ceil(EIN + HOF - phase) + " S" : "EINSCHLUSS " + MathUtils.ceil(EIN - phase) + " S", bx + bw - 10 * s, by + 31 * s, .9f, hof ? GRUEN : ROT, 2);
             hud.box(bx + 10 * s, by + 7 * s, bw - 20 * s, 6 * s, .25f, .28f, .34f, 1); hud.box(bx + 10 * s, by + 7 * s, (bw - 20 * s) * tunnel, 6 * s, .7f, .5f, .3f, 1); String t = !tipp.isEmpty() ? tipp : hof ? "HOF: HUG BESTECHEN, OVERALL HOLEN, WÄSCHEWAGEN BEIM TOR" : "HINTEN IN DER ZELLE KLINGT DER BODEN HOHL"; hud.drawText(t, W / 2, by + 54 * s, .72f, Color.WHITE, 1);
         }
         if (dunkel > 0) hud.box(0, 0, W, H, 0, 0, 0, Math.min(1, dunkel));

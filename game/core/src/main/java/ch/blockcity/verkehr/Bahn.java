@@ -44,7 +44,7 @@ public final class Bahn extends Linie {
     private float zD, zB; void zeige(float d, float brems) { zD = d; zB = brems; }
     /** Tacho im Führerstand: Tempo, Weg bis zum Halt und dahinter rot der Bremsweg. */
     @Override public void draw(GameWorld world, ch.blockcity.ui.Hud hud) {
-        super.draw(world, hud); if (!fuehrer || w.paused || hud.hideHud) return; float W = hud.W(), H = hud.H(), s = hud.scale, bw = W * .36f, bx = W * .5f - bw / 2, by = H * .06f, m = 900; hud.box(bx - 12 * s, by - 12 * s, bw + 24 * s, 62 * s, .04f, .07f, .11f, .85f); hud.box(bx, by, bw, 8 * s, .3f, .36f, .44f, 1);
+        super.draw(world, hud); if (!fuehrer || w.paused || hud.hideHud) return; float W = hud.W(), H = hud.H(), s = hud.scale, bw = W * .36f, bx = W * .5f - bw / 2, by = H * .06f, m = 900; hud.box(bx - 12 * s, by - 12 * s, bw + 24 * s, 62 * s, .05f, .07f, .1f, .8f); hud.box(bx, by, bw, 8 * s, .3f, .36f, .44f, 1);
         float x = MathUtils.clamp(1 - zD / m, 0, 1), y = Math.min(1 - x, zB / m); boolean br = zD < zB * 1.12f + 8 && fv > 2; hud.box(bx, by, bw * x, 8 * s, .3f, .8f, .45f, 1); hud.box(bx + bw * x, by, bw * y, 8 * s, 1, .35f, .2f, 1); hud.box(bx + bw - 2 * s, by - 4 * s, 4 * s, 16 * s, 1, .85f, .3f, 1);
         hud.drawText(Math.round(fv * 3.6f) + " KM/H", bx, by + 42 * s, 1.3f, com.badlogic.gdx.graphics.Color.WHITE, 0); hud.drawText(br ? "BREMSEN!" : "HALT IN " + Math.max(0, Math.round(zD)) + " M", bx + bw, by + 40 * s, 1, br ? com.badlogic.gdx.graphics.Color.ORANGE : com.badlogic.gdx.graphics.Color.WHITE, 2);
     }

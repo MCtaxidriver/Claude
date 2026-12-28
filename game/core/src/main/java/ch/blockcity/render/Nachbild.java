@@ -26,7 +26,7 @@ final class Nachbild {
             + "  vec3 x=0.5*(texture2D(u_bild,v_uv-r*0.1667).rgb+texture2D(u_bild,v_uv+r*0.1667).rgb); vec3 y=x*0.5+0.25*(texture2D(u_bild,v_uv-r*0.5).rgb+texture2D(u_bild,v_uv+r*0.5).rgb); float l=dot(y,w); m=l<lo||l>hi?x:y; }\n"
             + " m+=texture2D(u_schein,v_uv).rgb*u_mass.x+texture2D(u_strahlen,v_uv).rgb*u_sonnenfarbe*u_mass.y;\n"
             // Kontrast als S-Kurve, etwas mehr Farbe, Lichter warm und Schatten kühl
-            + " m=min(m*1.06,vec3(1.35)); m=m/(1.0+max(m-0.9,0.0)*0.6); m=mix(m,m*m*(3.0-2.0*m),u_mass.z); float g=dot(m,w); m=mix(vec3(g),m,1.1); m+=(g-0.45)*vec3(0.035,0.008,-0.035);\n"
+            + " m=min(m*1.06,vec3(1.35)); m=m/(1.0+max(m-0.9,0.0)*0.6); m=mix(m,m*m*(3.0-2.0*m),u_mass.z); float g=dot(m,w); m=mix(vec3(g),m,1.03); m+=(g-0.45)*vec3(0.035,0.008,-0.035);\n"
             + " vec2 q=v_uv-0.5; m*=1.0-u_mass.w*dot(q,q)*1.3;\n gl_FragColor=vec4(m,1.0); }";
 
     private final Mesh netz = new Mesh(true, 3, 0, new VertexAttribute(1, 2, "a_position"));

@@ -76,8 +76,7 @@ final class Minigolf extends Buehne {
         for (int s = -1; s <= 1; s += 2) { b.q(0x2f7038, s * 11.6f, .4f, 0, .4f, .8f, 23.4f).q(0x2f7038, 0, .4f, s * 11.6f, 23.4f, .8f, .4f); if (s < 0) b.q(0x5a9a48, 0, .41f, -11.6f, 0, 0, 0); }
         b.q(0xf0ece0, 1.6f, 1.3f, -11.6f, .25f, 2.6f, .5f).q(0xf0ece0, -1.6f, 1.3f, -11.6f, .25f, 2.6f, .5f).q(0xd03a30, 0, 2.75f, -11.6f, 3.7f, .5f, .5f);
         for (int s = -1; s <= 1; s += 2) b.kugel((a, c, d) -> 0xf8f8f8, s * 1.6f, 3.2f, -11.6f, .3f, 1, 12, 9, -1);
-        for (int s = -1; s <= 1; s += 2) b.q(0x8a5a30, s * 3.5f, .45f, 5.8f, .5f, .07f, 1.8f).q(0x505050, s * 3.5f, .22f, 5.1f, .4f, .44f, .08f).q(0x505050, s * 3.5f, .22f, 6.5f, .4f, .44f, .08f)
-                .rohr(0x7a5030, s * 3.5f, 0, -6, .14f, 1.3f, .1f, 7).kugel((a, c, d) -> c > .3f ? 0x4aa050 : 0x3a8a44, s * 3.5f, 2, -6, .95f, 1.1f, 9, 7, -1);
+        for (int s = -1; s <= 1; s += 2) { ch.blockcity.city.Moebel.bank(b, s * 3.5f, 0, 5.8f, -90 * s); b.rohr(0x7a5030, s * 3.5f, 0, -6, .14f, 1.3f, .1f, 7).kugel((a, c, d) -> c > .3f ? 0x4aa050 : 0x3a8a44, s * 3.5f, 2, -6, .95f, 1.1f, 9, 7, -1); }
         return b.modell(Bau.matt());
     }
     static Model fluegelModell() {

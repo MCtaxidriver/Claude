@@ -269,7 +269,7 @@ final class StreetEvents2 {
             sb.setLength(0);
             sb.append("HELFEN  ").append((int) Math.max(0, 5f - helpT) + 1).append(" S");
             float tw = hud.textWidth(sb.toString(), 1f), th = hud.textHeight(1f), pad = 8 * hud.scale;
-            hud.box(hud.W() / 2 - tw / 2 - pad, hud.H() - 70 * hud.scale - th - pad * 0.6f, tw + 2 * pad, th + 1.6f * pad, 0f, 0f, 0f, 0.6f);
+            hud.box(hud.W() / 2 - tw / 2 - pad, hud.H() - 70 * hud.scale - th - pad * 0.6f, tw + 2 * pad, th + 1.6f * pad, .05f, .07f, .1f, .8f);
             hud.drawText(sb.toString(), hud.W() / 2, hud.H() - 70 * hud.scale, 1f, WHITEC, 1);
         }
     }

@@ -235,7 +235,7 @@ final class Basketball implements Minigames.Game {
     @Override public void draw(Hud hud) {
         float W = hud.W(), H = hud.H();
         if (phase != RESULT) {
-            hud.box(W * 0.5f - H * 0.42f, H * 0.87f, H * 0.84f, H * 0.11f, 0, 0, 0, 0.55f);
+            hud.box(W * 0.5f - H * 0.42f, H * 0.87f, H * 0.84f, H * 0.11f, .05f, .07f, .1f, .8f);
             int tl = (int) Math.ceil(timeLeft), sp = spotPoints();
             if (tl != cT || score != cS || sp != cP || Minigames.bestBasket != cR) {
                 cT = tl; cS = score; cP = sp; cR = Minigames.bestBasket;

@@ -46,7 +46,7 @@ public final class StoryHud implements Hud.Overlay {
         if (satz.text != umbruchVon || tb != umbruchBreite) { zeilen = umbruch(hud, satz.text, tb, 0.75f); umbruchVon = satz.text; umbruchBreite = tb; }
         float zh = hud.textHeight(0.75f) * 1.4f, nh = hud.textHeight(0.75f) * 1.5f;
         float h = Math.max(g + 2 * pad, nh + zeilen.length * zh + 2 * pad);
-        hud.box(x, y, b, h, 0.05f, 0.06f, 0.08f, 0.82f);
+        hud.box(x, y, b, h, .05f, .07f, .1f, .8f);
         hud.box(x, y, 3 * s, h, satz.wer.farbe.r, satz.wer.farbe.g, satz.wer.farbe.b, 1);
         portraet(hud, satz.wer, x + pad + 2 * s, y + h - g - pad, g);
         float tx = x + g + 2 * pad + 2 * s, ty = y + h - pad;

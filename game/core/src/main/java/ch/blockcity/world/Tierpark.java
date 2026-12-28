@@ -203,7 +203,7 @@ public class Tierpark implements GameSystem {
         for (int s = -1; s <= 1; s += 2) b.q(0x7a5230, s * 3.6f, 2.2f, -27, 1, 4.4f, 1).q(0x4c9a40, s * 3.6f, 4.7f, -27, 1.7f, .8f, 1.7f);
         b.q(0x8a6238, 0, 4, -27, 6.4f, .9f, .4f);
         for (int i = 0; i < 4; i++) b.q(new int[]{0x8c9098, 0xe8b850, 0xc88030, 0x303438}[i], -2.1f + i * 1.4f, 4, -27, .8f, .6f, .55f);
-        for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2) b.q(0x8a5a30, i * 1.9f, .5f, j * 12, .5f, .1f, 1.9f).q(0x404448, i * 1.9f, .25f, j * 12, .4f, .5f, .1f);
+        for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2) ch.blockcity.city.Moebel.bank(b, i * 1.9f, 0, j * 12, -90 * i);
         platz = Glanz.draussen(new ModelInstance(b.modell(Bau.matt())));
 
         // Der Teich bleibt offen, auch wenn ringsum Schnee liegt

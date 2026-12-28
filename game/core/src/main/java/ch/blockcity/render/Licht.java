@@ -58,6 +58,6 @@ final class Licht {
                 + "vec3 lampenlicht(" + genau + " vec3 p, vec3 n) {\n if (u_nachtlicht <= 0.0) return vec3(0.0);\n float a = 0.0; float b = 0.0; float boden = n.y > 0.8 ? 0.4 : 1.0;\n"
                 + " for (int i = 0; i < " + LAMPEN + "; i++) { " + genau + " vec3 l = u_lampen[i].xyz - p; " + genau + " float d = dot(l, l); float k = max(1.0 - d * 0.0036, 0.0); a += k * k * max(dot(n, l) / sqrt(d + 0.01) * 0.85 + 0.15, 0.0) * u_lampen[i].w * smoothstep(-2.0, 1.5, l.y); }\n"
                 + " for (int i = 0; i < " + KEGEL + "; i++) { " + genau + " vec3 l = u_kegel[i].xyz - p; " + genau + " float d = length(l) + 0.01; float c = -dot(l, u_richt[i].xyz) / d; b += smoothstep(0.84, 0.97, c) * max(1.0 - d * 0.02, 0.0) / (1.0 + d * 0.05) * (0.3 + 0.7 * max(dot(n, l) / d, 0.0)) * smoothstep(0.3, 2.5, d) * u_kegel[i].w; }\n"
-                + " return vec3(1.0, 0.74, 0.42) * a * boden * 1.15 + vec3(1.0, 0.95, 0.82) * b * 1.5;\n}\n";
+                + " return vec3(1.0, 0.74, 0.42) * min(a, 0.62) * boden * 1.2 + vec3(1.0, 0.95, 0.82) * b * 1.5;\n}\n";
     }
 }

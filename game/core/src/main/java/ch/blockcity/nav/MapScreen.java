@@ -835,7 +835,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
         float hy = H - 8 * s - 28 * s - 8 * s;
         if (!zielDa(nav)) {
-            { String hin = netz() != null ? "TIPPE DEIN ZIEL AN.  LANGE DRÜCKEN: DEN ANDEREN ZEIGEN" : "TIPPE DEIN ZIEL AN"; float gr = .8f, hb = hud.textWidth(hin, gr) + 20 * s; hud.box(W / 2 - hb / 2, 12 * s, hb, 26 * s, .05f, .08f, .14f, .88f); hud.drawText(hin, W / 2, 25 * s + hud.textHeight(gr) / 2, gr, tc.set(1, .9f, .4f, 1), 1); }
+            { String hin = netz() != null ? "TIPPE DEIN ZIEL AN.  LANGE DRÜCKEN: DEN ANDEREN ZEIGEN" : "TIPPE DEIN ZIEL AN"; float gr = .8f, hb = hud.textWidth(hin, gr) + 20 * s; hud.box(W / 2 - hb / 2, 12 * s, hb, 26 * s, .05f, .07f, .1f, .8f); hud.drawText(hin, W / 2, 25 * s + hud.textHeight(gr) / 2, gr, tc.set(1, .9f, .4f, 1), 1); }
         }
     }
 
@@ -853,7 +853,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         Navigator.fmtDist(sb2, nav.remaining > 0 ? nav.remaining : nav.direct);
         float bh2 = 24 * s, y = hud.miniY - 4 * s, xw = bh2;
         float bw2 = hud.miniSize - xw - 3 * s;
-        hud.box(hud.miniX, y - bh2, bw2, bh2, 0f, 0f, 0f, 0.6f);
+        hud.box(hud.miniX, y - bh2, bw2, bh2, .05f, .07f, .1f, .8f);
         hud.drawText(nav.isWp ? "ZIEL" : "AUFTRAG", hud.miniX + 3 * s, y - 3 * s, 0.45f, tc.set(1f, 0.9f, 0.4f, 1f), 0);
         hud.drawText(sb2.toString(), hud.miniX + bw2 - 3 * s, y - bh2 + 3 * s + hud.textHeight(0.65f), 0.65f, tc.set(1f, 1f, 1f, 1f), 2);
         float xx = hud.miniX + bw2 + 3 * s, yy = y - bh2;

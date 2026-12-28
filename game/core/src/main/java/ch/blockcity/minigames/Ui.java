@@ -15,7 +15,7 @@ final class Ui {
     static void button(Hud hud, float[] r, String label, boolean down, boolean primary, float size) {
         if (r[2] < 0) return;
         float x = r[0], y = r[1], w = r[2] - r[0], h = r[3] - r[1], e = 3 * hud.scale;
-        hud.box(x - e, y - e, w + 2 * e, h + 2 * e, 0, 0, 0, 0.6f);
+        hud.box(x - e, y - e, w + 2 * e, h + 2 * e, .05f, .07f, .1f, .8f);
         if (primary) hud.box(x, y, w, h, down ? 0.15f : 0.2f, down ? 0.45f : 0.6f, down ? 0.2f : 0.28f, 0.95f);
         else hud.box(x, y, w, h, down ? 0.14f : 0.2f, down ? 0.2f : 0.27f, down ? 0.3f : 0.4f, 0.95f);
         hud.box(x, y + h * 0.62f, w, h * 0.38f, 1, 1, 1, 0.12f);
@@ -24,13 +24,13 @@ final class Ui {
 
     static void panel(Hud hud, float x, float y, float w, float h) {
         float e = 3 * hud.scale;
-        hud.box(x - e, y - e, w + 2 * e, h + 2 * e, 0, 0, 0, 0.5f);
-        hud.box(x, y, w, h, 0.07f, 0.09f, 0.16f, 0.92f);
+        hud.box(x - e, y - e, w + 2 * e, h + 2 * e, .05f, .07f, .1f, .8f);
+        hud.box(x, y, w, h, .05f, .07f, .1f, .8f);
     }
 
     /** Waagrechter/senkrechter Balken 0..1 mit Marke und optionalem Zielband (band<0 = keins). */
     static void meter(Hud hud, float x, float y, float w, float h, float v, float bandC, float bandW, boolean vertical) {
-        hud.box(x - 3, y - 3, w + 6, h + 6, 0, 0, 0, 0.7f);
+        hud.box(x - 3, y - 3, w + 6, h + 6, .05f, .07f, .1f, .8f);
         hud.box(x, y, w, h, 0.15f, 0.17f, 0.22f, 0.95f);
         if (bandC >= 0) {
             if (vertical) hud.box(x, y + h * (bandC - bandW), w, h * bandW * 2, 0.2f, 0.85f, 0.3f, 0.9f);

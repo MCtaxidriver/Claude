@@ -37,8 +37,7 @@ public final class Strassenbild {
         if (t==PLAZA && z==238 && x>=615 && x<684) {
             if (x%4==0 && city.tile(x,z+1)==WATER) {
                 bench(wx+4,wz+4,true);
-                box(wx+1,2.5f,wz+6,.24f,5,.24f,.15f,.2f,.25f);
-                box(wx+1,5.2f,wz+6,.8f,.65f,.8f,1,.85f,.45f);
+                moebel(Mobiliar.LATERNE, 0, wx + 1, wz + 6, 0, 1); box(wx + 1, 6.33f, wz + 6, .7f, .26f, .7f, 1, .95f, .75f);
             }
             if (city.tile(x,z+1)==WATER) box(wx+4,.32f,wz+7.7f,8,.56f,.5f,.78f,.7f,.59f);
         }

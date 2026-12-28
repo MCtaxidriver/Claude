@@ -304,7 +304,7 @@ final class Bowling implements Minigames.Game {
     @Override public void draw(Hud hud) {
         float W = hud.W(), H = hud.H();
         if (phase != RESULT) {
-            hud.box(W * 0.5f - H * 0.5f, H * 0.87f, H * 1.0f, H * 0.11f, 0, 0, 0, 0.55f);
+            hud.box(W * 0.5f - H * 0.5f, H * 0.87f, H * 1.0f, H * 0.11f, .05f, .07f, .1f, .8f);
             int fr = Math.min(frame + 1, FRAMES);
             if (fr != cF || roll != cRoll || score != cSc || Minigames.bestBowl != cRec) {
                 cF = fr; cRoll = roll; cSc = score; cRec = Minigames.bestBowl;

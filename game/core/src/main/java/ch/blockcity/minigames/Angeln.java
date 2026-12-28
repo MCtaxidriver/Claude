@@ -189,7 +189,7 @@ final class Angeln extends Buehne {
             case DRILL -> {
                 Ui.button(hud, mg.rMain, "EINHOLEN", mg.mainDown, true, .85f);
                 float x = W * .28f, y = H * .1f, b = W * .36f, h = H * .06f;
-                hud.box(x - 3, y - 3, b + 6, h + 6, 0, 0, 0, .7f); hud.box(x, y, b, h, .15f, .17f, .22f, .95f);
+                hud.box(x - 3, y - 3, b + 6, h + 6, .05f, .07f, .1f, .8f); hud.box(x, y, b, h, .15f, .17f, .22f, .95f);
                 hud.box(x, y, b * spannung, h, spannung > .75f ? .95f : .3f, spannung > .75f ? .25f : .8f, .25f, .95f); hud.box(x + b * .75f, y, 3, h, 1, .3f, .3f, 1);
                 hud.drawText("SPANNUNG     NOCH " + Math.max(0, Math.round(ab - 1.6f)) + " M", x + b / 2, y + h + H * .05f, .75f, Ui.WHITE, 1);
                 if (ruck > .3f) hud.drawText("ER ZIEHT! LOSLASSEN", W / 2, H * .3f, 1, Ui.RED, 1);

@@ -363,7 +363,7 @@ final class ZombieMode {
         boolean waveRunning = hilft != 0 ? !hPause : this.waveRunning;
         float breakT = hilft != 0 ? hPauseT : this.breakT;
         float bx = Math.max(W * 0.02f, hud.safeX()), by = H * 0.46f, bh = H * 0.2f;
-        hud.box(bx, by, H * 0.42f, bh, 0, 0, 0, 0.5f);
+        hud.box(bx, by, H * 0.42f, bh, .05f, .07f, .1f, .8f);
         float ty = by + bh - H * 0.015f, st = H * 0.045f;
         if (wave != hW || left != hL || kills != hK || earned != hE) {
             hW = wave; hL = left; hK = kills; hE = earned;

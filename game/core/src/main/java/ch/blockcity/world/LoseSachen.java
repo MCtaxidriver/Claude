@@ -98,7 +98,7 @@ public final class LoseSachen implements GameSystem {
     /** Auch das Versteckis leiht sich hier seine Bänke. */
     public com.badlogic.gdx.graphics.g3d.Model modell(int art, int x, int z) {
         int f = art == Mobiliar.KUEBEL ? (int) (Mobiliar.hash(x, z, 8) * 3) : art == Mobiliar.KIOSK ? (int) (Mobiliar.hash(x, z, 73) * 3) % 3 : art == Mobiliar.SCHIRM ? (int) (Mobiliar.hash(x, z, 19) * 1000) % 4 : 0, k = art * 10 + f; com.badlogic.gdx.graphics.g3d.Model m = modelle.get(k); if (m != null) return m; Bau b = new Bau(); float o = -mitte(art);
-        Moebel.baue((rgb, px, py, pz, bw, bh, bd) -> b.q(rgb, px, py + o, pz, bw, bh, bd), art, f); if (art == Mobiliar.LATERNE) b.q(0xfff2bf, 0, 6.3f + o, .5f, .5f, .3f, 1);
+        Moebel.baue((rgb, px, py, pz, bw, bh, bd) -> b.q(rgb, px, py + o, pz, bw, bh, bd), art, f); if (art == Mobiliar.LATERNE) b.q(0xfff2bf, 0, 6.33f + o, 0, .7f, .26f, .7f);
         m = b.modell(Bau.matt()); modelle.put(k, m); return m;
     }
     @Override public void render3d(GameWorld world, RenderContext ctx) {

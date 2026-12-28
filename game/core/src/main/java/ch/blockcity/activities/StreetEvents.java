@@ -200,7 +200,7 @@ public class StreetEvents {
 
     private static void evBox(Hud hud, String t, float sz) {
         float tw = hud.textWidth(t, sz), th = hud.textHeight(sz), pad = 8 * hud.scale;
-        hud.box(hud.W() / 2 - tw / 2 - pad, hud.H() - 70 * hud.scale - th - pad * 0.6f, tw + 2 * pad, th + 1.6f * pad, 0f, 0f, 0f, 0.6f);
+        hud.box(hud.W() / 2 - tw / 2 - pad, hud.H() - 70 * hud.scale - th - pad * 0.6f, tw + 2 * pad, th + 1.6f * pad, .05f, .07f, .1f, .8f);
     }
 
     void drawHud(GameWorld w, Hud hud) {

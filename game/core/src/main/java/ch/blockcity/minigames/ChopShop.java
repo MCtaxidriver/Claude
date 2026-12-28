@@ -182,7 +182,7 @@ final class ChopShop {
     void drawHud(Hud hud) {
         float W = hud.W(), H = hud.H();
         if (hintCar != null && dwell <= 0f && !w.paused) {
-            hud.box(W / 2 - H * 0.62f, H * 0.765f, H * 1.24f, H * 0.065f, 0, 0, 0, 0.55f);
+            hud.box(W / 2 - H * 0.62f, H * 0.765f, H * 1.24f, H * 0.065f, .05f, .07f, .1f, .8f);
             hud.drawText(hintStr, W / 2, H * 0.815f, 0.8f, Ui.GOLD, 1);
         }
         if (saleT > 0f) {
@@ -198,7 +198,7 @@ final class ChopShop {
         if (dwell <= 0f) return;
         Car c = w.player.vehicle instanceof Car ? (Car) w.player.vehicle : null;
         hud.drawText("VERKAUFE... " + (c != null ? value(c) + " CHF" : ""), W / 2, H * 0.62f, 1.2f, Ui.GOLD, 1);
-        hud.box(W * 0.4f, H * 0.52f, W * 0.2f, H * 0.03f, 0, 0, 0, 0.6f);
+        hud.box(W * 0.4f, H * 0.52f, W * 0.2f, H * 0.03f, .05f, .07f, .1f, .8f);
         hud.box(W * 0.4f, H * 0.52f, W * 0.2f * Math.min(1f, dwell / DWELL), H * 0.03f, 0.3f, 0.9f, 0.4f, 0.95f);
     }
 }

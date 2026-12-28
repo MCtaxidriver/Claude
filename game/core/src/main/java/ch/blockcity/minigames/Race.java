@@ -496,7 +496,7 @@ final class Race {
             return;
         }
         if (phase != DONE) {
-            hud.box(W * 0.5f - H * 0.36f, H * 0.86f, H * 0.72f, H * 0.12f, 0, 0, 0, 0.55f);
+            hud.box(W * 0.5f - H * 0.36f, H * 0.86f, H * 0.72f, H * 0.12f, .05f, .07f, .1f, .8f);
             int tt = (int) (t * 10);
             if (tt != hT || cp != hC) { hT = tt; hC = cp; sTime = "ZEIT " + fmt(t); sCp = "CHECKPOINT " + Math.min(cp + 1, N) + "/" + N; }
             hud.drawText(sTime, W / 2, H * 0.965f, 1.2f, Ui.WHITE, 1);

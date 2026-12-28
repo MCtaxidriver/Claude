@@ -177,8 +177,14 @@ public class Hud implements Disposable {
      * Text in Blockschrift mit dunklem Schatten. x/y: y = Oberkante des Textes. align: 0 = links, 1 = zentriert, 2 = rechts
      * (Align.center/Align.right werden auch akzeptiert). sizeMul 1 = normale Grösse. Darf mit oder ohne laufenden Batch aufgerufen werden.
      */
+    private static final java.util.HashMap<String, String> GELD = new java.util.HashMap<>();
+    private static final java.util.regex.Pattern HINTEN = java.util.regex.Pattern.compile("(?<![\\w'\\-.])([+-]?)(\\d[\\d']*) CHF\\b"), GROSS = java.util.regex.Pattern.compile("CHF (-?)(\\d{4,})(?![\\d'])");
+    /** Geld steht überall gleich da: CHF 1'500. Egal wie es im Text geschrieben ist. */
+    public static String geld(String s) {
+        if (s == null || s.length() < 5 || !s.contains("CHF")) return s; String g = GELD.get(s); if (g != null) return g; g = HINTEN.matcher(s).replaceAll("$1CHF $2"); java.util.regex.Matcher m = GROSS.matcher(g); StringBuffer b = new StringBuffer(); while (m.find()) { String z = m.group(2); StringBuilder q = new StringBuilder(z); for (int i = z.length() - 3; i > 0; i -= 3) q.insert(i, '\''); m.appendReplacement(b, "CHF " + m.group(1) + q); } m.appendTail(b); g = b.toString(); if (GELD.size() > 600) GELD.clear(); GELD.put(s, g); return g;
+    }
     public void drawText(String s, float x, float y, float sizeMul, Color c, int align) {
-        if (s == null || s.isEmpty()) return;
+        if (s == null || s.isEmpty()) return; s = geld(s);
         int px = PixelFont.px(scale, sizeMul);
         float wd = pf.width(s, px);
         if (align == 1 || align == Align.center) x -= wd / 2; else if (align == 2 || align == Align.right) x -= wd;
@@ -192,7 +198,7 @@ public class Hud implements Disposable {
         if (!was) batch.end();
     }
 
-    public float textWidth(String s, float sizeMul) { return pf.width(s, PixelFont.px(scale, sizeMul)); }
+    public float textWidth(String s, float sizeMul) { return pf.width(geld(s), PixelFont.px(scale, sizeMul)); }
     public float textHeight(float sizeMul) { return pf.height(PixelFont.px(scale, sizeMul)); }
 
     /** Halbtransparenter dunkler Kasten (Shapes laufen nicht -> selbst begin/end). */
@@ -290,10 +296,10 @@ public class Hud implements Disposable {
             float th = pf.height(tpx);
             for (int i = 0; i < w.toasts.size; i++) {
                 GameWorld.Toast t = w.toasts.get(i);
-                float tw = Math.min(pf.width(t.text, tpx), meldungBreit()), pad = 6 * s;
-                shapes.setColor(0f, 0f, 0f, 0.6f * Math.min(1f, t.time * 2f));
-                shapes.rect((W - tw) / 2 - pad, ty - th - pad * 0.8f, tw + 2 * pad, th + pad * 1.6f);
-                ty -= th + pad * 2.6f;
+                float pad = 6 * s; String[] z = zeilen(t.text); float gr = meldungGroesse(z), tw = 0, zh = textHeight(gr), hoch = z.length * zh * 1.35f - zh * .35f; for (String q : z) tw = Math.max(tw, textWidth(q, gr));
+                shapes.setColor(.05f, .07f, .1f, 0.8f * Math.min(1f, t.time * 2f)); float ec = 3 * s, kx = (W - tw) / 2 - pad * 1.4f, ky = ty - hoch - pad * .8f, kb = tw + 2.8f * pad, kh = hoch + pad * 1.6f;
+                shapes.rect(kx + ec, ky, kb - 2 * ec, kh); shapes.rect(kx, ky + ec, ec, kh - 2 * ec); shapes.rect(kx + kb - ec, ky + ec, ec, kh - 2 * ec);
+                ty -= hoch + pad * 2.6f;
             }
             // Tacho (Rundinstrument)
             Vehicle pv = w.player.vehicle;
@@ -327,9 +333,8 @@ public class Hud implements Disposable {
             for (int i = 0; i < w.toasts.size; i++) {
                 GameWorld.Toast t = w.toasts.get(i);
                 tmpC.set(t.color.r, t.color.g, t.color.b, Math.min(1f, t.time * 2f));
-                float gr = 0.9f; while (gr > .4f && textWidth(t.text, gr) > meldungBreit()) gr -= .05f; // lange Meldungen werden kleiner statt breiter
-                drawText(t.text, W / 2, ty, gr, tmpC, 1);
-                ty -= th + 6 * s * 2.6f;
+                String[] z = zeilen(t.text); float gr = meldungGroesse(z), zh = textHeight(gr); for (int k = 0; k < z.length; k++) drawText(z[k], W / 2, ty - k * zh * 1.35f, gr, tmpC, 1);
+                ty -= z.length * zh * 1.35f - zh * .35f + 6 * s * 2.6f;
             }
             if (pv != null && (touch.driveMode || touch.mitfahrt)) {
                 if (radioW > 0) drawText(ch.blockcity.audio.AudioSystem.radioName(), radioX + radioW / 2, radioY + radioH * 0.8f, 0.6f, ch.blockcity.audio.AudioSystem.radioAn() ? tmpC.set(0.6f, 1f, 0.85f, 1) : tmpC.set(0.6f, 0.65f, 0.7f, 1), 1);
@@ -360,6 +365,9 @@ public class Hud implements Disposable {
 
     public boolean isDriveMode() { return touch.driveMode; }
     /** Im Auto steht rechts das Radio, dann bleiben die Meldungen dazwischen. */
+    /** Lange Meldungen stehen auf zwei Zeilen und nicht winzig auf einer. */
+    private String[] zeilen(String t) { if (textWidth(t, .9f) <= meldungBreit()) return new String[]{t}; int m = t.length() / 2, b = -1; for (int i = 0; i < t.length(); i++) if (t.charAt(i) == ' ' && (b < 0 || Math.abs(i - m) < Math.abs(b - m))) b = i; return b < 0 ? new String[]{t} : new String[]{t.substring(0, b), t.substring(b + 1)}; }
+    private float meldungGroesse(String[] z) { float g = .9f; while (g > .4f) { boolean gut = true; for (String q : z) if (textWidth(q, g) > meldungBreit()) gut = false; if (gut) break; g -= .05f; } return g; }
     private float meldungBreit() { return touch.driveMode && radioW > 0 ? Math.max(W() * .3f, Math.min(W() * .62f, 2 * (radioX - W() / 2) - 24 * scale)) : W() * .62f; }
     private float spX, spY, radioX, radioY, radioW, radioH, radioUhr;
     private int speedMax = 0, speedMaxFor = -1;

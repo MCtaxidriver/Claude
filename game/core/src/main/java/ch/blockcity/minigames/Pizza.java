@@ -130,7 +130,7 @@ final class Pizza {
         float W = hud.W(), H = hud.H();
         if (popT > 0) hud.drawText(sPop, W / 2, H * 0.6f, 1.3f, Ui.GREEN, 1);
         if (!done) {
-            hud.box(W * 0.5f - H * 0.36f, H * 0.86f, H * 0.72f, H * 0.12f, 0, 0, 0, 0.55f);
+            hud.box(W * 0.5f - H * 0.36f, H * 0.86f, H * 0.72f, H * 0.12f, .05f, .07f, .1f, .8f);
             int tt = (int) (left * 10);
             if (tt != hT) { hT = tt; sTime = "ZEIT " + Math.max(0, tt / 10) + "." + Math.max(0, tt % 10) + " s"; sInfo = "PIZZA " + (idx + 1) + "/" + N + "   CHF " + earned; }
             hud.drawText(sTime, W / 2, H * 0.965f, 1.2f, left < 8f ? Ui.RED : Ui.WHITE, 1);

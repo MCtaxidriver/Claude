@@ -80,7 +80,7 @@ abstract class Buehne implements Minigames.Game {
     /** Oberste Zeile mit Stand und einer kleineren zweiten Zeile. */
     void kopf(Hud hud, String oben, String unten) {
         float W = hud.W(), H = hud.H();
-        hud.box(W * .5f - H * .56f, H * .87f, H * 1.12f, H * .11f, 0, 0, 0, .55f);
+        hud.box(W * .5f - H * .56f, H * .87f, H * 1.12f, H * .11f, .05f, .07f, .1f, .8f);
         hud.drawText(oben, W / 2, H * .965f, 1.05f, Ui.WHITE, 1);
         hud.drawText(unten, W / 2, H * .915f, .7f, Ui.GOLD, 1);
     }

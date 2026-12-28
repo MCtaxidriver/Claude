@@ -65,7 +65,7 @@ public class MissionHud implements Hud.Overlay {
             if (!m.objective.equals(auftrag) || bw != auftragBreite) { auftrag = m.objective; auftragBreite = bw; zeilen = ch.blockcity.story.StoryHud.umbruch(hud, m.objective, bw - 16 * s, 0.75f); }
             boolean unten = m.timer >= 0 || m.hasTarget;
             float bh = lh * (1.5f + zeilen.length + (unten ? 1 : 0) + (m.info != null ? 1 : 0)) + (m.progress >= 0 ? lh * 0.5f : 0), by = H - bh - 6 * s;
-            hud.box(bx, by, bw, bh, 0, 0, 0, 0.55f);
+            hud.box(bx, by, bw, bh, .05f, .07f, .1f, .8f);
             hud.box(bx, by + bh - lh * 0.2f, bw, lh * 0.2f, gold.r, gold.g, gold.b, 1f);
             if (m.progress >= 0) {
                 hud.box(bx + 6 * s, by + 5 * s, bw - 12 * s, lh * 0.35f, 1, 1, 1, 0.2f);

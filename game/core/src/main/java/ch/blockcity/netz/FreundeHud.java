@@ -43,7 +43,7 @@ public final class FreundeHud implements Hud.Overlay {
         touch.moveButton("mit", mitte - .06f, .645f); touch.moveButton("mitNein", mitte + .16f, .645f);
         schild(hud, m.name + "   " + was(a).toUpperCase(java.util.Locale.ROOT), hud.W() / 2, hud.H() * .76f, 1, m.farbe);
         float bw = ja.rw * 2, bh = ja.rh * 2;
-        ch.blockcity.activities.PhoneApp.box(hud, ja.x - ja.rw - 2, ja.y - ja.rh - 2, bw + 4, bh + 4, 0, 0, 0, .8f);
+        ch.blockcity.activities.PhoneApp.box(hud, ja.x - ja.rw - 2, ja.y - ja.rh - 2, bw + 4, bh + 4, .05f, .07f, .1f, .8f);
         ch.blockcity.activities.PhoneApp.box(hud, ja.x - ja.rw, ja.y - ja.rh, bw, bh, .16f, ja.held ? .4f : .58f, .3f, 1);
         hud.drawText("MITMACHEN", ja.x, ja.y + hud.textHeight(1) / 2, 1, Color.WHITE, 1);
         if (j || Gdx.input.isKeyJustPressed(Input.Keys.J)) { warJa = true; n.truppe.mitmachen(a); }
@@ -110,7 +110,7 @@ public final class FreundeHud implements Hud.Overlay {
 
     private static void schild(Hud hud, String t, float x, float y, float gr, Color c) {
         float b = hud.textWidth(t, gr), h = hud.textHeight(gr);
-        ch.blockcity.activities.PhoneApp.box(hud, x - b / 2 - h * .6f, y - h * 1.45f, b + h * 1.2f, h * 1.9f, 0, 0, 0, .5f);
+        ch.blockcity.activities.PhoneApp.box(hud, x - b / 2 - h * .6f, y - h * 1.45f, b + h * 1.2f, h * 1.9f, .05f, .07f, .1f, .8f);
         hud.drawText(t, x, y, gr, c, 1);
     }
 }

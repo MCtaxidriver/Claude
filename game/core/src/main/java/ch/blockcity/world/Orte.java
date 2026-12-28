@@ -142,7 +142,7 @@ public class Orte implements GameSystem {
         for (float[] t : TRAMPOLIN) { b.rohr(0x2858c0, t[0], .1f, t[1], 2.1f, .2f, 2.1f, 20).rohr(0x202028, t[0], .15f, t[1], 1.75f, .23f, 1.75f, 20).rohr(0xf0f0f0, t[0], .2f, t[1], .3f, .24f, .3f, 10); }
         for (int i = 0; i < 4; i++) { // Bänke
             float x = new float[]{-4.6f, 4.6f, 1.9f, 1.9f}[i], z = new float[]{-9, -9, 3, 8}[i], g = i == 0 ? -90 : i == 1 ? 90 : 90;
-            b.ort(x, 0, z, g).q(0x8a5a30, 0, .5f, 0, 1.8f, .1f, .5f).q(0x8a5a30, 0, .85f, .25f, 1.8f, .4f, .08f).q(0x404448, -.7f, .25f, 0, .1f, .5f, .45f).q(0x404448, .7f, .25f, 0, .1f, .5f, .45f).ort();
+            ch.blockcity.city.Moebel.bank(b, x, 0, z, g + 180);
         }
         // Spielplatz mit Sand, Rutschbahn und Schaukel
         b.q(0xe8d49a, 10, .08f, 7, 11, .06f, 8);

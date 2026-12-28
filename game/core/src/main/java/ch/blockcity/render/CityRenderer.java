@@ -931,8 +931,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             } else if (ch.blockcity.city.Strassenbild.laterne(city, i, tang)) {
                 float px = tang[0], pz = tang[1];
                 hebe(px, pz);
-                box(px, 3.1f, pz, 0.22f, 6.2f, 0.22f, 0.18f, 0.18f, 0.2f);
-                box(px, 6.0f, pz, 0.4f, 0.2f, 0.4f, 0.18f, 0.18f, 0.2f);
+                ch.blockcity.city.Moebel.baue((q, bx, by, bz, bw, bh, bd) -> box(px + bx, by, pz + bz, bw, bh, bd, (q >> 16 & 255) / 255f, (q >> 8 & 255) / 255f, (q & 255) / 255f), Mobiliar.LATERNE, 0);
                 gerade();
             }
         }
@@ -947,7 +946,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             float px = tang[0], pz = tang[1];
             p.setColor(1f, 0.95f, 0.75f, 1);
             hebe(px, pz);
-            box(px, 6.35f, pz, 0.9f, 0.3f, 0.9f);
+            box(px, 6.33f, pz, 0.7f, 0.26f, 0.7f);
             gerade();
         }
     }
@@ -1389,7 +1388,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         if (t == SIDEWALK) {
             if (Mobiliar.art(city, x, z, mob) != Mobiliar.LATERNE) return;
             p.setColor(1f, 0.95f, 0.75f, 1);
-            box(mob[0] + mob[2] * .5f, 6.3f, mob[1] + mob[3] * .5f, mob[2] != 0 ? 0.5f : 1.0f, 0.3f, mob[3] != 0 ? 0.5f : 1.0f);
+            box(mob[0], 6.33f, mob[1], 0.7f, 0.26f, 0.7f);
         } else if (t == ROAD && strasse.isIntersection(x, z)) {
             for (int dx = -1; dx <= 1; dx += 2)
                 for (int dz = -1; dz <= 1; dz += 2) {

@@ -120,7 +120,7 @@ public class WorldRenderer implements Disposable {
         else if (e >= -0.12f) tmpSky.set(SKY_TWI).lerp(SKY_DUSK, smooth(-0.12f, 0.04f, e));
         else tmpSky.set(SKY_NIGHT).lerp(SKY_TWI, smooth(-0.32f, -0.12f, e));
         tmpSun.set(SUN_NIGHT).lerp(SUN_DAY, day).lerp(SUN_DUSK, MathUtils.clamp(dusk * 0.6f, 0, 0.6f) * day);
-        float amb = 0.28f + 0.17f * day;
+        float amb = 0.32f + 0.13f * day;
         setLighting(tmpSky, amb, tmpSun);
         float side = MathUtils.cos(ang);                     // Ost->West
         float el = Math.max(0.25f, e);                       // nachts schwaches Mondlicht von oben

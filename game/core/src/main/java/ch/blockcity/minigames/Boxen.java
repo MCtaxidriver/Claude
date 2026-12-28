@@ -261,6 +261,6 @@ final class Boxen extends Buehne {
     }
     private static void balken(Hud hud, float x, float y, float b, float v, float r, float g, float bl) {
         float h = hud.H() * .035f;
-        hud.box(x - 3, y - 3, b + 6, h + 6, 0, 0, 0, .65f); hud.box(x, y, b * MathUtils.clamp(v, 0, 1), h, r, g, bl, .95f);
+        hud.box(x - 3, y - 3, b + 6, h + 6, .05f, .07f, .1f, .8f); hud.box(x, y, b * MathUtils.clamp(v, 0, 1), h, r, g, bl, .95f);
     }
 }

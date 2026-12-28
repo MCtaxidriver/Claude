@@ -54,7 +54,7 @@ public class GameWorld {
 
     public static class Toast {
         public String text; public float time; public Color color;
-        Toast(String t, float s, Color c) { text = t; time = s; color = c; }
+        Toast(String t, float s, Color c) { text = ch.blockcity.ui.Hud.geld(t); time = s; color = c; }
     }
 
     private final Vector3 tmp = new Vector3();

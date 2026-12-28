@@ -143,7 +143,7 @@ public final class Schlittelrennen {
     public void drawHud(GameWorld w, Hud hud) {
         if (!aktiv) return;
         float W = hud.W(), H = hud.H();
-        hud.box(W / 2 - H * .34f, H * .86f, H * .68f, H * .12f, 0, 0, 0, .55f);
+        hud.box(W / 2 - H * .34f, H * .86f, H * .68f, H * .12f, .05f, .07f, .1f, .8f);
         int z = (int) (zeit * 10) * 100 + naechstes;
         if (z != alt) {
             alt = z;

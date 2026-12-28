@@ -159,7 +159,7 @@ final class Flug extends Fremdwelt {
     private static final Color GOLD = new Color(1, .85f, .3f, 1);
     void hud(ch.blockcity.ui.Hud hud) {
         float W = hud.W(), H = hud.H();
-        hud.box(W / 2 - H * .32f, H * .79f, H * .64f, H * .1f, 0, 0, 0, .5f);
+        hud.box(W / 2 - H * .32f, H * .79f, H * .64f, H * .1f, .05f, .07f, .1f, .8f);
         hud.drawText("STERNE " + sterne + "    ASTEROIDEN " + abschuss, W / 2, H * .87f, 1, GOLD, 1);
         hud.box(W / 2 - H * .3f, H * .805f, H * .6f, H * .012f, 1, 1, 1, .2f);
         hud.box(W / 2 - H * .3f, H * .805f, H * .6f * Math.min(1, t / dauer), H * .012f, .4f, .9f, 1, 1);

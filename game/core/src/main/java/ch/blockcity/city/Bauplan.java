@@ -72,7 +72,7 @@ public final class Bauplan {
 
     /** Dachterrasse in der Ecke, die immer frei ist: Holzboden, Tisch, Bank, Schirm und Kästen mit Büschen. */
     private void dachgarten(float x, float z, float y, float sx, float sz, Building b) {
-        int f = PUTZ[(int) (hash(b.x0, b.z0, 53) * PUTZ.length) % PUTZ.length]; box(x, y + .05f, z, 5, .1f, 5, .62f, .44f, .28f); box(x, y + .55f, z, 1.3f, .9f, 1.3f, .5f, .33f, .2f); box(x, y + 1.9f, z, .12f, 1.8f, .12f, .85f, .85f, .85f); box(x, y + 2.85f, z, 3.2f, .16f, 3.2f, (f >> 16 & 255) / 255f, (f >> 8 & 255) / 255f, (f & 255) / 255f); box(x, y + 3, z, 1.8f, .16f, 1.8f, .96f, .94f, .88f);
+        int f = PUTZ[(int) (hash(b.x0, b.z0, 53) * PUTZ.length) % PUTZ.length]; box(x, y + .05f, z, 5, .1f, 5, .62f, .44f, .28f); box(x, y + .55f, z, 1.3f, .9f, 1.3f, .5f, .33f, .2f); final float ux = x, uy = y, uz = z; Moebel.baue((q, px, py, pz, w, h, d) -> box(ux + px, uy + py, uz + pz, w, h, d, (q >> 16 & 255) / 255f, (q >> 8 & 255) / 255f, (q & 255) / 255f), Mobiliar.SCHIRM, f % 4);
         for (int s = -1; s <= 1; s += 2) box(x + s * 1.4f, y + .35f, z, .6f, .5f, 1.4f, .55f, .38f, .24f);
         box(x - sx * 2.2f, y + .4f, z, .6f, .7f, 4.4f, .5f, .47f, .43f); box(x - sx * 2.2f, y + 1.1f, z, .7f, .75f, 4.3f, .24f, .52f, .24f); box(x, y + .4f, z - sz * 2.2f, 3.4f, .7f, .6f, .5f, .47f, .43f); box(x, y + 1.05f, z - sz * 2.2f, 3.3f, .65f, .7f, .3f, .58f, .26f);
     }

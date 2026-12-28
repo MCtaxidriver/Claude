@@ -45,13 +45,13 @@ public final class InnenHud implements Hud.Overlay {
         float th = hud.textHeight(1f), td = hud.textHeight(0.75f), y = H * 0.24f, pad = 7 * s;
         float b = Math.max(hud.textWidth(in.titel, 1f), in.detail == null ? 0 : hud.textWidth(in.detail, 0.75f)) + 2 * pad;
         float hoch = th + (in.detail == null ? 0 : td + 5 * s) + 2 * pad;
-        hud.box((W - b) / 2, y - hoch, b, hoch, 0.05f, 0.06f, 0.08f, 0.72f);
+        hud.box((W - b) / 2, y - hoch, b, hoch, .05f, .07f, .1f, .8f);
         hud.drawText(in.titel, W / 2, y - pad, 1f, c.set(1f, 0.95f, 0.75f, 1f), 1);
         if (in.detail != null) hud.drawText(in.detail, W / 2, y - pad - th - 5 * s, 0.75f, c.set(0.55f, 1f, 0.6f, 1f), 1);
         float f = in.ueberfall.balken;
         if (f >= 0) {
             float bw = W * 0.26f, bh = H * 0.024f, x = (W - bw) / 2, yb = y + 8 * s;
-            hud.box(x - 3, yb - 3, bw + 6, bh + 6, 0, 0, 0, 0.7f);
+            hud.box(x - 3, yb - 3, bw + 6, bh + 6, .05f, .07f, .1f, .8f);
             hud.box(x, yb, Math.max(2, bw * Math.min(1, f)), bh, 1f, 0.75f, 0.25f, 1f);
         }
     }

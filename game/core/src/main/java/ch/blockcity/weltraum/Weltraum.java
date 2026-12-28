@@ -708,7 +708,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
                 hud.drawText("MONDGOLF   SCHLAG " + Math.min(3, schlag + 1) + "/3", W / 2, H * .87f, 1.1f, GRUEN, 1);
                 if (golf == 1) {
                     float bw = H * .6f;
-                    hud.box(W / 2 - bw / 2, H * .1f, bw, H * .045f, 0, 0, 0, .6f);
+                    hud.box(W / 2 - bw / 2, H * .1f, bw, H * .045f, .05f, .07f, .1f, .8f);
                     hud.box(W / 2 - bw / 2, H * .105f, bw * kraft, H * .035f, .3f + .7f * kraft, 1 - .6f * kraft, .2f, 1);
                     hud.drawText("JOYSTICK: ZIELEN", W / 2, H * .2f, .7f, Color.WHITE, 1);
                 }
@@ -718,7 +718,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
             else hud.drawText(station.offen() == 0 ? "ALLE LECKS DICHT" : "LECKS " + (Station.LECKS - station.offen()) + "/" + Station.LECKS, W / 2, H * .87f, .8f, BLAU, 1);
             if (station.amLeck >= 0) {
                 hud.drawText("FLICKEN", W / 2, H * .66f, 1, Color.WHITE, 1);
-                hud.box(W / 2 - H * .15f, H * .58f, H * .3f, H * .03f, 0, 0, 0, .6f); hud.box(W / 2 - H * .15f, H * .58f, H * .3f * station.flicken, H * .03f, .3f, 1, .5f, 1);
+                hud.box(W / 2 - H * .15f, H * .58f, H * .3f, H * .03f, .05f, .07f, .1f, .8f); hud.box(W / 2 - H * .15f, H * .58f, H * .3f * station.flicken, H * .03f, .3f, 1, .5f, 1);
             }
         }
         else if (imMeer()) {
