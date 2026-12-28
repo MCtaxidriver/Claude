@@ -28,6 +28,8 @@ public final class UiHooks {
         ch.blockcity.verkehr.Netzplan.install(s);
         ch.blockcity.fussball.Stadion.install(s);
         ch.blockcity.betrieb.Bauernhof.install(s);
+        ch.blockcity.betrieb.Hinterzimmer.install(s);
+        ch.blockcity.world.Adressen.install(s);
         ch.blockcity.anlass.Fasnacht.install(s);
         ch.blockcity.anlass.Katastrophe.install(s);
         ch.blockcity.knast.Gefaengnis.install(s);

@@ -1042,7 +1042,7 @@ public class HomeSystem implements GameSystem {
 
     private void openGarage(Home h) {
         MenuPanel m = new MenuPanel("Garage " + h.name);
-        m.text = h.count == 0 ? "Die Garage ist leer. Kauf ein Auto (Autohaus oder Handy, AUTOS) oder fahr dein Auto auf den blauen Garagenplatz und steig aus."
+        m.text = h.count == 0 ? "Die Garage ist leer. Kauf ein Auto (Autohaus oder Handy, KAUFEN) oder fahr dein Auto auf den blauen Garagenplatz und steig aus."
                 : "Wähle ein Auto: rausholen oder reparieren lassen. Plätze: " + h.count + "/" + h.cap;
         for (int i = 0; i < h.count; i++) {
             final int k = i;
@@ -1097,7 +1097,7 @@ public class HomeSystem implements GameSystem {
         int cond = condition(h, k), pr = garageRepairPrice(h, k);
         m.text = "Zustand " + cond + " %. In der Tuning-Werkstatt ist die Reparatur 20 % günstiger.";
         MenuPanel.Item it = m.add("Rausholen", h.gLive[k] != null ? "unterwegs" : null, pp -> retrieve(h, k));
-        if (h.gLive[k] != null) it.sub = "Holen geht über das Handy, AUTOS";
+        if (h.gLive[k] != null) it.sub = "Holen geht über das Handy, KAUFEN";
         it = m.add("Reparieren lassen", pr == 0 ? "OK" : MenuUi.chf(pr), pp -> { if (repairInGarage(h, k)) openSlot(h, k); });
         if (pr == 0) { it.enabled = false; it.sub = "Das Auto ist heil."; } else MenuUi.priceTag(it, world.money, pr);
         m.add("Zurück", null, pp -> openGarage(h));
@@ -1106,7 +1106,7 @@ public class HomeSystem implements GameSystem {
 
     private void retrieve(Home h, int k) {
         if (k >= h.count) return;
-        if (h.gLive[k] != null) { world.toast("Dieses Auto ist schon unterwegs. Im Handy unter AUTOS kannst du es holen.", 3f); return; }
+        if (h.gLive[k] != null) { world.toast("Dieses Auto ist schon unterwegs. Im Handy unter KAUFEN kannst du es holen.", 3f); return; }
         float yaw = h.garageYaw;
         float x = h.garage.x + MathUtils.sin(yaw) * 5f, z = h.garage.z + MathUtils.cos(yaw) * 5f;
         Car car = spawn(h, k, x, z, yaw);

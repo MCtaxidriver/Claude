@@ -54,6 +54,12 @@ public final class Fasnacht implements GameSystem, Hud.Overlay {
     public void beenden() { bis = 0; }
     public void vonNetz(Mitspieler m, String[] q) { if (q[1].equals("FS")) { bis = jetzt() + Float.parseFloat(q[2]); w.toast(m.name + " hat die Fasnacht eröffnet!", 4, PINK); } else fremd.put(m.nr, MathUtils.clamp(Integer.parseInt(q[2]), -1, MASKE.length - 1)); }
     public boolean getarnt() { return maske >= 0 && aktiv(); }
+    private boolean fuehrt; private float fuehrT;
+    /** Der Wegpunkt läuft mit dem Umzug mit, bis ich dort bin. */
+    public void fuehren() { strasse(); fuehrt = true; fuehrT = 0; w.toast("Der Wegpunkt folgt der Guggenmusik. Achte auf den rosa Ballon am Himmel.", 5, PINK); }
+    /** Mitte des Umzugs für Karte und Ballon, sonst null. */
+    public Vector3 mitte() { return war && weg != null && aktiv() ? punkt(lauf - 7, 0, wo) : null; }
+    private final Vector3 wo = new Vector3();
     public Vector3 platz() { strasse(); return punkt(20, 0, new Vector3()); }
 
     // ---------------------------------------------------------------- Weg durch die Stadt
@@ -70,8 +76,8 @@ public final class Fasnacht implements GameSystem, Hud.Overlay {
 
     // ---------------------------------------------------------------- Ablauf
     @Override public void update(GameWorld world, float dt) {
-        zeit += dt; boolean an = aktiv(); if (an != war) { war = an; if (an) { strasse(); w.toast("Fasnacht in Block City! Handy, FREIZEIT zeigt den Weg.", 7, PINK); AudioSystem.play(w, "auftrag", .8f); } else { for (Narr n : zug) n.removed = true; zug.clear(); if (maske >= 0) w.toast("Die Fasnacht ist vorbei. Die Maske riecht nach Mehlsuppe.", 4, PINK); } }
-        if (Netz.zusammen() && (sendeT -= dt) <= 0) { sendeT = 5; Netz.inst.sende("FM|" + (an ? maske : -1)); } if (!an) return; Player c = w.player; lauf = (float) (jetzt() * 1.35 % laenge); punkt(lauf - 7, 0, v); float d = Vector3.dst(v.x, 0, v.z, c.pos.x, 0, c.pos.z); boolean nah = d < 170 && w.city.fremd == null; if (!nah && zug.size > 0) { for (Narr n : zug) n.removed = true; zug.clear(); }
+        zeit += dt; boolean an = aktiv(); if (an != war) { war = an; if (an) { strasse(); w.toast("Fasnacht in Block City! Das Handy zeigt dir den Weg.", 7, PINK); AudioSystem.play(w, "auftrag", .8f); } else { for (Narr n : zug) n.removed = true; zug.clear(); if (maske >= 0) w.toast("Die Fasnacht ist vorbei. Die Maske riecht nach Mehlsuppe.", 4, PINK); } }
+        if (Netz.zusammen() && (sendeT -= dt) <= 0) { sendeT = 5; Netz.inst.sende("FM|" + (an ? maske : -1)); } if (!an) return; Player c = w.player; lauf = (float) (jetzt() * 1.35 % laenge); punkt(lauf - 7, 0, v); float d = Vector3.dst(v.x, 0, v.z, c.pos.x, 0, c.pos.z); if (fuehrt) { ch.blockcity.nav.Navigator nv = ch.blockcity.nav.Navigator.get(w); if (nv.vonHand) { fuehrt = false; } else if (d < 22) { fuehrt = false; nv.clearWaypoint(); w.toast("Da sind sie! Lauf nebenher und tippe MITSPIELEN.", 5, PINK); } else if ((fuehrT -= dt) <= 0) { fuehrT = 3; nv.setWaypoint(v.x, v.z, "Guggenmusik"); } } boolean nah = d < 170 && w.city.fremd == null; if (!nah && zug.size > 0) { for (Narr n : zug) n.removed = true; zug.clear(); }
         if (nah && zug.size == 0) { int[] a = {0xe03838, 0xf0c030, 0x3080e0, 0x30a050, 0xe060b0, 0xf08030, 0x8040c0, 0x20b0b0}; for (int i = 0; i < LEUTE; i++) { Narr n = new Narr(i, a[i * 3 % 8], a[(i * 5 + 2) % 8]); n.sagt("Narri Narro!", "Wir spielen laut. Schön kommt später.", "Seit drei Tagen wach. Es geht mir hervorragend.", "Wer hat den Schellenbaum gesehen?", "Räppli im Mund gehören dazu."); w.npcs.add(n); zug.add(n); } }
         for (int i = 0; i < zug.size; i++) { Narr n = zug.get(i); punkt(lauf - i / 2 * RAUM - (i > 1 ? 1.4f : 0), i < 1 ? 0 : (i % 2 == 0 ? 1 : -1) * 1.1f + .15f * MathUtils.sin(zeit * 1.3f + i), n.pos); n.pos.y = w.groundHeight(n.pos.x, n.pos.z, w.city.boden(n.pos.x, n.pos.z) + 1.5f); n.yaw = MathUtils.atan2(v2.x, v2.z); n.lauf(w, dt); }
         if (nah && d < 110) AudioSystem.gugge(v.set(v.x, 1, v.z)); if (c.dead) return;
@@ -110,13 +116,15 @@ public final class Fasnacht implements GameSystem, Hud.Overlay {
         if (k != null) masken[i].transform.set(c.instance.transform).mul(k.globalTransform).translate(0, KOPF, 0); else masken[i].transform.setToTranslation(c.pos.x, c.pos.y + 1.62f, c.pos.z).rotateRad(Vector3.Y, c.yaw);
         ctx.batch.render(masken[i], ctx.env); ctx.batch.flush();
     }
-    private static final float KOPF = .22f;
+    private static final float KOPF = .22f; private ModelInstance ballon; private Array<ModelInstance> ballonL;
     @Override public void render3d(GameWorld world, RenderContext ctx) {
         if (!war || w.city.fremd != null || w.city.keller != null || weg == null) return; if (masken == null) bauen(); Vector3 c = ctx.cam.position; if (maske >= 0 && !w.camera.firstPerson(w) && !w.player.verreist && !w.player.dead) kopf(w.player, maske, ctx); if (Netz.inst != null) for (var e : fremd.entrySet()) { Mitspieler m = Netz.inst.finde(e.getKey()); if (m != null && m.hier(w) && m.pos.dst2(c) < 80 * 80) kopf(m, e.getValue(), ctx); }
         for (Narr n : zug) if (n.pos.dst2(c) < 90 * 90) { float hub = .05f * Math.abs(MathUtils.sin(zeit * 6.2f + n.nr)); kopf(n, n.nr % 6, ctx); ModelInstance g = geraet[n.nr == 0 ? 3 : n.nr % 5 == 0 ? 2 : n.nr % 2 == 0 ? 0 : 1]; g.transform.setToTranslation(n.pos.x, n.pos.y + hub, n.pos.z).rotateRad(Vector3.Y, n.yaw).rotate(Vector3.X, 4 * MathUtils.sin(zeit * 6.2f)); ctx.batch.render(g, ctx.env); ctx.batch.flush(); }
         for (float[] o : ort) if (Vector3.dst2(o[0], 0, o[1], c.x, 0, c.z) < 150 * 150) { stand.transform.setToTranslation(o[0], w.city.boden(o[0], o[1]), o[1]).rotateRad(Vector3.Y, o[2]); ctx.batch.render(stand, ctx.env); for (ModelInstance m : standL) { m.transform.set(stand.transform); ctx.batch.render(m, ctx.env); } ctx.batch.flush(); }
         for (float s = 14; s < laenge; s += 42) { punkt(s, 0, v); if (v.dst2(c.x, 0, c.z) > 160 * 160) continue; girlande.transform.setToTranslation(v.x, w.city.boden(v.x, v.z), v.z).rotateRad(Vector3.Y, MathUtils.atan2(v2.x, v2.z)); ctx.batch.render(girlande, ctx.env); ctx.batch.flush(); }
-        punkt(lauf - 7, 0, v); if (v.dst2(c.x, 0, c.z) < 90 * 90) for (int i = 0; i < 2; i++) { float y = 10 - (zeit * 1.6f + i * 10) % 20; konfetti.transform.setToTranslation(v.x + .8f * MathUtils.sin(zeit + i), y, v.z + .8f * MathUtils.cos(zeit * .8f + i)).rotate(Vector3.Y, i * 90 + zeit * 6); ctx.batch.render(konfetti, ctx.env); ctx.batch.flush(); }
+        punkt(lauf - 7, 0, v); if (ballon == null) { Bau b = new Bau(); b.kugel((x, y, q) -> (int) Math.floor(Math.atan2(x, q) * 8 / Math.PI + 8) % 2 == 0 ? 0xff70b0 : 0xffffff, 0, 0, 0, 3.4f, 1.1f, 16, 12, -1).q(0x8a5a34, 0, -5.4f, 0, 1.4f, 1, 1.4f).q(0xe8e8e8, .6f, -4.2f, .6f, .06f, 1.8f, .06f).q(0xe8e8e8, -.6f, -4.2f, -.6f, .06f, 1.8f, .06f).q(0xe8e8e8, 0, -14, 0, .05f, 17, .05f); for (int s = -1; s <= 1; s += 2) b.q(0x4a2a50, 0, 0, s * 3.62f, 5.4f, 1.4f, .1f); ballon = new ModelInstance(b.modell(Bau.leuchten(.12f, .08f, .1f))); Lichter l = new Lichter(); l.schrift("GUGGE", 0, -.45f, 3.7f, .17f, 0xffe060); ballonL = l.fertig(); }
+        if (v.dst2(c.x, 0, c.z) < 420 * 420) { float gier = MathUtils.atan2(c.x - v.x, c.z - v.z) * MathUtils.radiansToDegrees; ballon.transform.setToTranslation(v.x, w.city.boden(v.x, v.z) + 24 + .5f * MathUtils.sin(zeit), v.z).rotate(Vector3.Y, gier); ctx.batch.render(ballon, ctx.env); for (ModelInstance q : ballonL) { q.transform.set(ballon.transform); ctx.batch.render(q, ctx.env); } ctx.batch.flush(); }
+        if (v.dst2(c.x, 0, c.z) < 90 * 90) for (int i = 0; i < 2; i++) { float y = 10 - (zeit * 1.6f + i * 10) % 20; konfetti.transform.setToTranslation(v.x + .8f * MathUtils.sin(zeit + i), y, v.z + .8f * MathUtils.cos(zeit * .8f + i)).rotate(Vector3.Y, i * 90 + zeit * 6); ctx.batch.render(konfetti, ctx.env); ctx.batch.flush(); }
     }
     public static void install(GameScreen s) { s.hud.overlays.add(get(s.world)); }
     @Override public void draw(GameWorld world, Hud hud) {

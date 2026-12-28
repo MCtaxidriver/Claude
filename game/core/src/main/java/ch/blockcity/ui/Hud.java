@@ -641,6 +641,7 @@ public class Hud implements Disposable {
             npcDot(w, c.pos.x, c.pos.z, px, pz, cells, 2.3f * s);
         }
         dotColor.set(1f, 0.15f, 0.15f, 1f);
+        com.badlogic.gdx.math.Vector3 gugge = ch.blockcity.anlass.Fasnacht.get(w) == null ? null : ch.blockcity.anlass.Fasnacht.get(w).mitte(); if (gugge != null) { dotColor.set(1, .45f, .75f, 1); npcDot(w, gugge.x, gugge.z, px, pz, cells, 6 * s); }
         if (ch.blockcity.netz.Netz.inst != null) for (ch.blockcity.netz.Mitspieler m : ch.blockcity.netz.Netz.inst.leute) { dotColor.set(m.farbe); npcDot(w, m.pos.x, m.pos.z, px, pz, cells, 4f * s); }
         dotColor.set(1f, 0.15f, 0.15f, 1f);
         for (int i = 0; i < w.vehicles.size; i++) {

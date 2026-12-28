@@ -657,7 +657,7 @@ public class EconomySystem implements GameSystem {
         ch.blockcity.home.HomeSystem hs = ch.blockcity.home.HomeSystem.get(world);
         boolean garaged = hs != null;
         if (garaged && hs.freeSlots() <= 0) {
-            world.toast("Kein Garagenplatz frei. Verkauf ein Auto (Handy, AUTOS) oder kauf ein grösseres Haus.", 4f, new Color(1f, 0.6f, 0.4f, 1));
+            world.toast("Kein Garagenplatz frei. Verkauf ein Auto (Handy, KAUFEN) oder kauf ein grösseres Haus.", 4f, new Color(1f, 0.6f, 0.4f, 1));
             return null;
         }
         if (!world.spendMoney(price, t.displayName + " gekauft")) return null;

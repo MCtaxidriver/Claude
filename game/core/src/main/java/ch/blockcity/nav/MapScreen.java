@@ -601,7 +601,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
         }
         if (freund != null && (netz() == null || !netz().leute.contains(freund, true) || !freund.hier(w))) freund = null;
         langerDruck();
-        freundeFormen(w, sh, s);
+        freundeFormen(w, sh, s); com.badlogic.gdx.math.Vector3 gugge = ch.blockcity.anlass.Fasnacht.get(w).mitte(); if (gugge != null) { xf.apply(gugge.x, gugge.z); sh.setColor(.1f, .05f, .1f, 1); sh.circle(xf.x, xf.y, 13 * s, 20); sh.setColor(1, .45f, .75f, 1); sh.circle(xf.x, xf.y, 11 * s, 20); sh.setColor(1, 1, 1, 1); sh.rect(xf.x + 1.5f * s, xf.y - 4 * s, 2 * s, 10 * s); sh.rect(xf.x - 1 * s, xf.y + 4 * s, 4.5f * s, 2.4f * s); sh.circle(xf.x - .5f * s, xf.y - 4 * s, 3 * s, 12); }
         // Spieler: pulsierender Ring, blauer Punkt, Richtungspfeil
         xf.apply(w.player.pos.x, w.player.pos.z);
         float ppx = xf.x, ppy = xf.y;
@@ -674,7 +674,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             }
         }
         if (filter == OEV) { int nl = 0; for (int run = 0; run < 2; run++) for (var o : ch.blockcity.verkehr.Netzplan.get(w).orte()) { boolean bus = o.art == ch.blockcity.verkehr.Netzplan.BUS; if (bus != (run == 1) || zoom < minZoom() * (bus ? 2.2f : 1.3f) || nl >= 64) continue; xf.apply(o.pos.x, o.pos.z); float g = bus ? .45f : .5f, b = hud.textWidth(o.name, g) / 2, h0 = hud.textHeight(g), y0 = xf.y - (bus ? 6 : 9) * s; if (xf.x + b < 0 || xf.x - b > W || y0 < 0 || y0 > H) continue; boolean zu = false; for (int q = 0; q < nl && !zu; q++) zu = o.name.equals(labN[q]) && Math.abs((labR[q * 4] + labR[q * 4 + 2]) / 2 - xf.x) < 90 * s || xf.x - b < labR[q * 4 + 2] && xf.x + b > labR[q * 4] && y0 - h0 < labR[q * 4 + 3] && y0 > labR[q * 4 + 1]; if (zu) continue; labR[nl * 4] = xf.x - b; labR[nl * 4 + 1] = y0 - h0; labR[nl * 4 + 2] = xf.x + b; labR[nl * 4 + 3] = y0; labN[nl] = o.name; nl++; hud.drawText(o.name, xf.x, y0, g, tc.set(1, 1, 1, 1), 1); } }
-        freundeNamen(w, s);
+        freundeNamen(w, s); { gugge = ch.blockcity.anlass.Fasnacht.get(w).mitte(); if (gugge != null) { xf.apply(gugge.x, gugge.z); hud.drawText("GUGGENMUSIK", xf.x, xf.y + 16 * s + hud.textHeight(.6f), .6f, new com.badlogic.gdx.graphics.Color(1, .55f, .8f, 1), 1); } }
         batch.end();
 
         // UI-Ebene

@@ -27,12 +27,12 @@ public class PhoneHud implements Hud.Overlay {
             {"1337", "GELD +10'000"}, {"4711", "ALLE WAFFEN"}, {"0800", "FAHNDUNG LÖSCHEN"}, {"8888", "SUPERCAR"},
             {"7007", "HELIKOPTER"}, {"5150", "VOLLE GESUNDHEIT"}, {"1969", "MONDGRAVITATION"}, {"2400", "UHRZEIT +6 H"}};
     /** Reihenfolge der Startseite. Apps, die hier fehlen, hänge ich hinten an. */
-    /** Die Startseite: zwölf Kacheln, jede heisst so, wie sie funktioniert. Wo mehrere Apps zusammengehören, stehen sie oben als Reiter. KARTE öffnet die grosse Karte. */
-    private static final String[][] GRUPPE = {{"KARTE", "WEGE, ÖV, TAXI"}, {"AUFGABEN", "GESCHICHTE UND JOBS", "AUFGABEN", "AUFTRÄGE"}, {"FREIZEIT", "SPORT, SPIELE, FESTE", "AKTIVITÄTEN", "SPIELE", "FUSSBALL", "ANLÄSSE", "HAUSTIER"}, {"FREUNDE", "ZUSAMMEN SPIELEN", "MEHRSPIELER", "FREUNDE", "GESTEN"},
-            {"BANK", "KONTO UND AKTIEN", "BANK", "BATZEN", "BÖRSE"}, {"FIRMA", "VERDIENT VON SELBST", "FIRMA"}, {"AUTOS", "AUCH FLUGZEUGE", "AUTOS", "FLUGZEUGE"}, {"HÄUSER", "HÖFE UND RESTAURANT", "IMMOBILIEN", "BAUERNHÖFE", "RESTAURANT"}, {"WAFFEN", "KAUFEN UND WÄHLEN", "WAFFEN"}, {"KAMERA", "FOTO UND SELFIE", "KAMERA"}, {"SPEICHERN", "SPIELSTAND", "SPEICHERN"}, {"MEHR", "ERFOLGE, WETTER, CODES"}};
-    private static final int[] GRUPPE_FARBE = {0x2a7a4a, 0xc06a1c, 0x8a3a8c, 0x2a86b0, 0x1f7a4c, 0x2f62a8, 0xa8542a, 0x3a7a78, 0x6a3030, 0x4a4a8a, 0x3a6a9a, 0x4a5568}; private static final int B_GRUPPE0 = 330, B_REITER0 = 350, MEHR = 40; private int gruppe = -1; private String eltern;
+    /** Die Startseite: links eine Idee, rechts sechs grosse Kacheln und vier kleine, jede heisst so, wie sie funktioniert. Wo mehrere Apps zusammengehören, stehen sie oben als Reiter. KARTE öffnet die grosse Karte. */
+    private static final String[][] GRUPPE = {{"KARTE", "WEGE, ÖV, TAXI"}, {"MISSIONEN", "GESCHICHTE UND JOBS", "AUFGABEN", "TYRANNEN", "AUFTRÄGE"}, {"GESCHÄFTE", "VERDIENEN VON SELBST", "GESCHÄFTE", "FIRMA", "BAUERNHÖFE", "RESTAURANT", "SCHWARZMARKT"}, {"FREIZEIT", "AUSFLÜGE, SPIELE, FESTE", "AKTIVITÄTEN", "ADRESSEN", "SPIELE", "FUSSBALL", "ANLÄSSE", "HAUSTIER"},
+            {"KAUFEN", "AUTOS, HÄUSER, WAFFEN", "AUTOS", "FLUGZEUGE", "IMMOBILIEN", "WAFFEN"}, {"FREUNDE", "ZUSAMMEN SPIELEN", "MEHRSPIELER", "FREUNDE", "GESTEN"}, {"BANK", "KONTO, KREDIT, AKTIEN", "BANK", "BATZEN", "BÖRSE"}, {"KAMERA", "FOTO UND SELFIE", "KAMERA"}, {"SPEICHERN", "SPIELSTAND", "SPEICHERN"}, {"MEHR", "ERFOLGE, WETTER, CODES"}};
+    private static final int[] GRUPPE_FARBE = {0x2a7a4a, 0xc06a1c, 0x2f62a8, 0x8a3a8c, 0xa8542a, 0x2a86b0, 0x1f7a4c, 0x4a4a8a, 0x3a6a9a, 0x4a5568}; private static final int B_GRUPPE0 = 330, B_REITER0 = 350, MEHR = 40; private int gruppe = -1; private String eltern;
     /** Wie ein Reiter heisst, wenn der App Name nicht passt. */
-    private static String reiter(String n) { return switch (n) { case "BATZEN" -> "SENDEN"; case "AUFGABEN" -> "GESCHICHTE, JOBS"; case "AKTIVITÄTEN" -> "SPORT, SPASS"; case "IMMOBILIEN" -> "HÄUSER"; default -> n; }; }
+    private static String reiter(String n) { return switch (n) { case "BATZEN" -> "SENDEN"; case "AUFGABEN" -> "GESCHICHTE, JOBS"; case "GESCHÄFTE" -> "ÜBERSICHT"; case "ADRESSEN" -> "EXKLUSIV"; case "BAUERNHÖFE" -> "HÖFE"; case "AKTIVITÄTEN" -> "SPORT, SPASS"; case "IMMOBILIEN" -> "HÄUSER"; default -> n; }; }
     /** Reihenfolge unter MEHR. */
     private static final String[] ORDNUNG = {"ERFOLGE", "STATISTIK", "SCHATZSUCHE", "WETTER", "ANWALT", "TASTATUR", "CHEATS"};
     private static final String[] SEITEN = {"ERFOLGE", "ANWALT", "TASTATUR", "STATISTIK", "CHEATS"};
@@ -48,7 +48,7 @@ public class PhoneHud implements Hud.Overlay {
     private final GarageApp garageApp = new GarageApp();
     private final AuftraegeApp auftraege = new AuftraegeApp(false);
     private final ch.blockcity.activities.spiele.SpieleApp spiele = new ch.blockcity.activities.spiele.SpieleApp();
-    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new AufgabenApp(), new ch.blockcity.anlass.AnlaesseApp(), new ch.blockcity.fussball.FussballApp(), new ch.blockcity.betrieb.RestaurantApp(), new ch.blockcity.betrieb.HofApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WeatherApp(), camera, casino, new FlugApp(), new TreasureApp(), new ImmobilienApp(), auftraege, new AuftraegeApp(true), spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new BoersenApp(), new BatzenApp()};
+    private final PhoneApp[] apps = {new SpeichernApp(), garageApp, new WaffenApp(), new BankApp(), new ch.blockcity.firma.FirmaApp(), new ch.blockcity.agent.AgentApp(), new ch.blockcity.agent.EinsatzApp(), new ch.blockcity.agent.TyrannenApp(), new GeschaefteApp(), new AdressenApp(), new ch.blockcity.betrieb.SchwarzApp(), new AufgabenApp(), new ch.blockcity.anlass.AnlaesseApp(), new ch.blockcity.fussball.FussballApp(), new ch.blockcity.betrieb.RestaurantApp(), new ch.blockcity.betrieb.HofApp(), new ch.blockcity.tier.TierApp(false), new ch.blockcity.tier.TierApp(true), new WeatherApp(), camera, casino, new FlugApp(), new TreasureApp(), new ImmobilienApp(), auftraege, new AuftraegeApp(true), spiele, new StoryApp(), new ch.blockcity.netz.FreundeApp(), new ch.blockcity.netz.ServerApp(), new BoersenApp(), new BatzenApp()};
     private final TouchControls touch;
     private final Activities act;
     private boolean open, wasHeld;
@@ -189,7 +189,7 @@ public class PhoneHud implements Hud.Overlay {
         if (open != o) ch.blockcity.audio.AudioSystem.play(world, o ? "handy_auf" : "handy_zu", 0.8f);
         open = o;
         world.paused = o && !ch.blockcity.verkehr.Netzplan.get(world).unterwegs();
-        if (o) { screen = HOME; gruppe = -1; eltern = null; input.setLength(0); msg = ""; touch.menuHandler = handler; }
+        if (o) { ideen = null; idee = 0; screen = HOME; gruppe = -1; eltern = null; input.setLength(0); msg = ""; touch.menuHandler = handler; }
         else if (touch.menuHandler == handler) touch.menuHandler = null;
     }
 
@@ -210,13 +210,15 @@ public class PhoneHud implements Hud.Overlay {
     }
 
     /** Was unter der Erde nicht geht, weil es einen Ort in der Stadt braucht. */
-    private static final String OBEN = ",KARTE,AUTOS,FLUGZEUGE,HÄUSER,IMMOBILIEN,RESTAURANT,HAUSTIER,SCHATZSUCHE,TASTATUR,CHEATS,MEHRSPIELER,SPEICHERN,";
+    private static final String OBEN = ",KARTE,KAUFEN,AUTOS,FLUGZEUGE,HÄUSER,ADRESSEN,SCHWARZMARKT,BAUERNHÖFE,IMMOBILIEN,RESTAURANT,HAUSTIER,SCHATZSUCHE,TASTATUR,CHEATS,MEHRSPIELER,SPEICHERN,";
     private void press(int id) {
         if (id != B_CLOSE) ch.blockcity.audio.AudioSystem.play(world, id >= B_APP0 && id < B_APP0 + apps.length ? "app_auf" : id == B_BACK ? "app_zu" : "tippen", 0.8f);
         if (world.city.fremd != null) { String z = id >= B_APP0 && id < B_APP0 + apps.length ? apps[id - B_APP0].title() : id >= B_GRUPPE0 && id < B_GRUPPE0 + GRUPPE.length ? GRUPPE[id - B_GRUPPE0][0] : id >= B_REITER0 && id < B_REITER0 + 8 ? GRUPPE[gruppe][id - B_REITER0 + 2] : id == B_KEYPAD ? "TASTATUR" : id == B_CHEATS ? "CHEATS" : ""; if (OBEN.contains("," + z + ",")) { msg = z + ": DAS GEHT ERST WIEDER OBEN"; msgTime = 2.5f; return; } }
-        if (id >= B_APP0 && id < B_APP0 + apps.length) { gruppe = GRUPPE.length - 1; for (int i = 1; i < GRUPPE.length; i++) for (int k = 2; k < GRUPPE[i].length; k++) if (GRUPPE[i][k].equals(apps[id - B_APP0].title())) gruppe = i; if (apps[id - B_APP0] == casino) gruppe = 2; screen = APP0 + (id - B_APP0); apps[id - B_APP0].world = world; apps[id - B_APP0].onOpen(); return; }
+        if (id >= B_APP0 && id < B_APP0 + apps.length) { gruppe = GRUPPE.length - 1; for (int i = 1; i < GRUPPE.length; i++) for (int k = 2; k < GRUPPE[i].length; k++) if (GRUPPE[i][k].equals(apps[id - B_APP0].title())) gruppe = i; if (apps[id - B_APP0] == casino) gruppe = 3; screen = APP0 + (id - B_APP0); apps[id - B_APP0].world = world; apps[id - B_APP0].onOpen(); return; }
         if (id >= B_GRUPPE0 && id < B_GRUPPE0 + GRUPPE.length) { gruppe = id - B_GRUPPE0; eltern = null; if (gruppe == 0) { setOpen(false); hud0().showBigMap = true; } else if (gruppe == GRUPPE.length - 1) screen = MEHR; else oeffne(GRUPPE[gruppe][2]); return; }
         if (id >= B_REITER0 && id < B_REITER0 + 8) { if (screen >= APP0) apps[screen - APP0].onClose(); oeffne(GRUPPE[gruppe][id - B_REITER0 + 2]); return; }
+        if (id == B_IDEE) { if (ideen != null) { Ideen.Idee d = ideen.get(idee % ideen.size); d.tu.run(); } return; }
+        if (id == B_ANDERE) { idee++; return; }
         if (id == B_PREVPAGE) { homePage = Math.max(0, homePage - 1); return; }
         if (id == B_NEXTPAGE) { homePage++; return; }
         if (id <= 9) { if (input.length() < 8) input.append((char) ('0' + id)); return; }
@@ -437,7 +439,7 @@ public class PhoneHud implements Hud.Overlay {
         float by0 = top - bar;
         PhoneApp.box(hud, sx, by0, sw, bar, 0.06f, 0.08f, 0.11f, 1f);
         float tcy = by0 + bar / 2 + hud.textHeight(0.8f) / 2;
-        if (screen == HOME) hud.drawText("HANDY", sx + m, tcy, 0.8f, GRAY, 0);
+        if (screen == HOME) hud.drawText(ch.blockcity.Worlds.titel(ch.blockcity.Worlds.current).toUpperCase(java.util.Locale.ROOT), sx + m, tcy, 0.8f, GRAY, 0);
         else {
             float bkw = 90f * s;
             PhoneApp.box(hud, sx + m * 0.5f, by0 + 3 * s, bkw, bar - 6 * s, 0.25f, 0.3f, 0.4f, 1f);
@@ -480,15 +482,35 @@ public class PhoneHud implements Hud.Overlay {
     /** Der längste Name würde alle anderen klein machen. */
     /** Allein braucht es die Liste der Freunde nicht, das Restaurant bleibt immer sichtbar, sonst findet es niemand. */
     private boolean reiterDa(int i) { String n = GRUPPE[gruppe][i]; return !(n.equals("FREUNDE") && !ch.blockcity.Worlds.netzErlaubt()); }
+    /** Reihenfolge der grossen und der kleinen Kacheln. */
+    private static final int[] GROSS = {1, 2, 0, 3, 4, 5}, KLEIN = {6, 7, 8, 9}; private static final int B_IDEE = 370, B_ANDERE = 371;
+    private com.badlogic.gdx.utils.Array<Ideen.Idee> ideen; private int idee;
+    private static float k(int f, int s) { return (f >> s & 255) / 255f; }
+    /** Kachel mit Schatten, hellerem Kopf und Glanzkante. */
+    private static void platte(Hud hud, float x, float y, float w, float h, int f, float kopf) { float s = 3 * hud.scale; PhoneApp.box(hud, x + s * .6f, y - s, w, h, 0, 0, 0, .35f); PhoneApp.box(hud, x, y, w, h, k(f, 16) * .72f, k(f, 8) * .72f, k(f, 0) * .72f, 1); PhoneApp.box(hud, x, y + h * kopf, w, h * (1 - kopf), k(f, 16), k(f, 8), k(f, 0), 1); PhoneApp.box(hud, x + 2 * s, y + h - s * 1.2f, w - 4 * s, s * .7f, 1, 1, 1, .22f); }
+    /** Himmel nach Tageszeit mit Bergen, damit das Handy nicht wie ein Formular aussieht. */
+    private void hintergrund(Hud hud, float x, float y, float w, float h) {
+        float t = world.dayTime, tag = Math.max(0, Math.min(1, t < 12 ? (t - 5) / 3 : (21 - t) / 3)), rot = Math.max(0, 1 - Math.abs(t - 19) / 2.2f) + Math.max(0, 1 - Math.abs(t - 7) / 1.8f); int n = 10;
+        for (int i = 0; i < n; i++) { float q = i / (n - 1f), r = .05f + tag * (.2f + .12f * (1 - q)) + rot * .3f * (1 - q), g = .07f + tag * (.32f + .12f * (1 - q)) + rot * .1f * (1 - q), b = .16f + tag * .4f - rot * .06f; hud.batch.setColor(r, g, b, 1); hud.batch.draw(hud.pf.weiss(), x, y + h * i / n, w, h / n + 1); }
+        for (int e = 0; e < 2; e++) for (int i = 0; i < 40; i++) { float a = e == 0 ? .3f + .16f * MathUtils.sin(i * .47f + 1) + .07f * MathUtils.sin(i * 1.3f) : .14f + .07f * MathUtils.sin(i * .6f + 4) + .03f * MathUtils.sin(i * 1.9f), hell = (e == 0 ? .16f : .09f) + tag * (e == 0 ? .16f : .1f); hud.batch.setColor(hell, hell * 1.15f, hell * (e == 0 ? 1.5f : 1.05f), 1); hud.batch.draw(hud.pf.weiss(), x + w * i / 40, y, w / 40 + 1, h * a); if (e == 0 && a > .4f) { hud.batch.setColor(.8f * (.4f + .6f * tag), .85f * (.4f + .6f * tag), .95f * (.45f + .55f * tag), 1); hud.batch.draw(hud.pf.weiss(), x + w * i / 40, y + h * (a - .05f), w / 40 + 1, h * .05f); } }
+        hud.batch.setColor(1, 1, 1, 1);
+    }
+    private String unter(int g) { if (g == 2) { int n = GeschaefteApp.summe(world); if (n > 0) return "+" + n + " PRO MINUTE"; } if (g == 6) { var e = ch.blockcity.economy.EconomySystem.get(world); if (e != null && e.bank > 0) return ch.blockcity.economy.MenuUi.chf(e.bank); } return GRUPPE[g][1]; }
     private void kacheln(Hud hud, float x, float y, float w, float h, float m) {
-        float g = m * 1.1f, unten = hud.textHeight(.7f) * 1.7f, kw = (w - 5 * g) / 4, kh = (h - unten - 4 * g) / 3; for (int i = 0; i < GRUPPE.length; i++) { int f = GRUPPE_FARBE[i]; float kx = x + g + i % 4 * (kw + g), ky = y + h - g - (i / 4 + 1) * kh - i / 4 * g, r = (f >> 16 & 255) / 255f, gr = (f >> 8 & 255) / 255f, b = (f & 255) / 255f; PhoneApp.box(hud, kx, ky, kw, kh, r * .8f, gr * .8f, b * .8f, 1); PhoneApp.box(hud, kx, ky + kh * .42f, kw, kh * .58f, r, gr, b, 1); PhoneApp.fit(hud, GRUPPE[i][0], kx + kw / 2, ky + kh * .37f, kw * .92f, 1.15f, WHITE, 1); PhoneApp.fit(hud, GRUPPE[i][1], kx + kw / 2, ky + kh * .16f, kw * .92f, .62f, WHITE, 1); add(kx, ky, kw, kh, B_GRUPPE0 + i); }
-        hud.drawText(ch.blockcity.Worlds.titel(ch.blockcity.Worlds.current), x + w / 2, y + unten * .8f, .7f, GRAY, 1); ch.blockcity.ui.Icons.start(hud); karte(hud.shapes, x + g + kw / 2, y + h - g - kh * .3f, kh * .44f); for (int i = 1; i < GRUPPE.length; i++) ch.blockcity.ui.Icons.draw(hud.shapes, GRUPPE_BILD[i], x + g + i % 4 * (kw + g) + kw / 2, y + h - g - (i / 4 + 1) * kh - i / 4 * g + kh * .7f, Math.min(kh * .5f, kw * .5f)); ch.blockcity.ui.Icons.ende(hud);
+        hintergrund(hud, x, y, w, h); float g = m * 1.1f, lw = w * .36f, u = h * .19f, rx = x + lw + 2 * g, rw = w - lw - 3 * g, kw = (rw - 2 * g) / 3, kh = (h - u - 4 * g) / 2, qw = (rw - 3 * g) / 4;
+        // Links: Was könnte ich jetzt tun?
+        if (ideen == null) ideen = Ideen.liste(world, () -> setOpen(false)); Ideen.Idee d = ideen.get(idee % ideen.size); float ly = y + g, lh = h - 2 * g, kopf = lh * .4f, th = hud.textHeight(.8f); platte(hud, x + g, ly, lw - g, lh, 0x1c2536, 0); PhoneApp.box(hud, x + g, ly + lh - kopf, lw - g, kopf, k(d.farbe, 16), k(d.farbe, 8), k(d.farbe, 0), 1); hud.drawText("WAS JETZT?", x + 2 * g, ly + lh - g * .7f, .75f, WHITE, 0); float tb = lw - 3 * g, ty = ly + lh - kopf - g * .8f;
+        String[] a = ch.blockcity.story.StoryHud.umbruch(hud, d.titel, tb, 1.1f); for (int i = 0; i < a.length && i < 2; i++) { PhoneApp.fit(hud, a[i], x + 2 * g, ty, tb, 1.1f, GOLD, 0); ty -= hud.textHeight(1.1f) * 1.35f; } float bh = lh * .15f, bo = ly + g + bh * 1.75f + g; String[] z = ch.blockcity.story.StoryHud.umbruch(hud, d.text, tb, .72f); float zh = hud.textHeight(.72f) * 1.45f; ty -= zh * .2f; for (int i = 0; i < z.length && ty - zh > bo; i++) { hud.drawText(z[i], x + 2 * g, ty, .72f, WHITE, 0); ty -= zh; }
+        PhoneApp.box(hud, x + 2 * g, ly + g + bh * .75f, tb, bh, .16f, .58f, .32f, 1); PhoneApp.fit(hud, d.knopf, x + 2 * g + tb / 2, ly + g + bh * 1.25f + hud.textHeight(1.05f) / 2, tb - 8, 1.05f, WHITE, 1); add(x + 2 * g, ly + g + bh * .75f, tb, bh, B_IDEE); PhoneApp.fit(hud, "ANDERE IDEE  >", x + 2 * g + tb / 2, ly + g + bh * .2f + th / 2, tb, .8f, GRAY, 1); add(x + g, ly, lw - g, g + bh * .7f, B_ANDERE);
+        for (int i = 0; i < 6; i++) { int q = GROSS[i]; float kx = rx + i % 3 * (kw + g), ky = y + h - g - (i / 3 + 1) * kh - i / 3 * g; platte(hud, kx, ky, kw, kh, GRUPPE_FARBE[q], .4f); PhoneApp.fit(hud, GRUPPE[q][0], kx + kw / 2, ky + kh * .34f, kw * .92f, 1.15f, WHITE, 1); PhoneApp.fit(hud, unter(q), kx + kw / 2, ky + kh * .14f, kw * .92f, .6f, WHITE, 1); add(kx, ky, kw, kh, B_GRUPPE0 + q); }
+        for (int i = 0; i < 4; i++) { int q = KLEIN[i]; float kx = rx + i * (qw + g); platte(hud, kx, y + g, qw, u - g * .3f, GRUPPE_FARBE[q], .5f); PhoneApp.fit(hud, GRUPPE[q][0], kx + qw / 2 + u * .22f, y + g + (u - g * .3f) / 2 + hud.textHeight(.85f) / 2, qw - u * .72f, .85f, WHITE, 1); add(kx, y + g, qw, u, B_GRUPPE0 + q); }
+        ch.blockcity.ui.Icons.start(hud); ch.blockcity.ui.Icons.draw(hud.shapes, d.bild, x + g + (lw - g) / 2, ly + lh - kopf * .54f, kopf * .72f); for (int i = 0; i < 6; i++) { int q = GROSS[i]; float cx = rx + i % 3 * (kw + g) + kw / 2, cy = y + h - g - (i / 3 + 1) * kh - i / 3 * g + kh * .7f, gr = Math.min(kh * .5f, kw * .5f); if (q == 0) karte(hud.shapes, cx, cy, gr * .9f); else ch.blockcity.ui.Icons.draw(hud.shapes, GRUPPE_BILD[q], cx, cy, gr); } for (int i = 0; i < 4; i++) ch.blockcity.ui.Icons.draw(hud.shapes, GRUPPE_BILD[KLEIN[i]], rx + i * (qw + g) + u * .36f, y + g + (u - g * .3f) / 2, u * .5f); ch.blockcity.ui.Icons.ende(hud);
     }
     /** Gefaltete Karte mit rotem Punkt. */
     private static void karte(com.badlogic.gdx.graphics.glutils.ShapeRenderer sh, float x, float y, float g) {
         float b = g * .42f; for (int i = 0; i < 3; i++) { float ax = x - b * 1.5f + i * b, v = (i % 2 == 0 ? 0 : 1) * g * .1f; sh.setColor(i % 2 == 0 ? .95f : .8f, i % 2 == 0 ? .93f : .78f, i % 2 == 0 ? .82f : .66f, 1); sh.rect(ax, y - g * .45f + v, b, g * .8f); } sh.setColor(.3f, .6f, .9f, 1); sh.rect(x - b * 1.5f, y - g * .3f, b, g * .22f); sh.rect(x - b * .5f, y - g * .2f, b, g * .16f); sh.setColor(.9f, .2f, .2f, 1); sh.rect(x + b * .55f, y + g * .02f, b * .62f, b * .62f); sh.rect(x + b * .75f, y - g * .14f, b * .22f, g * .2f);
     }
-    private static final int[] GRUPPE_BILD = {ch.blockcity.ui.Icons.WEGWEISER, ch.blockcity.ui.Icons.AUFTRAG, ch.blockcity.ui.Icons.FUSSBALL, ch.blockcity.ui.Icons.FREUNDE, ch.blockcity.ui.Icons.BANK, ch.blockcity.ui.Icons.FIRMA, ch.blockcity.ui.Icons.AUTO, ch.blockcity.ui.Icons.IMMO, ch.blockcity.ui.Icons.AIM, ch.blockcity.ui.Icons.KAMERA, ch.blockcity.ui.Icons.phoneId("SPEICHERN"), ch.blockcity.ui.Icons.TASTATUR};
+    private static final int[] GRUPPE_BILD = {ch.blockcity.ui.Icons.WEGWEISER, ch.blockcity.ui.Icons.AUFTRAG, ch.blockcity.ui.Icons.FIRMA, ch.blockcity.ui.Icons.FUSSBALL, ch.blockcity.ui.Icons.AUTO, ch.blockcity.ui.Icons.FREUNDE, ch.blockcity.ui.Icons.BANK, ch.blockcity.ui.Icons.KAMERA, ch.blockcity.ui.Icons.phoneId("SPEICHERN"), ch.blockcity.ui.Icons.TASTATUR};
     private static String kurz(String n) { return n.equals("SCHATZSUCHE") ? "SCHÄTZE" : n; }
     private float schrift, schriftW;
     private void drawHome(Hud hud, float x, float y, float w, float h, float m) {

@@ -61,7 +61,7 @@ public final class Lieferung extends Mission {
         kunde = makePerson(ort.x, ort.z, new Color(.3f + w.rnd.nextFloat() * .6f, .3f + w.rnd.nextFloat() * .5f, .3f + w.rnd.nextFloat() * .6f, 1), new Color(.2f, .22f, .32f, 1)); kunde.yaw = MathUtils.atan2(v.x - ort.x, v.z - ort.z);
         setTarget(ort, 12); targetColor.set(.3f, 1f, .5f, 1); progress = nr / (float) KUNDEN; objective = "Bring " + ware + " zu " + wer; info = "KUNDE " + (nr + 1) + " VON " + KUNDEN + ", CHF " + Firma.chf(proKunde);
     }
-    private void ende() { if (nr == 0) { fail("Hier wohnt gerade niemand, der etwas braucht."); return; } successText = nr + (nr == 1 ? " Kunde" : " Kunden") + " beliefert, CHF " + Firma.chf(verdient) + " verdient. Nächste Tour: Handy, FIRMA."; clearTarget(); succeed(); }
+    private void ende() { if (nr == 0) { fail("Hier wohnt gerade niemand, der etwas braucht."); return; } successText = nr + (nr == 1 ? " Kunde" : " Kunden") + " beliefert, CHF " + Firma.chf(verdient) + " verdient. Nächste Tour: Handy, GESCHÄFTE."; clearTarget(); succeed(); }
 
     @Override public void update(float dt) {
         for (int i = pakete.size - 1; i >= 0; i--) { float t = (Float) pakete.get(i)[2] + dt; pakete.get(i)[2] = t; if (t > 9) pakete.removeIndex(i); }
