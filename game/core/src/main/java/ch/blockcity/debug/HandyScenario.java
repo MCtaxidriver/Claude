@@ -98,7 +98,7 @@ final class HandyScenario {
     }
 
     /** Jede Kachel, jeder Reiter und alles unter MEHR, der Reihe nach angetippt. */
-    private static final String[] ALLE = {"MISSIONEN", "TYRANNEN", "AUFTRÄGE", "ZURÜCK", "GESCHÄFTE", "FIRMA", "BAUERNHÖFE", "RESTAURANT", "SCHWARZMARKT", "ZURÜCK", "FREIZEIT", "ADRESSEN", "SPIELE", "FUSSBALL", "ANLÄSSE", "HAUSTIER", "ZURÜCK", "KAUFEN", "FLUGZEUGE", "IMMOBILIEN", "WAFFEN", "ZURÜCK", "FREUNDE", "GESTEN", "ZURÜCK", "BANK", "BATZEN", "BÖRSE", "ZURÜCK", "KAMERA", "ZURÜCK", "SPEICHERN", "ZURÜCK",
+    private static final String[] ALLE = {"MISSIONEN", "TYRANNEN", "AUFTRÄGE", "ZURÜCK", "GESCHÄFTE", "FIRMA", "BAUERNHÖFE", "RESTAURANT", "SCHWARZMARKT", "ZURÜCK", "FREIZEIT", "ABENTEUER", "ADRESSEN", "SPIELE", "FUSSBALL", "ANLÄSSE", "HAUSTIER", "ZURÜCK", "KAUFEN", "FLUGZEUGE", "IMMOBILIEN", "WAFFEN", "ZURÜCK", "FREUNDE", "GESTEN", "ZURÜCK", "BANK", "BATZEN", "BÖRSE", "ZURÜCK", "KAMERA", "ZURÜCK", "SPEICHERN", "ZURÜCK",
             "MEHR", "STATISTIK", "ZURÜCK", "SCHATZSUCHE", "ZURÜCK", "WETTER", "ZURÜCK", "ANWALT", "ZURÜCK", "TASTATUR", "ZURÜCK", "CHEATS", "ZURÜCK"};
     private static int app;
     /** Name der App, dann die Kennungen, die ich der Reihe nach antippe. -1 ist ZURÜCK in der Kopfzeile. */

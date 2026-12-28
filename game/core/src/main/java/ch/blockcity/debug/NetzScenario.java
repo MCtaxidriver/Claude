@@ -186,6 +186,7 @@ final class NetzScenario {
             case "schatz" -> System.out.println(ch.blockcity.spass.Schatzkarten.get(w).debug(b[1]));
             case "foto" -> { if (b[1].equals("auf")) ch.blockcity.GameScreen.current.foto.oeffnen(); else if (b[1].equals("zu")) ch.blockcity.GameScreen.current.foto.schliessen(); else if (b[1].equals("knips")) ch.blockcity.GameScreen.current.foto.knipsen(); else System.out.println(ch.blockcity.spass.Fotojagd.get(w).debug(b[1])); }
             case "leihen" -> { var kr = ch.blockcity.economy.Markt.get(w); int kn = Integer.parseInt(b[1]); System.out.println("[LEIHEN] " + kn + " " + kr.aufnehmen(kn) + " kredit " + kr.kredit + " limite " + kr.kreditLimite() + " geld " + w.money); }
+            case "effekte" -> { ch.blockcity.ui.Settings.effekte = b[1].equals("an"); }
             case "messen" -> { if (b[1].equals("an")) { ch.blockcity.render.CityRenderer.letzter.messwerte(); ch.blockcity.render.CityRenderer.messung = true; } else System.out.println(ch.blockcity.render.CityRenderer.letzter.messwerte()); }
             case "stuecke" -> System.out.println(ch.blockcity.render.CityRenderer.letzter.alleBauen());
             case "punkte" -> System.out.println("[PUNKTE] " + ch.blockcity.render.CityRenderer.statVerts + " in " + ch.blockcity.render.CityRenderer.statLive + " fps " + com.badlogic.gdx.Gdx.graphics.getFramesPerSecond());

@@ -182,14 +182,15 @@ public class WorldRenderer implements Disposable {
     }
 
     private float messZeit; private int messBilder;
-    /** Schafft das Gerät keine 26 Bilder pro Sekunde, lasse ich zuerst den Glanz weg und danach den Schatten. Den Schatten kann man in den Einstellungen wieder anschalten. */
+    /** Läuft es nicht flüssig, lasse ich zuerst Spiegelbilder (unter 42) und Bildeffekte (unter 36) weg, unter 26 dann den Glanz und danach den Schatten. Den Schatten kann man in den Einstellungen wieder anschalten. */
     private void tempoPruefen(GameWorld w) {
         if (w.time < 20 || Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop || Glanz.aus && sparen && schlicht && env.shadowMap == null) return;
         float dt = Gdx.graphics.getDeltaTime();
         if (dt > .5f) return; // Tab war weg oder das Handy gesperrt
         messZeit += dt; messBilder++;
         if (messZeit < 8) return;
-        if (messBilder / messZeit < 26) {
+        float fps = messBilder / messZeit; // die neuen Effekte gehen früher weg, Glanz und Schatten erst wenn es ruckelt
+        if (fps < 26 || fps < 42 && !sparen && ch.blockcity.ui.Settings.effekte() > 0 || fps < 36 && !schlicht && ch.blockcity.ui.Settings.effekte() > 0) {
             if (!sparen && ch.blockcity.ui.Settings.effekte() > 0) { sparen = true; w.toast("Spiegelbilder aus, damit es flüssig läuft", 3f); }
             else if (!schlicht && ch.blockcity.ui.Settings.effekte() > 0) { schlicht = true; w.toast("Einfacheres Bild, damit es flüssig läuft", 3f); }
             else if (!Glanz.aus) { Glanz.aus = true; w.toast("Einfachere Oberflächen, damit es flüssig läuft", 3f); }
