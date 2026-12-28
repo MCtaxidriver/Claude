@@ -130,13 +130,16 @@ public final class Firma implements GameSystem {
     private Mitspieler da(Teilhaber t) { if (Netz.zusammen()) for (Mitspieler m : Netz.inst.leute) if (m.name.equals(t.name)) return m; return null; }
     public boolean anwesend(Teilhaber t) { return t == ich() || da(t) != null || gastgeber != 0 && t == teilhaber.first(); }
 
-    /** Was mir zum Gründen fehlt. Das gibt die Bank, solange alle meine Schulden zusammen nicht mehr sind als der Preis. */
+    /** Was mir zum Gründen fehlt. Die Bank leiht es mir nur, wenn meine Kreditlimite reicht, also ab CHF 25'000 eigenem Geld. */
     public int fehlt() { return Math.max(0, GRUENDUNG - w.money); }
-    public boolean bezahlbar() { return fehlt() == 0 || (long) Markt.get(w).kredit + fehlt() <= GRUENDUNG; }
+    public boolean bezahlbar() { return fehlt() == 0 || (long) Markt.get(w).kredit + fehlt() <= Markt.get(w).kreditLimite(); }
+
+    /** So viel eigenes Geld brauche ich noch, bis die Bank den Rest leiht. */
+    public int nochSparen() { Markt m = Markt.get(w); int u = 0, o = fehlt(); while (o - u > 1) { int d = (u + o) / 2; if ((long) m.kredit + fehlt() - d <= m.kreditLimite(d)) o = d; else u = d; } return (o + 99) / 100 * 100; }
 
     // ---------------------------------------------------------------- Die drei Dinge, die ich tun kann
     public boolean gruenden(int v, int h, int farbe, int sektor, int platz) {
-        if (da || !bezahlbar()) return false; if (fehlt() > 0) Markt.get(w).startkredit(fehlt(), GRUENDUNG); if (!w.spendMoney(GRUENDUNG, "Firma gegründet")) return false;
+        if (da || !bezahlbar()) return false; if (fehlt() > 0 && !Markt.get(w).aufnehmen(fehlt())) return false; if (!w.spendMoney(GRUENDUNG, "Firma gegründet")) return false;
         if (meineFirmen() == 0) erste(w).minute = 60; leer(); da = true; stufe = 1; vorne = v; hinten = h; name = stil(v, h); this.farbe = farbe; this.sektor = sektor; this.platz = platz;
         Teilhaber t = new Teilhaber(); t.name = meinName(); t.anteil = 1; teilhaber.add(t);
         w.toast(name + " ist gegründet und bringt dir CHF " + gewinn() + " pro Minute.", 6, GOLD); AudioSystem.play(w, "erfolg", 1);

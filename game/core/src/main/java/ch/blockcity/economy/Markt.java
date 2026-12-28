@@ -136,11 +136,15 @@ public final class Markt implements GameSystem {
     public float kreditzins() { return MathUtils.clamp(leitzins + 4.5f, 5, 7); } // eine Firma ganz auf Kredit soll auf Stufe 1 gerade noch etwas übrig lassen
     /** Was der Kredit jede Minute kostet, eine Minute ist ein Monat. */
     public int zinsProMinute(long schuld) { return schuld <= 0 ? 0 : (int) Math.max(1, Math.round(schuld * (double) kreditzins() / 1200)); }
-    /** Das Anderthalbfache des eigenen Guthabens (Bargeld und Konto ohne geliehenes Geld), mit viel Besitz auch mehr. Geliehenes zählt nicht, sonst könnte ich mir endlos leihen. */
-    public int kreditLimite() { EconomySystem e = EconomySystem.get(w); long eigen = (long) w.money + (e == null ? 0 : e.bank) - kredit; return (int) Math.min(500000000, Math.max(Math.max(0, eigen) * 3 / 2, 60000 + Math.max(0, Grundbuch.get(w).vermoegen() - 2L * kredit) * 3 / 5)); }
+    /**
+     * Was die Bank höchstens leiht: bis CHF 25'000 eigenem Guthaben noch einmal gleich viel, ab CHF 100'000 das Anderthalbfache, dazwischen steigt es gleichmässig.
+     * Guthaben ist Bargeld und Konto ohne geliehenes Geld, sonst könnte ich mir endlos leihen. Wer viel Besitz hat, aber wenig Bargeld, kann ihn verpfänden.
+     */
+    public int kreditLimite() { return kreditLimite(0); }
+    /** Die Limite, wenn ich so viel mehr eigenes Geld hätte. */
+    public int kreditLimite(int mehr) { EconomySystem e = EconomySystem.get(w); return kreditLimite((long) w.money + (e == null ? 0 : e.bank) - kredit + mehr, Grundbuch.get(w).vermoegen() - kredit + mehr); }
+    static int kreditLimite(long eigen, long besitz) { double faktor = 1 + .5 * MathUtils.clamp((eigen - 25000) / 75000f, 0, 1); return (int) Math.min(500000000, Math.max(Math.max(0, Math.round(eigen * faktor)), (besitz - 100000) * 3 / 5)); }
     public boolean aufnehmen(int n) { if (n <= 0 || (long) kredit + n > kreditLimite()) return false; kredit += n; w.addMoney(n, "Kredit der Bank"); sichern(); return true; }
-    /** Startkredit für eine Firma: Die Bank gibt, was fehlt, zusammen mit alten Schulden höchstens den ganzen Preis. */
-    public boolean startkredit(int n, int hoechstens) { if (n <= 0 || (long) kredit + n > hoechstens) return false; kredit += n; w.addMoney(n, "Startkredit der Bank"); return true; }
     public int tilgen(int n) { n = Math.min(n, Math.min(kredit, Math.max(0, w.money))); if (n <= 0) return 0; kredit -= n; w.money -= n; sichern(); return n; }
 
     // ---------- Takt ----------
