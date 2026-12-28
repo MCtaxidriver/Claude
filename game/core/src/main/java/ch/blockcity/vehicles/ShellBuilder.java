@@ -48,6 +48,14 @@ public final class ShellBuilder {
     /** Rad aus Klötzen: drei Quader übereinander ergeben ein Rund mit Stufen. Von x bis x + breit. */
     public ShellBuilder scheibe(Material m, float x, float y, float z, float r, float breit) { float c = x + breit / 2; box(m, c, y, z, breit, r * 2, r * 1.1f); box(m, c, y, z, breit, r * 1.1f, r * 2); return box(m, c, y, z, breit, r * 1.62f, r * 1.62f); }
 
+    /** Rumpf aus Klötzen entlang der Längsachse. Jeder Abschnitt: z von, z bis, Breite, Höhe, Mitte y. */
+    public ShellBuilder rumpf(Material m, float[]... teil) { for (float[] r : teil) box(m, 0, r[4], (r[0] + r[1]) / 2, r[2], r[3], Math.abs(r[1] - r[0])); return this; }
+    /** Flügel aus Klötzen, die nach aussen schmaler werden, auf beiden Seiten: x von, x bis, y, z Mitte, Tiefe, Dicke. */
+    public ShellBuilder fluegel(Material m, float[]... teil) { for (float[] r : teil) paar(m, (r[0] + r[1]) / 2, r[2], r[3], r[1] - r[0], r[5], r[4]); return this; }
+
+    /** Wie scheibe, aber die Achse zeigt nach vorn: Triebwerke und Motoren. Von z bis z + lang. */
+    public ShellBuilder scheibeZ(Material m, float x, float y, float z, float r, float lang) { float c = z + lang / 2; box(m, x, y, c, r * 2, r * 1.1f, lang); box(m, x, y, c, r * 1.1f, r * 2, lang); return box(m, x, y, c, r * 1.62f, r * 1.62f, lang); }
+
     /** Ich fasse beide Seiten im selben Materialdurchlauf zusammen. */
     public void paar(Material m,float x,float y,float z,float w,float h,float d) {
         box(m,-x,y,z,w,h,d);
@@ -56,7 +64,7 @@ public final class ShellBuilder {
 
     private static boolean separate(Material m) {
         String id = m.id;
-        return id.equals("paint") || id.equals("glass") || id.equals("light") || id.equals("tail") || id.equals("sign");
+        return id.equals("paint") || id.equals("glass") || id.equals("light") || id.equals("tail") || id.equals("sign") || id.equals("white");
     }
 
     /**

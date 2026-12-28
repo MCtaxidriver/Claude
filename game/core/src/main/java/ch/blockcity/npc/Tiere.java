@@ -29,7 +29,7 @@ public final class Tiere implements GameSystem {
 
     public static final class Tier {
         public int art; public float x, z, yaw, zielX, zielZ, warten, tempo, schritt, kopf, flucht;
-        ModelInstance bild; Node kopfNode; final Node[] beine = new Node[2];
+        ModelInstance bild; Node kopfNode, schwanz; final Node[] beine = new Node[4], knie = new Node[4], ohr = new Node[2]; float eigen = MathUtils.random(9f);
     }
     public static final class Herde { public int art; public float x, z; public Array<Tier> tiere; int anzahl; /** So lange führt sie noch das Gerät eines Mitspielers. */ float fremd; float sendeT; }
     public final Array<Herde> herden = new Array<>();
@@ -196,41 +196,55 @@ public final class Tiere implements GameSystem {
         BoxShapeBuilder.build(b, x, y, z, sx, sy, sz);
     }
 
-    /** art 3 ist die gefleckte Kuh. */
+    private Node teil(com.badlogic.gdx.graphics.g3d.utils.ModelBuilder mb, String id, float x, float y, float z, Material mat) { Node n = mb.node(); n.id = id; n.translation.set(x, y, z); teil = mb.part(id, GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, mat); return n; }
+    private MeshPartBuilder teil;
+    /** Für die Modellschau. */
+    public Model modell(GameWorld w, int art) { if (modelle[art] == null) modelle[art] = bauen(w, art); return modelle[art]; }
+    /** art 3 ist die gefleckte Kuh. Vier Beine mit Knie, Kopf mit Hals, Ohren und Schwanz bewegen sich einzeln. */
     private Model bauen(GameWorld w, int art) {
         var mb = w.models.builder();
         Material mat = new Material(ColorAttribute.createDiffuse(Color.WHITE));
-        long attr = Usage.Position | Usage.Normal | Usage.ColorPacked;
         boolean kuh = art == KUH || art == 3, bock = art == STEINBOCK;
-        int fell = art == KUH ? 0x8a5a34 : art == 3 ? 0xf0ece2 : bock ? 0x7d6a55 : 0xeae4d4, bein = kuh ? 0x6a4428 : bock ? 0x4a3c30 : 0x2e2a28;
-        float hoch = kuh ? .95f : bock ? .75f : .5f, lang = kuh ? 2 : bock ? 1.35f : 1.1f, dick = kuh ? .85f : bock ? .5f : .68f;
+        int fell = art == KUH ? 0x8a5a34 : art == 3 ? 0xf0ece2 : bock ? 0x7d6a55 : 0xeae4d4, dkl = art == KUH ? 0x6e4526 : art == 3 ? 0x2c2622 : bock ? 0x5a4a3a : 0xd8d0bc, bein = art == 3 ? 0xe4dfd2 : kuh ? 0x74492a : bock ? 0x4a3c30 : 0x2e2a28, huf = 0x231d18;
+        float hoch = kuh ? .95f : bock ? .75f : .5f, lang = kuh ? 2 : bock ? 1.35f : 1.1f, dick = kuh ? .85f : bock ? .5f : .68f, ym = hoch + dick * .45f;
         mb.begin();
-        mb.node().id = "rumpf";
-        MeshPartBuilder b = mb.part("rumpf", GL20.GL_TRIANGLES, attr, mat);
-        q(b, fell, 0, hoch + dick * .45f, 0, dick * .9f, dick, lang);
-        if (art == 3) { q(b, 0x2c2622, .02f, hoch + dick * .55f, .35f, dick * .93f, dick * .7f, .6f); q(b, 0x2c2622, -.02f, hoch + dick * .7f, -.55f, dick * .94f, dick * .52f, .45f); }
-        if (kuh) { q(b, 0xe8b8a8, 0, hoch - .06f, -.45f, .4f, .2f, .4f); q(b, bein, 0, hoch + .35f, -lang / 2 - .05f, .08f, .8f, .08f); }
-        else if (!bock) q(b, 0xf6f2e6, 0, hoch + dick * .95f, -.05f, dick * .7f, .14f, lang * .85f);
-        else q(b, 0x5a4a3a, 0, hoch + dick, 0, .12f, .06f, lang);
-        var kn = mb.node(); kn.id = "kopf"; kn.translation.set(0, hoch + dick * .8f, lang / 2 - .05f);
-        b = mb.part("kopf", GL20.GL_TRIANGLES, attr, mat);
-        float g = kuh ? 1 : bock ? .72f : .66f;
-        q(b, art == SCHAF ? 0x2e2a28 : fell, 0, .08f * g, .22f * g, .36f * g, .42f * g, .5f * g);
-        q(b, kuh ? 0xe0b8a0 : bock ? 0x5a4a3a : 0x3a3532, 0, -.02f, .55f * g, .3f * g, .28f * g, .3f * g);
+        teil(mb, "rumpf", 0, 0, 0, mat); MeshPartBuilder b = teil;
+        if (art == SCHAF) { // Wolle aus Büscheln
+            q(b, fell, 0, ym, 0, dick * .92f, dick * .92f, lang); Random r = new Random(4);
+            for (int k = 0; k < 26; k++) { float a = r.nextFloat() * MathUtils.PI2, z = (r.nextFloat() - .5f) * lang * .92f, g = .2f + r.nextFloat() * .1f; q(b, k % 3 == 0 ? 0xf8f4ea : k % 3 == 1 ? fell : dkl, MathUtils.cos(a) * dick * .42f, ym + MathUtils.sin(a) * dick * .4f, z, g, g, g); }
+        } else {
+            q(b, fell, 0, ym, 0, dick * .86f, dick * .94f, lang * .92f); q(b, fell, 0, ym - .02f, 0, dick * .98f, dick * .7f, lang * .78f); q(b, fell, 0, ym + dick * .12f, lang * .36f, dick * .9f, dick * .94f, lang * .26f); q(b, fell, 0, ym + dick * .06f, -lang * .38f, dick * .9f, dick * .86f, lang * .26f); q(b, dkl, 0, ym + dick * .56f, 0, dick * .3f, .05f, lang * .8f);
+            if (art == 3) { q(b, dkl, .03f, ym + .05f, .35f, dick * 1.0f, dick * .62f, .5f); q(b, dkl, -.04f, ym + .16f, .18f, dick * .99f, dick * .4f, .3f); q(b, dkl, -.02f, ym + .2f, -.55f, dick * 1.0f, dick * .5f, .4f); q(b, dkl, .1f, ym - .1f, -.35f, dick * .85f, dick * .5f, .3f); }
+            if (kuh) { q(b, 0xe8b8a8, 0, hoch - .08f, -.45f, .42f, .24f, .42f); for (int e = -1; e <= 1; e += 2) for (int g = -1; g <= 1; g += 2) q(b, 0xd89c8c, e * .1f, hoch - .23f, -.45f + g * .1f, .06f, .09f, .06f); }
+            if (bock) { q(b, 0xb8a890, 0, hoch + .03f, 0, dick * .5f, .06f, lang * .7f); q(b, dkl, 0, ym + .1f, lang * .5f, dick * .5f, .34f, .08f); }
+        }
+        // Kopf mit Hals am Drehpunkt vor der Brust
+        float g = kuh ? 1 : bock ? .72f : .66f, ky = hoch + dick * .8f, kz = lang / 2 - .05f;
+        teil(mb, "kopf", 0, ky, kz, mat); b = teil; int kf = art == SCHAF ? 0x2e2a28 : fell;
+        q(b, art == SCHAF ? fell : fell, 0, -.06f * g, .02f, .38f * g, .5f * g, .42f * g); q(b, kf, 0, .1f * g, .26f * g, .34f * g, .38f * g, .42f * g); q(b, kf, 0, .02f, .46f * g, .28f * g, .28f * g, .24f * g);
+        q(b, kuh ? 0xe0b8a0 : bock ? 0x5a4a3a : 0x3a3532, 0, -.05f, .6f * g, .3f * g, .22f * g, .16f * g); q(b, kuh ? 0xc89484 : 0x201a17, 0, -.13f * g, .58f * g, .24f * g, .07f * g, .16f * g);
+        if (kuh) q(b, art == 3 ? 0x2c2622 : 0xe8d8c0, 0, .16f, .476f, .12f, .3f, .012f); if (art == SCHAF) { q(b, fell, 0, .3f * g, .12f * g, .4f * g, .16f * g, .3f * g); q(b, 0xf8f4ea, .05f, .38f * g, .18f * g, .22f * g, .1f * g, .2f * g); }
         for (int s = -1; s <= 1; s += 2) {
-            q(b, 0x16120f, s * .19f * g, .14f * g, .36f * g, .02f, .07f, .07f);
-            q(b, bein, s * .28f * g, .16f * g, .08f, .2f * g, .09f, .07f);
-            if (kuh) q(b, 0xe8dcc0, s * .2f, .38f, .1f, .07f, .24f, .07f);
-            if (bock) { q(b, 0x4a4038, s * .12f, .4f, .08f, .09f, .4f, .12f); q(b, 0x4a4038, s * .15f, .62f, -.1f, .08f, .13f, .38f); q(b, 0x4a4038, s * .17f, .54f, -.34f, .07f, .24f, .1f); }
+            q(b, 0x16120f, s * .175f * g, .15f * g, .36f * g, .02f, .08f, .08f); q(b, 0xf4f0ea, s * .18f * g, .165f * g, .375f * g, .02f, .025f, .025f); q(b, 0x18110e, s * .08f * g, -.03f, .685f * g, .045f * g, .05f * g, .01f);
+            if (kuh) { q(b, 0xe8dcc0, s * .19f, .32f, .14f, .1f, .08f, .08f); q(b, 0xe8dcc0, s * .27f, .4f, .16f, .07f, .16f, .07f); q(b, 0x4a4038, s * .27f, .5f, .18f, .055f, .07f, .055f); }
+            if (bock) { q(b, 0x4a4038, s * .1f, .36f, .1f, .1f, .26f, .13f); q(b, 0x4a4038, s * .13f, .56f, .0f, .09f, .2f, .16f); q(b, 0x4a4038, s * .16f, .68f, -.16f, .085f, .14f, .24f); q(b, 0x4a4038, s * .19f, .64f, -.36f, .075f, .13f, .2f); q(b, 0x4a4038, s * .21f, .5f, -.48f, .065f, .18f, .1f); for (int k = 0; k < 4; k++) q(b, 0x6a5e50, s * (.11f + k * .015f), .42f + k * .08f, .15f - k * .07f, .11f, .025f, .06f); }
         }
-        if (kuh) { q(b, 0x7a2a20, 0, -.16f, .02f, .5f, .1f, .36f); q(b, 0xd8b040, 0, -.32f, .14f, .2f, .22f, .18f); }
-        for (int k = 0; k < 2; k++) { // je zwei Beine über Kreuz bewegen sich zusammen
-            var n = mb.node(); n.id = "bein" + k; n.translation.set(0, hoch + .05f, 0);
-            b = mb.part("bein" + k, GL20.GL_TRIANGLES, attr, mat);
-            for (int e = -1; e <= 1; e += 2) q(b, bein, e * (k == 0 ? 1 : -1) * dick * .32f, -hoch / 2, e * lang * .38f, kuh ? .19f : .12f, hoch + .1f, kuh ? .19f : .12f);
+        if (bock) q(b, 0x4a3c30, 0, -.2f, .5f * g, .1f, .16f, .08f);
+        if (kuh) { q(b, 0x7a2a20, 0, -.24f, .02f, .44f, .1f, .44f); q(b, 0xf0e8d0, 0, -.24f, .245f, .2f, .05f, .01f); q(b, 0xd8b040, 0, -.38f, .16f, .2f, .2f, .18f); q(b, 0xb08820, 0, -.49f, .16f, .24f, .05f, .22f); q(b, 0x3a3020, 0, -.53f, .16f, .05f, .05f, .05f); }
+        for (int s = 0; s < 2; s++) { float e = s == 0 ? -1 : 1; teil(mb, "ohr" + s, e * .17f * g, ky + .2f * g, kz + .14f * g, mat); q(teil, kf, e * .1f * g, 0, 0, .22f * g, .1f * g, .08f * g); q(teil, kuh ? 0xe0b0a0 : 0x6a5a50, e * .11f * g, -.005f, .042f * g, .15f * g, .055f * g, .01f); }
+        teil(mb, "schwanz", 0, hoch + dick * .8f, -lang / 2 + .02f, mat); if (kuh) { q(teil, dkl, 0, -.3f, -.03f, .07f, .62f, .07f); q(teil, art == 3 ? 0xf0ece2 : 0x3a2618, 0, -.68f, -.03f, .13f, .2f, .11f); } else q(teil, fell, 0, -.08f, -.04f, .13f, .24f, .1f);
+        for (int k = 0; k < 4; k++) { // vorn links, vorn rechts, hinten links, hinten rechts
+            float x = (k % 2 == 0 ? -1 : 1) * dick * .3f, z = k < 2 ? lang * .36f : -lang * .38f, d = kuh ? .2f : .13f, h = hoch + .06f;
+            teil(mb, "bein" + k, x, h, z, mat); q(teil, art == SCHAF ? fell : fell, 0, -.02f, 0, d * 1.5f, hoch * .42f, d * (k < 2 ? 1.5f : 2f)); q(teil, bein, 0, -h * .32f, 0, d, h * .4f, d * 1.1f);
+            teil(mb, "knie" + k, x, h * .5f, z, mat); q(teil, bein, 0, 0, 0, d * 1.02f, d * .8f, d * 1.05f); q(teil, bein, 0, -h * .23f, 0, d * .78f, h * .44f, d * .82f); q(teil, huf, 0, -h * .5f + .05f, .015f, d * 1.02f, .1f, d * 1.12f);
         }
-        return mb.end();
+        Model m = mb.end();
+        for (int k = 0; k < 4; k++) haengen(m, "bein" + k, "knie" + k); for (int k = 0; k < 2; k++) haengen(m, "kopf", "ohr" + k);
+        m.calculateTransforms();
+        return m;
     }
+    /** Hängt einen Knoten an einen anderen, ohne dass er seinen Ort verändert. */
+    private static void haengen(Model m, String oben, String unten) { Node a = m.getNode(oben), b = m.getNode(unten); m.nodes.removeValue(b, true); a.addChild(b); b.translation.sub(a.translation); }
 
     @Override public void render3d(GameWorld w, RenderContext ctx) {
         for (Herde h : herden) if (h.tiere != null) for (int i = 0; i < h.tiere.size; i++) {
@@ -242,12 +256,20 @@ public final class Tiere implements GameSystem {
                 int a = t.art == KUH && i % 2 == 1 ? 3 : t.art;
                 if (modelle[a] == null) modelle[a] = bauen(w, a);
                 t.bild = new ModelInstance(modelle[a]);
-                t.kopfNode = t.bild.getNode("kopf"); t.beine[0] = t.bild.getNode("bein0"); t.beine[1] = t.bild.getNode("bein1");
+                t.kopfNode = t.bild.getNode("kopf"); t.schwanz = t.bild.getNode("schwanz"); for (int k = 0; k < 4; k++) { t.beine[k] = t.bild.getNode("bein" + k); t.knie[k] = t.bild.getNode("knie" + k); if (k < 2) t.ohr[k] = t.bild.getNode("ohr" + k); }
             }
             float s = MathUtils.sin(t.yaw), c = MathUtils.cos(t.yaw), nick = MathUtils.atan2(m.boden(t.x + s * .7f, t.z + c * .7f) - m.boden(t.x - s * .7f, t.z - c * .7f), 1.4f);
-            t.kopfNode.rotation.setFromAxisRad(Vector3.X, t.kopf);
-            float schwung = MathUtils.sin(t.schritt * 2) * Math.min(.55f, t.tempo * .3f);
-            t.beine[0].rotation.setFromAxisRad(Vector3.X, schwung); t.beine[1].rotation.setFromAxisRad(Vector3.X, -schwung);
+            float zeit = w.time + t.eigen, lauf = MathUtils.clamp((t.tempo - 2) / 2.5f, 0, 1), geh = Math.min(1, t.tempo * 1.6f), ph = t.schritt * 2;
+            // Im Schritt setzen die Beine nacheinander auf, im Galopp vorn und hinten zusammen
+            for (int k = 0; k < 4; k++) {
+                float a = ph + (k == 0 ? 0 : k == 3 ? .5f : k == 1 ? 3.14f : 3.64f) * (1 - lauf) + (k < 2 ? 0 : 2.6f) * lauf + (k % 2) * .5f * lauf, weit = (.42f + .26f * lauf) * geh, hebt = Math.max(0, MathUtils.cos(a)) * (.7f + .5f * lauf) * geh;
+                t.beine[k].rotation.setFromAxisRad(Vector3.X, MathUtils.sin(a) * -weit - (k < 2 ? hebt * .3f : 0)); t.knie[k].rotation.setFromAxisRad(Vector3.X, k < 2 ? hebt : hebt * .7f);
+            }
+            float kauen = t.kopf > .6f ? .05f * MathUtils.sin(zeit * 7) : 0, nicken = .07f * MathUtils.sin(ph * 2) * geh, schau = t.kopf < .3f && geh < .2f ? .45f * MathUtils.sin(zeit * .5f) * Math.max(0, MathUtils.sin(zeit * .23f)) : 0;
+            t.kopfNode.rotation.setEulerAnglesRad(schau, t.kopf + nicken + kauen - lauf * .15f, 0);
+            t.schwanz.rotation.setEulerAnglesRad(0, .12f + lauf * .9f, (.12f + .4f * Math.max(0, MathUtils.sin(zeit * .7f))) * MathUtils.sin(zeit * (3 + lauf * 5)));
+            for (int k = 0; k < 2; k++) { float zuck = Math.max(0, MathUtils.sin(zeit * 1.3f + k * 2.1f) - .82f) * 4; t.ohr[k].rotation.setFromAxisRad(Vector3.Z, (k == 0 ? -1 : 1) * (zuck * MathUtils.sin(zeit * 30) * .4f - .12f)); }
+            v.y += Math.abs(MathUtils.sin(ph)) * (.02f * geh + .13f * lauf); nick += lauf * .09f * MathUtils.sin(ph + .6f);
             t.bild.calculateTransforms();
             t.bild.transform.setToTranslation(v).rotateRad(Vector3.Y, t.yaw).rotateRad(Vector3.X, -nick);
             v.y += .8f;

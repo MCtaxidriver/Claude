@@ -20,7 +20,7 @@ public final class Geist extends ch.blockcity.entity.Vehicle {
     public final String art;
     final Vector3 ziel = new Vector3(), zielVel = new Vector3();
     final Quaternion lage = new Quaternion(), ist = new Quaternion();
-    private final Node[] rad = new Node[4];
+    private final Node[] rad = new Node[6];
     private final Node rotor, prop, heck;
     private float dreh;
     private boolean neu = true;
@@ -46,7 +46,7 @@ public final class Geist extends ch.blockcity.entity.Vehicle {
         instance = new ModelInstance(ufo ? ch.blockcity.weltraum.Ufo.modell() : all ? ch.blockcity.weltraum.Rover.modell() : w.models.get(modell));
         Material m = instance.getMaterial("paint");
         if (m != null) m.set(ColorAttribute.createDiffuse(new Color(farbe)));
-        for (int i = 0; i < 4; i++) rad[i] = instance.getNode("wheel" + i);
+        for (int i = 0; i < 6; i++) rad[i] = instance.getNode("wheel" + i); for (String k : new String[]{"tuer", "tuerloch"}) if (instance.getNode(k) != null) for (var t : instance.getNode(k).parts) t.enabled = false;
         for (int i = 0; i < 3; i++) rauch[i] = instance.getNode("smoke" + i); flamme[0] = instance.getNode("flame0"); flamme[1] = instance.getNode("flame1"); barR = instance.getNode("barR"); barB = instance.getNode("barB"); lack = m; grund.set(farbe); hinten = instance.getMaterial("tail");
         for (String n : new String[]{"smoke0", "smoke1", "smoke2", "flame0", "flame1", "cone", "wheelsFar"}) {
             Node k = instance.getNode(n);

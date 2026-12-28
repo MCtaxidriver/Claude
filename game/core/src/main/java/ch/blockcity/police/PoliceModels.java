@@ -98,30 +98,11 @@ final class PoliceModels {
         Material sl = glow("sirenL", new Color(0.35f, 0.05f, 0.05f, 1));
         Material sr = glow("sirenR", new Color(0.05f, 0.08f, 0.35f, 1));
         mb.begin();
-        boxNode(mb, "body", paint, 0, 0.5f, 0, 0, 0.95f, 0, 2.1f, 1.9f, 4.3f);
-        boxNode(mb, "stripe", white, 0, 0.5f, 0, 0, 0.75f, 0, 2.14f, 0.35f, 4.1f);
-        boxNode(mb, "nose", glass, 0, 0.5f, 2.15f, 0, 0.9f, 0.45f, 1.9f, 1.4f, 0.9f);
-        boxNode(mb, "boom", paint, 0, 1.3f, -2.1f, 0, 0, -2.3f, 0.45f, 0.45f, 4.6f);
-        boxNode(mb, "fin", white, 0, 1.3f, -6.2f, 0, 0.55f, 0, 0.14f, 1.4f, 0.8f);
-        boxNode(mb, "skidL", dark, -0.95f, 0, 0, 0, 0.06f, 0, 0.12f, 0.12f, 3.8f);
-        boxNode(mb, "skidR", dark, 0.95f, 0, 0, 0, 0.06f, 0, 0.12f, 0.12f, 3.8f);
-        boxNode(mb, "strutF", dark, 0, 0.1f, 1.0f, 0, 0.2f, 0, 1.9f, 0.1f, 0.12f);
-        boxNode(mb, "strutB", dark, 0, 0.1f, -1.0f, 0, 0.2f, 0, 1.9f, 0.1f, 0.12f);
-        boxNode(mb, "mast", dark, 0, 2.4f, 0.2f, 0, 0.15f, 0, 0.3f, 0.3f, 0.3f);
-        boxNode(mb, "sirenL", sl, -0.5f, 0.42f, 0.5f, 0, 0, 0, 0.3f, 0.12f, 0.3f);
-        boxNode(mb, "sirenR", sr, 0.5f, 0.42f, 0.5f, 0, 0, 0, 0.3f, 0.12f, 0.3f);
-        Node rotor = mb.node();
-        rotor.id = "rotor";
-        rotor.translation.set(0, 2.62f, 0.2f);
-        MeshPartBuilder b = mb.part("rotorA", GL20.GL_TRIANGLES, Models.ATTR, blade);
-        BoxShapeBuilder.build(b, 0, 0, 0, 10.5f, 0.06f, 0.35f);
-        b = mb.part("rotorB", GL20.GL_TRIANGLES, Models.ATTR, blade);
-        BoxShapeBuilder.build(b, 0, 0, 0, 0.35f, 0.06f, 10.5f);
-        Node tr = mb.node();
-        tr.id = "tailrotor";
-        tr.translation.set(0.12f, 1.9f, -6.3f);
-        b = mb.part("tailrotorA", GL20.GL_TRIANGLES, Models.ATTR, blade);
-        BoxShapeBuilder.build(b, 0, 0, 0, 0.05f, 1.6f, 0.18f);
+        ch.blockcity.vehicles.ShellBuilder s = new ch.blockcity.vehicles.ShellBuilder(); Material metal = mat("metal", new Color(.55f, .57f, .6f, 1)), hell = mat("schein", new Color(.32f, .5f, .64f, 1));
+        ch.blockcity.aircraft.AircraftModels.koerperKlein(s, paint, white, glass, dark, metal, hell, 1.2f); s.box(dark, 0, .3f, 1.9f, .34f, .3f, .4f); s.box(mat("scheinwerfer", new Color(1f, .97f, .8f, 1)), 0, .3f, 2.12f, .26f, .22f, .04f); s.build(mb, "body");
+        boxNode(mb, "sirenL", sl, -0.42f, 0.36f, 0.5f, 0, 0, 0, 0.3f, 0.12f, 0.3f); boxNode(mb, "sirenR", sr, 0.42f, 0.36f, 0.5f, 0, 0, 0, 0.3f, 0.12f, 0.3f);
+        ch.blockcity.aircraft.AircraftModels.rotor(mb, "rotor", blade, white, metal, 5.2f, .32f, 4, 2.72f, .3f);
+        ch.blockcity.aircraft.AircraftModels.heckrotor(mb, blade, white, metal, .78f, .3f, 2.2f, -5.6f);
         return mb.end();
     }
 

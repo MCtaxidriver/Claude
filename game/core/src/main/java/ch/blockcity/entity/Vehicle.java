@@ -50,6 +50,9 @@ public abstract class Vehicle extends Actor {
         return out.set(pos.x + rx * (width / 2f + 0.8f), 0, pos.z + rz * (width / 2f + 0.8f));
     }
 
+    /** Jemand steigt ein oder aus. */
+    public void tuerAuf() { }
+
     /** Kamera: Abstand und Höhe hinter dem Fahrzeug. */
     public float cameraDistance() { return 9f; }
     public float cameraHeight() { return 3.5f; }

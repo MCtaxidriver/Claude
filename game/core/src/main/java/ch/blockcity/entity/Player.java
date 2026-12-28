@@ -253,13 +253,13 @@ public class Player extends Character {
             world.onCarjack(v, d);
         }
         vehicle = v;
-        v.driver = this;
+        v.driver = this; v.tuerAuf();
         world.onPlayerEnteredVehicle(v);
     }
 
     public void exitVehicle(GameWorld world) {
         if (vehicle == null) return;
-        Vehicle v = vehicle;
+        Vehicle v = vehicle; v.tuerAuf();
         v.exitPosition(tmp);
         v.driver = null;
         vehicle = null;

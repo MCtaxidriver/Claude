@@ -48,7 +48,10 @@ public class Car extends Vehicle {
     /** Sprungschanzen-Zustand (activities/Stunts): in der Luft, vertikale Geschwindigkeit, auf Rampe. */
     public boolean stAir, stOnRamp; public float stVy;
     private float prevSpeed, steerIn, latAcc;
-    private final Node[] wheels = new Node[4];
+    private final Node[] wheels = new Node[6];
+    private Node aufbau, tuer, tuerloch; private float tuerT, feder; private static final float TUER = .85f;
+    /** Die Fahrertüre geht kurz auf und wieder zu. */
+    @Override public void tuerAuf() { tuerT = TUER; }
     private final Node[] smoke = new Node[3];
     private final Node[] flame = new Node[2];
     private Node barR, barB, turm;
@@ -105,7 +108,8 @@ public class Car extends Vehicle {
     /** Übernimmt Modell + Werte aus dem Typ (von der Factory aufgerufen, Modell muss bereits gesetzt sein). */
     public void bindNodes() {
         if (instance == null) return;
-        for (int i = 0; i < 4; i++) wheels[i] = instance.getNode("wheel" + i);
+        for (int i = 0; i < 6; i++) wheels[i] = instance.getNode("wheel" + i);
+        aufbau = instance.getNode("shell"); tuer = instance.getNode("tuer"); tuerloch = instance.getNode("tuerloch"); if (type != null && type.style == VehicleType.STYLE_BIKE) aufbau = null; tuerZeigen(false);
         for (int i = 0; i < 3; i++) smoke[i] = instance.getNode("smoke" + i);
         for (int i = 0; i < 2; i++) flame[i] = instance.getNode("flame" + i);
         turm = instance.getNode("turm");
@@ -421,9 +425,14 @@ public class Car extends Vehicle {
         float pitchTarget = MathUtils.clamp(-acc * 0.0025f, -0.06f, 0.06f);
         if (stAir) pitchTarget = -MathUtils.clamp(MathUtils.atan2(stVy, Math.max(Math.abs(speed), 4f)), -0.45f, 0.45f); // Nase folgt der Flugbahn (nur Optik)
         float k2 = Math.min(1f, (stAir ? 3f : 6f) * dt);
+        // Die Karosserie federt: im Stand zittert der Motor, auf der Fahrt nicken die Unebenheiten mit
+        float unruhe = Math.abs(speed) < 1 ? driver != null ? .0035f * MathUtils.sin(world.time * 41f) : 0 : Math.min(.016f, Math.abs(speed) * .0009f) * MathUtils.sin(pos.x * .9f + pos.z * 1.1f) * MathUtils.sin(pos.x * .31f - pos.z * .23f);
+        feder += (unruhe - Math.abs(rollVis) * .12f - feder) * Math.min(1f, 14f * dt);
         rollVis += (rollTarget - rollVis) * k2;
         pitchVis += (pitchTarget - pitchVis) * k2;
     }
+
+    private void tuerZeigen(boolean ja) { for (int k = 0; k < 2; k++) { Node n = k == 0 ? tuer : tuerloch; if (n != null) for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = ja; } }
 
     private void collectGlow(Node n) {
         for (int i = 0; i < n.parts.size; i++) {
@@ -470,11 +479,20 @@ public class Car extends Vehicle {
         neigung();
         if (exploded) instance.transform.translate(0, -0.06f, 0).rotate(Vector3.Z, 7f).rotate(Vector3.X, 3f).scale(1f, 0.82f, 1f);
         else {
-            if (rollVis != 0) instance.transform.rotate(Vector3.Z, rollVis * MathUtils.radiansToDegrees);
-            if (pitchVis != 0) instance.transform.rotate(Vector3.X, pitchVis * MathUtils.radiansToDegrees);
+            if (aufbau != null && !stAir) { // nur der Aufbau neigt sich, die Räder stehen auf der Strasse
+                qa.setFromAxisRad(Vector3.Z, rollVis); qb.setFromAxisRad(Vector3.X, pitchVis); aufbau.rotation.set(qa).mul(qb); aufbau.translation.set(0, feder, 0);
+            } else {
+                if (aufbau != null) { aufbau.rotation.idt(); aufbau.translation.setZero(); }
+                if (rollVis != 0) instance.transform.rotate(Vector3.Z, rollVis * MathUtils.radiansToDegrees);
+                if (pitchVis != 0) instance.transform.rotate(Vector3.X, pitchVis * MathUtils.radiansToDegrees);
+            }
+            if (tuerT > 0 && tuer != null) {
+                tuerT -= Math.min(.05f, com.badlogic.gdx.Gdx.graphics.getDeltaTime()); tuerZeigen(tuerT > 0);
+                float o = MathUtils.sin(MathUtils.PI * MathUtils.clamp(1 - tuerT / TUER, 0, 1)); tuer.rotation.setFromAxis(Vector3.Y, -66f * Math.min(1, o * 1.25f));
+            }
         }
         float spinDeg = wheelSpin * MathUtils.radiansToDegrees;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 6; i++) {
             Node n = wheels[i];
             if (n == null) continue;
             qa.setFromAxis(Vector3.X, spinDeg);

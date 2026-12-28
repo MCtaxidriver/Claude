@@ -117,6 +117,8 @@ public final class VehicleFactory {
         Models.boxNode(mb, id, m, cx, cy, cz, 0, 0, 0, w, h, d);
     }
 
+    private static float hrKennzeichen(float L) { return -L * .36f - .262f; }
+    private static Material gelbStange() { return mat("stange", .98f, .82f, .12f); }
     private static Material emissiveMat(String id, float r, float g, float b) {
         Material m = Models.mat(id, new Color(r, g, b, 1f));
         m.set(ColorAttribute.createEmissive(0, 0, 0, 1));
@@ -233,6 +235,7 @@ public final class VehicleFactory {
         // Raeder (eigene Nodes, drehen)
         float wf = L * 0.32f, wr = -L * 0.32f;
         if (t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS) { wf = L * 0.34f; wr = -L * 0.3f; }
+        float[] achsen = t.id.equals("truck") ? new float[]{wf, wr, wr - R * 2.25f} : new float[]{wf, wr}; // der Lastwagen hat hinten zwei Achsen
         float ww = bike ? 0.16f : Math.max(0.3f, R * 0.7f), wxo = W / 2f + 0.035f - ww / 2;
         boolean gross = t.style == VehicleType.STYLE_TRUCK || t.style == VehicleType.STYLE_BUS;
         int klasse = t.police || t.siren ? 1 : t.price >= 120000 && !gross ? 3 : t.price >= 60000 && !gross ? 2 : t.price >= 25000 && !gross ? 1 : 0;
@@ -240,12 +243,12 @@ public final class VehicleFactory {
             toeffrad(mb, "wheel0", tire, paint, chrome, R, L * 0.36f, ww);
             toeffrad(mb, "wheel2", tire, paint, chrome, R, -L * 0.36f, ww);
         } else {
-            for (int k = 0; k < 4; k++) rad(mb, "wheel" + k, k % 2 == 0 ? -1 : 1, wxo, k < 2 ? wf : wr, R, ww, t, klasse);
-            for (float z : new float[]{wf, wr}) for (int sx = -1; sx <= 1; sx += 2) s.scheibe(dark, sx * (W / 2f - 0.2f) - 0.206f, R, z, R * 1.17f, 0.412f); // dunkler Radkasten
+            for (int k = 0; k < achsen.length * 2; k++) rad(mb, "wheel" + k, k % 2 == 0 ? -1 : 1, wxo, achsen[k / 2], R, ww, t, klasse);
+            for (float z : achsen) for (int sx = -1; sx <= 1; sx += 2) s.scheibe(dark, sx * (W / 2f - 0.2f) - 0.206f, R, z, R * 1.17f, 0.412f); // dunkler Radkasten
         }
 
         { // Fern-Raeder: ein einziger Part statt 4 (nur bei weit entfernten Autos sichtbar, siehe Car.syncInstance)
-            if (!bike) { ShellBuilder f = new ShellBuilder(); for (float z : new float[]{wf, wr}) for (int sx = -1; sx <= 1; sx += 2) { f.scheibe(tire, sx * wxo - ww / 2, R, z, R, ww); f.scheibe(chrome, sx * (wxo + ww / 2) - .01f, R, z, R * .56f, .02f); } f.build(mb, "wheelsFar"); }
+            if (!bike) { ShellBuilder f = new ShellBuilder(); for (float z : achsen) for (int sx = -1; sx <= 1; sx += 2) { f.scheibe(tire, sx * wxo - ww / 2, R, z, R, ww); f.scheibe(chrome, sx * (wxo + ww / 2) - .01f, R, z, R * .56f, .02f); } f.build(mb, "wheelsFar"); }
             else {
             mb.node().id = "wheelsFar";
             MeshPartBuilder fb = mb.part("wheelsFar", GL20.GL_TRIANGLES, Models.ATTR, tire);
@@ -322,49 +325,73 @@ public final class VehicleFactory {
                 break;
             }
             case VehicleType.STYLE_TRUCK: {
-                s.box(dark, 0, y0 + 0.12f, 0, W * 0.8f, 0.3f, L);
-                float cz = L * 0.37f, cl = L * 0.26f;
-                float cabTop = y0 + bh + 0.65f;
-                s.box(paint, 0, y0 + (bh + 0.55f) / 2f + 0.1f, cz, W, bh + 0.55f, cl);
-                s.box(glass, 0, top + 0.3f, cz + 0.05f, W + 0.02f, 0.5f, cl * 0.6f);
-                s.box(paint, 0, cabTop - 0.03f, cz + cl * 0.3f, W + 0.04f, 0.06f, 0.25f); // Sonnenblende
-                if (!t.siren) { s.stumpf(paint, 0, cabTop + .02f, cz - .1f, W * .94f, .5f, cl * .8f, .12f, .75f, .02f); for (int k = -2; k <= 2; k++) s.box(mat("orange", 1f, .55f, .1f), k * W * .16f, cabTop + .06f, cz + cl * .36f, .13f, .07f, .1f); }
-                for (int k = 0; k < 4; k++) s.box(chrome, 0, y0 + .6f + k * .11f, frontZ + .04f, W * .56f, .035f, .03f);
-                for (int sx = -1; sx <= 1; sx += 2) { s.box(dark, sx * (W / 2f + .004f), y0 + .72f, cz - .1f, .014f, 1.1f, .025f); s.box(chrome, sx * (W / 2f + .02f), y0 + .9f, cz - cl * .28f, .035f, .05f, .22f); s.box(dark, sx * (W / 2f - .1f), y0 - .06f, cz - cl * .42f, .3f, .08f, .4f); s.box(chrome, sx * (W / 2f - .06f), y0 + .14f, -L * .08f, .05f, .22f, L * .24f); }
-                float chH = bh + ch * 0.9f;
-                float cargoY = y0 + 0.3f + chH / 2f, cargoZ = -L * 0.16f, cargoL = L * 0.64f;
-                s.box(cargo, 0, cargoY, cargoZ, W, chH, cargoL);
-                s.box(dark, 0, cargoY, cargoZ - cargoL / 2f - 0.005f, 0.04f, chH, 0.02f);
-                s.box(dark, 0, y0 + 0.3f + 0.02f, cargoZ, W + 0.02f, 0.05f, cargoL);
-                if (t.siren) {
-                    s.box(accent, 0, y0 + 0.3f + chH + 0.08f, cargoZ, 0.5f, 0.12f, L * 0.55f);
-                    for (int sx = -1; sx <= 1; sx += 2) for (int k = 0; k < 3; k++)
-                        s.box(dark, sx * (W / 2f + 0.006f), cargoY - 0.1f, cargoZ + (k - 1) * cargoL * 0.3f, 0.02f, chH * 0.55f, cargoL * 0.24f);
-                } else if (!t.id.equals("firetruck")) {
-                    s.box(accent, 0, cargoY + chH * 0.15f, cargoZ, W + 0.03f, 0.3f, cargoL * 0.9f);
+                boolean feuer = t.siren; Material orange = mat("orange", 1f, .55f, .1f), schein = mat("schein", .3f, .47f, .6f), silber = mat("silber", .74f, .76f, .79f), gelb = mat("gelb", .98f, .84f, .1f);
+                // Fahrerhaus: Unterteil mit Radhaus, grosse Scheibe, Dach mit Windabweiser
+                float cl = L * (feuer ? .36f : .25f), cz = L / 2 - cl / 2, ch0 = L / 2 - cl, u = y0 + .16f, gurt = y0 + 1.02f, dach = y0 + (feuer ? 2.0f : 2.12f), gh = dach - gurt;
+                s.box(dark, 0, y0 + .02f, -.1f, W * .42f, .26f, L * .96f); // Rahmen
+                s.box(paint, 0, (u + gurt) / 2 + .1f, cz, W, gurt - u - .2f, cl); s.box(paint, 0, u + .12f, L / 2 - .3f, W, .26f, .58f); s.box(paint, 0, u + .12f, wf - R * 1.24f - (wf - R * 1.24f - ch0) / 2, W, .26f, Math.max(.05f, wf - R * 1.24f - ch0));
+                s.box(paint, 0, gurt + gh / 2, cz - .06f, W - .06f, gh, cl - .12f); s.stumpf(paint, 0, dach, cz - .08f, W - .1f, .1f, cl - .16f, .05f, .08f, .04f);
+                s.box(dark, 0, gurt + gh * .47f, L / 2 - .115f, W * .9f, gh * .78f, .03f); s.box(glass, 0, gurt + gh * .47f, L / 2 - .095f, W * .86f, gh * .7f, .03f); // Frontscheibe
+                s.box(schein, -W * .2f, gurt + gh * .56f, L / 2 - .078f, .1f, gh * .46f, .006f); s.box(schein, -W * .13f, gurt + gh * .5f, L / 2 - .078f, .05f, gh * .46f, .006f);
+                s.box(dark, -W * .16f, gurt + gh * .16f, L / 2 - .072f, W * .34f, .03f, .02f); s.box(dark, W * .2f, gurt + gh * .16f, L / 2 - .072f, W * .34f, .03f, .02f); // Wischer
+                s.box(paint, 0, dach - .06f, L / 2 + .06f, W * .94f, .1f, .26f); s.box(dark, 0, dach - .12f, L / 2 + .07f, W * .9f, .03f, .22f); // Sonnenblende
+                int tueren = feuer ? 2 : 1; float tl = feuer ? cl * .44f : cl * .62f;
+                for (int k = 0; k < tueren; k++) { float tz = L / 2 - .16f - tl / 2 - k * (tl + .08f); s.paar(dark, W / 2 - .028f, gurt + gh * .45f, tz, .02f, gh * .74f, tl - .02f); s.paar(glass, W / 2 - .02f, gurt + gh * .45f, tz, .02f, gh * .64f, tl - .14f); s.paar(schein, W / 2 - .008f, gurt + gh * .5f, tz + tl * .12f, .006f, gh * .4f, .08f);
+                    s.paar(dark, W / 2 + .003f, (u + gurt) / 2 + .1f, tz - tl / 2, .012f, gurt - u - .2f, .024f); s.paar(chrome, W / 2 + .02f, gurt - .16f, tz - tl / 2 + .2f, .04f, .05f, .24f); }
+                s.paar(dark, W / 2 + .003f, (u + gurt) / 2 + .1f, L / 2 - .14f, .012f, gurt - u - .2f, .024f);
+                for (int k = 0; k < 2; k++) s.paar(dark, W / 2 - .1f, y0 - .18f + k * .24f, L / 2 - .34f, .28f, .05f, .5f); // Trittstufen
+                // Front: Grill, Scheinwerfer in der Stossstange, Firmenzeichen
+                s.box(dark, 0, y0 + .7f, L / 2 + .012f, W * .72f, .5f, .04f); for (int k = 0; k < 4; k++) s.box(feuer ? chrome : silber, 0, y0 + .53f + k * .115f, L / 2 + .04f, W * .68f, .045f, .03f); s.box(chrome, 0, gurt + .02f, L / 2 + .02f, .3f, .12f, .03f);
+                s.box(feuer ? plate : dark, 0, y0 + .12f, L / 2 + .06f, W + .04f, .44f, .22f); s.box(dark, 0, y0 - .1f, L / 2 + .02f, W * .9f, .1f, .16f); s.paar(chrome, W * .16f, y0 + .02f, L / 2 + .178f, .1f, .1f, .02f);
+                s.paar(dark, W * .37f, y0 + .16f, L / 2 + .17f, W * .2f, .25f, .02f); s.paar(light, W * .37f, y0 + .2f, L / 2 + .185f, W * .16f, .13f, .02f); s.paar(orange, W * .37f, y0 + .085f, L / 2 + .185f, W * .16f, .05f, .02f);
+                for (int sx = -1; sx <= 1; sx += 2) { s.box(dark, sx * (W / 2 + .1f), gurt + gh * .86f, L / 2 - .08f, .24f, .05f, .05f); s.box(dark, sx * (W / 2 + .2f), gurt + gh * .5f, L / 2 - .1f, .1f, .56f, .17f); s.box(chrome, sx * (W / 2 + .2f), gurt + gh * .5f, L / 2 - .19f, .07f, .5f, .012f); }
+                bogen(s, dark, W / 2f - .02f, .06f, R, wf, R * 1.17f, R * 1.36f);
+                if (!feuer) { // Koffer mit Rahmen, Windabweiser, Tank, Unterfahrschutz
+                    float kv = ch0 - .14f, kh = -L / 2 + .06f, kl = kv - kh, kz = (kv + kh) / 2, ku = y0 + .34f, ko = dach + .62f, km = (ku + ko) / 2, kd = ko - ku;
+                    s.box(cargo, 0, km, kz, W - .04f, kd, kl); s.box(silber, 0, ku, kz, W + .02f, .1f, kl + .02f); s.box(silber, 0, ko, kz, W, .06f, kl + .02f);
+                    for (float z : new float[]{kv - .03f, kh + .03f}) { s.paar(silber, W / 2 - .01f, km, z, .07f, kd, .07f); s.box(silber, 0, ko - .04f, z, W, .07f, .07f); }
+                    s.paar(accent, W / 2 - .012f, km + kd * .1f, kz, .012f, kd * .34f, kl * .86f); s.paar(paint, W / 2 - .008f, km + kd * .1f, kz, .012f, kd * .16f, kl * .86f);
+                    for (int k = 1; k < 6; k++) s.paar(dark, W / 2 - .016f, km, kh + kl * k / 6, .01f, kd * .96f, .014f);
+                    s.stumpf(paint, 0, dach + .1f, L / 2 - .08f - cl * .42f, W * .86f, .5f, cl * .8f, .1f, .62f, 0); s.paar(paint, W * .45f, gurt + gh * .5f, ch0 - .02f, .06f, gh, .24f); for (int k = -2; k <= 2; k++) s.box(orange, k * W * .17f, dach + .13f, L / 2 - .3f, .14f, .07f, .1f);
+                    s.box(dark, 0, km, kh - .012f, .03f, kd, .02f); for (int sx = -1; sx <= 1; sx += 2) { s.box(chrome, sx * W * .13f, km, kh - .03f, .035f, kd * .94f, .03f); s.box(chrome, sx * W * .35f, km, kh - .03f, .035f, kd * .94f, .03f); s.box(dark, sx * W * .13f, ku + .5f, kh - .045f, .22f, .05f, .03f); for (int k = 0; k < 4; k++) s.box(silber, sx * (W / 2 - .05f), ku + .25f + k * kd * .26f, kh - .025f, .1f, .09f, .03f); }
+                    s.box(silber, .62f, y0 + .02f, .9f, .62f, .5f, 1.3f); s.box(dark, .62f, y0 + .02f, 1.2f, .63f, .52f, .05f); s.box(dark, .62f, y0 + .02f, .6f, .63f, .52f, .05f); s.box(dark, -.7f, y0 + .02f, .8f, .5f, .44f, .7f); s.box(silber, -.72f, y0 + .02f, 1.4f, .44f, .4f, .4f);
+                    s.paar(silber, W / 2 - .04f, y0 + .02f, (wf + wr) / 2 - .3f, .03f, .1f, 2.6f); s.paar(silber, W / 2 - .04f, y0 - .16f, (wf + wr) / 2 - .3f, .03f, .1f, 2.6f);
+                    s.paar(orange, W / 2 + .004f, ku, kz + kl * .25f, .014f, .06f, .12f); s.paar(orange, W / 2 + .004f, ku, kz - kl * .1f, .014f, .06f, .12f);
+                    bumpY = y0 - .1f; heckY = y0 + .1f;
+                } else { // Tanklöschfahrzeug: Rollläden, Leiter auf dem Dach, Schlauch und Pumpe am Heck
+                    float kv = ch0 - .05f, kh = -L / 2 + .04f, kl = kv - kh, kz = (kv + kh) / 2, ku = y0 + .2f, ko = dach + .12f, km = (ku + ko) / 2, kd = ko - ku;
+                    s.box(paint, 0, km, kz, W, kd, kl); s.box(silber, 0, ko + .01f, kz, W * .96f, .04f, kl * .98f); s.paar(silber, W / 2 - .04f, ko + .09f, kz, .05f, .14f, kl);
+                    for (int k = 0; k < 3; k++) { float rz = kv - kl * (k + .5f) / 3 + (k == 2 ? .06f : 0), rl = kl / 3 - .14f, ru = k == 2 ? y0 + 1.16f : ku + .1f, rh = ko - .16f - ru; if (k == 1) { ru = y0 + 1.16f; rh = ko - .16f - ru; }
+                        s.paar(dark, W / 2 + .002f, ru + rh / 2, rz, .012f, rh + .05f, rl + .05f); s.paar(silber, W / 2 + .01f, ru + rh / 2, rz, .014f, rh, rl); for (int q = 1; q < 7; q++) s.paar(chrome, W / 2 + .018f, ru + rh * q / 7, rz, .006f, .02f, rl); s.paar(dark, W / 2 + .024f, ru + .06f, rz, .012f, .04f, .3f); }
+                    s.paar(gelb, W / 2 + .004f, y0 + 1.03f, 0, .012f, .1f, L * .96f); s.paar(plate, W / 2 + .004f, y0 + .93f, 0, .012f, .06f, L * .96f);
+                    for (int sx = -1; sx <= 1; sx += 2) s.box(chrome, sx * .34f, ko + .3f, kz + .3f, .07f, .09f, kl + .9f); for (int k = 0; k < 11; k++) s.box(chrome, 0, ko + .3f, kz + .3f - (kl + .8f) / 2 + k * (kl + .8f) / 10, .64f, .05f, .05f); s.box(dark, 0, ko + .16f, kz + kl * .35f, .8f, .18f, .12f); s.box(dark, 0, ko + .16f, kz - kl * .35f, .8f, .18f, .12f); // Leiter
+                    s.box(silber, 0, km - .05f, kh - .012f, W * .62f, kd * .72f, .02f); s.box(dark, 0, km - .3f, kh - .03f, W * .5f, .5f, .03f); for (int k = -1; k <= 1; k++) { s.box(chrome, k * .34f, km - .34f, kh - .07f, .15f, .15f, .08f); s.box(mat("rotR", .8f, .1f, .08f), k * .34f, km - .12f, kh - .05f, .1f, .05f, .04f); }
+                    for (int k = 0; k < 6; k++) s.box(k % 2 == 0 ? gelb : mat("rotR", .8f, .1f, .08f), (k - 2.5f) * W / 6, y0 + .42f, kh - .016f, W / 6, .12f, .02f); s.box(chrome, W * .4f, km, kh - .06f, .05f, kd * .9f, .05f); // Haltestange
+                    s.box(plate, 0, y0 + .5f, L / 2 + .032f, W * .5f, .14f, .035f); s.paar(gelb, W * .4f, gurt - .1f, L / 2 + .012f, .3f, .1f, .02f);
+                    bumpY = y0; heckY = y0 + .2f;
                 }
-                for (int sx = -1; sx <= 1; sx += 2) {
-                    s.box(chrome, sx * (W / 2f - 0.15f), cabTop + 0.55f, cz - cl / 2f - 0.12f, 0.12f, 1.4f, 0.12f); // Auspuff
-                    s.box(chrome, sx * W * 0.46f, y0 + 0.05f, L * 0.08f, 0.4f, 0.45f, 1.2f);                       // Tank
-                    s.box(dark, sx * (W / 2f + 0.12f), y0 + bh + 0.3f, frontZ - 0.35f, 0.1f, 0.5f, 0.2f);
-                }
-                s.box(dark, 0, y0 + 0.28f, frontZ + 0.09f, W + 0.02f, 0.3f, 0.2f);
-                s.box(dark, 0, y0 + 0.75f, frontZ + 0.01f, W * 0.6f, 0.5f, 0.05f);
-                frontZ = L / 2f; lightY = y0 + 0.5f;
+                if (feuer) bogen(s, dark, W / 2f - .03f, .06f, R, wr, R * 1.17f, R * 1.3f); else s.paar(dark, W * .39f, R * 2 + .06f, wr - R * 1.12f, .42f, .04f, R * 4.4f);
+                s.paar(dark, W * .37f, y0 - .12f, achsen[achsen.length - 1] - R * 1.3f, .4f, .5f, .03f); // Schmutzfänger
+                mirrorY = -10f; frontZ = L / 2f + .02f; lightY = -10f;
                 break;
             }
             case VehicleType.STYLE_BUS: {
-                s.box(paint, 0, y0 + bh / 2f, 0, W, bh, L);
-                s.box(glass, 0, y0 + bh * 0.62f, 0, W + 0.03f, bh * 0.36f, L * 0.9f);
-                s.box(accent, 0, y0 + bh * 0.28f, 0, W + 0.03f, 0.16f, L);
-                s.stumpf(paint, 0, y0 + bh, 0, W, .13f, L, .16f, .2f, .2f); s.stumpf(accent, 0, y0 + bh + 0.1f, -L * 0.15f, W * 0.62f, 0.2f, L * 0.3f, .06f, .2f, .2f); lightY = y0 + bh * .17f; heckY = y0 + bh * .3f; s.box(dark, 0, lightY, frontZ + .004f, W * .96f, .26f, .03f); s.box(chrome, 0, y0 + bh * .335f, frontZ + .015f, W * .3f, .05f, .03f); s.box(glass, 0, y0 + bh * .68f, -frontZ - .01f, W * .74f, bh * .26f, .04f);
-                s.box(glass, 0, y0 + bh * 0.6f, L / 2f + 0.01f, W * 0.9f, bh * 0.42f, 0.04f);
-                for (int i = 0; i < 6; i++)
-                    for (int sx = -1; sx <= 1; sx += 2) s.box(paint, sx * (W / 2f + 0.02f), y0 + bh * 0.62f, -L * 0.4f + i * L * 0.16f, 0.03f, bh * 0.38f, 0.1f);
-                s.box(dark, -W / 2f - 0.02f, y0 + bh * 0.4f, L * 0.3f, 0.04f, bh * 0.72f, 1.0f);
-                s.box(dark, -W / 2f - 0.02f, y0 + bh * 0.4f, -L * 0.1f, 0.04f, bh * 0.72f, 1.0f);
-                s.box(sign, 0, y0 + bh * 0.92f, L / 2f + 0.03f, W * 0.7f, 0.22f, 0.04f);
-                for (int sx = -1; sx <= 1; sx += 2) s.box(dark, sx * (W / 2f + 0.15f), y0 + bh * 0.78f, L / 2f - 0.15f, 0.1f, 0.5f, 0.15f);
+                Material schein = mat("schein", .3f, .47f, .6f), silber = mat("silber", .74f, .76f, .79f), orange = mat("orange", 1f, .55f, .1f); float gu = y0 + bh * .4f, go = y0 + bh * .84f, gm = (gu + go) / 2, gd = go - gu, H = y0 + bh;
+                s.box(paint, 0, y0 + bh * .2f, 0, W, bh * .4f, L); s.box(paint, 0, H - bh * .08f, 0, W, bh * .16f, L); s.box(paint, 0, gm, -.1f, W - .1f, gd, L - .24f);
+                for (int sx = -1; sx <= 1; sx += 2) for (int k = 0; k <= 7; k++) s.box(k == 0 || k == 7 ? paint : dark, sx * (W / 2 - .04f), gm, -L / 2 + .1f + (L - .2f) * k / 7, .08f, gd, k == 0 || k == 7 ? .2f : .09f); // Säulen
+                s.paar(glass, W / 2 - .045f, gm, 0, .04f, gd - .02f, L - .3f); for (int k = 0; k < 7; k++) { float z = -L / 2 + .1f + (L - .2f) * (k + .5f) / 7; s.paar(schein, W / 2 - .022f, gm + .1f, z + .3f, .006f, gd * .6f, .1f); s.paar(schein, W / 2 - .022f, gm, z + .12f, .006f, gd * .6f, .05f); s.paar(dark, W / 2 - .022f, go - gd * .24f, z, .008f, .03f, (L - .2f) / 7 - .1f); } // Klappfenster
+                s.paar(accent, W / 2 + .004f, y0 + bh * .3f, 0, .016f, .16f, L - .04f); s.box(accent, 0, y0 + bh * .3f, L / 2 + .004f, W, .16f, .016f); s.box(accent, 0, y0 + bh * .3f, -L / 2 - .004f, W, .16f, .016f); s.box(dark, 0, y0 + .03f, 0, W + .01f, .07f, L + .01f);
+                s.stumpf(paint, 0, H, 0, W, .13f, L, .16f, .2f, .2f); s.stumpf(silber, 0, H + .1f, -L * .16f, W * .62f, .26f, L * .26f, .08f, .16f, .16f); s.stumpf(silber, 0, H + .1f, L * .24f, W * .5f, .18f, L * .14f, .08f, .16f, .16f); for (int k = -2; k <= 2; k++) s.box(dark, 0, H + .37f, -L * .16f + k * .36f, W * .4f, .015f, .1f); // Klimaanlage und Batterien
+                // Front: grosse Scheibe, Anzeige, Lichter
+                s.box(dark, 0, y0 + bh * .6f, L / 2 + .004f, W * .95f, bh * .5f, .03f); s.box(glass, 0, y0 + bh * .58f, L / 2 + .02f, W * .9f, bh * .42f, .03f); s.box(schein, -W * .2f, y0 + bh * .62f, L / 2 + .037f, .12f, bh * .3f, .006f); s.box(schein, -W * .11f, y0 + bh * .58f, L / 2 + .037f, .06f, bh * .3f, .006f); s.paar(dark, W * .2f, y0 + bh * .39f, L / 2 + .045f, W * .34f, .03f, .02f);
+                s.box(dark, 0, y0 + bh * .905f, L / 2 + .01f, W * .8f, .32f, .04f); s.box(sign, 0, y0 + bh * .905f, L / 2 + .035f, W * .7f, .22f, .02f); s.box(sign, -W / 2 + .02f, go - .1f, L * .18f, .08f, .16f, .9f); s.box(sign, W * .3f, y0 + bh * .905f, -L / 2 - .02f, .4f, .2f, .02f);
+                lightY = y0 + bh * .17f; heckY = y0 + bh * .3f; s.box(dark, 0, lightY, frontZ + .004f, W * .96f, .26f, .03f); s.box(chrome, 0, y0 + bh * .335f, frontZ + .015f, W * .3f, .06f, .03f);
+                // Türen mit zwei Flügeln, Fenstern und Griffstangen
+                for (float z : new float[]{L * .4f, -L * .02f}) { s.box(dark, -W / 2 - .012f, y0 + bh * .44f, z, .04f, bh * .82f, 1.3f); for (int k = -1; k <= 1; k += 2) { s.box(glass, -W / 2 - .03f, y0 + bh * .47f, z + k * .31f, .02f, bh * .68f, .5f); s.box(schein, -W / 2 - .042f, y0 + bh * .56f, z + k * .31f + .08f, .006f, bh * .4f, .08f); s.box(gelbStange(), -W / 2 - .05f, y0 + bh * .42f, z + k * .06f, .03f, bh * .4f, .03f); } }
+                // Heck: Motorklappe, Fenster
+                s.box(dark, 0, y0 + bh * .64f, -L / 2 - .004f, W * .82f, bh * .3f, .02f); s.box(glass, 0, y0 + bh * .64f, -L / 2 - .014f, W * .76f, bh * .25f, .02f); for (int k = 0; k < 5; k++) s.box(dark, 0, y0 + bh * .1f + k * .07f, -L / 2 - .01f, W * .5f, .035f, .02f);
+                for (float z : new float[]{wf, wr}) bogen(s, dark, W / 2f - .02f, .05f, R, z, R * 1.16f, R * 1.32f);
+                for (int sx = -1; sx <= 1; sx += 2) { s.box(dark, sx * (W / 2 + .12f), y0 + bh * .93f, L / 2 + .06f, .3f, .05f, .05f); s.box(dark, sx * (W / 2 + .22f), y0 + bh * .76f, L / 2 + .08f, .1f, .5f, .18f); s.box(chrome, sx * (W / 2 + .22f), y0 + bh * .76f, L / 2 - .015f, .07f, .44f, .012f); s.box(orange, sx * (W / 2 + .006f), y0 + bh * .2f, 0, .014f, .08f, .16f); }
                 mirrorY = -10f;
                 break;
             }
@@ -380,42 +407,36 @@ public final class VehicleFactory {
                     s.box(paint, 0, 0.36f, 0.78f, 0.56f, 0.06f, 0.07f);
                     break;
                 }
-                if (t.id.equals("scooter")) {
-                    s.box(paint, 0, y0 + 0.22f, -0.2f, 0.34f, 0.3f, 0.8f);      // Heck
-                    s.box(paint, 0, y0 + 0.12f, 0.18f, 0.3f, 0.1f, 0.5f);       // Trittbrett
-                    s.box(paint, 0, y0 + 0.45f, L * 0.3f, 0.3f, 0.5f, 0.2f);    // Beinschild
-                    s.box(dark, 0, y0 + 0.43f, -0.25f, 0.3f, 0.1f, 0.5f);       // Sitz
-                    s.box(dark, 0, y0 + 0.78f, L * 0.3f, 0.6f, 0.06f, 0.06f);   // Lenker
-                    s.box(glass, 0, y0 + 0.72f, L * 0.38f, 0.2f, 0.12f, 0.05f);
-                    s.box(paint, 0, y0 + 0.3f, -L * 0.34f, 0.42f, 0.34f, 0.5f);   // runde Backen am Heck
-                    s.box(paint, 0, R * 2 + 0.03f, L * 0.37f, 0.22f, 0.08f, 0.42f); // Schutzblech
-                    s.box(accent, 0, y0 + 0.45f, L * 0.3f + 0.105f, 0.08f, 0.44f, 0.02f);
-                    s.paar(accent, 0.215f, y0 + 0.34f, -L * 0.34f, 0.01f, 0.06f, 0.46f);
+                Material leder = mat("leder", .16f, .1f, .07f), motor = mat("motor", .3f, .31f, .34f); float vr = L * .36f, hr = -L * .36f;
+                if (t.id.equals("scooter")) { // Roller: Beinschild, Trittbrett, bauchiges Heck, Bank für zwei
+                    s.box(paint, 0, R * 2 + .02f, vr, .2f, .07f, .46f); s.box(paint, 0, R * 1.5f, vr + .2f, .2f, .2f, .07f); s.paar(paint, .085f, R * 1.7f, vr, .035f, .22f, .34f); s.box(chrome, 0, R * 2 + .065f, vr + .06f, .05f, .02f, .3f);
+                    s.box(paint, 0, y0 + .16f, L * .22f, .42f, .3f, .1f); s.box(paint, 0, y0 + .46f, L * .235f, .4f, .32f, .09f); s.box(paint, 0, y0 + .68f, L * .25f, .32f, .14f, .1f); s.box(accent, 0, y0 + .42f, L * .235f + .055f, .07f, .4f, .02f); s.paar(chrome, .205f, y0 + .4f, L * .235f, .02f, .5f, .11f);
+                    s.box(paint, 0, y0 + .02f, .04f, .36f, .08f, .62f); s.box(dark, 0, y0 + .065f, .04f, .3f, .02f, .54f); s.paar(chrome, .185f, y0 + .03f, .04f, .015f, .05f, .6f);
+                    s.box(paint, 0, y0 + .2f, -L * .27f, .26f, .4f, .66f); s.paar(paint, .16f, y0 + .16f, -L * .3f, .12f, .26f, .52f); s.paar(paint, .19f, y0 + .16f, -L * .3f, .1f, .16f, .36f); s.paar(chrome, .245f, y0 + .16f, -L * .3f, .012f, .03f, .34f); s.box(paint, 0, y0 + .3f, -L * .47f, .2f, .2f, .12f);
+                    s.box(leder, 0, y0 + .45f, -L * .22f, .28f, .11f, .7f); s.box(leder, 0, y0 + .51f, -L * .34f, .27f, .05f, .3f); s.box(plate, 0, y0 + .41f, -L * .22f, .29f, .02f, .7f); s.box(chrome, 0, y0 + .56f, -L * .5f, .24f, .03f, .03f); s.paar(chrome, .11f, y0 + .5f, -L * .49f, .025f, .12f, .03f);
+                    s.box(paint, 0, y0 + .82f, L * .27f, .2f, .15f, .2f); s.box(dark, 0, y0 + .84f, L * .22f, .62f, .045f, .045f); s.paar(leder, .27f, y0 + .84f, L * .22f, .12f, .06f, .06f); s.paar(chrome, .2f, y0 + .98f, L * .22f, .02f, .24f, .02f); s.paar(chrome, .26f, y0 + 1.1f, L * .22f, .13f, .1f, .03f); s.box(glass, 0, y0 + 1.02f, L * .3f, .32f, .3f, .025f);
+                    s.box(chrome, 0, y0 + .82f, L * .27f + .105f, .17f, .15f, .015f); s.box(chrome, .15f, R * .7f, -L * .3f, .08f, .08f, .5f); s.box(dark, .15f, R * .7f, -L * .3f - .255f, .05f, .05f, .01f);
                     break;
                 }
-                s.box(paint, 0, y0 + 0.3f, 0.1f, 0.3f, 0.3f, L * 0.45f);
-                s.box(paint, 0, y0 + 0.56f, 0.3f, 0.3f, 0.2f, 0.5f);       // Tank
-                s.box(dark, 0, y0 + 0.5f, -0.25f, 0.28f, 0.1f, 0.6f);      // Sitz
-                s.box(dark, 0, y0 + 0.3f, L * 0.36f, 0.08f, 0.7f, 0.08f);  // Gabel
-                s.box(dark, 0, y0 + 0.7f, L * 0.34f, 0.7f, 0.06f, 0.06f);  // Lenker
-                s.box(glass, 0, y0 + 0.65f, L * 0.26f, 0.3f, 0.3f, 0.06f);
-                s.box(dark, 0, y0 + 0.15f, 0.1f, 0.3f, 0.25f, 0.35f);      // Motor
-                s.box(chrome, 0.22f, y0 + 0.12f, -0.35f, 0.08f, 0.1f, 0.8f); // Auspuff
-                s.box(paint, 0, y0 + 0.5f, -L * 0.4f, 0.2f, 0.06f, 0.5f);  // Schutzblech
-                boolean sport = t.id.equals("sportbike");
-                s.box(paint, 0, R * 2 + 0.04f, L * 0.36f, 0.22f, 0.06f, 0.5f);                 // Schutzblech vorn
-                s.box(paint, 0, y0 + (sport ? 0.6f : 0.5f), -L * 0.38f, 0.32f, 0.16f, 0.46f);  // Höcker, von hinten gut zu sehen
-                s.paar(paint, 0.18f, y0 + 0.36f, -0.28f, 0.05f, 0.24f, 0.56f);                 // Seitendeckel
-                s.box(accent, 0, y0 + 0.665f, 0.3f, 0.1f, 0.02f, 0.5f);                        // Streifen über Tank und Höcker
-                s.box(accent, 0, y0 + (sport ? 0.685f : 0.585f), -L * 0.38f, 0.1f, 0.02f, 0.46f);
-                s.paar(chrome, 0.06f, y0 + 0.22f, L * 0.35f, 0.035f, 0.55f, 0.05f);            // Gabelholme
-                if (sport) { // Verschalung
-                    s.box(paint, 0, y0 + 0.46f, L * 0.32f, 0.38f, 0.36f, 0.3f);
-                    s.paar(paint, 0.17f, y0 + 0.2f, 0.22f, 0.05f, 0.42f, 0.72f);
-                    s.paar(accent, 0.2f, y0 + 0.26f, 0.22f, 0.015f, 0.07f, 0.66f);
-                }
-                s.box(dark, -0.38f, y0 + 0.78f, L * 0.34f, 0.1f, 0.1f, 0.06f);
-                s.box(dark, 0.38f, y0 + 0.78f, L * 0.34f, 0.1f, 0.1f, 0.06f);
+                boolean sport = t.id.equals("sportbike"); float ly = y0 + (sport ? .62f : .74f), lz = L * .24f;
+                for (int k = 0; k < 4; k++) s.paar(k < 2 ? chrome : dark, .1f, R + .04f + k * (ly - R) / 4 + (ly - R) / 8, vr - (vr - lz) * (k + .5f) / 4, .045f, (ly - R) / 4 + .03f, .06f); // schräge Gabel
+                s.box(paint, 0, R * 2 + .035f, vr - .02f, .17f, .035f, .44f); s.box(paint, 0, R * 1.75f, vr - .24f, .17f, .16f, .035f); s.paar(chrome, .095f, R, vr, .03f, .09f, .09f); s.paar(motor, .092f, R, vr, .01f, R * .8f, R * .8f); // Schutzblech und Bremsscheiben
+                // Motor mit Kühlrippen, Rahmen, Schwinge
+                s.box(motor, 0, y0 + .02f, .02f, .3f, .28f, .44f); for (int k = 0; k < 4; k++) s.box(chrome, 0, y0 + .19f + k * .045f, .1f, .27f, .02f, .24f); s.box(motor, 0, y0 + .27f, .1f, .2f, .22f, .2f); s.paar(chrome, .155f, y0 + .02f, .0f, .02f, .17f, .17f); s.paar(motor, .17f, y0 + .02f, .0f, .015f, .09f, .09f);
+                s.paar(sport ? chrome : dark, .1f, y0 + .4f, .04f, .04f, .05f, .74f); s.paar(dark, .1f, y0 + .3f, -.22f, .04f, .24f, .05f); s.paar(motor, .11f, R + .02f, hr * .56f, .045f, .07f, Math.abs(hr) * .86f); s.box(dark, .115f, R + .01f, hr * .6f, .015f, .1f, Math.abs(hr) * .7f); s.paar(chrome, .14f, y0 + .24f, -.36f, .035f, .34f, .04f); // Kette, Federbein
+                // Tank, Sitzbank, Höcker
+                s.box(paint, 0, y0 + .52f, .2f, .27f, .17f, .5f); s.box(paint, 0, y0 + .6f, .24f, .22f, .1f, .36f); s.paar(paint, .14f, y0 + .5f, .24f, .04f, .12f, .3f); s.box(chrome, 0, y0 + .66f, .26f, .07f, .02f, .07f); s.box(accent, 0, y0 + .655f, .36f, .09f, .012f, .1f); s.paar(accent, .162f, y0 + .5f, .24f, .006f, .04f, .26f);
+                s.box(leder, 0, y0 + .47f, -.2f, .25f, .1f, .42f); s.box(leder, 0, y0 + (sport ? .56f : .51f), -.46f, .22f, .1f, .26f); s.box(paint, 0, y0 + .4f, -.36f, .2f, .08f, .56f); s.stumpf(paint, 0, y0 + (sport ? .48f : .4f), -.66f, .2f, .13f, .26f, .03f, 0, .02f); s.paar(paint, .125f, y0 + .3f, -.2f, .03f, .16f, .3f);
+                s.box(dark, 0, y0 + .28f, hr - .06f, .16f, .03f, .3f); s.box(dark, 0, y0 + .2f, hr - .24f, .15f, .16f, .03f);
+                // Auspuff
+                s.box(chrome, .1f, y0 - .02f, .3f, .05f, .3f, .05f); s.box(chrome, .15f, y0 - .15f, .06f, .05f, .05f, .5f); s.box(chrome, .18f, y0 - (sport ? .02f : .12f), -.44f, .1f, .11f, .5f); s.box(dark, .18f, y0 - (sport ? .02f : .12f), -.696f, .06f, .07f, .012f); if (!sport) { s.box(chrome, -.15f, y0 - .15f, .06f, .05f, .05f, .5f); s.box(chrome, -.18f, y0 - .12f, -.44f, .1f, .11f, .5f); }
+                // Lenker, Spiegel, Instrumente
+                s.box(dark, 0, ly + .02f, lz - .03f, sport ? .5f : .68f, .04f, .04f); s.paar(leder, sport ? .23f : .31f, ly + .02f, lz - .05f, .12f, .055f, .055f); s.paar(chrome, sport ? .2f : .28f, ly + .035f, lz + .02f, .12f, .015f, .02f); s.box(motor, 0, ly + .07f, lz + .02f, .2f, .07f, .08f); s.paar(dark, .2f, ly + .1f, lz, .02f, .14f, .02f); s.paar(dark, .25f, ly + .18f, lz, .13f, .075f, .03f); s.paar(chrome, .25f, ly + .18f, lz - .017f, .11f, .06f, .006f);
+                s.paar(chrome, .22f, y0 - .13f, .02f, .16f, .03f, .05f);
+                if (sport) { // Vollverschalung mit Kuppel
+                    s.stumpf(paint, 0, y0 + .4f, L * .3f, .3f, .28f, .34f, .03f, .1f, .02f); s.box(paint, 0, y0 + .3f, L * .3f, .34f, .16f, .26f); s.paar(paint, .165f, y0 + .24f, .3f, .035f, .32f, .42f); s.paar(paint, .16f, y0 + .02f, .2f, .035f, .24f, .56f); s.box(paint, 0, y0 - .12f, .14f, .3f, .08f, .5f); s.paar(accent, .185f, y0 + .2f, .24f, .008f, .08f, .5f); s.paar(accent, .182f, y0 + .06f, .16f, .008f, .05f, .5f); s.paar(dark, .184f, y0 + .3f, .24f, .006f, .05f, .16f);
+                    s.stumpf(glass, 0, y0 + .67f, L * .28f, .24f, .2f, .24f, .04f, .14f, .02f);
+                } else { s.box(chrome, 0, y0 + .62f, L * .33f, .22f, .2f, .1f); s.box(glass, 0, ly + .13f, lz + .09f, .3f, .17f, .025f); s.box(glass, 0, ly + .23f, lz + .05f, .22f, .06f, .025f); s.box(chrome, 0, y0 + .56f, -.76f, .2f, .03f, .03f); }
                 break;
             }
             default: {
@@ -546,31 +567,32 @@ public final class VehicleFactory {
             if (!truckLike) {
                 Material stoss = klasse > 0 && !gelaende && t.style == VehicleType.STYLE_CAR ? paint : dark; s.stumpf(stoss, 0, bumpY - bumpH / 2, frontZ + .03f, W + .02f, bumpH, .15f, .02f, .04f, 0); s.stumpf(stoss, 0, bumpY - bumpH / 2, -L / 2f - .03f, W + .02f, bumpH, .15f, .02f, 0, .04f);
                 if (stoss == paint) { s.box(dark, 0, bumpY - .02f, frontZ + .097f, W * .62f, bumpH * .5f, .02f); s.box(dark, 0, bumpY - .03f, -L / 2f - .097f, W * .56f, bumpH * .5f, .02f); }
-            } else s.box(dark, 0, bumpY, -L / 2f - 0.03f, W + 0.02f, bumpH, 0.14f);
+            } else { s.box(dark, 0, bumpY, -L / 2f, W + .02f, .26f, .16f); for (int k = 0; k < 4; k++) s.paar(k % 2 == 0 ? mat("rotR", .8f, .1f, .08f) : plate, W * (.1f + k * .05f), bumpY - .06f, -L / 2f - .085f, W * .05f, .08f, .01f); }
             if (mirrorY > 0) for (int sx = -1; sx <= 1; sx += 2) {
                 s.box(paint, sx * mirrorX, mirrorY, mirrorZ, 0.14f, 0.1f, 0.2f);
                 s.box(dark, sx * (mirrorX - 0.05f), mirrorY - 0.03f, mirrorZ - 0.02f, 0.08f, 0.04f, 0.05f);
             }
-            s.box(plate, 0, bumpY + 0.02f, frontZ + 0.115f, 0.44f, 0.12f, 0.02f);
+            s.box(plate, 0, truckLike ? y0 + .02f : bumpY + 0.02f, truckLike ? L / 2 + .18f : frontZ + 0.115f, 0.44f, 0.12f, 0.02f);
             s.box(plateY, 0, bumpY + 0.02f, -L / 2f - 0.115f, 0.44f, 0.12f, 0.02f);
             // Scheinwerfer / Ruecklichter (Material mit Emissive, nachts hell)
             Material orange = mat("orange", 1f, .55f, .1f); boolean schmal = sportlich || t.id.equals(VehicleType.SUPER), klein = t.id.equals("compact") || t.id.equals("flink"); float lh = schmal ? .08f : .16f;
-            s.paar(t.id.equals("luxury") ? chrome : dark, W * .345f, lightY, frontZ + .003f, W * .27f, lh + .05f, .03f);
-            if (schmal) s.paar(light, W * .35f, lightY, frontZ + .018f, W * .24f, lh, .03f); else if (klein) s.paar(light, W * .345f, lightY, frontZ + .018f, .19f, .19f, .03f); else { s.paar(light, W * .4f, lightY, frontZ + .018f, W * .105f, lh, .03f); s.paar(light, W * .28f, lightY, frontZ + .018f, W * .105f, lh, .03f); }
-            if (!schmal) s.paar(orange, W * .468f, lightY, frontZ + .012f, W * .032f, lh * .8f, .03f);
+            if (lightY > 0) s.paar(t.id.equals("luxury") ? chrome : dark, W * .345f, lightY, frontZ + .003f, W * .27f, lh + .05f, .03f);
+            if (lightY < 0) { /* Lastwagen: Lichter sitzen in der Stossstange */ } else if (schmal) s.paar(light, W * .35f, lightY, frontZ + .018f, W * .24f, lh, .03f); else if (klein) s.paar(light, W * .345f, lightY, frontZ + .018f, .19f, .19f, .03f); else { s.paar(light, W * .4f, lightY, frontZ + .018f, W * .105f, lh, .03f); s.paar(light, W * .28f, lightY, frontZ + .018f, W * .105f, lh, .03f); }
+            if (!schmal && lightY > 0) s.paar(orange, W * .468f, lightY, frontZ + .012f, W * .032f, lh * .8f, .03f);
             s.paar(dark, W * .345f, heckY, -L / 2f - .003f, W * .27f, .18f, .03f); s.paar(tail, W * .375f, heckY, -L / 2f - .018f, W * .17f, .13f, .03f); s.paar(plate, W * .262f, heckY, -L / 2f - .016f, W * .045f, .1f, .03f); if (!schmal) s.paar(orange, W * .232f, heckY, -L / 2f - .016f, W * .02f, .1f, .03f);
         } else {
-            s.box(light, 0, y0 + 0.62f, L * 0.4f, 0.16f, 0.14f, 0.05f);
-            s.box(tail, 0, y0 + 0.45f, -L * 0.48f, 0.16f, 0.1f, 0.05f);
-            s.box(plateY, 0, y0 + 0.36f, -L * 0.5f - 0.02f, 0.2f, 0.12f, 0.02f);
+            boolean ro = t.id.equals("scooter"), sp = t.id.equals("sportbike"); if (ro) s.box(light, 0, y0 + .82f, L * .27f + .115f, .13f, .11f, .02f); else if (sp) s.paar(light, .075f, y0 + .5f, L * .3f + .165f, .1f, .07f, .02f); else s.box(light, 0, y0 + .62f, L * .33f + .055f, .17f, .15f, .02f);
+            s.box(tail, 0, y0 + (sp ? .53f : ro ? .3f : .46f), ro ? -L * .47f - .07f : -.8f, .14f, .07f, .03f);
+            if (!t.id.equals("schlitten")) s.box(plateY, 0, y0 + (ro ? .16f : .22f), ro ? -L * .47f - .07f : hrKennzeichen(L), .19f, .12f, .02f);
         }
         s.build(mb, "shell");
+        if (!bike && t.style != VehicleType.STYLE_BUS) tuer(mb, t, paint, glass, dark, wf - za);
         // Blaulicht (eigene Nodes, blinken)
         if (t.siren && !bike) {
             float by = t.style == VehicleType.STYLE_CAR ? top + ch + 0.12f
                     : t.style == VehicleType.STYLE_TRUCK ? y0 + 0.3f + bh + ch * 0.9f + 0.3f : top + ch + 0.12f;
             float bz = t.style == VehicleType.STYLE_CAR ? L * t.cabinShift : t.style == VehicleType.STYLE_TRUCK ? L * 0.37f : L * 0.2f;
-            if (t.style == VehicleType.STYLE_TRUCK) by = y0 + (bh + 0.55f) + 0.2f;
+            if (t.style == VehicleType.STYLE_TRUCK) { by = y0 + 2.14f; bz = L / 2 - .7f; }
             box(mb, "barBase", dark, 0, by - 0.02f, bz, W * 0.5f, 0.06f, 0.3f);
             box(mb, "barR", barRm, -W * 0.13f, by + 0.06f, bz, W * 0.22f, 0.12f, 0.26f);
             box(mb, "barB", barBm, W * 0.13f, by + 0.06f, bz, W * 0.22f, 0.12f, 0.26f);
@@ -599,6 +621,25 @@ public final class VehicleFactory {
         // Rauch / Feuer (anfangs unsichtbar)
         for (int i = 0; i < 3; i++) box(mb, "smoke" + i, smoke, 0, top, L * 0.28f, 0.6f, 0.6f, 0.6f);
         for (int i = 0; i < 2; i++) box(mb, "flame" + i, flame, 0, top, 0, 0.5f, 0.5f, 0.5f);
-        return mb.end();
+        Model m = mb.end();
+        // Türe und Blaulicht hängen an der Karosserie: Sie schaukelt, die Räder bleiben am Boden
+        com.badlogic.gdx.graphics.g3d.model.Node schale = m.getNode("shell");
+        for (String k : new String[]{"tuerloch", "tuer", "barBase", "barR", "barB"}) { com.badlogic.gdx.graphics.g3d.model.Node n = m.getNode(k); if (n != null && n != schale) { m.nodes.removeValue(n, true); schale.addChild(n); } }
+        m.calculateTransforms();
+        return m;
+    }
+
+    /** Fahrertüre links. Man sieht sie nur, solange sie aufgeht, dahinter liegt ein dunkler Einstieg. */
+    private static void tuer(ModelBuilder mb, VehicleType t, Material paint, Material glass, Material dark, float vorRad) {
+        float L = t.length, W = t.width, y0 = t.wheelR, top = y0 + t.bodyH, vorn, lang, unten = y0 + t.bodyH * .1f, oben = top, scheibe = t.cabinH * .86f, x = W / 2;
+        switch (t.style) {
+            case VehicleType.STYLE_TRUCK -> { vorn = L / 2 - .16f; lang = t.siren ? L * .36f * .44f : L * .25f * .62f; unten = y0 + .3f; oben = y0 + 1.02f; scheibe = .9f; }
+            case VehicleType.STYLE_VAN -> { vorn = L * .36f; lang = L * .25f; }
+            case VehicleType.STYLE_PICKUP -> { vorn = L * .32f; lang = L * .27f; }
+            default -> { vorn = Math.min(L * (t.cabinShift + t.cabinLen / 2) - .06f, vorRad - .04f); lang = Math.min(L * .27f, vorn - L * t.cabinShift + L * .06f); }
+        }
+        ShellBuilder loch = new ShellBuilder(), s = new ShellBuilder(); loch.box(dark, x + .008f, (unten + oben) / 2, vorn - lang / 2, .012f, oben - unten, lang); if (!t.id.equals("brise")) loch.box(dark, x - W * .045f, oben + scheibe / 2, vorn - lang / 2 - .06f, .05f, scheibe, lang - .14f); loch.build(mb, "tuerloch");
+        s.box(paint, .03f, (unten + oben) / 2, -lang / 2, .05f, oben - unten, lang); s.box(dark, -.002f, (unten + oben) / 2, -lang / 2, .02f, (oben - unten) * .86f, lang * .9f); if (!t.id.equals("brise")) { s.box(glass, .01f, oben + scheibe * .44f, -lang / 2 - .05f, .025f, scheibe * .88f, lang - .16f); s.box(paint, .01f, oben + scheibe * .9f, -lang / 2 - .05f, .04f, .05f, lang - .1f); }
+        s.build(mb, "tuer").translation.set(x, 0, vorn);
     }
 }
