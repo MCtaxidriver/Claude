@@ -480,6 +480,13 @@ public final class VehicleFactory {
                     if (!zweituerer || t.id.equals("compact") || t.id.equals("flink") || t.id.equals("grat")) s.balken(dark, gx, top, cz + .02f, gx - .1f, dach, cz, .06f, .08f);
                     s.paar(klasse >= 1 && !t.police ? chrome : dark, gx + .004f, top + .02f, (zh + zt) / 2, .03f, .04f, zh - zt - .1f);
                 }
+                if (!offen) { // Kleines, das man aus der Nähe sieht: Scheibenwischer, Lichtstreifen auf dem Glas, Tankdeckel, drittes Bremslicht, Antenne, Heckwischer
+                    Material glanz = mat("glanz", .34f, .5f, .62f); float gx = cw / 2 + .025f, oben = dach - .05f; s.box(dark, 0, top + .012f, zh + .004f, cw * .94f, .024f, .05f); s.box(dark, -cw * .26f, top + .05f, zh - .012f, cw * .36f, .022f, .03f); s.box(dark, cw * .16f, top + .05f, zh - .012f, cw * .36f, .022f, .03f);
+                    if (!flach) for (int i = 0; i < 4; i++) { float q = (i + .5f) / 4; s.box(glanz, cw * (.1f + q * .16f), top + ch * (.14f + q * .7f), zh - .02f + .006f - ws * .5f * (ShellBuilder.stufen(ch, ws) == 1 ? 1 : i < 2 ? 0 : 1), cw * .07f, ch * .18f, .012f); }
+                    s.box(dark, W / 2 + .001f, y0 + bh * .72f, wr + .02f, .012f, .17f, .17f); s.box(paint, W / 2 + .005f, y0 + bh * .72f, wr + .02f, .012f, .145f, .145f); s.box(tail, 0, oben, zt + rs - .01f, cw * .3f, .035f, .05f);
+                    if (!flach) { s.box(dark, -W * .28f, dach + .1f, rz - rl * .4f, .05f, .03f, .08f); for (int k = 0; k < 3; k++) s.box(dark, -W * .28f, dach + .16f + k * .1f, rz - rl * .4f - k * .03f, .02f, .11f, .02f); } if (schraeg) { s.box(dark, 0, top + .06f, zt - .012f, .07f, .05f, .03f); s.box(dark, cw * .12f, top + .09f, zt - .014f, cw * .26f, .02f, .02f); }
+                    for (int k = -3; k <= 3; k++) s.box(dark, k * W * .06f, y0 + .012f, frontZ + .02f, .03f, .06f, .03f); if (klasse >= 1) s.paar(chrome, W * .3f, y0 - .015f, -L / 2 - .05f, .13f, .07f, .1f);
+                }
                 { // Türen: Fugen, Griffe, Schutzleiste
                     float hy = y0 + bh * .34f, th = bh * .64f, tv = Math.min(zh - .1f, wf - za - .04f), th2 = Math.max(cz - cl * .42f, wr + za * .62f), tm = zweituerer ? th2 : cz; Material griff = klasse >= 1 ? chrome : dark; float gr = y1 - .055f;
                     s.paar(dark, W / 2 + .002f, hy, tv, .012f, th, .022f); s.paar(dark, W / 2 + .002f, hy, tm, .012f, th, .022f); s.paar(griff, W / 2 + .016f, gr, tm + .16f, .034f, .036f, .17f); if (!zweituerer) { s.paar(dark, W / 2 + .002f, y0 + bh * .42f, th2, .012f, th * .7f, .022f); s.paar(griff, W / 2 + .016f, gr, th2 + .14f, .034f, .036f, .17f); }
