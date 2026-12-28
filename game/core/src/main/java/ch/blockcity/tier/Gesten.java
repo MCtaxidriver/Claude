@@ -11,6 +11,9 @@ public final class Gesten {
     public static void los(Character c, int i) { if (i < 0 || i >= NAME.length) return; c.geste = i; c.gesteT = DAUER[i]; if (i == 6) ch.blockcity.audio.AudioSystem.playAt("jodeln", c.pos, 1, 1); }
     /** Stellt die Winkel. p sind die Werte aus {@link Character}: Reihenfolge wie dort. */
     public static void stellen(int g, float rest, float t, float[] p, int beinL, int beinR, int knieL, int knieR, int armL, int armR, int seitL, int seitR, int ellL, int ellR, int beuge, int dreh, int ganz, int hoch, int kipp) {
+        if (g == 9) { // Leiter hinauf: abwechselnd Hand über Hand
+            float k = MathUtils.sin(t * 9.5f); p[armL] = -138 + 32 * k; p[armR] = -138 - 32 * k; p[ellL] = p[ellR] = -30; p[beinL] = -44 - 30 * k; p[beinR] = -44 + 30 * k; p[knieL] = 70 + 26 * k; p[knieR] = 70 - 26 * k; p[beuge] = 5; return;
+        }
         float s = MathUtils.sin(t * 6.4f), a = Math.abs(s), d = DAUER[g], q = MathUtils.clamp((d - rest) * 5, 0, 1) * MathUtils.clamp(rest * 5, 0, 1); switch (g) {
             case 0 -> { p[armR] = -165 * q; p[seitR] = (22 + 22 * MathUtils.sin(t * 11)) * q; p[ellR] = -18; }
             case 1 -> { float b = t * 7.4f, k = MathUtils.sin(b), h = Math.abs(k); p[hoch] = .06f * h; p[knieL] = 22 * h; p[knieR] = 22 * h; p[beinL] = -12 * h + 10 * k; p[beinR] = -12 * h - 10 * k; p[dreh] = 20 * MathUtils.sin(b * .5f); p[ganz] = 40 * MathUtils.sin(b * .25f); if ((int) (t / 3) % 2 == 0) { p[armL] = -150 + 25 * k; p[armR] = -150 - 25 * k; p[ellL] = p[ellR] = -30; p[seitL] = p[seitR] = 16; } else { p[armL] = -60 + 50 * k; p[armR] = -60 - 50 * k; p[ellL] = p[ellR] = -90; } }

@@ -152,6 +152,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.betrieb.Restaurant(this));
         systems.add(new ch.blockcity.betrieb.Bauernhof(this));
         systems.add(new ch.blockcity.betrieb.Hinterzimmer(this));
+        systems.add(new ch.blockcity.innen.Leitern(this));
         systems.add(new ch.blockcity.world.Adressen(this));
         systems.add(new ch.blockcity.anlass.Fasnacht(this));
         systems.add(new ch.blockcity.vehicles.Driftspur(this));
