@@ -22,6 +22,10 @@ public class Character extends Actor {
     public float punchTimer;
     /** Nahkampf beim Zielen: 1 = Fäuste, 2 = Schlagwaffe. */
     public int nahkampf;
+    /** Was die rechte Hand trägt, solange ich nicht ziele: 0 nichts, 1 kurze Waffe, 2 Langwaffe quer vor dem Bauch, 3 Schlagwaffe über der Schulter. */
+    public int traegt;
+    /** Gewicht der Figur: Vorlage beim Anlaufen und Bremsen, Lage in der Kurve, Einfedern nach einem Sprung. */
+    private float spAlt, yawAlt, lehne, kurve, landeT, landeK, vyAlt, ruhigT;
     /** Laufender Schlag, null = einfacher Schlag mit rechts (Würfe und Ähnliches). */
     private Schlag schlag;
     /** Läuft ab, solange ein Treffer den Körper zurückwirft. */
@@ -131,7 +135,7 @@ public class Character extends Actor {
     // ---------------------------------------------------------------- Haltung
 
     /** Winkel in Grad. Beine, Arme: negativ = nach vorn. Knie positiv und Ellbogen negativ beugen. SEIT spreizt den Arm vom Körper ab, HOCH hebt den Körper in Metern. */
-    protected static final int BEIN_L = 0, BEIN_R = 1, KNIE_L = 2, KNIE_R = 3, ARM_L = 4, ARM_R = 5, SEIT_L = 6, SEIT_R = 7, ELL_L = 8, ELL_R = 9, BEUGE = 10, DREH = 11, NICK = 12, BLICK = 13, HOCH = 14, KIPP = 15, GANZ = 16, WERTE = 17;
+    protected static final int BEIN_L = 0, BEIN_R = 1, KNIE_L = 2, KNIE_R = 3, ARM_L = 4, ARM_R = 5, SEIT_L = 6, SEIT_R = 7, ELL_L = 8, ELL_R = 9, BEUGE = 10, DREH = 11, NICK = 12, BLICK = 13, HOCH = 14, KIPP = 15, GANZ = 16, FUSS_L = 17, FUSS_R = 18, NEIGE = 19, WERTE = 20;
     private static final int STEHT = 0, ZIELT = 1, SITZT = 2, SCHWIMMT = 3, LUFT = 4;
     /** Ab hier zählen die Haltungen der Unterklassen. */
     protected static final int EIGENE = 10;
@@ -189,6 +193,7 @@ public class Character extends Actor {
         if (stolperTimer > 0) stolperTimer -= dt;
         float sp = (float) Math.sqrt(vel.x * vel.x + vel.z * vel.z);
         boolean air = !onGround && vehicle == null && !swimPose;
+        gewicht(sp, dt);
         airT = air ? Math.min(1f, airT + dt * 8f) : Math.max(0f, airT - dt * 8f);
         float run = MathUtils.clamp((sp - 2.5f) / 3.5f, 0f, 1f); // 0 = gehen, 1 = rennen
         int h = haltung();
@@ -240,12 +245,28 @@ public class Character extends Actor {
             // kippt um die Fussachse, der Körper sinkt dabei auf den Boden
             instance.transform.translate(0, 0.17f * ease, 0).rotate(Vector3.X, (faelltVor ? 90f : -90f) * ease);
             if (dead) instance.transform.rotate(Vector3.Z, 12f * ease);
-        } else if (pose[KIPP] != 0f) {
-            float m = 0.9f * groesse;
-            instance.transform.translate(0, m, 0).rotate(Vector3.X, pose[KIPP]).translate(0, -m, 0);
+        } else {
+            float kipp = pose[KIPP] + lehne;
+            if (Math.abs(kurve) > .1f) instance.transform.rotate(Vector3.Z, kurve);
+            if (Math.abs(kipp) > .05f) { float m = 0.9f * groesse * (1f - Math.min(1f, Math.abs(lehne) / 6f) * .6f); instance.transform.translate(0, m, 0).rotate(Vector3.X, kipp).translate(0, -m, 0); }
         }
         if (groesse != 1f) instance.transform.scale(groesse, groesse, groesse);
         setzen();
+    }
+
+    /** Schwung: Wer losrennt, legt sich nach vorn, wer bremst, nach hinten. In der Kurve neigt er sich, nach einem Sprung federt er in den Knien. */
+    private void gewicht(float sp, float dt) {
+        if (dt <= 0) return;
+        float k = Math.min(1f, 7f * dt), dreh = yaw - yawAlt;
+        while (dreh > MathUtils.PI) dreh -= MathUtils.PI2; while (dreh < -MathUtils.PI) dreh += MathUtils.PI2;
+        boolean frei = vehicle == null && !dead && !swimPose && !sitPose && knockdownTimer <= 0;
+        lehne += ((frei ? MathUtils.clamp((sp - spAlt) / dt * .7f, -11f, 10f) : 0) - lehne) * k;
+        kurve += ((frei && sp > 1.5f ? MathUtils.clamp(-dreh / dt * sp * .75f, -11f, 11f) : 0) - kurve) * k;
+        if (airT > .3f && onGround && frei) { landeT = .32f; landeK = MathUtils.clamp(-vyAlt / 9f, .35f, 1.2f); }
+        if (!onGround) vyAlt = vel.y;
+        if (landeT > 0) landeT -= dt;
+        ruhigT = sp < .3f && frei && !aimingPose() ? ruhigT + dt : 0;
+        spAlt = sp; yawAlt = yaw;
     }
 
     private void misch(int i, float ziel, float k) { pose[i] += (ziel - pose[i]) * k; }
@@ -263,10 +284,14 @@ public class Character extends Actor {
         pose[SEIT_L] = pose[SEIT_R] = 3f + 3f * eigen + 5f * run;
         pose[DREH] = s * (3f + 7f * run) * geh;
         pose[KIPP] = 11f * run;
+        pose[NEIGE] = c * (2.6f + 1.2f * run) * geh + MathUtils.sin(animT * .6f + eigen * 9f) * 1.5f * idle; // das Gewicht geht von Bein zu Bein
         // Der Körper sinkt, wenn die Beine gespreizt sind, und federt beim Rennen
         pose[HOCH] = 0.9f * (MathUtils.cosDeg(s * leg) - 1f) * (1f - 0.5f * run) + 0.07f * run * Math.abs(c) * geh;
         float atem = MathUtils.sin(animT * 1.9f + eigen * 6f);
         pose[ARM_L] += 2.5f * atem * idle; pose[ARM_R] += 2.5f * atem * idle; pose[BEUGE] += 0.8f * atem * idle;
+        if (look == null && idle > .9f && ruhigT > 4f) langweile(ruhigT - 4f);
+        if (landeT > 0f && h == STEHT) { float k = MathUtils.sin(MathUtils.PI * MathUtils.clamp(landeT / .32f, 0f, 1f)) * landeK; pose[KNIE_L] += 46f * k; pose[KNIE_R] += 46f * k; pose[BEIN_L] -= 25f * k; pose[BEIN_R] -= 25f * k; pose[BEUGE] += 13f * k; pose[HOCH] -= .1f * k; pose[SEIT_L] += 18f * k; pose[SEIT_R] += 18f * k; }
+        if (h == STEHT && traegt >= 2) tragen(s, geh, run);
         switch (h) {
             case SITZT -> { sitzen(); pose[BEUGE] = 1f + atem; }
             case SCHWIMMT -> { // Kraulen
@@ -296,19 +321,38 @@ public class Character extends Actor {
                     return;
                 }
                 pose[ARM_R] = -85f + (recoilTimer > 0 ? 14f * (recoilTimer / 0.14f) : 0f); pose[ELL_R] = 0f; pose[SEIT_R] = 0f; pose[DREH] = 0f;
-                if (twoHanded) { pose[ARM_L] = -78f + (recoilTimer > 0 ? 10f * (recoilTimer / 0.14f) : 0f); pose[ELL_L] = 0f; pose[SEIT_L] = -22f; }
+                if (twoHanded) { pose[ARM_L] = -64f + (recoilTimer > 0 ? 10f * (recoilTimer / 0.14f) : 0f); pose[ELL_L] = -26f; pose[SEIT_L] = -31f; }
+                if (recoilTimer > 0) pose[KIPP] -= 3.5f * Math.min(1f, recoilTimer / 0.14f);
             }
             default -> { }
         }
     }
 
+    /** Wer lange steht, schaut sich um, streckt sich oder tippt mit dem Fuss. */
+    private void langweile(float t) {
+        float takt = t % 15f; int was = (int) (t / 15f) % 3;
+        if (takt < 4f) { float k = MathUtils.sin(MathUtils.PI2 * takt / 4f); pose[BLICK] += 34f * k; pose[DREH] += 7f * k; }
+        else if (takt > 6.5f && takt < 9.5f) {
+            float k = MathUtils.sin(MathUtils.PI * (takt - 6.5f) / 3f); k = k * k * (3f - 2f * k);
+            if (was == 0) { misch(ARM_L, -168f, k); misch(ARM_R, -168f, k); misch(ELL_L, -24f, k); misch(ELL_R, -24f, k); misch(SEIT_L, 12f, k); misch(SEIT_R, 12f, k); pose[BEUGE] -= 9f * k; pose[NICK] -= 14f * k; } // strecken
+            else if (was == 1) { misch(ARM_R, -128f, k); misch(ELL_R, -118f + 9f * MathUtils.sin(takt * 16f), k); misch(SEIT_R, 24f, k); pose[NICK] += 8f * k; } // am Kopf kratzen
+            else { misch(ARM_L, -34f, k); misch(ELL_L, -96f, k); misch(SEIT_L, -10f, k); pose[NICK] += 26f * k; pose[BLICK] -= 14f * k; } // auf die Uhr schauen
+        } else if (takt > 11f && takt < 13.5f) { float k = Math.max(0, MathUtils.sin((takt - 11f) * 10f)); pose[FUSS_R] -= 20f * k; pose[KNIE_R] += 3f * k; }
+    }
+    /** Lange Waffen halte ich quer vor dem Bauch, Schlagwaffen liegen auf der Schulter. */
+    private void tragen(float s, float geh, float run) {
+        float w = s * 4f * geh;
+        if (traegt == 2) { pose[ARM_R] = -22f + w - 8f * run; pose[ELL_R] = -72f; pose[SEIT_R] = 5f; pose[ARM_L] = -46f + w; pose[ELL_L] = -52f; pose[SEIT_L] = -26f; pose[DREH] *= .5f; }
+        else { pose[ARM_R] = -18f + w * 2f; pose[ELL_R] = -122f; pose[SEIT_R] = 9f; }
+    }
+
     /** Sitzhaltung: Oberschenkel waagrecht, Unterschenkel hängen hinunter, Hände auf den Knien. */
     protected final void sitzen() {
         pose[BEIN_L] = pose[BEIN_R] = -88f; pose[KNIE_L] = 84f; pose[KNIE_R] = 78f; pose[ARM_L] = pose[ARM_R] = -28f; pose[ELL_L] = pose[ELL_R] = -30f;
-        pose[HOCH] = -0.42f; pose[KIPP] = 0f; pose[DREH] = 0f; pose[SEIT_L] = pose[SEIT_R] = 3f;
+        pose[HOCH] = -0.42f; pose[KIPP] = 0f; pose[NEIGE] = 0f; pose[DREH] = 0f; pose[SEIT_L] = pose[SEIT_R] = 3f;
     }
 
-    private static final String[] NAMEN = {"legL", "legR", "kneeL", "kneeR", "armL", "armR", "ellL", "ellR", "torso", "head", "hair"};
+    private static final String[] NAMEN = {"legL", "legR", "kneeL", "kneeR", "armL", "armR", "ellL", "ellR", "torso", "head", "footL", "footR"};
     private Node[] knoten;
     private ModelInstance knotenVon;
     private com.badlogic.gdx.graphics.g3d.model.NodePart koerper;
@@ -318,13 +362,11 @@ public class Character extends Actor {
         rot(knoten[0], pose[BEIN_L]); rot(knoten[1], pose[BEIN_R]); rot(knoten[2], pose[KNIE_L]); rot(knoten[3], pose[KNIE_R]);
         arm(knoten[4], pose[ARM_L], -pose[SEIT_L]); arm(knoten[5], pose[ARM_R], pose[SEIT_R]);
         rot(knoten[6], pose[ELL_L]); rot(knoten[7], pose[ELL_R]);
-        if (look != null) {
-            knoten[8].rotation.setEulerAngles(pose[DREH], pose[BEUGE], 0f);
-            knoten[9].rotation.setEulerAngles(pose[BLICK] + blickIst - pose[DREH], pose[NICK] + nickIst - pose[BEUGE] * 0.6f, 0f);
-        } else {
-            float b = pose[BLICK] + blickIst;
-            for (int i = 9; i < 11; i++) if (knoten[i] != null) knoten[i].rotation.set(Vector3.Y, b);
-        }
+        if (knoten[8] != null) knoten[8].rotation.setEulerAngles(pose[DREH], pose[BEUGE], pose[NEIGE]);
+        if (knoten[9] != null) knoten[9].rotation.setEulerAngles(pose[BLICK] + blickIst - pose[DREH], pose[NICK] + nickIst - pose[BEUGE] * 0.6f, -pose[NEIGE]);
+        // Der Fuss bleibt flach, solange das Bein schwingt. Im Wasser und in der Luft hängt er
+        float flach = haltungAlt == SCHWIMMT ? -1f : haltungAlt == LUFT ? .15f : .72f;
+        rot(knoten[10], pose[FUSS_L] + (flach < 0 ? 55f : MathUtils.clamp(-(pose[BEIN_L] + pose[KNIE_L]) * flach, -42f, 34f))); rot(knoten[11], pose[FUSS_R] + (flach < 0 ? 55f : MathUtils.clamp(-(pose[BEIN_R] + pose[KNIE_R]) * flach, -42f, 34f)));
         if (look != null) instance.calculateTransforms(); else ch.blockcity.npc.Leib.rechne(instance);
     }
 

@@ -27,10 +27,10 @@ import java.util.function.Consumer;
  */
 public final class Aussehen {
     // ---------- Knochen ----------
-    static final int RUMPF = 0, KOPF = 1, ARM_L = 2, HAND_L = 3, ARM_R = 4, HAND_R = 5, BEIN_L = 6, KNIE_L = 7, BEIN_R = 8, KNIE_R = 9, KNOCHEN = 10;
+    static final int RUMPF = 0, KOPF = 1, ARM_L = 2, HAND_L = 3, ARM_R = 4, HAND_R = 5, BEIN_L = 6, KNIE_L = 7, BEIN_R = 8, KNIE_R = 9, FUSS_L = 10, FUSS_R = 11, KNOCHEN = 12;
     /** Die Namen von Rumpf, Armen, Beinen und Kopf entsprechen dem alten Modell, daran hängen Waffen und andere Module. */
-    private static final String[] NAMEN = {"torso", "head", "armL", "ellL", "armR", "ellR", "legL", "kneeL", "legR", "kneeR"};
-    private static final int[] ELTERN = {-1, RUMPF, RUMPF, ARM_L, RUMPF, ARM_R, -1, BEIN_L, -1, BEIN_R};
+    private static final String[] NAMEN = {"torso", "head", "armL", "ellL", "armR", "ellR", "legL", "kneeL", "legR", "kneeR", "footL", "footR"};
+    private static final int[] ELTERN = {-1, RUMPF, RUMPF, ARM_L, RUMPF, ARM_R, -1, BEIN_L, -1, BEIN_R, KNIE_L, KNIE_R};
 
     // ---------- Frisuren, Hüte ----------
     static final int GLATZE = 0, KURZ = 1, LANG = 2, ZOPF = 3, STOPPEL = 4, AFRO = 5, BOB = 6, DUTT = 7, IRO = 8, LOCKEN = 9, SCHEITEL = 10, ZOEPFE = 11, KRANZ = 12;
@@ -326,7 +326,7 @@ public final class Aussehen {
         float huefte = k.kind ? 0.8f : 0.9f, schulter = huefte + 0.62f, hals = huefte + 0.7f, br = k.breite;
         float bx = 0.13f * (0.5f + br / 2), ax = 0.28f * br + 0.085f;
         float[][] gelenk = {{0, huefte, 0}, {0, hals, 0}, {-ax, schulter, 0}, {-ax, schulter - 0.32f, 0}, {ax, schulter, 0}, {ax, schulter - 0.32f, 0},
-                {-bx, huefte, 0}, {-bx, huefte / 2, 0}, {bx, huefte, 0}, {bx, huefte / 2, 0}};
+                {-bx, huefte, 0}, {-bx, huefte / 2, 0}, {bx, huefte, 0}, {bx, huefte / 2, 0}, {-bx, .09f, 0}, {bx, .09f, 0}};
         ecken.clear();
         form(k, huefte, hals, schulter, bx, ax, true);
         int nahEcken = ecken.size / WERTE;
@@ -424,8 +424,9 @@ public final class Aussehen {
             q(u, unterschenkel, x, knie / 2 + 0.04f, 0, bw * 0.9f, knie - 0.04f, 0.2f);
             if (k.stiefel && !k.kurzeHose) q(u, k.schuh, x, 0.2f, 0.005f, bw * 1.04f, 0.2f, 0.25f);
             if (k.stiefel && k.kurzeHose) q(u, 0xe8e4d8, x, 0.2f, 0, bw, 0.1f, 0.22f);
-            q(u, k.schuh, x, 0.07f, 0.04f, bw * 1.06f, 0.1f, 0.32f);
-            q(u, k.sohle >= 0 ? k.sohle : dunkler(k.schuh, k.schuh == k.haut ? 0.85f : 0.6f), x, 0.015f, 0.045f, bw * 1.1f, 0.03f, 0.34f);
+            int f = s < 0 ? FUSS_L : FUSS_R;
+            q(f, k.schuh, x, 0.07f, 0.04f, bw * 1.06f, 0.1f, 0.32f);
+            q(f, k.sohle >= 0 ? k.sohle : dunkler(k.schuh, k.schuh == k.haut ? 0.85f : 0.6f), x, 0.015f, 0.045f, bw * 1.1f, 0.03f, 0.34f);
         }
         if (k.rock != -1) {
             float l = k.rocklaenge;

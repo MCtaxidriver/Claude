@@ -242,7 +242,8 @@ public class Navigator implements GameSystem {
 
     private void buildArrow() {
         ModelBuilder mb = new ModelBuilder();
-        Material m = new Material("navarrow", ColorAttribute.createDiffuse(1f, 0.85f, 0.1f, 1f), ColorAttribute.createEmissive(0.3f, 0.22f, 0f, 1f));
+        Material m = new Material("navarrow", ColorAttribute.createDiffuse(1f, 0.85f, 0.1f, 1f), ColorAttribute.createEmissive(0.3f, 0.22f, 0f, 1f),
+                new com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute(GL20.GL_LEQUAL, 0f, 0.02f, true)); // liegt vor allem anderen, weder der eigene Lastwagen noch ein Haus verdeckt ihn
         mb.begin();
         MeshPartBuilder b = mb.part("a", GL20.GL_TRIANGLES, com.badlogic.gdx.graphics.VertexAttributes.Usage.Position | com.badlogic.gdx.graphics.VertexAttributes.Usage.Normal, m);
         // Pfeil nach +Z: Schaft + Kopf aus Stufen, die zur Spitze schmaler und flacher werden
@@ -251,6 +252,20 @@ public class Navigator implements GameSystem {
         for (float[] r : st) BoxShapeBuilder.build(b, 0f, 0f, r[0], r[1], r[2], 0.26f);
         arrowModel = mb.end();
         arrowInst = new ModelInstance(arrowModel);
+    }
+
+    private final com.badlogic.gdx.utils.ObjectMap<Model, Float> hoehen = new com.badlogic.gdx.utils.ObjectMap<>();
+    /** So hoch ist das Fahrzeug wirklich, vom Töff bis zum Lastwagen. Der Pfeil schwebt darüber. */
+    private float hoehe(ch.blockcity.entity.Vehicle v) {
+        if (v.instance == null) return 2;
+        Float h = hoehen.get(v.instance.model);
+        if (h == null) {
+            com.badlogic.gdx.math.collision.BoundingBox b = new com.badlogic.gdx.math.collision.BoundingBox();
+            com.badlogic.gdx.graphics.g3d.model.Node n = v.instance.model.getNode("shell"); if (n == null) n = v.instance.model.getNode("body");
+            if (n != null) n.calculateBoundingBox(b.inf(), true); else v.instance.model.calculateBoundingBox(b);
+            hoehen.put(v.instance.model, h = MathUtils.clamp(b.max.y, .5f, 6f));
+        }
+        return h;
     }
 
     @Override
@@ -291,8 +306,12 @@ public class Navigator implements GameSystem {
         float sc;
         if (veh) {
             ch.blockcity.entity.Vehicle v = w.player.vehicle;
-            ax = v.pos.x; az = v.pos.z; y = v.pos.y + 2.5f + bob; sc = 1.2f;
+            float hoch = hoehe(v), weit = tmp.set(v.pos).dst(ctx.cam.position);
+            ax = v.pos.x; az = v.pos.z; y = v.pos.y + Math.max(2.1f, hoch) + .55f + bob; sc = MathUtils.clamp(weit * .115f, 1.1f, 2.4f);
         } else { y = w.player.pos.y + 2.65f + bob; sc = 0.8f; }
+        if (w.camera.firstPerson(w)) { // aus den eigenen Augen: gut sichtbar vor mir, etwas über der Blickmitte
+            tmp.set(ctx.cam.direction.x, 0, ctx.cam.direction.z).nor(); ax = ctx.cam.position.x + tmp.x * 4.2f; az = ctx.cam.position.z + tmp.z * 4.2f; y = ctx.cam.position.y + 1.15f + bob * .5f; sc = .6f;
+        }
         arrowInst.transform.setToTranslation(ax, y, az).rotate(Vector3.Y, arrowYaw * MathUtils.radiansToDegrees).rotate(Vector3.X, 12f).scale(sc, sc, sc);
         tmp.set(ax, y, az);
         ctx.draw(arrowInst, tmp, 3f);

@@ -89,23 +89,38 @@ public class Models implements Disposable {
         Material hair = mat("hair", new Color(0.25f, 0.15f, 0.08f, 1));
         Material dark = mat("dark", new Color(0.09f, 0.08f, 0.08f, 1));
         Material acc = mat("acc", new Color(0.55f, 0.15f, 0.15f, 1));
+        Material weiss = mat("augweiss", new Color(0.97f, 0.97f, 0.96f, 1)), sohle = mat("sohle", new Color(0.86f, 0.86f, 0.84f, 1)), leder = mat("guertel", new Color(0.24f, 0.15f, 0.09f, 1)), mund = mat("mund", new Color(0.62f, 0.32f, 0.27f, 1)), schnalle = mat("schnalle", new Color(0.8f, 0.7f, 0.4f, 1));
         mb.begin();
         for (int i = 0; i < 2; i++) {
-            float x = i == 0 ? -0.13f : 0.13f;
-            boxNode(mb, i == 0 ? "legL" : "legR", pants, x, 0.9f, 0, 0, -0.225f, 0, 0.22f, 0.47f, 0.26f);
-            boxNode(mb, i == 0 ? "kneeL" : "kneeR", pants, 0, -0.45f, 0, 0, -0.165f, 0, 0.215f, 0.33f, 0.25f);
-            boxes("shoe" + i, dark, new float[]{0, -0.39f, 0.04f, 0.24f, 0.12f, 0.34f});
+            float x = i == 0 ? -0.13f : 0.13f, s = i == 0 ? -1 : 1;
+            boxNode(mb, i == 0 ? "legL" : "legR", pants, x, 0.9f, 0, 0, -0.215f, 0, 0.225f, 0.49f, 0.25f);
+            boxNode(mb, i == 0 ? "kneeL" : "kneeR", pants, 0, -0.45f, 0, 0, -0.17f, -0.005f, 0.195f, 0.34f, 0.215f);
+            boxes("saum" + i, pants, new float[]{0, -0.325f, -0.005f, 0.215f, 0.05f, 0.235f}, new float[]{0, 0, 0.02f, 0.205f, 0.13f, 0.21f}); // Hosensaum und Knie
+            boxNode(mb, i == 0 ? "footL" : "footR", dark, 0, -0.36f, 0, 0, -0.01f, 0.035f, 0.205f, 0.1f, 0.3f);
+            boxes("kappe" + i, dark, new float[]{0, -0.025f, 0.2f, 0.19f, 0.07f, 0.06f}, new float[]{0, 0.045f, -0.02f, 0.17f, 0.05f, 0.18f});
+            boxes("sohle" + i, sohle, new float[]{0, -0.075f, 0.045f, 0.22f, 0.03f, 0.345f}, new float[]{0, 0.045f, 0.09f, 0.1f, 0.012f, 0.1f});
         }
-        boxNode(mb, "torso", shirt, 0, 0.9f, 0, 0, 0.35f, 0, 0.56f, 0.7f, 0.3f);
+        // Rumpf: breite Brust, schmalere Taille, Kragen, Saum und Gürtel
+        boxNode(mb, "torso", shirt, 0, 0.9f, 0, 0, 0.51f, 0, 0.55f, 0.37f, 0.29f);
+        boxes("taille", shirt, new float[]{0, 0.21f, 0, 0.5f, 0.26f, 0.265f}, new float[]{0, 0.7f, -0.03f, 0.27f, 0.06f, 0.2f}, new float[]{-0.09f, 0.675f, 0.14f, 0.1f, 0.05f, 0.03f}, new float[]{0.09f, 0.675f, 0.14f, 0.1f, 0.05f, 0.03f}, new float[]{0.145f, 0.52f, 0.15f, 0.13f, 0.12f, 0.02f});
+        boxes("huefte", pants, new float[]{0, 0, 0, 0.485f, 0.08f, 0.262f});
+        boxes("guertelT", leder, new float[]{0, 0.065f, 0, 0.51f, 0.055f, 0.28f});
+        boxes("schnalleT", schnalle, new float[]{0, 0.065f, 0.143f, 0.08f, 0.055f, 0.012f}, new float[]{0, 0.56f, 0.147f, 0.022f, 0.022f, 0.01f}, new float[]{0, 0.45f, 0.147f, 0.022f, 0.022f, 0.01f}, new float[]{0, 0.34f, 0.147f, 0.022f, 0.022f, 0.01f});
         for (int i = 0; i < 2; i++) {
-            float x = i == 0 ? -0.36f : 0.36f;
-            boxNode(mb, i == 0 ? "armL" : "armR", shirt, x, 1.52f, 0, 0, -0.21f, 0, 0.17f, 0.42f, 0.19f);
-            boxes("hand" + i, skin, new float[]{0, -0.56f, 0, 0.14f, 0.28f, 0.16f});
+            float x = i == 0 ? -0.36f : 0.36f, s = i == 0 ? 1 : -1;
+            boxNode(mb, i == 0 ? "armL" : "armR", shirt, x, 0.62f, 0, 0, -0.13f, 0, 0.175f, 0.38f, 0.2f);
+            boxNode(mb, i == 0 ? "ellL" : "ellR", shirt, 0, -0.32f, 0, 0, -0.085f, 0, 0.15f, 0.19f, 0.17f);
+            boxes("manschette" + i, shirt, new float[]{0, -0.175f, 0, 0.165f, 0.045f, 0.185f});
+            boxes("hand" + i, skin, new float[]{0, -0.28f, 0, 0.12f, 0.17f, 0.15f}, new float[]{s * 0.055f, -0.255f, 0.075f, 0.055f, 0.1f, 0.05f});
         }
-        boxNode(mb, "head", skin, 0, 1.6f, 0, 0, 0.2f, 0, 0.36f, 0.4f, 0.36f);
-        boxes("augen", dark, new float[]{-0.08f, 0.22f, 0.18f, 0.05f, 0.06f, 0.02f}, new float[]{0.08f, 0.22f, 0.18f, 0.05f, 0.06f, 0.02f});
-        boxNode(mb, "hair", hair, 0, 1.6f, 0, 0, 0.42f, -0.02f, 0.38f, 0.1f, 0.4f); // Part 0 = Oberseite
-        boxes("h_short_b", hair, new float[]{0, 0.25f, -0.17f, 0.38f, 0.3f, 0.06f});
+        boxNode(mb, "head", skin, 0, 0.7f, 0, 0, 0.2f, 0, 0.36f, 0.4f, 0.36f);
+        boxes("gesicht", skin, new float[]{0, -0.02f, -0.01f, 0.17f, 0.08f, 0.17f}, new float[]{0, 0.165f, 0.195f, 0.065f, 0.085f, 0.05f}, new float[]{-0.19f, 0.19f, -0.01f, 0.03f, 0.1f, 0.08f}, new float[]{0.19f, 0.19f, -0.01f, 0.03f, 0.1f, 0.08f});
+        boxes("augweissT", weiss, new float[]{-0.088f, 0.232f, 0.18f, 0.085f, 0.06f, 0.012f}, new float[]{0.088f, 0.232f, 0.18f, 0.085f, 0.06f, 0.012f});
+        boxes("augen", dark, new float[]{-0.078f, 0.23f, 0.187f, 0.042f, 0.056f, 0.012f}, new float[]{0.078f, 0.23f, 0.187f, 0.042f, 0.056f, 0.012f});
+        boxes("brauen", hair, new float[]{-0.09f, 0.292f, 0.184f, 0.1f, 0.024f, 0.018f}, new float[]{0.09f, 0.292f, 0.184f, 0.1f, 0.024f, 0.018f});
+        boxes("mundT", mund, new float[]{0, 0.082f, 0.182f, 0.12f, 0.022f, 0.01f});
+        boxNode(mb, "hair", hair, 0, 0, 0, 0, 0.42f, -0.02f, 0.385f, 0.1f, 0.4f); // Part 0 = Oberseite
+        boxes("h_short_b", hair, new float[]{0, 0.27f, -0.175f, 0.385f, 0.26f, 0.06f}, new float[]{-0.185f, 0.33f, -0.05f, 0.03f, 0.14f, 0.24f}, new float[]{0.185f, 0.33f, -0.05f, 0.03f, 0.14f, 0.24f}, new float[]{-0.06f, 0.385f, 0.175f, 0.22f, 0.07f, 0.04f}, new float[]{0.1f, 0.4f, 0.17f, 0.14f, 0.05f, 0.04f}, new float[]{0.03f, 0.48f, 0.03f, 0.26f, 0.05f, 0.26f});
         boxes("h_long", hair, new float[]{0, 0.1f, -0.2f, 0.4f, 0.6f, 0.08f},
                 new float[]{-0.2f, 0.12f, -0.04f, 0.05f, 0.5f, 0.3f}, new float[]{0.2f, 0.12f, -0.04f, 0.05f, 0.5f, 0.3f});
         boxes("h_pony", hair, new float[]{0, 0.18f, -0.26f, 0.12f, 0.34f, 0.12f});
@@ -144,16 +159,16 @@ public class Models implements Disposable {
             if (i > 0) boxes(id, i == 1 ? xbl : i == 2 ? xt : xbl, new float[]{-0.09f, y, z - 0.004f, b - 0.02f, h - 0.02f, 0.012f}, new float[]{0.09f, y, z - 0.004f, b - 0.02f, h - 0.02f, 0.012f});
         }
         Model m = mb.end();
-        // Knie hängen am Oberschenkel
-        for (int i = 0; i < 2; i++) {
-            Node bein = m.getNode(i == 0 ? "legL" : "legR"), knie = m.getNode(i == 0 ? "kneeL" : "kneeR");
-            m.nodes.removeValue(knie, true);
-            bein.addChild(knie);
+        // Gelenke: Unterschenkel und Fuss am Bein, Arme und Kopf am Rumpf. So dreht sich alles mit
+        for (String[] k : new String[][]{{"legL", "kneeL"}, {"kneeL", "footL"}, {"legR", "kneeR"}, {"kneeR", "footR"}, {"armL", "ellL"}, {"armR", "ellR"}, {"torso", "armL"}, {"torso", "armR"}, {"torso", "head"}, {"head", "hair"}}) {
+            Node oben = m.getNode(k[0]), unten = m.getNode(k[1]);
+            m.nodes.removeValue(unten, true);
+            oben.addChild(unten);
         }
         m.calculateTransforms();
         // Standard: nur kurze Haare (Part 0 + 1)
-        for (Node n : m.nodes) if (n.id.equals("hair"))
-            for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = i < 2;
+        Node n = m.getNode("hair");
+        for (int i = 0; i < n.parts.size; i++) n.parts.get(i).enabled = i < 2;
         return m;
     }
 

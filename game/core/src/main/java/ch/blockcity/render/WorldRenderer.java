@@ -23,7 +23,7 @@ public class WorldRenderer implements Disposable {
     /** Nur 1 Richtungslicht, keine Punkt-/Spotlichter/Bones: schlankerer Shader. */
     private static com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config lowLightConfig() {
         com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config c = new com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.Config();
-        c.numDirectionalLights = 1; c.numPointLights = 0; c.numSpotLights = 0; c.numBones = 10; c.numBoneWeights = 1; // zehn Knochen für die Leute
+        c.numDirectionalLights = 1; c.numPointLights = 0; c.numSpotLights = 0; c.numBones = 12; c.numBoneWeights = 1; // zwölf Knochen für die Leute
         // Hohe Berge und Häuser verschwinden bei klarem Wetter nicht ganz im Nebel. Wie viel übrig bleibt, steht im Alpha der Nebelfarbe
         c.vertexShader = com.badlogic.gdx.graphics.g3d.shaders.DefaultShader.getDefaultVertexShader()
                 .replace("varying float v_fog;", "varying float v_fog;\nvarying float v_hoch;\n#ifdef specularFlag\nvarying vec3 v_sonne;\n#endif")
@@ -302,6 +302,11 @@ public class WorldRenderer implements Disposable {
         ModelInstance mi = p.instance;
         mi.transform.set(v.instance.transform).translate(0, v.riderY, v.riderZ + hinten);
         com.badlogic.gdx.graphics.g3d.model.Node n;
+        for (String k : new String[]{"kneeL", "kneeR"}) if ((n = mi.getNode(k)) != null) n.rotation.set(Vector3.X, v.riderKnieDeg);
+        for (String k : new String[]{"ellL", "ellR"}) if ((n = mi.getNode(k)) != null) n.rotation.set(Vector3.X, v.riderEllDeg);
+        for (String k : new String[]{"footL", "footR"}) if ((n = mi.getNode(k)) != null) n.rotation.idt();
+        if ((n = mi.getNode("torso")) != null) n.rotation.set(Vector3.X, v.riderBeuge);
+        if ((n = mi.getNode("head")) != null) n.rotation.set(Vector3.X, -v.riderBeuge * .8f);
         if ((n = mi.getNode("legL")) != null) n.rotation.set(Vector3.X, v.riderLegDeg);
         if ((n = mi.getNode("legR")) != null) n.rotation.set(Vector3.X, v.riderLegDeg);
         if ((n = mi.getNode("armL")) != null) n.rotation.set(Vector3.X, v.riderArmDeg);

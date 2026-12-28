@@ -25,7 +25,7 @@ public abstract class Vehicle extends Actor {
     public boolean benutzt;
     /** Fahrer sichtbar auf dem Fahrzeug sitzen lassen (Motorrad, Boote). Sitzposition relativ zum Modell. */
     public boolean showsRider() { return false; }
-    public float riderY, riderZ, riderLegDeg = -80f, riderArmDeg = -50f;
+    public float riderY, riderZ, riderLegDeg = -80f, riderArmDeg = -50f, riderKnieDeg = 72f, riderEllDeg = -16f, riderBeuge = 4f;
 
     @Override
     public void damage(float amount, Actor source) {

@@ -79,13 +79,15 @@ public final class Falke implements GameSystem {
         // Handschuhe und Stiefel
         for (String n : new String[]{"armL", "armR"}) { b = new Bau(); l = new Bau(); b.q(h, 0, -.16f, 0, .2f, .1f, .2f).q(p, 0, -.05f, 0, .2f, .14f, .2f); l.q(t, 0, -.22f, 0, .205f, .02f, .205f); mb.node().id = n; b.teil(mb, n + "1", Bau.matt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
         for (String n : new String[]{"legL", "legR"}) { b = new Bau(); l = new Bau(); b.q(h, 0, -.3f, .02f, .22f, .1f, .24f).q(p, 0, -.14f, .02f, .22f, .2f, .24f); l.q(t, 0, -.24f, .15f, .1f, .03f, .02f); mb.node().id = n; b.teil(mb, n + "1", Bau.matt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
+        for (String n : new String[]{"ellL", "ellR"}) { b = new Bau(); l = new Bau(); b.q(p, 0, -.1f, 0, .185f, .16f, .205f).q(h, 0, -.19f, 0, .19f, .05f, .21f).q(d, 0, -.28f, .005f, .14f, .17f, .17f); l.q(t, 0, -.36f, .005f, .08f, .02f, .1f); mb.node().id = n; b.teil(mb, n + "1", Bau.matt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
+        for (String n : new String[]{"kneeL", "kneeR"}) { b = new Bau(); l = new Bau(); b.q(h, 0, -.01f, .03f, .225f, .13f, .23f).q(p, 0, -.2f, 0, .22f, .2f, .24f).q(d, 0, -.32f, 0, .23f, .06f, .25f); l.q(t, 0, -.2f, .125f, .04f, .14f, .012f); mb.node().id = n; b.teil(mb, n + "1", Bau.matt()); l.teil(mb, n + "2", Bau.leuchten(.3f, .9f, .85f)); }
         return teile = mb.end();
     }
     private static void fl(Bau b, float... p) { b.viereck(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11]); b.viereck(p[9], p[10], p[11], p[6], p[7], p[8], p[3], p[4], p[5], p[0], p[1], p[2]); }
     /** Hängt den Anzug an eine Figur oder nimmt ihn ab. Geht auch bei Mitspielern. */
     public static void kleiden(ModelInstance i, boolean ja) {
         if (i == null) return;
-        for (String n : new String[]{"torso", "head", "armL", "armR", "legL", "legR"}) {
+        for (String n : new String[]{"torso", "head", "armL", "armR", "legL", "legR", "ellL", "ellR", "kneeL", "kneeR"}) {
             Node k = i.getNode(n);
             if (k == null) continue;
             for (int c = k.getChildCount() - 1; c >= 0; c--) for (Node q = k.getChild(c); q != null; q = null) if (("x1" + n).equals(q.id)) k.removeChild(q);

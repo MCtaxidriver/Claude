@@ -383,6 +383,7 @@ public class WeaponSystem implements GameSystem, GameListener {
         p.nahkampf = gun ? 0 : wpn.id == Weapon.FISTS ? 1 : 2;
         if (aimMode) w.camera.requestAim(aimZoom(wpn));
         p.twoHanded = wpn.id == Weapon.SMG || wpn.id == Weapon.SHOTGUN || wpn.id == Weapon.RIFLE || wpn.id == Weapon.SNIPER || wpn.id == Weapon.ROCKET_LAUNCHER || wpn.id == Weapon.MINIGUN;
+        p.traegt = wpn.id == Weapon.FISTS || wpn.id == Weapon.GRENADE ? 0 : wpn.isMelee() ? 3 : p.twoHanded ? 2 : 1;
         firing = wantFire;
         if (!gun && target != null && p.aiming) p.yaw = MathUtils.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z);
 
@@ -997,10 +998,10 @@ public class WeaponSystem implements GameSystem, GameListener {
         // Waffe in der Hand
         if (!fp && p.vehicle == null && !p.dead && current != Weapon.FISTS && p.instance != null) {
             ModelInstance wi = weaponInstances[current];
-            Node arm = p.instance.getNode("armR");
+            Node arm = p.instance.getNode("ellR");
             if (wi != null && arm != null) {
                 wi.transform.set(p.instance.transform).mul(arm.globalTransform)
-                        .translate(0, -0.62f, 0.02f).rotate(Vector3.X, 90f).scale(GUN_SCALE, GUN_SCALE, GUN_SCALE);
+                        .translate(0, -0.3f, 0.02f).rotate(Vector3.X, 90f).scale(GUN_SCALE, GUN_SCALE, GUN_SCALE);
                 ctx.batch.render(wi, ctx.env);
             }
         }
@@ -1025,15 +1026,16 @@ public class WeaponSystem implements GameSystem, GameListener {
         for (int i = 0, n = w.npcs.size; i < n; i++) {
             Character c = w.npcs.get(i);
             int wid = waffeVon(c);
-            if (wid <= 0 || wid >= weaponInstances.length) continue;
+            if (wid <= 0 || wid >= weaponInstances.length) { c.traegt = 0; continue; }
             if (c.dead || c.removed || c.vehicle != null || c.instance == null || c.knockdownTimer > 0 || ch.blockcity.render.WorldRenderer.vorDerLinse(w, c, ctx.cam.position)) continue;
             float dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z;
             if (dx * dx + dz * dz > 3600f) continue;
             if (!(c instanceof ch.blockcity.netz.Mitspieler) && !(c instanceof ch.blockcity.netz.Fremd)) c.twoHanded = wid == Weapon.SMG || wid == Weapon.RIFLE;
+            c.traegt = wid == Weapon.BAT || wid == Weapon.KATANA ? 3 : wid == Weapon.SHOTGUN || wid == Weapon.SNIPER || wid == Weapon.ROCKET_LAUNCHER || wid == Weapon.MINIGUN || c.twoHanded ? 2 : 1;
             ModelInstance wi = weaponInstances[wid];
-            Node arm = c.instance.getNode("armR");
+            Node arm = c.instance.getNode("ellR");
             if (wi == null || arm == null) continue;
-            wi.transform.set(c.instance.transform).mul(arm.globalTransform).translate(0, -0.62f, 0.02f).rotate(Vector3.X, 90f).scale(GUN_SCALE, GUN_SCALE, GUN_SCALE);
+            wi.transform.set(c.instance.transform).mul(arm.globalTransform).translate(0, -0.3f, 0.02f).rotate(Vector3.X, 90f).scale(GUN_SCALE, GUN_SCALE, GUN_SCALE);
             ctx.batch.render(wi, ctx.env);
         }
         // Projektile
