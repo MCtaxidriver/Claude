@@ -154,7 +154,7 @@ final class HouseBuilder {
         }
         for (int q = -1; q <= 1; q += 2) { col(0xb06a44); box(s.doorX() + q * 1.35f, .04f, zf - .4f, .42f, .42f, .42f); col(0x3f8a3a); box(s.doorX() + q * 1.35f, .46f, zf - .4f, .5f, .8f, .5f); } // Töpfe neben der Tür
         col(0xffe0a0, .7f); for (int q = -1; q <= 1; q += 2) box(s.doorX() + q * 1.35f, 1.9f, zf - .1f, .16f, .3f, .2f); col(0x8a3a34); box(s.doorX(), .07f, zf - .55f, 1.1f, .04f, .6f);
-        col(0xd8482e); box(s.doorX() + 1.3f, .7f, -L / 2 + .7f, .4f, .35f, .5f); col(0x6a5a48); box(s.doorX() + 1.3f, 0, -L / 2 + .7f, .1f, .7f, .1f); // Briefkasten
+        col(0xd8482e); box(x0 + W - .5f, .7f, zf - 1.2f, .4f, .35f, .5f); col(0x6a5a48); box(x0 + W - .5f, 0, zf - 1.2f, .1f, .7f, .1f); // Briefkasten
         for (int i = 0; i < 6; i++) { float z = zf + D * (i + .5f) / 6; col(i % 2 == 0 ? 0x4a9440 : 0x3f8038); box(x0 - .35f, .04f, z, .6f, .6f + .2f * (i % 3), D / 6.4f); } // Hecke an der Seite
     }
 

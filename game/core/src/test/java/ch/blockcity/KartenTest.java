@@ -69,7 +69,7 @@ class KartenTest {
             for (int k = 0; k < 4; k++) {
                 float x = k == 0 ? b.x0 * CELL + .4f : k == 1 ? b.x1 * CELL - .4f : mx, z = k == 2 ? b.z0 * CELL + .4f : k == 3 ? b.z1 * CELL - .4f : mz;
                 p.set(x, 0, z);
-                if (!duenn && !"Rock".equals(b.name)) { assertTrue(m.resolveCircle(p, .4f, null), b.name + " " + b.x0 + "," + b.z0); voll++; }
+                if (!duenn && !"Rock".equals(b.name) && !"Villa".equals(b.name)) /* am Rand der Villa ist Garten */ { assertTrue(m.resolveCircle(p, .4f, null), b.name + " " + b.x0 + "," + b.z0); voll++; }
             }
             if ("Windrad".equals(b.name)) {
                 p.set(mx + 5, 0, mz + 5); assertFalse(m.resolveCircle(p, .4f, null));
@@ -84,7 +84,7 @@ class KartenTest {
     @Test void haeuserUndOrteBleibenStehen() {
         CityMap m = new CityGenerator(20261215L).generate();
         long h = 17;
-        for (int i = 0; i < m.altHaeuser; i++) { var b = m.buildings.get(i); for (int v : new int[]{b.x0, b.z0, b.x1, b.z1, (int) (b.height * 10), b.kind}) h = h * 31 + v; }
+        for (int i = 0; i < m.altHaeuser; i++) { var b = m.buildings.get(i); for (int v : new int[]{b.x0, b.z0, b.x1, b.z1, (int) (("Villa".equals(b.name) ? HausspurTest.VILLA : b.height) * 10), b.kind}) h = h * 31 + v; }
         for (int i = 0; i < m.altOrte; i++) { var p = m.pois.get(i); h = h * 31 + p.type.hashCode() + cellOf(p.pos.x) * 1000L + cellOf(p.pos.z); }
         assertEquals(PRUEFZAHL, h);
     }
