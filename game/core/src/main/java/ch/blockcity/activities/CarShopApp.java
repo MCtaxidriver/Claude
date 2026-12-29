@@ -10,7 +10,9 @@ import com.badlogic.gdx.math.MathUtils;
 
 /** Ich zeige den Ladenpreis und navigiere zum passenden Händler. */
 public class CarShopApp extends PhoneApp {
+    /** Bringen kostet 200 und dazu etwas vom Wert, ein Superauto fährt niemand gratis durch die Stadt. */
     public static final int DELIVERY = 200;
+    public static int bringen(VehicleType t) { return DELIVERY + (t == null ? 0 : t.price / 5000 * 10); }
     private static final int PREV = 1, NEXT = 2, TYPE0 = 100, ROWS = 4;
     private static final float TOP_KMH = 60f; // m/s fuer volle Anzeige
     private final VehicleType[] list = new VehicleType[48];

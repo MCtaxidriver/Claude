@@ -168,7 +168,7 @@ public final class ServerApp extends PhoneApp {
             case NAME -> { Gdx.input.getTextInput(new Input.TextInputListener() {
                 @Override public void input(String text) { Gdx.app.postRunnable(() -> n.nenne(text)); }
                 @Override public void canceled() { }
-            }, "Wie heisst du?", n.name, "Höchstens 12 Zeichen"); return; }
+            }, ch.blockcity.ui.Sprache.t("Wie heisst du?"), n.name, ch.blockcity.ui.Sprache.t("Höchstens 12 Zeichen")); return; }
             case DAZU -> { Gdx.input.getTextInput(new Input.TextInputListener() {
                 @Override public void input(String text) {
                     String a = text.trim().replaceFirst("^[a-z]+://", "").replaceFirst("/.*$", "").replaceAll("[^A-Za-z0-9.:-]", "");
@@ -179,7 +179,7 @@ public final class ServerApp extends PhoneApp {
                     });
                 }
                 @Override public void canceled() { }
-            }, "Adresse des Servers", "", "zum Beispiel 192.168.1.20:8080"); return; }
+            }, ch.blockcity.ui.Sprache.t("Adresse des Servers"), "", ch.blockcity.ui.Sprache.t("zum Beispiel 192.168.1.20:8080")); return; }
             default -> { }
         }
         if (id >= SPIEL) {

@@ -58,6 +58,7 @@ public final class StoryHud implements Hud.Overlay {
     }
 
     public static String[] umbruch(Hud hud, String t, float breite, float mul) {
+        t = ch.blockcity.ui.Sprache.t(t);
         com.badlogic.gdx.utils.Array<String> a = new com.badlogic.gdx.utils.Array<>(String.class);
         String zeile = "";
         for (String wort : t.split(" ")) {
@@ -65,7 +66,7 @@ public final class StoryHud implements Hud.Overlay {
             if (!zeile.isEmpty() && hud.textWidth(neu, mul) > breite) { a.add(zeile); zeile = wort; } else zeile = neu;
         }
         a.add(zeile);
-        return a.toArray();
+        return ch.blockcity.ui.Sprache.fertig(a.toArray());
     }
 
     /** Klotziges Gesicht aus Rechtecken, passend zur Figur. */

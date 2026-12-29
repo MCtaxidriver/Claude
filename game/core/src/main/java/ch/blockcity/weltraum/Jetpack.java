@@ -13,7 +13,7 @@ import com.badlogic.gdx.math.Vector3;
 
 /** Jetpack vom Raketenplatz: SPRUNG halten und ich steige. Beim Loslassen sinke ich sanft, ein Sturz tut damit nie weh. */
 public final class Jetpack {
-    public static final int PREIS = 12000;
+    public static final int PREIS = 150000;
     private static Model modell;
     private static ModelInstance flamme;
     private Node pack;

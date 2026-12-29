@@ -36,6 +36,8 @@ public final class Settings {
     public static int winter;
     /** Von selbst speichern. */
     public static boolean autosave = true;
+    /** Sprache: 0 Deutsch, 1 Englisch, -1 noch nie gewählt, dann entscheidet das Gerät. */
+    public static int sprache = -1;
     /** Grafikqualität: 0 = niedrig, 1 = mittel, 2 = hoch (steuert Sichtweite). */
     public static int quality = 1;
     /** FPS-Anzeige. */
@@ -108,6 +110,7 @@ public final class Settings {
             invertFlug = p.getBoolean("invertFlug", invertFlug);
             autosave = p.getBoolean("autosave", autosave);
             quality = Math.max(0, Math.min(2, p.getInteger("quality", quality)));
+            sprache = Math.max(-1, Math.min(1, p.getInteger("sprache", sprache)));
             showFps = p.getBoolean("showFps", showFps);
             vibration = p.getBoolean("vibration", vibration);
             weather = p.getBoolean("weather", weather);
@@ -123,6 +126,9 @@ public final class Settings {
         } catch (Throwable t) {
             Gdx.app.error("Settings", "load failed", t);
         }
+        String se = System.getenv("BLOCKCITY_SPRACHE"); if (se != null) sprache = se.equals("en") ? Sprache.ENGLISCH : Sprache.DEUTSCH; // [DEBUG]
+        String lf = System.getenv("BLOCKCITY_LUECKEN"); if (lf != null) Sprache.pruefer = (de, en) -> { try (java.io.FileWriter w = new java.io.FileWriter(lf, true)) { w.write(de.replace("\n", "\\n") + "\t" + (en == null ? "-" : en.replace("\n", "\\n")) + "\n"); } catch (java.io.IOException ignored) {} }; // [DEBUG]
+        Sprache.setze(sprache < 0 ? Sprache.vomGeraet() : sprache);
     }
 
     public static void save() {
@@ -141,7 +147,7 @@ public final class Settings {
             p.putInteger("winter", winter);
             p.putBoolean("invertFlug", invertFlug);
             p.putBoolean("autosave", autosave);
-            p.putInteger("quality", quality);
+            p.putInteger("quality", quality); p.putInteger("sprache", sprache);
             p.putBoolean("showFps", showFps);
             p.putBoolean("vibration", vibration);
             p.putBoolean("weather", weather);

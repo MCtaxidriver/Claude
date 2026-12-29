@@ -88,13 +88,13 @@ public class HomeSystem implements GameSystem {
             new Home("nord", "Ferienhüsli Waldinsel", "Klein, rot und ganz oben auf der Karte.", 28000, 1, 96, 118),
             new Home("hafen", "Loft Kornried", "Früher eine Werkstatt, heute zwei Parkplätze vor der Tür.", 52000, 2, 680, 640),
             new Home("rebhaus", "Rebhaus Seeburg", "Eigene Reben, eigener Wein, eigene Tiefgarage für fünf Autos.", 290000, 5, 650, 150),
-            new Home("seeblick", "Villa Seeblick", "Das Obergeschoss schwebt über dem Pool. Tiefgarage für sieben Autos.", 720000, 7, 575, 245),
-            new Home("residenz", "Residenz Sonnenhof", "Zwei Flügel, ein Hof mit Brunnen und zehn Garagenplätze.", 1150000, 10, 700, 700),
-            new Home("turm", "Turmvilla Tannhorn", "Ein runder Turm mit Blick auf die Berge. Acht Autos passen darunter.", 1450000, 8, 640, 420),
-            new Home("terrassen", "Terrassenhaus Hochwil", "Drei Etagen mit Dachgärten und Pool ganz oben. Zwölf Autos.", 1900000, 12, 830, 240),
-            new Home("rund", "Rundbau Palmenhain", "Kein einziges Eck von aussen. Zwölf Autos in der Tiefgarage.", 2400000, 12, 430, 640),
-            new Home("schloss", "Schlössli Falkenberg", "Vier Türme, ein Tor mit Zinnen und Platz für sechzehn Autos.", 3600000, 16, 240, 560),
-            new Home("klippe", "Falkenhorst", "Die teuerste Villa der Karte, auf dem Felsen über dem Meer. Zwanzig Garagenplätze, Landeplatz und ein Geheimnis im Keller.", 8000000, 20, 0, 0),
+            new Home("seeblick", "Villa Seeblick", "Das Obergeschoss schwebt über dem Pool. Tiefgarage für sieben Autos.", 650000, 7, 575, 245),
+            new Home("residenz", "Residenz Sonnenhof", "Zwei Flügel, ein Hof mit Brunnen und zehn Garagenplätze.", 1200000, 10, 700, 700),
+            new Home("turm", "Turmvilla Tannhorn", "Ein runder Turm mit Blick auf die Berge. Acht Autos passen darunter.", 1900000, 8, 640, 420),
+            new Home("terrassen", "Terrassenhaus Hochwil", "Drei Etagen mit Dachgärten und Pool ganz oben. Zwölf Autos.", 2900000, 12, 830, 240),
+            new Home("rund", "Rundbau Palmenhain", "Kein einziges Eck von aussen. Zwölf Autos in der Tiefgarage.", 4200000, 12, 430, 640),
+            new Home("schloss", "Schlössli Falkenberg", "Vier Türme, ein Tor mit Zinnen und Platz für sechzehn Autos.", 6500000, 16, 240, 560),
+            new Home("klippe", "Falkenhorst", "Die teuerste Villa der Karte, auf dem Felsen über dem Meer. Zwanzig Garagenplätze, Landeplatz und ein Geheimnis im Keller.", 12000000, 20, 0, 0),
     };
 
     private final GameWorld world;
@@ -727,7 +727,11 @@ public class HomeSystem implements GameSystem {
         }
         if (!(v instanceof Car c) || c.type == null || VehicleType.get(c.type.id) == null) return "Dafür gibt es keine Garage.";
         if (oh != h && h.count >= h.cap) return "Garage voll (" + h.count + "/" + h.cap + ")";
-        if (oh == null) { behalten(h, c); oh = h; ok = h.count - 1; }
+        if (oh == null) {
+            int papiere = papiere(c); // gestohlen ist gratis, behalten nicht
+            if (!world.spendMoney(papiere, "Neue Papiere")) return "Neue Papiere für dieses Fahrzeug kosten " + MenuUi.chf(papiere) + ". So viel hast du nicht.";
+            behalten(h, c); oh = h; ok = h.count - 1;
+        }
         if (oh != h) {
             int k = h.count++;
             copySlot(oh, ok, h, k);
@@ -752,6 +756,10 @@ public class HomeSystem implements GameSystem {
     public static boolean klaubar(Car c) {
         return c.type != null && !c.police && !c.type.police && !c.dienst && !c.display && !c.panzer() && !c.isAircraft() && !c.type.id.equals("ambulance") && !c.type.id.equals("firetruck") && !c.type.id.equals("bus") && !(c instanceof ch.blockcity.netz.Fremd);
     }
+    /** Was es kostet, ein gestohlenes Fahrzeug zu behalten: ein Zehntel vom Neupreis. */
+    public static int papiere(Car c) { return Math.max(200, c.type.price / 100 * 10); }
+    /** Gehört mir dieses Fahrzeug noch nicht? Dann kostet das Einstellen etwas. */
+    public int einstellPreis(Vehicle v) { for (Home h : homes) for (int k = 0; k < h.count; k++) if (h.gLive[k] == v) return 0; return v instanceof Car c && c.type != null ? papiere(c) : 0; }
     /** Darf ich ein fremdes Fahrzeug behalten? null = ja, sonst der Grund. */
     private String nehmbar(Vehicle v) {
         if (world.wantedLevel > 0) return "Zuerst die Verfolger abschütteln, dann nimmt die Garage auch gestohlene Fahrzeuge.";

@@ -256,7 +256,8 @@ public class AuftraegeApp extends PhoneApp {
     private final Color farbe = new Color();
     private final StringBuilder bau = new StringBuilder();
     private String[] umbruch(Hud hud, String s, float size, float maxB) {
-        if (hud.textWidth(s, size) <= maxB) return new String[]{s};
+        s = ch.blockcity.ui.Sprache.t(s);
+        if (hud.textWidth(s, size) <= maxB) return ch.blockcity.ui.Sprache.fertig(new String[]{s});
         String a = ""; int k = 0;
         String[] w = s.split(" ");
         bau.setLength(0);
@@ -264,7 +265,7 @@ public class AuftraegeApp extends PhoneApp {
         a = bau.toString();
         bau.setLength(0);
         for (; k < w.length; k++) { if (bau.length() > 0) bau.append(' '); bau.append(w[k]); }
-        return new String[]{a, bau.toString()};
+        return ch.blockcity.ui.Sprache.fertig(new String[]{a, bau.toString()});
     }
 
     @Override

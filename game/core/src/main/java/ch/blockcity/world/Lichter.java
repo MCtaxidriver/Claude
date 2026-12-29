@@ -16,11 +16,11 @@ public final class Lichter {
         return a;
     }
     /** Leuchtschrift, von beiden Seiten lesbar. y ist die Unterkante, vier g sind die Breite eines Buchstabens samt Abstand. Es ist dieselbe Schrift wie in den Menüs. */
-    public void schrift(String s, float x, float y, float z, float g, int farbe) { schrift(s, x, y, z, g, farbe, -1, 1); }
+    public void schrift(String s, float x, float y, float z, float g, int farbe) { schrift(ch.blockcity.ui.Sprache.schild(s), x, y, z, g, farbe, -1, 1); }
     /** Nur auf der Seite gegen Norden (kleineres z), für Tafeln und Wände. */
-    public void tafel(String s, float x, float y, float z, float g, int farbe) { schrift(s, x, y, z, g, farbe, -1, -1); }
+    public void tafel(String s, float x, float y, float z, float g, int farbe) { schrift(ch.blockcity.ui.Sprache.schild(s), x, y, z, g, farbe, -1, -1); }
     /** Freistehende Schrift: Sie bekommt immer eine dunkle Tafel mit Rahmen, damit sie bei Tag und Nacht lesbar ist. */
-    public void schild(Bau b, String s, float x, float y, float z, float g, int farbe) { float w = s.length() * 4 * g + 5 * g, h = 9 * g; b.q(0x12181f, x, y + 2.4f * g, z, w, h, .14f).q(0xc8ced4, x, y + 2.4f * g + h / 2 + .03f, z, w + .1f, .08f, .2f).q(0xc8ced4, x, y + 2.4f * g - h / 2 - .03f, z, w + .1f, .08f, .2f); schrift(s, x, y, z, g, farbe); }
+    public void schild(Bau b, String s, float x, float y, float z, float g, int farbe) { s = ch.blockcity.ui.Sprache.schild(s); float w = s.length() * 4 * g + 5 * g, h = 9 * g; b.q(0x12181f, x, y + 2.4f * g, z, w, h, .14f).q(0xc8ced4, x, y + 2.4f * g + h / 2 + .03f, z, w + .1f, .08f, .2f).q(0xc8ced4, x, y + 2.4f * g - h / 2 - .03f, z, w + .1f, .08f, .2f); schrift(s, x, y, z, g, farbe, -1, 1); }
     /** Jeder Buchstabe ist flach und nur von vorn zu sehen. Früher schien die gespiegelte Rückseite durch, dann war nichts mehr zu lesen. */
     private void schrift(String s, float x, float y, float z, float g, int farbe, int von, int bis) {
         Bau b = von(farbe); b.farbe(farbe); float p = g * 2 / 3, u = y + (5 * g - 7 * p) / 2;

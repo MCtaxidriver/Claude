@@ -16,9 +16,9 @@ import java.util.IdentityHashMap;
  */
 public class TuningShop implements GameSystem {
     static final float RADIUS = 10f;
-    static final int[] MOTOR_PRICE = {2500, 6000, 12000};
-    static final int[] ARMOR_PRICE = {2000, 5000, 10000};
-    static final int NITRO_PRICE = 500;
+    static final int[] MOTOR_PRICE = {4000, 10000, 25000};
+    static final int[] ARMOR_PRICE = {3000, 8000, 20000};
+    static final int NITRO_PRICE = 2500;
     static final float[] MOTOR_SPEED = {1f, 1.08f, 1.16f, 1.25f};
     static final float[] MOTOR_ACC = {1f, 1.1f, 1.22f, 1.38f};
     static final float[] ARMOR_HP = {1f, 1.3f, 1.6f, 2f};

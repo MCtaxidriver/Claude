@@ -75,7 +75,7 @@ public final class Gemeinsam {
     static String sauber(String s) { s = s.replace('|', ' ').replaceAll("[\\r\\n\\t]", " ").replaceAll("[^\\p{L}0-9 .,!?:;()'+*/=%-]", "").trim(); return s.length() > 60 ? s.substring(0, 60) : s; }
     private void zeile(String t, Color f) { Zeile z = new Zeile(); z.text = t.toUpperCase(java.util.Locale.ROOT); z.farbe = f; z.zeit = 12; zeilen.add(z); if (zeilen.size > 5) zeilen.removeIndex(0); }
     public void sage(String s) { String t = sauber(s); if (t.isEmpty() || !n.dabei()) return; n.sende("C|" + t); zeile("DU: " + t, WEISS); }
-    public void schreiben() { Gdx.input.getTextInput(new Input.TextInputListener() { @Override public void input(String s) { Gdx.app.postRunnable(() -> sage(s)); } @Override public void canceled() { } }, "Nachricht an alle", "", "Höchstens 60 Zeichen"); }
+    public void schreiben() { Gdx.input.getTextInput(new Input.TextInputListener() { @Override public void input(String s) { Gdx.app.postRunnable(() -> sage(s)); } @Override public void canceled() { } }, ch.blockcity.ui.Sprache.t("Nachricht an alle"), "", ch.blockcity.ui.Sprache.t("Höchstens 60 Zeichen")); }
 
     // ---------------------------------------------------------------- Anzeige
     void knopf(TouchControls t) { knopf = t.addButton("chat", "CHAT", .52f, .905f, .042f, TouchControls.ALWAYS); knopf.visible = false; }

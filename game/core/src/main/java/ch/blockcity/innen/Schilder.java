@@ -118,7 +118,7 @@ public final class Schilder implements Disposable {
             if (d2 >= SICHT * SICHT || t.v(px, pz) > -0.3f) continue; // zu weit weg oder von hinten
             if (t.schild == null) { String s = name(t); t.schild = s == null ? "" : s.toUpperCase(Locale.ROOT); t.markise = ch.blockcity.render.CityRenderer.markise(w.city, t); }
             if (t.schild.isEmpty()) continue;
-            String s = t.schild;
+            String s = ch.blockcity.ui.Sprache.schild(t.schild);
             float alpha = Math.min(1, (SICHT - (float) Math.sqrt(d2)) / 15f), b = schrift.width(s, 1);
             tuer = t; mass = Math.min(0.075f, 6.4f / b);
             quad(schrift.weiss(), -b / 2 - 5, -5, b + 10, 18, 0, farbe(t.rahmen, 0.45f, alpha));

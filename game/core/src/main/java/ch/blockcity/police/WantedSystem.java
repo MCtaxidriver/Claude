@@ -22,7 +22,9 @@ import com.badlogic.gdx.utils.Array;
  * Ohne Sichtkontakt zur Polizei sinkt der Level Stern für Stern (evading = true). Garagen löschen die Fahndung (CHF 500).
  */
 public class WantedSystem implements GameSystem, GameListener {
-    public static final int FARBE = 300, GARAGE_PRICE = 500, GARAGE_MAX_LEVEL = 3;
+    public static final int FARBE = 300, GARAGE_MAX_LEVEL = 3;
+    /** Neu lackieren mit der Polizei im Nacken: je mehr Sterne, desto teurer das Schweigen. */
+    public static int schweigen(int sterne) { return sterne <= 1 ? 500 : sterne == 2 ? 1500 : 4000; }
     /** Spritzwerke (für Bodenringe auf der Karte). */
     public Array<CityMap.PointOfInterest> garages() { return garages; }
 
@@ -286,7 +288,7 @@ public class WantedSystem implements GameSystem, GameListener {
                 w.toast("Ab vier Sternen lehnt das Spritzwerk ab.", 3f);
                 return;
             }
-            TuningShop.get(w).openPaint(car, w.wantedLevel == 0 ? FARBE : GARAGE_PRICE);
+            TuningShop.get(w).openPaint(car, w.wantedLevel == 0 ? FARBE : schweigen(w.wantedLevel));
             return;
         }
         imSpritzwerk = null;

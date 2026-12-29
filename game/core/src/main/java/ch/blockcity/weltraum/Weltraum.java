@@ -146,7 +146,7 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
                 m.text = "Wohin soll es gehen? Der Flug ist gratis und heim kommst du jederzeit.";
                 m.add("Zum Mond", "Rover, Kristalle, UFO", q -> { MenuUi.close(); los(true, false); });
                 m.add("Zur Raumstation", "Schwerelos", q -> { MenuUi.close(); los(false, false); });
-                if (!p.jetpack) m.add("Jetpack kaufen", "CHF " + Jetpack.PREIS, q -> {
+                if (!p.jetpack) m.add("Jetpack kaufen", MenuUi.chf(Jetpack.PREIS), q -> {
                     MenuUi.close();
                     if (!w.spendMoney(Jetpack.PREIS, "Jetpack")) { w.toast("Zu wenig Geld", 2); return; }
                     p.jetpack = p.jetpackAn = true;

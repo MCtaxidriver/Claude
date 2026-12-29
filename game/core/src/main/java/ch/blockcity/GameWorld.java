@@ -351,7 +351,7 @@ public class GameWorld {
         player.dead = false;
         player.health = player.maxHealth;
         player.knockdownTimer = 0;
-        int fee = Math.min(money, Math.min(3000, Math.max(100, money / 10)));
+        int fee = Math.min(money, Math.min(20000, Math.max(100, money / 20)));
         money -= fee;
         int sterne = wantedLevel; wantedLevel = 0;
         toast(fee > 0 ? "Spital: -" + fee + " CHF Behandlungskosten" : "Spital: kostenlos behandelt", 4f, new Color(1f, 0.6f, 0.6f, 1));

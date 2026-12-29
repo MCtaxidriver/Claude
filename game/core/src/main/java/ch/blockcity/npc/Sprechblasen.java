@@ -46,6 +46,7 @@ public final class Sprechblasen implements Hud.Overlay {
 
     /** Teilt den Text in Zeilen von höchstens {@value #BREIT} Zeichen und gibt ihre Zahl zurück. */
     static int umbruch(String text, String[] aus) {
+        text = ch.blockcity.ui.Sprache.t(text);
         int n = 0, start = 0;
         while (start < text.length() && n < aus.length) {
             int ende = Math.min(text.length(), start + BREIT);

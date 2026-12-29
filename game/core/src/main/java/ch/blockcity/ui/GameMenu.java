@@ -16,7 +16,7 @@ public class GameMenu implements Hud.Overlay {
     @Override public boolean zeigtImAll() { return true; }
     public static final int NONE = 0, TITLE = 1, PAUSE = 2, SETTINGS = 3, HELP = 4, STATS = 5, ACH = 6, WORLDS = 7, NEWWORLD = 8, SERVER = 9, STAENDE = 10, NEUERSTAND = 11;
     private static final int B_PLAY = 1, B_RESUME = 2, B_SETTINGS = 3, B_MAP = 4, B_HELP = 5, B_STATS = 6, B_BACK = 7, B_ACH = 8, B_NEXT = 9, B_ZOMBIE = 10, B_SET0 = 20,
-            B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63, B_FOTO = 64, B_SERVER = 65, B_STAND = 66, B_NEUM = 67, B_SAVE = 68, B_KOPIE0 = 70;
+            B_WORLD0 = 40, B_DEL0 = 50, B_CREATE = 61, B_MAINMENU = 62, B_CREATECHEAT = 63, B_FOTO = 64, B_SERVER = 65, B_STAND = 66, B_NEUM = 67, B_SAVE = 68, B_SPRACHE = 69, B_KOPIE0 = 70;
     private static final String[] QUALITY = {"NIEDRIG", "MITTEL", "HOCH"};
 
     public int screen = TITLE;
@@ -194,6 +194,7 @@ public class GameMenu implements Hud.Overlay {
                 else achPage = (achPage + 1) % ACH_PAGES;
                 break;
             case B_STATS: backTo = screen; screen = STATS; buildStats(); break;
+            case B_SPRACHE: Sprache.setze(Sprache.englisch() ? Sprache.DEUTSCH : Sprache.ENGLISCH); Settings.sprache = Sprache.sprache(); Settings.save(); break;
             case B_MAP: close(); gs.hud.showBigMap = true; break;
             case B_FOTO: close(); gs.foto.oeffnen(); break;
             case B_BACK: back(); break;
@@ -434,6 +435,7 @@ public class GameMenu implements Hud.Overlay {
                 btn(B_SERVER, "MEHRSPIELER", cx - w / 2, y - h - g, w, h, false);
                 btn(B_SETTINGS, "EINSTELLUNGEN", cx - w / 2, y - 2 * (h + g), w, h, false);
                 btn(B_HELP, "HILFE", cx - w / 2, y - 3 * (h + g), w, h, false);
+                btn(B_SPRACHE, Sprache.englisch() ? "DEUTSCH" : "ENGLISH", W - H * .34f, H * .04f, H * .3f, h * .8f, false);
                 break;
             }
             case SERVER: btn(B_BACK, "ZURÜCK", W * .04f, H * .9f, H * .3f, H * .08f, false); btn(B_STAND, standName(ch.blockcity.Worlds.mehrSlot()), W * .96f - H * .5f, H * .9f, H * .5f, H * .08f, false); break;
@@ -487,7 +489,7 @@ public class GameMenu implements Hud.Overlay {
                     float x = col == 0 ? cx - gap / 2 - colW : cx + gap / 2;
                     btn(B_SET0 + i, setLabels[i], x, y0 - row * (h + g), colW, h, i == 0 || i == 2 || i == 4 || i == 11);
                 }
-                btn(B_BACK, "ZURÜCK", cx - colW / 2, y0 - 9 * (h + g), colW, h, false);
+                btn(B_BACK, "ZURÜCK", cx - gap / 2 - colW, y0 - 9 * (h + g), colW, h, false); btn(B_SPRACHE, Sprache.englisch() ? "LANGUAGE: ENGLISH" : "SPRACHE: DEUTSCH", cx + gap / 2, y0 - 9 * (h + g), colW, h, true);
                 break;
             }
             default: {

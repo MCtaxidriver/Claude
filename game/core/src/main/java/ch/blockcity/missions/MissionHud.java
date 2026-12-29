@@ -15,7 +15,7 @@ public class MissionHud implements Hud.Overlay {
     private int lastSec = -1, lastDist = -1;
     private String timerStr = "", distStr = "";
     private String auftrag = "";
-    private String[] zeilen = {""};
+    private String[] zeilen = {""}; private int sprachStand;
     private float auftragBreite;
     private final Color tmp = new Color();
     private static float fit(Hud hud, String t, float mul, float maxW) {
@@ -50,7 +50,7 @@ public class MissionHud implements Hud.Overlay {
             float minX = Math.max(hud.miniX + hud.miniSize, Math.max(30 * s, hud.safeX() + 14 * s) + 100 * s) + 10 * s; minX = Math.max(minX, hud.safeX() + .43f * H); // rechts neben dem Knopf 1P
             if (bx < minX) bx = minX; if (bx + bw > moneyLeft) { bx = Math.max(minX, moneyLeft - bw); bw = Math.min(bw, moneyLeft - bx); }
             // Lange Aufträge brechen um, statt unlesbar klein zu werden
-            if (!m.objective.equals(auftrag) || bw != auftragBreite) { auftrag = m.objective; auftragBreite = bw; zeilen = ch.blockcity.story.StoryHud.umbruch(hud, m.objective, bw - 16 * s, 0.75f); }
+            if (!m.objective.equals(auftrag) || bw != auftragBreite || sprachStand != ch.blockcity.ui.Sprache.stand) { sprachStand = ch.blockcity.ui.Sprache.stand; auftrag = m.objective; auftragBreite = bw; zeilen = ch.blockcity.story.StoryHud.umbruch(hud, m.objective, bw - 16 * s, 0.75f); }
             boolean unten = m.timer >= 0 || m.hasTarget;
             float bh = lh * (1.5f + zeilen.length + (unten ? 1 : 0) + (m.info != null ? 1 : 0)) + (m.progress >= 0 ? lh * 0.5f : 0), by = H - bh - 6 * s;
             hud.box(bx, by, bw, bh, .05f, .07f, .1f, .8f);

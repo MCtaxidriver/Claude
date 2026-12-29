@@ -89,7 +89,7 @@ final class Stift {
     /** Schrift mit Höhe hoch in Einheiten, y ist die Oberkante. Zu lange Texte mache ich kleiner, bis sie in maxB passen. */
     void text(String s, float x, float y, float hoch, float maxB, int rgb, int align) {
         if (s == null || s.isEmpty()) return;
-        PixelFont f = hud.pf;
+        PixelFont f = hud.pf; s = ch.blockcity.ui.Sprache.t(s);
         int px = Math.max(1, Math.round(hoch * k / PixelFont.GH));
         while (px > 1 && f.width(s, px) > maxB * k) px--;
         float w = f.width(s, px), l = ox + x * k - (align == 1 ? w / 2 : align == 2 ? w : 0), t = oy + y * k;
@@ -107,6 +107,7 @@ final class Stift {
         int px = Math.max(1, Math.round(hoch * k / PixelFont.GH));
         java.util.ArrayList<String> aus = new java.util.ArrayList<>();
         for (String s : saetze) {
+            s = ch.blockcity.ui.Sprache.t(s);
             String z = "";
             for (String w : s.split(" ")) {
                 String n = z.isEmpty() ? w : z + " " + w;
@@ -114,7 +115,7 @@ final class Stift {
             }
             aus.add(z);
         }
-        return aus.toArray(new String[0]);
+        return ch.blockcity.ui.Sprache.fertig(aus.toArray(new String[0]));
     }
 
     static int misch(int a, int c, float t) {

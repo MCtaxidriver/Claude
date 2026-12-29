@@ -22,6 +22,6 @@ public final class TierApp extends PhoneApp {
     private static void balken(Hud hud, float x, float y, float w, float h, float f, float r, float g, float b) { box(hud, x, y, w, h, .1f, .12f, .16f, 1); box(hud, x, y, w * Math.max(.02f, Math.min(1, f)), h, r, g, b, 1); }
     @Override protected void press(int id) {
         if (id >= 100) { if (world.player.vehicle != null) { say("DAFÜR MUSST DU AUSSTEIGEN", 2); return; } closePhone.run(); Gesten.los(world.player, id - 100); if (Netz.zusammen()) Netz.inst.sende("GE|" + (id - 100)); return; }
-        Haustier t = Haustier.get(world); if (id < 6) t.waehle(id); else if (id == 20) say(t.fuettern(), 2); else if (id == 21) Gdx.input.getTextInput(new Input.TextInputListener() { @Override public void input(String s) { Gdx.app.postRunnable(() -> t.nenne(s)); } @Override public void canceled() { } }, "Wie soll dein Tier heissen?", t.name, "Höchstens 12 Zeichen"); else if (id > 30) { closePhone.run(); t.trick(id - 30); }
+        Haustier t = Haustier.get(world); if (id < 6) t.waehle(id); else if (id == 20) say(t.fuettern(), 2); else if (id == 21) Gdx.input.getTextInput(new Input.TextInputListener() { @Override public void input(String s) { Gdx.app.postRunnable(() -> t.nenne(s)); } @Override public void canceled() { } }, ch.blockcity.ui.Sprache.t("Wie soll dein Tier heissen?"), t.name, ch.blockcity.ui.Sprache.t("Höchstens 12 Zeichen")); else if (id > 30) { closePhone.run(); t.trick(id - 30); }
     }
 }

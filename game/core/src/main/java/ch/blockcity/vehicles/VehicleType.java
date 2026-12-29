@@ -162,7 +162,7 @@ public final class VehicleType {
         t.paints = new Color[]{c(0.85f, 0.08f, 0.06f)}; t.accent = c(0.9f, 0.9f, 0.9f);
         t.trafficWeight = 0; t.buyable = false;
 
-        t = add(new VehicleType("motorbike", "Föhn Töff 600", 8000, 170, 6.1f, 2.1f, 0.7f, 0.55f, 0f));
+        t = add(new VehicleType("motorbike", "Föhn Töff 600", 14000, 170, 6.1f, 2.1f, 0.7f, 0.55f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 220; t.health = 60; t.grip = 26; t.turnRate = 2.6f;
         t.paints = TOEFF; t.trafficWeight = 0.6f;
 
@@ -170,12 +170,12 @@ public final class VehicleType {
         t.style = STYLE_BIKE; t.wheelR = 0.26f; t.mass = 120; t.health = 45; t.grip = 20; t.turnRate = 2.7f;
         t.paints = TOEFF; t.trafficWeight = 0.5f;
 
-        t = add(new VehicleType("sportbike", "Blitzrad", 15000, 230, 9.0f, 2.1f, 0.7f, 0.55f, 0f));
+        t = add(new VehicleType("sportbike", "Blitzrad", 42000, 230, 8.4f, 2.1f, 0.7f, 0.55f, 0f));
         t.style = STYLE_BIKE; t.wheelR = 0.34f; t.mass = 200; t.health = 55; t.grip = 30; t.turnRate = 2.7f;
         t.paints = TOEFF; t.trafficWeight = 0.3f;
 
         // Das Superauto gibt es nur in den Garagen der grossen Villen: kaum kaputt zu kriegen und klebt auf der Strasse
-        t = new VehicleType(SUPER, "Föhn Tornado X", 2000000, 420, 19f, 4.75f, 2.12f, 0.46f, 0.4f);
+        t = new VehicleType(SUPER, "Föhn Tornado X", 3000000, 420, 19f, 4.75f, 2.12f, 0.46f, 0.4f);
         t.wheelR = 0.37f; t.cabinLen = 0.44f; t.cabinShift = 0f; t.mass = 4200; t.grip = 68; t.turnRate = 2.7f; t.brake = 70; t.health = 300; t.schutz = .05f; t.spoiler = true;
         t.paints = new Color[]{c(0.06f, 0.07f, 0.09f), c(0.93f, 0.94f, 0.95f), c(0.75f, 0.06f, 0.08f), c(0.05f, 0.42f, 0.5f), c(0.95f, 0.62f, 0.05f)}; t.trafficWeight = 0; t.buyable = false;
         TYPES.put(t.id, t);

@@ -112,7 +112,7 @@ public final class Adressen implements GameSystem, Hud.Overlay {
     private int wunsch = -1;
     private void fluesterer() {
         MenuPanel m = new MenuPanel("Der Flüsterer"); m.text = "Er spricht so leise, dass sogar der Kamillentee zuhört."; int st = w.wantedLevel, g = Math.max(1500, (int) Math.min(40000, ch.blockcity.economy.Grundbuch.get(w).vermoegen() / 600));
-        ware(m, "Sterne vergessen", Math.max(1, st) * 900, st == 0 ? "Dich sucht gerade niemand" : "Die Polizei verliert deine Akte", () -> { ch.blockcity.police.WantedSystem.clear(w); w.toast("Welche Akte?", 3, GRUEN); });
+        ware(m, "Sterne vergessen", Math.max(1, st) * Math.max(1, st) * 600, st == 0 ? "Dich sucht gerade niemand" : "Die Polizei verliert deine Akte", () -> { ch.blockcity.police.WantedSystem.clear(w); w.toast("Welche Akte?", 3, GRUEN); });
         ware(m, "Ein Tipp für die Börse", g, "Geheim und leider auch verboten", () -> { Markt.Meldung q = Markt.get(w).tipp(); w.toast(Boerse.FIRMA[q.firma] + " wird bald " + (q.staerke > 0 ? "steigen" : "fallen") + ", in etwa " + Math.max(1, Math.round(q.in / 60)) + " Minuten.", 9, GOLD); });
         ware(m, "Ein Gerücht", 100, "Echte kommen auf die Karte", () -> Geheim.get(w).geruecht()); MenuUi.open(m);
     }

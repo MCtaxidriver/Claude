@@ -113,11 +113,11 @@ public final class FreundeApp extends PhoneApp {
                     Gdx.app.postRunnable(() -> { var p = Netz.prefs(); if (p != null) { p.putString("server", a); p.flush(); } l.beitreten(a); });
                 }
                 @Override public void canceled() { }
-            }, "Adresse des Servers", Netz.prefs() == null ? "" : Netz.prefs().getString("server", ""), "zum Beispiel 192.168.1.20:8080");
+            }, ch.blockcity.ui.Sprache.t("Adresse des Servers"), Netz.prefs() == null ? "" : Netz.prefs().getString("server", ""), ch.blockcity.ui.Sprache.t("zum Beispiel 192.168.1.20:8080"));
             case NAME -> Gdx.input.getTextInput(new Input.TextInputListener() {
                 @Override public void input(String text) { Gdx.app.postRunnable(() -> n.nenne(text)); }
                 @Override public void canceled() { }
-            }, "Wie heisst du?", n.name, "Höchstens 12 Zeichen");
+            }, ch.blockcity.ui.Sprache.t("Wie heisst du?"), n.name, ch.blockcity.ui.Sprache.t("Höchstens 12 Zeichen"));
             case SPIEL0, SPIEL0 + 1, SPIEL0 + 2, SPIEL0 + 3, SPIEL0 + 4, SPIEL0 + 5 -> {
                 if (n.leute.size == 0) { say("DAFÜR MUSS NOCH JEMAND DA SEIN", 2.5f); return; }
                 closePhone.run();

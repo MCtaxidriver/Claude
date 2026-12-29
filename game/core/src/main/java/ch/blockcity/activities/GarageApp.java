@@ -64,7 +64,7 @@ public class GarageApp extends PhoneApp {
         var neu = hs.einstellbar();
         if (neu != null) { // egal was es ist und wo ich bin: ab in die Garage
             listTop -= bb;
-            btn(hud, x + m, listTop, w - 2 * m, bb, neu.displayName.toUpperCase() + " IN DIE GARAGE", 0.85f, 0.15f, 0.45f, 0.6f, B_REIN);
+            btn(hud, x + m, listTop, w - 2 * m, bb, neu.displayName.toUpperCase() + " IN DIE GARAGE" + (hs.einstellPreis(neu) > 0 ? ", PAPIERE " + ch.blockcity.economy.MenuUi.chf(hs.einstellPreis(neu)) : ""), 0.85f, 0.15f, 0.45f, 0.6f, B_REIN);
             listTop -= m * 0.4f;
         }
         float rowH = (listTop - y - bb - m * 2f) / ROWS - m * 0.4f;
@@ -121,9 +121,9 @@ public class GarageApp extends PhoneApp {
         if (out) btn(hud, x + m + hw + gap, by0, hw, bb, "ZURÜCK IN GARAGE", 0.8f, 0.25f, 0.45f, 0.4f, B_RETURN);
         by0 += bb + gap;
         int rep = hs.garageRepairPrice(hm, k); // 200 fürs Bringen, dazu die Reparatur
-        btn(hud, x + m, by0, bw, bb, rep == 0 ? "BRINGEN UND REPARIEREN: IST HEIL" : "BRINGEN UND REPARIEREN  " + ch.blockcity.economy.MenuUi.chf(CarShopApp.DELIVERY + rep), 0.8f, rep == 0 ? 0.24f : 0.15f, rep == 0 ? 0.27f : 0.45f, rep == 0 ? 0.3f : 0.55f, B_HEIL);
+        btn(hud, x + m, by0, bw, bb, rep == 0 ? "BRINGEN UND REPARIEREN: IST HEIL" : "BRINGEN UND REPARIEREN  " + ch.blockcity.economy.MenuUi.chf(CarShopApp.bringen(t) + rep), 0.8f, rep == 0 ? 0.24f : 0.15f, rep == 0 ? 0.27f : 0.45f, rep == 0 ? 0.3f : 0.55f, B_HEIL);
         by0 += bb + gap;
-        btn(hud, x + m, by0, bw, bb, "HIERHER BRINGEN  " + ch.blockcity.economy.MenuUi.chf(CarShopApp.DELIVERY), 0.8f, 0.2f, 0.5f, 0.3f, B_FETCH);
+        btn(hud, x + m, by0, bw, bb, "HIERHER BRINGEN  " + ch.blockcity.economy.MenuUi.chf(CarShopApp.bringen(t)), 0.8f, 0.2f, 0.5f, 0.3f, B_FETCH);
     }
 
     private void drawMove(Hud hud, HomeSystem hs, float x, float y, float w, float h, float m, float bb) {
@@ -177,7 +177,7 @@ public class GarageApp extends PhoneApp {
         switch (id) {
             case B_FETCH:
                 if (hm.gLive[selSlot] != null && world.player.vehicle == hm.gLive[selSlot]) { say("Du sitzt schon drin", 2f); return; }
-                if (!world.spendMoney(CarShopApp.DELIVERY, "Auto geliefert")) { say("Zu wenig Geld", 2f); return; }
+                if (!world.spendMoney(CarShopApp.bringen(VehicleType.get(hm.gType[selSlot])), "Auto geliefert")) { say("Zu wenig Geld", 2f); return; }
                 hs.deliver(hm, selSlot);
                 world.toast("Dein Auto steht auf der Strasse bereit.", 3f, GREEN);
                 if (closePhone != null) closePhone.run();
@@ -186,7 +186,7 @@ public class GarageApp extends PhoneApp {
                 int rep = hs.garageRepairPrice(hm, selSlot);
                 if (rep == 0) { say("Das Auto ist heil. Nimm HIERHER BRINGEN.", 2.5f); return; }
                 boolean drin = hm.gLive[selSlot] != null && world.player.vehicle == hm.gLive[selSlot];
-                if (!world.spendMoney(CarShopApp.DELIVERY + rep, "Auto repariert und geliefert")) { say("Zu wenig Geld", 2f); return; }
+                if (!world.spendMoney(CarShopApp.bringen(VehicleType.get(hm.gType[selSlot])) + rep, "Auto repariert und geliefert")) { say("Zu wenig Geld", 2f); return; }
                 hs.heilen(hm, selSlot);
                 if (!drin) hs.deliver(hm, selSlot);
                 world.toast(drin ? "Der Mechaniker hat dein Auto gleich hier repariert." : "Dein Auto steht repariert auf der Strasse bereit.", 3f, GREEN);

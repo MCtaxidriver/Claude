@@ -184,7 +184,7 @@ public class Hud implements Disposable {
         if (s == null || s.length() < 5 || !s.contains("CHF")) return s; String g = GELD.get(s); if (g != null) return g; g = HINTEN.matcher(s).replaceAll("$1CHF $2"); java.util.regex.Matcher m = GROSS.matcher(g); StringBuffer b = new StringBuffer(); while (m.find()) { String z = m.group(2); StringBuilder q = new StringBuilder(z); for (int i = z.length() - 3; i > 0; i -= 3) q.insert(i, '\''); m.appendReplacement(b, "CHF " + m.group(1) + q); } m.appendTail(b); g = b.toString(); if (GELD.size() > 600) GELD.clear(); GELD.put(s, g); return g;
     }
     public void drawText(String s, float x, float y, float sizeMul, Color c, int align) {
-        if (s == null || s.isEmpty()) return; s = geld(s);
+        if (s == null || s.isEmpty()) return; s = geld(Sprache.t(s));
         int px = PixelFont.px(scale, sizeMul);
         float wd = pf.width(s, px);
         if (align == 1 || align == Align.center) x -= wd / 2; else if (align == 2 || align == Align.right) x -= wd;
@@ -198,7 +198,7 @@ public class Hud implements Disposable {
         if (!was) batch.end();
     }
 
-    public float textWidth(String s, float sizeMul) { return pf.width(geld(s), PixelFont.px(scale, sizeMul)); }
+    public float textWidth(String s, float sizeMul) { return pf.width(geld(Sprache.t(s)), PixelFont.px(scale, sizeMul)); }
     public float textHeight(float sizeMul) { return pf.height(PixelFont.px(scale, sizeMul)); }
 
     /** Halbtransparenter dunkler Kasten (Shapes laufen nicht -> selbst begin/end). */
@@ -368,11 +368,12 @@ public class Hud implements Disposable {
     /** Lange Meldungen stehen auf zwei Zeilen und nicht winzig auf einer. */
     /** Text in Zeilen teilen, die in die Breite passen. */
     public String[] umbrechen(String t, float gross, float breit) {
-        java.util.ArrayList<String> l = new java.util.ArrayList<>();
+        java.util.ArrayList<String> l = new java.util.ArrayList<>(); t = Sprache.t(t);
         for (String absatz : t.split("\n", -1)) { String z = ""; for (String q : absatz.split(" ")) { String n = z.isEmpty() ? q : z + " " + q; if (!z.isEmpty() && textWidth(n, gross) > breit) { l.add(z); z = q; } else z = n; } l.add(z); }
-        return l.toArray(new String[0]);
+        return Sprache.fertig(l.toArray(new String[0]));
     }
-    private String[] zeilen(String t) { if (textWidth(t, .9f) <= meldungBreit()) return new String[]{t}; int m = t.length() / 2, b = -1; for (int i = 0; i < t.length(); i++) if (t.charAt(i) == ' ' && (b < 0 || Math.abs(i - m) < Math.abs(b - m))) b = i; return b < 0 ? new String[]{t} : new String[]{t.substring(0, b), t.substring(b + 1)}; }
+    private String[] zeilen(String t) { t = Sprache.t(t); return Sprache.fertig(teile(t)); }
+    private String[] teile(String t) { if (textWidth(t, .9f) <= meldungBreit()) return new String[]{t}; int m = t.length() / 2, b = -1; for (int i = 0; i < t.length(); i++) if (t.charAt(i) == ' ' && (b < 0 || Math.abs(i - m) < Math.abs(b - m))) b = i; return b < 0 ? new String[]{t} : new String[]{t.substring(0, b), t.substring(b + 1)}; }
     private float meldungGroesse(String[] z) { float g = .9f; while (g > .4f) { boolean gut = true; for (String q : z) if (textWidth(q, g) > meldungBreit()) gut = false; if (gut) break; g -= .05f; } return g; }
     private float meldungBreit() { return touch.driveMode && radioW > 0 ? Math.max(W() * .3f, Math.min(W() * .62f, 2 * (radioX - W() / 2) - 24 * scale)) : W() * .62f; }
     private float spX, spY, radioX, radioY, radioW, radioH, radioUhr;

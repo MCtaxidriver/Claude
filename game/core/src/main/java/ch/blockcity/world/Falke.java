@@ -31,7 +31,7 @@ import com.badlogic.gdx.math.Vector3;
  * Absichtlich viel zu stark: Er fliegt, zündet Nitro ohne Pause, schickt Druckwellen und Suchraketen und steckt fast alles weg.
  */
 public final class Falke implements GameSystem {
-    public static final int PREIS = 1000000;
+    public static final int PREIS = 3000000;
     public static boolean besitzt, an;
     private static boolean fliegt, nitro;
     private static final float TEMPO = 40, NITRO = 185;
