@@ -257,11 +257,11 @@ public class AuftraegeApp extends PhoneApp {
     private final StringBuilder bau = new StringBuilder();
     private String[] umbruch(Hud hud, String s, float size, float maxB) {
         s = ch.blockcity.ui.Sprache.t(s);
-        if (hud.textWidth(s, size) <= maxB) return ch.blockcity.ui.Sprache.fertig(new String[]{s});
+        if (hud.rohBreite(s, size) <= maxB) return ch.blockcity.ui.Sprache.fertig(new String[]{s});
         String a = ""; int k = 0;
         String[] w = s.split(" ");
         bau.setLength(0);
-        for (; k < w.length; k++) { int l = bau.length(); if (l > 0) bau.append(' '); bau.append(w[k]); if (hud.textWidth(bau.toString(), size) > maxB) { bau.setLength(l); break; } }
+        for (; k < w.length; k++) { int l = bau.length(); if (l > 0) bau.append(' '); bau.append(w[k]); if (hud.rohBreite(bau.toString(), size) > maxB) { bau.setLength(l); break; } }
         a = bau.toString();
         bau.setLength(0);
         for (; k < w.length; k++) { if (bau.length() > 0) bau.append(' '); bau.append(w[k]); }

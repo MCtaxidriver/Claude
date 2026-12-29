@@ -63,7 +63,7 @@ public final class StoryHud implements Hud.Overlay {
         String zeile = "";
         for (String wort : t.split(" ")) {
             String neu = zeile.isEmpty() ? wort : zeile + " " + wort;
-            if (!zeile.isEmpty() && hud.textWidth(neu, mul) > breite) { a.add(zeile); zeile = wort; } else zeile = neu;
+            if (!zeile.isEmpty() && hud.rohBreite(neu, mul) > breite) { a.add(zeile); zeile = wort; } else zeile = neu;
         }
         a.add(zeile);
         return ch.blockcity.ui.Sprache.fertig(a.toArray());

@@ -119,10 +119,13 @@ public final class Sprache {
         String r = genau.get(n); if (r != null) return r; if (tief > 6) return null;
         for (Muster m : muster) { if (m.stark.length() > n.length() || n.indexOf(m.stark) < 0) continue; r = passt(m, n, tief); if (r != null) return r; }
         // Zusammengesetztes: Zeilen, Spalten, "Titel: Inhalt", ganze Sätze
-        for (String t : TRENNER) { int p = n.indexOf(t); if (p <= 0 || p + t.length() >= n.length()) continue; String x = n.substring(0, p + (t.charAt(0) == '.' || t.charAt(0) == '!' || t.charAt(0) == '?' ? 1 : 0)), y = n.substring(p + t.length()), u = suche(x, tief + 1), v = suche(y, tief + 1); if (u == null && v == null) continue; return (u == null ? nummern(x, 0) : u) + n.substring(x.length(), p + t.length()) + versetzt(v == null ? nummern(y, 0) : v, zahlen(x)); }
+        for (String t : TRENNER) { int p = n.indexOf(t); if (p <= 0 || p + t.length() >= n.length()) continue; if (t.charAt(0) != ' ' && !mitBuchstaben(n.substring(0, p))) continue; String x = n.substring(0, p + (t.charAt(0) == '.' || t.charAt(0) == '!' || t.charAt(0) == '?' ? 1 : 0)), y = n.substring(p + t.length()), u = suche(x, tief + 1), v = suche(y, tief + 1); if (u == null && v == null) continue; return (u == null ? nummern(x, 0) : u) + n.substring(x.length(), p + t.length()) + versetzt(v == null ? nummern(y, 0) : v, zahlen(x)); }
+        // Aufzählungsstriche, Nummern und Pfeile vorn und hinten
+        int v = 0, h = n.length(); while (v < h && !Character.isLetter(n.charAt(v)) && n.charAt(v) != '"') v++; while (h > v && !Character.isLetter(n.charAt(h - 1)) && ".!?\"%".indexOf(n.charAt(h - 1)) < 0) h--;
+        if (v < h && (v > 0 || h < n.length())) { r = suche(n.substring(v, h), tief + 1); if (r != null) { String x = n.substring(0, v), y = n.substring(h); int k = zahlen(x); return nummern(x, 0) + versetzt(r, k) + nummern(y, k + zahlen(n.substring(v, h))); } }
         return null;
     }
-    private static final String[] TRENNER = {"\n", "   ", "  ", ". ", "! ", "? ", ": ", ", "};
+    private static final String[] TRENNER = {"\n", "   ", "  ", ". ", "! ", "? ", ": ", " (", ", "};
 
     private static int zahlen(String s) { int k = 0; for (int i = 0; i < s.length(); i++) if (s.charAt(i) == ZAHL) k++; return k; }
     private static String nummern(String s, int ab) { StringBuilder b = new StringBuilder(s.length()); for (int i = 0; i < s.length(); i++) { char c = s.charAt(i); b.append(c == ZAHL ? (char) (Z0 + ab++) : c); } return b.toString(); }
@@ -131,8 +134,7 @@ public final class Sprache {
     private static String passt(Muster m, String n, int tief) {
         String[] f = m.fest; int k = f.length; if (!n.startsWith(f[0]) || !n.endsWith(f[k - 1])) return null;
         int[] von = new int[k], bis = new int[k]; int p = f[0].length(), ende = n.length() - f[k - 1].length(); if (p > ende) return null;
-        for (int i = 1; i < k; i++) { int q = i == k - 1 ? ende : f[i].isEmpty() ? p : n.indexOf(f[i], p); if (q < p || q > ende) return null; von[i] = p; bis[i] = q; p = q + f[i].length(); }
-        // Ein Platzhalter aus lauter Satz statt einem Wort wäre ein Zufallstreffer
+        for (int i = 1; i < k; i++) { int q = i == k - 1 ? ende : f[i].isEmpty() ? p : n.indexOf(f[i], p); if (q < p || q > ende) return null; von[i] = p; bis[i] = q; p = q + f[i].length(); if (n.substring(von[i], q).contains("  ")) return null; } // Spalten werden einzeln übersetzt
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < m.ziel.length(); i++) {
             char c = m.ziel.charAt(i);

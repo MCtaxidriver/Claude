@@ -1,3 +1,71 @@
+Cafe Frei	Cafe Frei
+Cafe Keller	Cafe Keller
+Kaffeebar Frei	Coffee bar Frei
+Kaffeebar Keller	Coffee bar Keller
+Markt Frei	Frei market
+Markt Keller	Keller market
+Praxis Dr. Frei	Dr. Frei's practice
+Praxis Dr. Keller	Dr. Keller's practice
+Frei Treuhand	Frei accountants
+Keller Treuhand	Keller accountants
+Waschsalon Frei	Frei launderette
+Waschsalon Keller	Keller launderette
+Spielsalon Frei	Frei arcade
+Spielsalon Keller	Keller arcade
+Schule Frei	Frei school
+Schule Keller	Keller school
+Frei Logistik	Frei logistics
+Keller Logistik	Keller logistics
+Weingut Frei	Frei winery
+Weingut Keller	Keller winery
+Bäckerei Frei	Frei bakery
+Bäckerei Keller	Keller bakery
+Coiffeur Frei	Frei hairdresser
+Coiffeur Keller	Keller hairdresser
+Blumen Frei	Frei flowers
+Blumen Keller	Keller flowers
+Bücher Frei	Frei books
+Bücher Keller	Keller books
+Frei Elektronik	Frei electronics
+Keller Elektronik	Keller electronics
+Kino Frei	Frei cinema
+Kino Keller	Keller cinema
+Frei Apotheke	Frei pharmacy
+Keller Apotheke	Keller pharmacy
+Musik Frei	Frei music
+Musik Keller	Keller music
+Galerie Frei	Frei gallery
+Galerie Keller	Keller gallery
+Boxclub Frei	Frei boxing club
+Boxclub Keller	Keller boxing club
+Zoo Frei	Frei pets
+Zoo Keller	Keller pets
+Spielwaren Frei	Frei toys
+Spielwaren Keller	Keller toys
+Schreinerei Frei	Frei joinery
+Schreinerei Keller	Keller joinery
+Brauerei Frei	Frei brewery
+Brauerei Keller	Keller brewery
+Kita Frei	Frei nursery
+Kita Keller	Keller nursery
+Brocki Frei	Frei thrift shop
+Brocki Keller	Keller thrift shop
+Verein Frei	Frei club
+Verein Keller	Keller club
+Salon Frei	Salon Frei
+Frei & Partner	Frei & Partner
+Frei Bar	Frei Bar
+Pub Frei	Pub Frei
+Restaurant Frei	Restaurant Frei
+Pizzeria Frei	Pizzeria Frei
+Bar Frei	Bar Frei
+Salon Keller	Salon Keller
+Keller & Partner	Keller & Partner
+Keller Bar	Keller Bar
+Pub Keller	Pub Keller
+Restaurant Keller	Restaurant Keller
+Pizzeria Keller	Pizzeria Keller
+Bar Keller	Bar Keller
 AN	On
 AUS	Off
 JA	Yes
@@ -37,6 +105,45 @@ MEIN AUTO	My car
 MIETOBJEKTE	Rentals
 HALT	Stop
 Pfosten	Post
+Du hast {} erwischt	You caught {}
+{} hat {} erwischt	{} caught {}
+Du hast eine Beute ins Versteck gebracht!	You got loot to the hideout!
+{} hat eine Beute ins Versteck gebracht!	{} got loot to the hideout!
+Du hast {} geplündert: {}	You looted {}: {}
+{} hat {} geplündert: {}	{} looted {}: {}
+Munition +{}  {} CHF	Ammo +{}  {} CHF
+Munition +{}  CHF {}	Ammo +{}  CHF {}
+AB {} CHF	from {} CHF
+AB CHF {}	from CHF {}
+JETZT	Now
+{} MIN	{} min
+DEINE STADT	Your city
+0 VON 4 TYRANNEN	0 of 4 tyrants
+{} TYRANNEN	{} tyrants
+Du hast {} gefasst!	You caught {}!
+{} hat {} gefasst!	{} caught {}!
+dich	you
+Du hast {}	You have {}
+Wohin soll es gehen? Ein Flug kostet {}, heim kommst du jederzeit gratis.	Where do you want to go? A flight costs {}, the way home is always free.
+Raketenflug	Rocket flight
+Der Tank ist leer. Das UFO braucht {} Mondkristalle, du hast {}.	The tank is empty. The UFO needs {} moon crystals, you have {}.
+ZUERST: {}	Sort: {}
+DAS UFO IM GROSSEN KRATER BRAUCHT 10 KRISTALLE	The UFO in the big crater needs 10 crystals
+Noch {}, Welle {} / {}	{} left, wave {} / {}
+1. Stock	floor 1
+in den 1. Stock	to floor 1
+{}: in den {}. Stock (Lift)	{}: to floor {} (lift)
+{}: in den {}. Stock (Treppe)	{}: to floor {} (stairs)
+Weiter geht es im Handy unter MISSIONEN: {}	Continue on your phone under Missions: {}
+KARTE	Map
+KARTE NEHMEN	Hit
+WERFEN	Throw
+SCHLAG	Hit
+GRAFIK: HOCH	Graphics: High
+DU BIST EINE BANK	You are a bench
+DU BIST EIN KÜBEL	You are a planter
+DU BIST EIN HYDRANT	You are a hydrant
+STEHT BEREIT	ready to board
 Willkommen in Block City {}!	Welcome to Block City {}!
 Zusammen läuft die Uhr normal weiter	Together, the clock keeps running
 +{} CHF  {}	+{} CHF  {}
@@ -899,7 +1006,6 @@ Einsteigen bitte! Tickets gibt es auch direkt bei mir.	All aboard! You can also 
 TICKETS	TICKETS
 ABFLUG	Departure
 NACH {}	To {}
-JETZT	Now
 {} MIN	{} MIN
 FASNACHT	Carnival
 LÄUFT NOCH {}	Runs for {}
@@ -2315,6 +2421,8 @@ Hinunter oder weiter hinauf	Down or further up
 Versteck geräumt! +800 CHF, Respekt +20	Hideout cleared! +800 CHF, respect +20
 LEITER	Ladder
 Aussichtsring, 104 Meter über der Stadt	Viewing ring, 104 metres above the city
+BAD	BAD
+KUECHE	KUECHE
 Frei	Free
 Meier	Meier
 Keller	Cellar
@@ -2418,7 +2526,6 @@ Pflanzenwohnung	Plant flat
 Süden	South
 Neonhöhle	Neon cave
 bunt gemischt	a colourful mix
-{}. Stock	floor {}
 Kiosk	Kiosk
 Wasch	Wash
 Nacht	Night
@@ -3742,9 +3849,6 @@ Du bist in der Stadt deiner Freunde. Cheats sind aus	You are in your friends' ci
 {} hat eine andere Version vom Spiel. Holt euch beide die neuste, sonst passt nicht alles zusammen	{} has a different version of the game. Both get the newest one, otherwise not everything will match
 {} heisst jetzt {}	{} is now called {}
 {} hat dich erwischt	{} caught you
-Du hast	You caught
-{} hat	{} caught
-{} erwischt	{}
 {} gewinnt das Rennen!	{} wins the race!
 Ihr werdet zusammen gesucht	You are wanted together
 MITFAHREN	Ride along
@@ -3767,10 +3871,6 @@ RUNDE {}: DU BIST POLIZEI. Fahr hin, halte sie auf.	Round {}: you are police. Dr
 Räuber und Polizei abgebrochen	Cops and robbers cancelled
 DEIN TEAM {}, DIE ANDEREN {}	Your team {}, the others {}
 Räuber und Polizei	Cops and robbers
-hast	have
-hat	has
-{} eine Beute ins Versteck gebracht!	{} taken loot to the hideout!
-{} geplündert: {}	{} looted: {}
 {} gefasst!	{} caught!
 Seitenwechsel!	Switch sides!
 IN DER ZELLE: {} S	In the cell: {} s
@@ -5494,7 +5594,6 @@ Alle Einsätze geschafft. Alles fährt, schwimmt und fliegt.	All operations done
 Neue Akte im Handy unter MISSIONEN: {}	New file on your phone under Missions: {}
 Alle Akten geschlossen. Das Amt bestellt dir einen Kuchen.	All files closed. The Office is ordering you a cake.
 Du hast die Geschichte durchgespielt!	You finished the story!
-Weiter geht es im Handy unter MISSIONEN: {}	Continue on your phone under Missions: {}
 Gescheitert: {}	Failed: {}
 Weiter ab Zwischenstand	Continue from checkpoint
 Handy, MISSIONEN	Phone, Missions
@@ -5781,7 +5880,7 @@ ERSTELLEN: OHNE CHEATS	Create: no cheats
 ERSTELLEN: MIT CHEATS	Create: with cheats
 HAUPTMENÜ	Main menu
 CITY {}	CITY {}
-OFFENE KLÖTZCHEN-STADT	Open block city
+OFFENE KLÖTZCHEN-STADT	The open city of blocks
 DEINE WELTEN. HIER BIST DU ALLEIN, NIEMAND KANN BEITRETEN	Your worlds. You are alone here, nobody can join
 MEHRSPIELER: DEIN SPIELSTAND	Multiplayer: your save game
 GELD, HÄUSER UND AUTOS FÜR DIE STÄDTE DEINER FREUNDE	Money, houses and cars for your friends' cities
@@ -6034,9 +6133,6 @@ VOM DECK AUF DEN PLATZ, {} CHF PRO STÜCK	From the deck to the yard, {} CHF each
 DU {}   GEGNER {}   VON 4	You {}   opponent {}   of 4
 KRAN GEGEN KRAN, WER HAT ZUERST VIER AUF DEM DECK?	Crane against crane, who gets four on the deck first?
 {} SEKUNDEN, DER SIEGER BEKOMMT {} CHF	{} seconds, the winner gets {} CHF
-ohne Ziel	ohne Ziel
-{} {},{} laden {} drauf {} weg {} weit {}	{} {},{} laden {} drauf {} weg {} weit {}
-schritt {} last {} wagen {} winkel {} r {}	schritt {} last {} wagen {} winkel {} r {}
 HALT {}	Stop {}
 NÄCHSTER HALT {}     {} KM/H	Next stop {}     {} km/h
 Billett verfallen. {} nicht erwischt	Ticket expired. Missed {}
@@ -6721,8 +6817,6 @@ DORFLADEN	Village shop
 Geldkoffer {} eingesammelt CHF {}	Collected cash briefcase {} CHF {}
 +CHF {} Geldkoffer ({}/{})	+CHF {} cash briefcase ({}/{})
 +CHF {} Geldbündel	+CHF {} cash bundle
-art	art
-ruhe	ruhe
 ENTEN FÜTTERN	Feed ducks
 Quak!	Quack!
 Mietobjekt. Bringt {} pro Spieltag, automatisch.	Rental property. Pays {} per game day, automatically.
@@ -6846,3 +6940,124 @@ Im Kragen! Im Kragen!	Down my collar! Down my collar!
 Guter Wurf.	Good throw.
 Voll erwischt!	Direct hit!
 {} trifft dich mit einem Schneeball	{} hits you with a snowball
+{}   ZEIT {}	{}   Time {}
+EINSATZ CHF {}	Bet CHF {}
+DU   EINSATZ {}	You   bet {}
+AUFGABE: {}	Task: {}
+FESTPREIS, MEISTENS. {}	Fixed price, mostly. {}
+GARAGENPLÄTZE {}	Garage spaces {}
+ZUSTAND: {}	Condition: {}
+{} AUTO	{} car
+{} IN DER TIEFGARAGE	{} in the underground garage
+{} AUF DEM HOF	{} in the yard
+{}  STUFE {}	{}  Level {}
+PREIS: CHF {}	Price: CHF {}
+{} Bestweite!	{} Personal best!
+SONDERANGEBOT  {}	Special offer  {}
+{}  WEITSPRUNG {} m!	{}  Long jump {} m!
+GELDKOFFER GEFUNDEN {}	Cash briefcase found {}
+BISHER CHF {}	So far CHF {}
+Sehr heiss! {}	Very hot! {}
+Warm {}	Warm {}
+Kalt {}	Cold {}
+LADEN  {}	Shop  {}
+IM BESITZ: {}	Owned: {}
+{} SCHUSS	{} rounds
+UHRZEIT {}	Time {}
+JETZT: {}	Now: {}
+PERFEKT {}	Perfect {}
+{}   SERIE {}	{}   Streak {}
+HÖHE {}	Height {}
+{} m   TEMPO {}	{} m   Speed {}
+{}   GAS {}	{}   GAS {}
+{} meldet: {}	{} reports: {}
+{}   BEI DIR {}, AB ZUM ZELT	{}   With you {}, off to the tent
+{}   ROTE SÄULEN: LEUTE	{}   Red pillars: people
+{}   REIFT {} S	{}   Ripening {} s
+{} IN SERIE   {}	{} in a row   {}
+HEILEN CHF {}	Heal CHF {}
+{} LOS, {}	{} ticket, {}
+{} LOSE, {}	{} tickets, {}
+{} TREFFER, CHF {}	{} wins, CHF {}
+Gehört dir. {}	Yours. {}
+{} Immobilie	{} property
+{} GMBH	{} GMBH
+{} HOLDING	{} HOLDING
+{} DYNAMICS	{} DYNAMICS
+{} INDUSTRIES	{} INDUSTRIES
+{} UND SÖHNE	{} UND SÖHNE
+{} LABS	{} LABS
+{} TECHNIK	{} TECHNIK
+{} GRUPPE	{} GRUPPE
+{} Kunde	{} customer
+{} Kunden	{} customers
+{} Auto)	{} car)
+{} Autos)	{} cars)
+Gehört jetzt dir: {}	Now yours: {}
+{} Auto.	{} car.
+{} Autos.	{} cars.
+{} FISCH, {}	{} fish, {}
+{} FISCHE, {}	{} fish, {}
+{} (Wunschliste!)	{} (wish list!)
+GEGNER: {}	Opponent: {}
+{}   REKORD: {} RUNDEN	{}   Record: {} rounds
+DEIN WURF {}	Your throw {}
+GEGNER, WURF {}	Opponent, throw {}
+{}     ZULETZT {}	{}     Last {}
+{}   PLATZ {}/{}	{}   Place {}/{}
+Noch heiss! {}	Still hot! {}
+Jet-Ausbruch: Ring {}	Jet breakout: ring {}
+Ring {}	Ring {}
+FAHRPREIS {}	Fare {}
+{} CHF  (SCHNELL = BONUS)	{} CHF  (fast = bonus)
+Kapitel 2: {}	Chapter 2: {}
+{}  (HIER BIST DU)	{}  (you are here)
+{} Monat wieder.	{} month again.
+{} Monaten wieder.	{} months again.
+{} von {}	{} of {}
+{} Monat	{} month
+{} Monate	{} months
+{}    KREUZ: {} M	{}    Cross: {} m
+{} (Lift)	{} (lift)
+{} (Treppe)	{} (stairs)
+FÄHRE {}	Ferry {}
+{} FÄHRT AB	{} leaves
+{} KOMMT ZURÜCK	{} returns
+{}   NOCH {} S BIS {}	{}   {} s left to {}
+{}   OHNE BILLETT	{}   No ticket
+Geschafft! {}	Made it! {}
+Geheimnis {} von {}: {}	Secret {} of {}: {}
+Weltklasse! {}	World class! {}
+Stark! {}	Strong! {}
+Der Rücken meldet sich. {}	Your back says hello. {}
+Neuer Rekord. {}	New record. {}
+{}   {} BIS {}	{}   {} up to {}
+Frohe Weihnachten! {}	Merry Christmas! {}
+Ein Geschenk! {}	A present! {}
+{}, PAPIERE {}	{}, papers {}
+{}, GESTOHLEN	{}, stolen
+{}. MONOPOL!	{}. Monopoly!
+{}. Das Fondue war erstaunlich gut.	{}. The fondue was surprisingly good.
+{}. Dein Koffer ist auf Mallorca.	{}. Your suitcase is in Mallorca.
+{}, ALLE DEINE HÖFE: +{} PRO MINUTE	{}, all your farms: +{} per minute
+{}, {} VERBRANNT	{}, {} burnt
+{}, KEINER VERBRANNT	{}, none burnt
+{}, GEGRÜNDET	{}, founder
+{}, {} MAL MEISTER	{}, {} times champion
+{}, Welle {} / {}	{}, wave {} / {}
+{}: NEU	{}: new
+{}. AUTOSPEICHERN IST AN	{}. Autosave is on
+{}. SPEICHERN: HANDY, APP SPEICHERN	{}. Save: phone, app Save
+{}, GPS	{}, GPS
+{}, neuer Rekord!	{}, new record!
+{}: STEHT BEREIT	{}: ready to board
+{}: KOMMT IN {} S	{}: arrives in {} s
+{}. Der Lift am Ende vom Perron bringt dich hinunter.	{}. The lift at the end of the platform takes you down.
+{}. Bitte alle Ausstiegswilligen aussteigen.	{}. Everyone who wants to get off, please do.
+{}, NOCH {} S	{}, {} s left
+{}, NACHT +25 %	{}, night +25 %
+{}, REGEN +15 %	{}, rain +15 %
+{}, ANDRANG +	{}, rush +
+{}, Bestzeit!	{}, best time!
+{}: CHF {}	{}: CHF {}
+{}, REKORD {}	{}, record {}

@@ -133,6 +133,9 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         if (amMond()) aufMond(dt); else if (imMeer()) imMeerFrei(); else inStation();
     }
 
+    /** Ein Platz in der Rakete. Das UFO startet erst mit genug Kristallen im Tank. */
+    private static final int FLUGPREIS = 2500, UFO_TANK = 10;
+    private void billett(boolean mond) { MenuUi.close(); if (!w.spendMoney(FLUGPREIS, "Raketenflug")) w.toast("Zu wenig Geld", 2); else los(mond, false); }
     /** Auf der Erde: Rakete und UFO am Kap. */
     private void kap(float dt) {
         Player p = w.player;
@@ -143,9 +146,9 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
             if (w.controls.actionPressed && w.wantedLevel == 0 && !beschaeftigt()) {
                 w.controls.actionPressed = false;
                 MenuPanel m = new MenuPanel("Rakete Heidi 3");
-                m.text = "Wohin soll es gehen? Der Flug ist gratis und heim kommst du jederzeit.";
-                m.add("Zum Mond", "Rover, Kristalle, UFO", q -> { MenuUi.close(); los(true, false); });
-                m.add("Zur Raumstation", "Schwerelos", q -> { MenuUi.close(); los(false, false); });
+                m.text = "Wohin soll es gehen? Ein Flug kostet " + MenuUi.chf(FLUGPREIS) + ", heim kommst du jederzeit gratis.";
+                m.add("Zum Mond", "Rover, Kristalle, UFO", q -> billett(true));
+                m.add("Zur Raumstation", "Schwerelos", q -> billett(false));
                 if (!p.jetpack) m.add("Jetpack kaufen", MenuUi.chf(Jetpack.PREIS), q -> {
                     MenuUi.close();
                     if (!w.spendMoney(Jetpack.PREIS, "Jetpack")) { w.toast("Zu wenig Geld", 2); return; }
@@ -374,7 +377,8 @@ public final class Weltraum implements GameSystem, Hud.Overlay {
         if (p.vehicle instanceof Ufo u) {
             ufo = u;
             u.ziehen = w.controls.fire;
-            if (!ufoMein && !u.grounded()) { ufoMein = true; w.addMoney(5000, "UFO erobert!"); w.toast("Flieg ganz nach oben, dann geht es zur Erde.", 6, GRUEN); for (Alien a : aliens) a.friedlich = true; }
+            if (!ufoMein && Integer.bitCount(kristalle) < UFO_TANK) { w.toast("Der Tank ist leer. Das UFO braucht " + UFO_TANK + " Mondkristalle, du hast " + Integer.bitCount(kristalle) + ".", 5, ORANGE); w.player.exitVehicle(w); }
+            else if (!ufoMein && !u.grounded()) { ufoMein = true; w.addMoney(5000, "UFO erobert!"); w.toast("Flieg ganz nach oben, dann geht es zur Erde.", 6, GRUEN); for (Alien a : aliens) a.friedlich = true; }
             if (u.obenZeit > 1.2f) { ufoReise = 2; blende = 1; t = 0; }
         }
         float bx = p.pos.x - mond.mx - Mond.BASIS[0], bz = p.pos.z - mond.mz - Mond.BASIS[1];

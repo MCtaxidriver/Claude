@@ -523,7 +523,7 @@ public class Casino extends PhoneApp {
         cy -= gap + chipH; chipRow(hud, rx, cy, rw, chipH, betting);
         float bh = (cy - gap * 4 - y) / 4f;
         boolean play = bjState == S_PLAY;
-        cy -= gap + bh; button(hud, rx, cy, rw, bh, "KARTE", 0.2f, 0.45f, 0.7f, B_HIT, play, 1f);
+        cy -= gap + bh; button(hud, rx, cy, rw, bh, "KARTE NEHMEN", 0.2f, 0.45f, 0.7f, B_HIT, play, 1f);
         cy -= gap + bh; button(hud, rx, cy, rw, bh, "HALTEN", 0.7f, 0.3f, 0.2f, B_STAND, play, 1f);
         cy -= gap + bh; button(hud, rx, cy, rw, bh, "VERDOPPELN", 0.6f, 0.45f, 0.1f, B_DOUBLE, play && pn == 2 && bezahlbar(bet), 1f);
         cy -= gap + bh; button(hud, rx, cy, rw, bh, "KARTEN GEBEN", 0.15f, 0.6f, 0.25f, B_DEAL, betting && bezahlbar(curBet), 1f);

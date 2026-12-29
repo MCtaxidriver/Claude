@@ -199,6 +199,8 @@ public class Hud implements Disposable {
     }
 
     public float textWidth(String s, float sizeMul) { return pf.width(geld(Sprache.t(s)), PixelFont.px(scale, sizeMul)); }
+    /** Für Text, der schon übersetzt ist und gerade umgebrochen wird. */
+    public float rohBreite(String s, float sizeMul) { return pf.width(geld(s), PixelFont.px(scale, sizeMul)); }
     public float textHeight(float sizeMul) { return pf.height(PixelFont.px(scale, sizeMul)); }
 
     /** Halbtransparenter dunkler Kasten (Shapes laufen nicht -> selbst begin/end). */
@@ -369,11 +371,11 @@ public class Hud implements Disposable {
     /** Text in Zeilen teilen, die in die Breite passen. */
     public String[] umbrechen(String t, float gross, float breit) {
         java.util.ArrayList<String> l = new java.util.ArrayList<>(); t = Sprache.t(t);
-        for (String absatz : t.split("\n", -1)) { String z = ""; for (String q : absatz.split(" ")) { String n = z.isEmpty() ? q : z + " " + q; if (!z.isEmpty() && textWidth(n, gross) > breit) { l.add(z); z = q; } else z = n; } l.add(z); }
+        for (String absatz : t.split("\n", -1)) { String z = ""; for (String q : absatz.split(" ")) { String n = z.isEmpty() ? q : z + " " + q; if (!z.isEmpty() && rohBreite(n, gross) > breit) { l.add(z); z = q; } else z = n; } l.add(z); }
         return Sprache.fertig(l.toArray(new String[0]));
     }
     private String[] zeilen(String t) { t = Sprache.t(t); return Sprache.fertig(teile(t)); }
-    private String[] teile(String t) { if (textWidth(t, .9f) <= meldungBreit()) return new String[]{t}; int m = t.length() / 2, b = -1; for (int i = 0; i < t.length(); i++) if (t.charAt(i) == ' ' && (b < 0 || Math.abs(i - m) < Math.abs(b - m))) b = i; return b < 0 ? new String[]{t} : new String[]{t.substring(0, b), t.substring(b + 1)}; }
+    private String[] teile(String t) { if (rohBreite(t, .9f) <= meldungBreit()) return new String[]{t}; int m = t.length() / 2, b = -1; for (int i = 0; i < t.length(); i++) if (t.charAt(i) == ' ' && (b < 0 || Math.abs(i - m) < Math.abs(b - m))) b = i; return b < 0 ? new String[]{t} : new String[]{t.substring(0, b), t.substring(b + 1)}; }
     private float meldungGroesse(String[] z) { float g = .9f; while (g > .4f) { boolean gut = true; for (String q : z) if (textWidth(q, g) > meldungBreit()) gut = false; if (gut) break; g -= .05f; } return g; }
     private float meldungBreit() { return touch.driveMode && radioW > 0 ? Math.max(W() * .3f, Math.min(W() * .62f, 2 * (radioX - W() / 2) - 24 * scale)) : W() * .62f; }
     private float spX, spY, radioX, radioY, radioW, radioH, radioUhr;
