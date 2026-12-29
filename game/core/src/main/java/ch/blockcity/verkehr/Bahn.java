@@ -126,6 +126,9 @@ public final class Bahn extends Linie {
         // Schild quer zum Gleis, von der Strasse und vom Zug aus lesbar
         Bau k = new Bau(); float gr = Math.min(.3f, 15f / (b.h.name.length() * 4)); k.q(blau, 0, 0, 0, b.h.name.length() * 4 * gr + 1.4f, gr * 5 + 1, .3f); l.schrift(b.h.name, 0, -gr * 2.5f, 0, gr, 0xffffff); ModelInstance tafel = new ModelInstance(k.modell(Bau.matt())); b.licht = l.fertig(); ort(b, 0, 5, v); tafel.transform.setToTranslation(v.x, b.mitte.y + 6.4f, v.z).rotate(Vector3.Y, dreh + 90); for (ModelInstance m : b.licht) m.transform.set(tafel.transform); b.licht.add(tafel);
     }
+    /** Für die Fernsicht: die Linie und die Züge darauf. */
+    public float[][] fernLinie() { return st == null ? null : new float[][]{st.x, st.y, st.z}; }
+    public void fernFahrt(ch.blockcity.render.Fernsicht.Fahrt f) { if (st == null || w.city.fremd != null || wagen == null) return; for (int k = 0; k < 4; k++) { float s = ort(k); for (int i = 0; i < LAENGE[k]; i++) { float q = s - i * WAGEN; st.punkt(q, v); f.hier(k == 3 ? gueter[i % gueter.length] : wagen, v.x, v.y, v.z, st.yaw(q)); } } }
     @Override public void render3d(GameWorld world, RenderContext ctx) {
         if (st == null || w.city.fremd != null) return; float weit = ctx.viewDistance + 80, w2 = weit * weit; Vector3 c = ctx.cam.position;
         for (int k = 0; k < stueck.length; k++) { int i = Math.min(st.n - 1, k * 20 + 10); float dx = st.x[i] - c.x, dz = st.z[i] - c.z; if (dx * dx + dz * dz > w2 || k * 20 >= st.n) continue; v.set(st.x[i], st.y[i], st.z[i]); if (!ctx.cam.frustum.sphereInFrustum(v, 66)) continue; if (stueck[k] == null) baueStueck(k); ctx.batch.render(stueck[k], ctx.env); }

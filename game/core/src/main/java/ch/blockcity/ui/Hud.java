@@ -644,6 +644,7 @@ public class Hud implements Disposable {
             Icons.draw(shapes, Icons.MAP + ti, miniXf.x, miniXf.y, 4.4f * s * 1.45f);
             if (miniLn < miniLx.length) { miniLx[miniLn] = miniXf.x; miniLy[miniLn] = miniXf.y; miniLt[miniLn] = ti; miniLn++; }
         }
+        var geheim = ch.blockcity.world.Geheim.get(w); if (geheim != null) for (int i = 0; i < ch.blockcity.world.Geheim.N; i++) if (geheim.aufKarte(i)) { miniXf.apply(geheim.ort(i).x, geheim.ort(i).z); if (Math.abs(geheim.ort(i).x / CityMap.CELL - px) < cells * .92f && Math.abs(geheim.ort(i).z / CityMap.CELL - pz) < cells * .92f) geheim.zeichen(shapes, i, miniXf.x, miniXf.y, 5.5f * s); }
         // Leute: Polizei rot (auch Streifenwagen), Banden gelb, Zombies grün
         for (int i = 0; i < w.npcs.size; i++) {
             ch.blockcity.entity.Character c = w.npcs.get(i);

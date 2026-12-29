@@ -185,6 +185,7 @@ public final class Bauernhof implements GameSystem, Hud.Overlay {
     }
     private static void verstecke(com.badlogic.gdx.graphics.g3d.model.Node n) { for (var p : n.parts) p.enabled = false; for (var c : n.getChildren()) verstecke(c); }
     private float gefahren;
+    public Vector3 ort(int i) { Hof h = hoefe.get(i % hoefe.size); return new Vector3(h.X, h.Y, h.Z); }
     @Override public void render3d(GameWorld world, RenderContext ctx) {
         if (w.city.fremd != null || w.city.keller != null) return; Vector3 c = ctx.cam.position; for (Vehicle v : w.vehicles) if (v instanceof Car k && k.type != null && k.type.id.equals("traktor") && v.pos.dst2(c) < 300 * 300) { if (bau == null) bauen(); traktor(v, ctx); } gefahren += Hof.TEMPO * Gdx.graphics.getDeltaTime(); for (Hof h : hoefe) zeichne(h, ctx, c);
     }

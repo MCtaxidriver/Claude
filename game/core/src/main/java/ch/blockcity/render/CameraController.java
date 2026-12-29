@@ -275,9 +275,14 @@ public class CameraController {
     /** Wohin ich im Fahrzeug schaue, von geradeaus gemessen, und wie weit der Kopf aus der Ruhelage ist. */
     private float blick, kopfV, kopfZeit; public final Vector3 kopf = new Vector3(); private final com.badlogic.gdx.math.Matrix4 lage = new com.badlogic.gdx.math.Matrix4(); private final com.badlogic.gdx.math.Quaternion dreh = new com.badlogic.gdx.math.Quaternion(); private float altYaw;
     /** Ich sitze drin: Die Augen hängen fest am Fahrzeug und neigen sich mit ihm. */
+    /** Nur für Bilder: Kopf fest in diese Richtung. */
+    public static boolean testBlick; public static float testB, testP;
     private void imSitz(GameWorld w, Vehicle v, Cockpit.Sitz s, float dt) {
-        v.syncInstance(); float d = Math.min(dt, .1f), sens = 0.005f * Settings.sensitivity; if (!hasSmooth || dt >= 1) { blick = 0; kopf.setZero(); kopfV = v.speed; hasSmooth = true; pitch = .04f; }
-        blick = MathUtils.clamp(blick - w.controls.lookDX * sens, -2.7f, 2.7f); if (sinceLook > .9f) { blick -= blick * Math.min(1, 5 * d); pitch += (.04f - pitch) * Math.min(1, 4 * d); } pitch = MathUtils.clamp(pitch, -1.1f, 1.1f);
+        v.syncInstance(); float d = Math.min(dt, .1f), sens = 0.005f * Settings.sensitivity; if (!hasSmooth || dt >= 1) { blick = 0; altYaw = v.yaw; kopf.setZero(); kopfV = v.speed; hasSmooth = true; pitch = .04f; }
+        boolean pz = s.art == Cockpit.PANZER;
+        if (pz) { // Der Turm hält seine Richtung, während die Wanne dreht. Erst wenn ich fahre und eine Weile nicht ziele, schaut er wieder nach vorn
+            blick -= w.controls.lookDX * sens + (Float.isNaN(altYaw) ? 0 : ch.blockcity.entity.Character.lerpAngle(altYaw, v.yaw, 1) - altYaw); blick = MathUtils.atan2(MathUtils.sin(blick), MathUtils.cos(blick)); if (w.controls.fire) sinceLook = 0; }
+        else blick = MathUtils.clamp(blick - w.controls.lookDX * sens, -2.7f, 2.7f); altYaw = v.yaw; if (testBlick) { blick = testB; pitch = testP; sinceLook = 0; } else if (sinceLook > (pz ? 3 : .9f) && (!pz || Math.abs(v.speed) > 3)) { blick -= blick * Math.min(1, 5 * d); pitch += (.04f - pitch) * Math.min(1, 4 * d); } pitch = MathUtils.clamp(pitch, -1.1f, 1.1f);
         // In der Kurve schaue ich hinein, beim Bremsen nickt der Kopf nach vorn
         float lenkt = v instanceof ch.blockcity.entity.Car c ? c.steerVis * .32f : 0, schub = d > 0 ? MathUtils.clamp((v.speed - kopfV) / Math.max(d, .008f), -30, 30) : 0; kopfV = v.speed; kopfZeit += d * (4 + Math.min(40, Math.abs(v.speed)) * .7f); float zit = Math.min(1, Math.abs(v.speed) / 45) * .0028f;
         eye.set(v instanceof ch.blockcity.entity.Car c ? -c.rollVis * .35f : 0, MathUtils.sin(kopfZeit * 1.9f) * zit, -schub * .0022f); kopf.lerp(eye, Math.min(1, 7 * d));

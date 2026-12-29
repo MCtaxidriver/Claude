@@ -28,7 +28,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 
 /**
- * Sechs Geheimnisse, die nirgends im Handy oder auf der Karte stehen. Es gibt nur Gerüchte, eine Zeile bei den Erfolgen und Dinge,
+ * Sechs Geheimnisse. Auf der Karte stehen sie erst, wenn der Flüsterer ein echtes Gerücht verkauft hat. Sonst gibt es nur eine Zeile bei den Erfolgen und Dinge,
  * die nicht ganz dorthin passen, wo sie stehen: eine Uhr, ein Brunnen, ein Gartenzwerg, ein Käselaib, eine Kachel und ein Kreis im Feld.
  */
 public final class Geheim implements GameSystem, Hud.Overlay {
@@ -39,16 +39,33 @@ public final class Geheim implements GameSystem, Hud.Overlay {
     public static final String[] GERUECHT = {"In der Stadt steht eine Bahnhofsuhr, wo kein Bahnhof ist. Und sie geht falsch.", "Am Wald gibt es einen Brunnen. Beim dritten Franken wird er gesprächig.", "Ein Gartenzwerg in den Einfamilienhäusern ist kitzlig. Am Bart.", "In den Bergen liegt ein Käselaib. Wer hineinbeisst, ist drin.", "Eine Kachel in der Stadt flackert. Ich würde sie nicht anfassen.", "Im Kornfeld ist ein Kreis. Nachts, so um Mitternacht, sollte man dort nicht stehen. Oder doch."};
     private static final Color GOLD = new Color(1, .85f, .3f, 1), BLAU = new Color(.6f, .85f, 1, 1), ROT = new Color(1, .5f, .4f, 1), GRUEN = new Color(.45f, 1, .6f, 1);
     private static final float KY = -16;
-    private final GameWorld w; private final Vector3[] tuer = new Vector3[N]; private final float[] dreh = new float[N]; private int gefunden, drin = -1; private final Preferences p; private float dunkel, uhr, strahl; private Runnable danach; private boolean gewechselt; private int muenzen, zupfer; private long truhe, laib;
+    private final GameWorld w; private final Vector3[] tuer = new Vector3[N]; private final float[] dreh = new float[N]; private int gefunden, gehoert, drin = -1; private final Preferences p; private float dunkel, uhr, strahl; private Runnable danach; private boolean gewechselt; private int muenzen, zupfer; private long truhe, laib;
     private final Array<Statist> leute = new Array<>(); private final Vector3 v = new Vector3();
     /** Kleine Bewohner: Modell, Ort, Blick, Takt, Art der Bewegung (0 wippt, 1 läuft im Kreis, 2 hämmert). */
     private static final class Wicht { ModelInstance m; float x, y, z, yaw, takt, r; int art; }
     private final Array<Wicht> wichte = new Array<>(); private ModelInstance raum; private Array<ModelInstance> raumL; private int gebaut = -1;
 
     public static Geheim get(GameWorld w) { return w.system(Geheim.class); }
-    public Geheim(GameWorld w) { this.w = w; Preferences q = null; try { q = Gdx.app == null ? null : Gdx.app.getPreferences(Worlds.prefs("blockcity_geheim")); } catch (RuntimeException ignored) { } p = q; if (p != null) { gefunden = p.getInteger("gefunden", 0); truhe = p.getLong("truhe", 0); laib = p.getLong("laib", 0); } for (int i = 0; i < N; i++) tuer[i] = new Vector3(); }
-    private void merke() { if (p == null) return; p.putInteger("gefunden", gefunden); p.putLong("truhe", truhe); p.putLong("laib", laib); p.flush(); }
+    public Geheim(GameWorld w) { this.w = w; Preferences q = null; try { q = Gdx.app == null ? null : Gdx.app.getPreferences(Worlds.prefs("blockcity_geheim")); } catch (RuntimeException ignored) { } p = q; if (p != null) { gefunden = p.getInteger("gefunden", 0); gehoert = p.getInteger("gehoert", 0); truhe = p.getLong("truhe", 0); laib = p.getLong("laib", 0); } for (int i = 0; i < N; i++) tuer[i] = new Vector3(); }
+    private void merke() { if (p == null) return; p.putInteger("gefunden", gefunden); p.putInteger("gehoert", gehoert); p.putLong("truhe", truhe); p.putLong("laib", laib); p.flush(); }
     public boolean kennt(int i) { return (gefunden >> i & 1) == 1; }
+    /** Auf der Karte steht, was ich gefunden oder als echtes Gerücht gekauft habe. */
+    public boolean aufKarte(int i) { return kennt(i) || (gehoert >> i & 1) == 1; }
+    public Vector3 ort(int i) { return tuer[i]; }
+    /** Ein Gerücht vom Flüsterer. Stimmt es, kommt der Ort auf die Karte und das GPS führt hin. Zuerst verrät er, was ich noch nicht weiss. */
+    public void geruecht() {
+        int n = 0, i = -1; for (int k = 0; k < N; k++) if (!aufKarte(k) && MathUtils.random(n++) == 0) i = k;
+        if (i < 0) { w.toast("Der Flüsterer zuckt mit den Schultern. Mehr weiss er nicht. " + KLATSCH[MathUtils.random(KLATSCH.length - 1)], 7, BLAU); return; }
+        if (!geklatscht && MathUtils.randomBoolean(.3f)) { geklatscht = true; w.toast("Nur Klatsch: " + KLATSCH[MathUtils.random(KLATSCH.length - 1)], 7, BLAU); return; }
+        geklatscht = false; gehoert |= 1 << i; merke(); var nav = ch.blockcity.nav.Navigator.get(w); if (nav != null) { nav.setWaypoint(tuer[i].x, tuer[i].z, "Gerücht"); nav.refresh(w); } w.toast(GERUECHT[i], 9, GOLD); w.toast("Das Gerücht ist echt: Fragezeichen auf der Karte", 9, GRUEN);
+    }
+    /** Zweimal hintereinander verkauft er mir keinen Klatsch. */
+    private boolean geklatscht;
+    private static final String[] KLATSCH = {"Oberst Zack hat einen runden Teppich. Im Keller.", "Der Wal bei Tiefblau heisst Herr Hugentobler.", "Auf der Seerösli kann man Feuerwerk bestellen. Der Kapitän freut sich mehr als die Gäste.", "Die Skybar hat ein Sprungbrett. Niemand weiss, warum.", "Madame Zirkon kauft nur Glas. Sie weiss es."};
+    /** Das Fragezeichen für grosse und kleine Karte, gefundene Orte sind grün. */
+    public void zeichen(com.badlogic.gdx.graphics.glutils.ShapeRenderer sh, int i, float x, float y, float r) {
+        sh.setColor(.08f, .07f, .1f, 1); sh.circle(x, y, r * 1.22f, 20); if (kennt(i)) sh.setColor(.35f, .85f, .5f, 1); else sh.setColor(1, .8f, .2f, 1); sh.circle(x, y, r, 20); sh.setColor(.08f, .07f, .1f, 1); String[] z = ch.blockcity.ui.PixelFont.muster('?'); float p = r * .19f; if (z != null) for (int j = 0; j < 7; j++) for (int k = 0; k < 5; k++) if (z[j].charAt(k) == '#') sh.rect(x + (k - 2.5f) * p, y + (2.5f - j) * p, p, p);
+    }
     public int anzahl() { return Integer.bitCount(gefunden); }
     public boolean drin() { return drin >= 0; }
 

@@ -468,6 +468,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             if (Math.abs(xf.x - sx) < 16 * s && Math.abs(xf.y - sy) < 16 * s) { freund = m; sel = null; return; }
         }
         if (filter == OEV) { ch.blockcity.verkehr.Netzplan.Ort hier = null; float hd = 18 * s * 18 * s; for (var o : ch.blockcity.verkehr.Netzplan.get(w).orte()) { xf.apply(o.pos.x, o.pos.z); float d = (xf.x - sx) * (xf.x - sx) + (xf.y - sy) * (xf.y - sy); if (d < hd) { hd = d; hier = o; } } if (hier != null) { nav.setWaypoint(hier.pos.x, hier.pos.z, ch.blockcity.verkehr.Netzplan.LANG[hier.art] + " " + hier.name); nav.refresh(w); return; } }
+        var geheim = ch.blockcity.world.Geheim.get(w); if (geheim != null) for (int i = 0; i < ch.blockcity.world.Geheim.N; i++) if (geheim.aufKarte(i)) { xf.apply(geheim.ort(i).x, geheim.ort(i).z); if (Math.abs(xf.x - sx) < 15 * s && Math.abs(xf.y - sy) < 15 * s) { sel = null; nav.setWaypoint(geheim.ort(i).x, geheim.ort(i).z, geheim.kennt(i) ? ch.blockcity.world.Geheim.NAME[i] : "Gerücht"); nav.refresh(w); return; } }
         CityMap.PointOfInterest best = null; float bd = (20 * s) * (20 * s);
         for (int k = 0; k < lastNd; k++) { // gezeichnete Symbole (auch daneben verschobene)
             float dx = drawnX[k] - sx, dy = drawnY[k] - sy, d = dx * dx + dy * dy;
@@ -599,6 +600,7 @@ public class MapScreen implements Hud.Overlay, TouchControls.MapTouchHandler {
             xf.apply(m[0], m[1]);
             Navigator.drawPin(sh, xf.x, xf.y, 5f * s, m[2], m[3], m[4]); // Ziel als Stecknadel statt namenlosem Punkt
         }
+        var geheim = ch.blockcity.world.Geheim.get(w); if (geheim != null) for (int i = 0; i < ch.blockcity.world.Geheim.N; i++) if (geheim.aufKarte(i)) { xf.apply(geheim.ort(i).x, geheim.ort(i).z); geheim.zeichen(sh, i, xf.x, xf.y, 9 * s); }
         if (freund != null && (netz() == null || !netz().leute.contains(freund, true) || !freund.hier(w))) freund = null;
         langerDruck();
         freundeFormen(w, sh, s); com.badlogic.gdx.math.Vector3 gugge = ch.blockcity.anlass.Fasnacht.get(w).mitte(); if (gugge != null) { xf.apply(gugge.x, gugge.z); sh.setColor(.1f, .05f, .1f, 1); sh.circle(xf.x, xf.y, 13 * s, 20); sh.setColor(1, .45f, .75f, 1); sh.circle(xf.x, xf.y, 11 * s, 20); sh.setColor(1, 1, 1, 1); sh.rect(xf.x + 1.5f * s, xf.y - 4 * s, 2 * s, 10 * s); sh.rect(xf.x - 1 * s, xf.y + 4 * s, 4.5f * s, 2.4f * s); sh.circle(xf.x - .5f * s, xf.y - 4 * s, 3 * s, 12); }

@@ -223,7 +223,7 @@ public class WorldRenderer implements Disposable {
         if (!luftbild && w.city.keller == null) himmel.zeichnen(ctx.cam, sky, gestirn, sun.color, nacht, Math.min(1, wetter * 1.3f), smooth(.3f, .9f, ch.blockcity.weather.WeatherSystem.fogMul));
         Fernsicht.rand = 0;
         if (!ch.blockcity.innen.InnenSystem.kameraDrin && w.city.keller == null) {
-            if (fern == null) fern = new Fernsicht(w.city, city);
+            if (fern == null) fern = new Fernsicht(w.city, city, w);
             fern.zeichnen(ctx.cam, sky, ambient.color, sun.color, sun.direction, ctx.cam.far);
         }
         boolean schatt = !luftbild && w.city.keller == null && !ch.blockcity.innen.InnenSystem.kameraDrin && ctx.cam.position.y < 160 && sonnenkraft() > .06f;

@@ -89,11 +89,11 @@ final class Spiegel {
             b.end(); bild.end(); sicht.set(unten.combined);
         }
         // In der Ego-Sicht sehe ich den eigenen Lack kaum, dafür den Rückspiegel
-        Cockpit.Sitz sitz = w.camera.firstPerson(w) ? Cockpit.sitz(w.player.vehicle) : null; boolean rueck = sitz != null && (sitz.art == Cockpit.AUTO || sitz.art == Cockpit.LASTER || sitz.art == Cockpit.TOEFF);
+        Cockpit.Sitz sitz = w.camera.firstPerson(w) ? Cockpit.sitz(w.player.vehicle) : null; boolean rueck = sitz != null && (sitz.art == Cockpit.AUTO || sitz.art == Cockpit.LASTER || sitz.art == Cockpit.TOEFF || sitz.art == Cockpit.PANZER);
         if (!rueck) rueckDa = false; else if (takt % (stufe > 1 ? 2 : 3) == 1) {
             if (rueckB == null) { rueckB = new FrameBuffer(Pixmap.Format.RGB888, stufe > 1 ? 384 : 256, stufe > 1 ? 112 : 80, true); rueckB.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); }
-            ch.blockcity.entity.Vehicle ich = w.player.vehicle; v.set(ich.forwardX(), 0, ich.forwardZ()); rund2.viewportWidth = rueckB.getWidth(); rund2.viewportHeight = rueckB.getHeight(); rund2.fieldOfView = 26; rund2.near = .4f; rund2.far = 260;
-            rund2.position.set(ich.pos).mulAdd(v, -ich.length * .5f + .1f).add(0, sitz.y + .1f, 0); rund2.direction.set(-v.x, -.05f, -v.z).nor(); rund2.up.set(0, 1, 0); rund2.update();
+            ch.blockcity.entity.Vehicle ich = w.player.vehicle; v.set(ich.forwardX(), 0, ich.forwardZ()); rund2.viewportWidth = rueckB.getWidth(); rund2.viewportHeight = rueckB.getHeight(); rund2.fieldOfView = 27; rund2.near = .4f; rund2.far = 260;
+            rund2.position.set(ich.pos).mulAdd(v, -ich.length * .5f + .1f).add(0, sitz.y + .1f, 0); rund2.direction.set(-v.x, -.075f, -v.z).nor(); rund2.up.set(0, 1, 0); rund2.update();
             rueckB.begin(); Gdx.gl.glClearColor(.4f, .5f, .6f, 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); s.himmel(rund2); b.merken = false; b.begin(rund2); s.stadt(rund2, stufe > 1 ? 260 : 180, stufe > 1 ? 110 : 60);
             for (ch.blockcity.entity.Vehicle f : w.vehicles) if (f != ich && f.instance != null && f.pos.dst2(rund2.position) < 95 * 95 && rund2.frustum.sphereInFrustum(f.pos, Math.max(4, f.length))) { f.syncInstance(); b.render(f.instance, env); }
             b.end(); rueckB.end(); rueckDa = true;

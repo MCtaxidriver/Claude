@@ -1181,6 +1181,8 @@ public class HomeSystem implements GameSystem {
         ctx.batch.render(h.moebelInst, stubenlicht);
     }
 
+    /** Villen für die Fernsicht. */
+    public void fern(java.util.function.Consumer<com.badlogic.gdx.graphics.g3d.ModelInstance> c) { for (Home h : homes) if (h.spec != null) { if (h.inst != null) c.accept(h.inst); if (h.roofInst != null) c.accept(h.roofInst); } }
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
         MarkerRenderer mr = MarkerRenderer.get();

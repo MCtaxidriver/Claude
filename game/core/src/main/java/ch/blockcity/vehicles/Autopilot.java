@@ -83,7 +83,7 @@ public final class Autopilot implements GameSystem {
 
     @Override public void update(GameWorld world, float dt) { if (an && w.player.vehicle != auto) aus(null, GELB); var in = com.badlogic.gdx.Gdx.input; if (w.player.vehicle != null && (knopf != null && knopf.visible && knopf.getippt || in != null && in.isKeyJustPressed(com.badlogic.gdx.Input.Keys.O))) umschalten(); }
     public static void install(GameScreen g) {
-        Autopilot a = get(g.world); a.knopf = g.touch.addButton("autopilot", "AUTOPILOT", -.44f, .56f, .068f, TouchControls.VEHICLE); a.knopf.visible = false;
+        Autopilot a = get(g.world); a.knopf = g.touch.addButton("autopilot", "AUTOPILOT", -.5f, .56f, .068f, TouchControls.VEHICLE); a.knopf.visible = false;
         g.hud.overlays.add(new Hud.Overlay() { @Override public void draw(GameWorld w, Hud hud) { a.knopf.visible = w.player.vehicle instanceof Car c && c.type != null && c.type.id.equals(VehicleType.SUPER) && !c.exploded; a.knopf.progress = a.an ? 1 : 0; if (!a.an || w.paused || hud.hideHud) return; hud.begin(); hud.drawText("AUTOPILOT " + Math.round(a.wunsch * 3.6f) + " KM/H" + (a.ziel ? ", GPS" : ""), hud.W() / 2, hud.H() * .12f, .9f, TUERKIS, 1); } });
     }
 }
