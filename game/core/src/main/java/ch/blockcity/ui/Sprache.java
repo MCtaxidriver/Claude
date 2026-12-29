@@ -34,7 +34,9 @@ public final class Sprache {
     public static int sprache() { return sprache; }
 
     /** Deutsch auf deutschen Geräten, sonst Englisch. */
-    public static int vomGeraet() { try { String l = Locale.getDefault().getLanguage(); return l.equals("de") || l.equals("gsw") ? DEUTSCH : ENGLISCH; } catch (Throwable t) { return DEUTSCH; } }
+    /** Im Browser kennt Java die Sprache nicht, darum sagt sie mir die Startseite. */
+    public static String geraet;
+    public static int vomGeraet() { try { String l = geraet != null ? geraet : Locale.getDefault().getLanguage(); return l.equals("de") || l.equals("gsw") ? DEUTSCH : ENGLISCH; } catch (Throwable t) { return DEUTSCH; } }
 
     public static synchronized void setze(int neu) {
         if (neu == ENGLISCH && genau == null) try { lade(Gdx.files.internal("sprache/en.txt").readString("UTF-8")); } catch (Throwable t) { if (Gdx.app != null) Gdx.app.error("Sprache", "en.txt", t); neu = DEUTSCH; }

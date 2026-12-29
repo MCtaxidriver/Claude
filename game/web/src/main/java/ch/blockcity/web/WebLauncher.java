@@ -10,7 +10,7 @@ public final class WebLauncher {
     private WebLauncher() { }
 
     public static void main(String[] args) {
-        ch.blockcity.audio.AudioSystem.mitgeliefert = true;
+        ch.blockcity.audio.AudioSystem.mitgeliefert = true; ch.blockcity.ui.Sprache.geraet = sprache();
         ch.blockcity.netz.Netz.leitung = new WebLeitung();
         if (WebLeitung.vomHandy()) { ch.blockcity.Worlds.nurMehr = true; ch.blockcity.netz.Netz.leitung.beitreten(null); }
         ch.blockcity.Worlds.restarter = WebLauncher::neuLaden;
@@ -24,6 +24,9 @@ public final class WebLauncher {
             @Override public void create() { super.create(); bereit(); }
         }, c);
     }
+
+    @JSBody(script = "return (navigator.language || 'de').toLowerCase().substring(0, 2);")
+    private static native String sprache();
 
     @JSBody(script = "location.reload();")
     private static native void neuLaden();

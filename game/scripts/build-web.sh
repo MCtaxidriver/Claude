@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ./gradlew -q :core:classes
 A=web/build/assets/sfx
-rm -rf web/build/assets && mkdir -p "$A"
+rm -rf web/build/assets && mkdir -p "$A" && cp -r assets/sprache web/build/assets/
 GDX=$(find ~/.gradle -name 'gdx-1.14.2.jar' | head -1)
 java -cp "core/build/classes/java/main:$GDX" ch.blockcity.audio.KlangListe 2>/dev/null | while read -r name ver art; do
   q="assets/sfx/${name}_${ver}.wav"
