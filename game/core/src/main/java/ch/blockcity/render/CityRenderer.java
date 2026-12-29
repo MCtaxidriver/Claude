@@ -344,8 +344,8 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             case 4 -> { if (b == null) { naechste(); break; } platz(attr); haus(b); buildingProps(b); plan.dach(b); if (ch.blockcity.ui.Settings.quality > 0) plan.tafel(b); haustuer(b); zeile++; }
             case 5 -> { if (b == null || ch.blockcity.ui.Settings.quality <= 0) { naechste(); break; } if (zeile == 0 || p.lastIndex() > 32800) p = mb.part("zier", GL20.GL_TRIANGLES, attr, zierMat); zierde(b); zeile++; }
             case 6 -> { p = mb.part("glas", GL20.GL_TRIANGLES, attr, glasMat); naechste(); }
-            case 7 -> { if (b == null) { p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat); naechste(); break; } haus(b); dunkel = true; windows(b); dunkel = false; zeile++; } // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
-            case 8 -> { if (b == null) { p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat); naechste(); break; } haus(b); windows(b); zeile++; }
+            case 7 -> { if (b == null) { p = mb.part("win", GL20.GL_TRIANGLES, attr, windowMat); naechste(); break; } haus(b); dunkel = true; windows(b); inselfenster(b); dunkel = false; zeile++; } // Räume ohne Licht gehören zu den Kleinteilen, damit sie nachts nicht mitleuchten
+            case 8 -> { if (b == null) { p = mb.part("lamp", GL20.GL_TRIANGLES, attr, lampMat); naechste(); break; } haus(b); windows(b); inselfenster(b); zeile++; }
             case 9 -> { for (int x = x0; x < x0 + CHUNK; x++) { hang(x, z); lamps(x, z); gerade(); } if (++zeile == CHUNK) naechste(); }
             case 10 -> { if (city.roads != null) roadLamps(x0, z0); p.setColor(1f, .95f, .75f, 1); masten(x0, z0, (mx, mz) -> box(mx, 6.33f, mz, .7f, .26f, .7f)); if (bl != null) { p = mb.part("kontakt", GL20.GL_TRIANGLES, attr, kontaktMat); for (CityMap.Building k : bl) kontakt(k); } naechste(); }
             case 11 -> { if (b == null) { p = mb.part("schein", GL20.GL_TRIANGLES, attr, scheinMat); naechste(); break; } glow(b); zeile++; }
@@ -1189,6 +1189,19 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         return h < .4f ? BAND : h < .7f ? VERSETZT : EINZEL;
     }
 
+    /** Ferienhäuser, Hütten und Hallen der Inseln baue ich ein zweites Mal und behalte nur das Glas. So bekommen auch sie Spiegelung und Licht wie die Stadt. */
+    private final ch.blockcity.city.InselBauten nurGlas = new ch.blockcity.city.InselBauten(new ch.blockcity.city.Stift() {
+        private boolean glas; private int nr;
+        @Override public void farbe(float r, float g, float b) { glas = Math.abs(r - 0x19 / 255f) < .01f && Math.abs(g - 0x55 / 255f) < .01f && Math.abs(b - 0x79 / 255f) < .01f; }
+        @Override public void box(float cx, float cy, float cz, float w, float h, float d) { if (!glas || h < 1 || Math.max(w, d) < 1.4f || Math.min(w, d) > 1.4f && h < 1.6f) return; float z = hash((int) (cx * 3), (int) (cz * 3) + (int) (cy * 5), 90); boolean aus = z > .6f; if (aus != dunkel) return; if (aus) p.setColor(.11f, .15f, .22f, 1); else p.setColor(1, 1, 1, 1); CityRenderer.this.box(cx, cy, cz, w + .05f, h + .02f, d + .05f); }
+        @Override public void roh(float cx, float cy, float cz, float w, float h, float d) { box(cx, cy, cz, w, h, d); }
+        @Override public void huelle(float cx, float cy, float cz, float w, float h, float d) { }
+        @Override public void giebel(float cx, float y, float cz, float w, float h, float d, boolean laengs) { }
+        @Override public void stumpf(float x, float z, float a, float b, float y, float nx, float nz, float na, float nb, float ny) { }
+        @Override public void flat(float x0, float z0, float x1, float z1, float y) { }
+        @Override public void rotor(float x, float y, float z, float dx, float dy) { }
+    });
+    private void inselfenster(CityMap.Building b) { if (nurGlas.eigen(b)) nurGlas.bau(b); }
     private boolean dunkel, scheibeDunkel;
     /** Läuft gerade der Durchgang für Rahmen und Blumen? Dann ist hier das Haus gesetzt, und windows() meldet jede Scheibe an die Fassade. */
     private CityMap.Building zier; private int zierStil; private boolean zierLaeden; private Fassade fassade;

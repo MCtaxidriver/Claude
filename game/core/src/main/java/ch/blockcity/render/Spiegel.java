@@ -32,6 +32,9 @@ final class Spiegel {
 
     private FrameBuffer bild; private FrameBufferCubemap wuerfel;
     private final PerspectiveCamera unten = new PerspectiveCamera(), rund = new PerspectiveCamera(90, 1, 1);
+    private int zuletztU, zuletztW; private final Vector3 altOrt = new Vector3(), altBlick = new Vector3();
+    /** Im kleinen Würfel sieht man die Fernsicht nicht, dort lasse ich sie weg. */
+    boolean ohneFern;
     private final Matrix4 alt = new Matrix4(), sicht = new Matrix4(), hilf = new Matrix4(); private final Vector3 v = new Vector3(), v2 = new Vector3();
     private FrameBuffer rueckB; private boolean rueckDa; private final PerspectiveCamera rund2 = new PerspectiveCamera();
     /** Der Blick nach hinten für die Rückspiegel, oder null. */
@@ -72,12 +75,15 @@ final class Spiegel {
         if (Math.abs(ziel - ebene) > .4f) an = 0; if (soll) ebene = ziel;
         an = soll ? Math.min(1, an + dt * 2.5f) : Math.max(0, an - dt * 2.5f);
         com.badlogic.gdx.graphics.g3d.environment.ShadowMap schatten = env.shadowMap; env.shadowMap = null; zeichnet = true;
-        if (soll && takt % (stufe > 1 ? 2 : 3) == 0 && c.position.y > ebene + .2f) {
+        // Stehe ich still, ändert sich im Spiegelbild fast nichts. Dann zeichne ich es seltener und spare damit am meisten Zeit
+        float ruhig = c.position.dst2(altOrt) + 40 * c.direction.dst2(altBlick); boolean still = ruhig < .0004f; int alleN = (stufe > 1 ? 2 : 3) * (still ? 3 : 1); altOrt.set(c.position); altBlick.set(c.direction);
+        boolean dran = soll && takt - zuletztU >= alleN;
+        if (dran && c.position.y > ebene + .2f) {
             int bw = Math.max(64, Gdx.graphics.getBackBufferWidth() / (stufe > 1 ? 3 : 4)), bh = Math.max(64, Gdx.graphics.getBackBufferHeight() / (stufe > 1 ? 3 : 4));
             if (bild == null || bild.getWidth() != bw || bild.getHeight() != bh) { if (bild != null) bild.dispose(); bild = new FrameBuffer(Pixmap.Format.RGB888, bw, bh, true); bild.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); bild.getColorBufferTexture().setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge); }
             unten.fieldOfView = c.fieldOfView; unten.viewportWidth = c.viewportWidth; unten.viewportHeight = c.viewportHeight; unten.near = Math.max(.3f, c.near); unten.far = c.far;
             unten.position.set(c.position.x, 2 * ebene - c.position.y, c.position.z); unten.direction.set(c.direction.x, -c.direction.y, c.direction.z); unten.up.set(-c.up.x, c.up.y, -c.up.z); unten.update();
-            bild.begin(); Gdx.gl.glClearColor(.5f, .6f, .7f, 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); s.himmel(unten);
+            zuletztU = takt; bild.begin(); Gdx.gl.glClearColor(.5f, .6f, .7f, 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); s.himmel(unten);
             b.merken = false; b.begin(unten); s.stadt(unten, stufe > 1 ? 330 : 220, stufe > 1 ? 130 : 70);
             for (int i = 0; i < b.gemerkt.size; i++) { ModelInstance m = b.gemerkt.get(i); Matrix4 l = b.lage.get(i); l.getTranslation(v); if (v.len2() > 1 && v.dst2(c.position) > 130 * 130) continue; alt.set(m.transform); m.transform.set(l); b.render(m, b.licht.get(i)); m.transform.set(alt); }
             b.end(); bild.end(); sicht.set(unten.combined);
@@ -93,14 +99,16 @@ final class Spiegel {
             b.end(); rueckB.end(); rueckDa = true;
         }
         // Eine Seite des Würfels für die Autos
-        if (!rueck && takt % (stufe > 1 ? 2 : 5) == 1) {
+        // Der Würfel für den Lack darf nachhinken: je schneller ich fahre, desto öfter kommt eine neue Seite. Nie im selben Bild wie das Spiegelbild
+        float weg = w.player.vehicle == null ? w.player.vel.len() : Math.abs(w.player.vehicle.speed); int alleW = seiten < 6 ? 1 : (stufe > 1 ? 3 : 6) + (weg < 1 ? 9 : weg < 12 ? 3 : 0);
+        if (!rueck && !dran && takt - zuletztW >= alleW) { zuletztW = takt; ohneFern = true;
             if (wuerfel == null) { wuerfel = new FrameBufferCubemap(Pixmap.Format.RGB888, stufe > 1 ? 128 : 64, stufe > 1 ? 128 : 64, true); wuerfel.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); }
             v.set(w.player.pos).add(0, 1.6f, 0); Cubemap.CubemapSide q = Cubemap.CubemapSide.values()[seite];
             rund.viewportWidth = rund.viewportHeight = wuerfel.getWidth(); rund.near = 2.6f; rund.far = c.far; rund.position.set(v); rund.direction.set(q.getDirection(v2)); rund.up.set(q.getUp(v2)); rund.update();
             wuerfel.begin(); Gdx.gl.glFramebufferTexture2D(GL20.GL_FRAMEBUFFER, GL20.GL_COLOR_ATTACHMENT0, q.glEnum, wuerfel.getColorBufferTexture().getTextureObjectHandle(), 0);
             Gdx.gl.glClearColor(.3f, .3f, .3f, 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); s.himmel(rund);
             b.merken = false; b.begin(rund); s.stadt(rund, 200, 45); b.end(); wuerfel.end();
-            seite = (seite + 1) % 6; if (seiten < 6) seiten++;
+            ohneFern = false; seite = (seite + 1) % 6; if (seiten < 6) seiten++;
         }
         anW = seiten >= 6 ? Math.min(1, anW + dt * 2) : 0;
         zeichnet = false; env.shadowMap = schatten;

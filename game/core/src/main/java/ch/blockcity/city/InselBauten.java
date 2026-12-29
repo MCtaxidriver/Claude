@@ -28,7 +28,7 @@ public final class InselBauten {
         };
     }
 
-    void bau(Building h) {
+    public void bau(Building h) {
         nr=0;
         float x=(h.x0+h.x1)*4, z=(h.z0+h.z1)*4, w=(h.x1-h.x0)*8, d=(h.z1-h.z0)*8;
         switch (h.name) {

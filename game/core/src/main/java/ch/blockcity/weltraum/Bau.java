@@ -88,6 +88,9 @@ public final class Bau {
         return this;
     }
 
+    /** Flache runde Scheibe an einer Wand, quer heisst: Die Wand schaut nach x. */
+    public Bau rohrX(int rgb, float x, float y, float z, float r, float dick, boolean quer) { farbe(rgb); int n = 14; float t = (quer ? x : z) > 0 ? -dick : dick; for (int i = 0; i < n; i++) { float a = MathUtils.PI2 * i / n, b = MathUtils.PI2 * (i + 1) / n, ax = MathUtils.cos(a) * r, ay = MathUtils.sin(a) * r, bx = MathUtils.cos(b) * r, by = MathUtils.sin(b) * r; if (t < 0) { float h = ax; ax = bx; bx = h; h = ay; ay = by; by = h; } if (quer) dreieck(x + t, y, z, x + t, y + by, z + bx, x + t, y + ay, z + ax); else dreieck(x, y, z + t, x + ax, y + ay, z + t, x + bx, y + by, z + t); } return this; }
+
     public interface Farbwahl { int bei(float nx, float ny, float nz); }
     /** Kugel oder Kuppel (von, bis: Anteil der Höhe von -1 bis 1). */
     public Bau kugel(Farbwahl f, float x, float y, float z, float r, float hoch, int laenge, int breite, float von) {

@@ -24,7 +24,7 @@ import java.util.Random;
  */
 public class GameWorld {
     /** Steht im Startmenü und in der Begrüssung. Muss zu versionName in android/build.gradle passen. */
-    public static final String VERSION = "6.2";
+    public static final String VERSION = "6.3";
     public final Models models;
     public final CityMap city;
     public final Controls controls;
@@ -156,6 +156,7 @@ public class GameWorld {
         systems.add(new ch.blockcity.verkehr.Hafenkran(this));
         systems.add(new ch.blockcity.world.LoseSachen(this));
         systems.add(new ch.blockcity.world.Adressen(this));
+        systems.add(new ch.blockcity.world.Geheim(this));
         systems.add(new ch.blockcity.spass.Luft(this));
         systems.add(new ch.blockcity.spass.Schatzkarten(this));
         systems.add(new ch.blockcity.spass.Fotojagd(this));
@@ -197,6 +198,7 @@ public class GameWorld {
         ch.blockcity.spass.Abriss.get(this).aufstellen();
         ch.blockcity.verkehr.Taxi.get(this).aufstellen();
         ch.blockcity.verkehr.Bus.get(this).aufstellen();
+        ch.blockcity.world.Geheim.get(this).aufstellen();
         ch.blockcity.npc.Tiere.get(this).aufstellen(city);
         city.koerperNeu();
     }

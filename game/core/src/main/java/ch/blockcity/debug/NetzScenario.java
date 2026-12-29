@@ -163,7 +163,7 @@ final class NetzScenario {
         var ms = ch.blockcity.missions.MissionSystem.get(w); var mg = ch.blockcity.minigames.Minigames.get(w);
         switch (b[0]) {
             case "oben" -> { float ox = Float.parseFloat(b[1]), oz = Float.parseFloat(b[2]), oy = w.city.oben(ox, oz, 1e6f); System.out.println("[OBEN] " + oy + " boden " + w.city.boden(ox, oz)); if (b.length > 3) { var g = ch.blockcity.vehicles.VehicleFactory.create(w, "gletscher", w.player.pos.x + 4, w.player.pos.z, 0); w.player.enterVehicle(w, g); g.pos.set(ox, oy + 12, oz); ((ch.blockcity.entity.Wunderwagen) g).inDieLuft(oy + 12); ((ch.blockcity.entity.Wunderwagen) g).umschalten(w); } }
-            case "ort" -> { if (w.player.vehicle != null) w.player.exitVehicle(w); w.player.pos.set(Float.parseFloat(b[1]), 0, Float.parseFloat(b[2])); w.player.pos.y = w.groundHeight(w.player.pos.x, w.player.pos.z, 9); if (b.length > 3) w.player.yaw = w.camera.yaw = Float.parseFloat(b[3]); w.camera.snapTo(w); }
+            case "ort" -> { w.camera.override = false; if (w.player.vehicle != null) w.player.exitVehicle(w); w.player.pos.set(Float.parseFloat(b[1]), 0, Float.parseFloat(b[2])); w.player.pos.y = w.groundHeight(w.player.pos.x, w.player.pos.z, 9); if (b.length > 3) w.player.yaw = w.camera.yaw = Float.parseFloat(b[3]); w.camera.snapTo(w); }
             case "auto" -> { auto = ch.blockcity.vehicles.VehicleFactory.create(w, b[1], w.player.pos.x + 3, w.player.pos.z, 0); w.player.enterVehicle(w, auto); }
             case "aus" -> { if (w.player.vehicle != null) w.player.exitVehicle(w); }
             case "finger" -> { // echter kurzer Tipp auf einen Knopf, wie auf dem Handy
@@ -173,6 +173,7 @@ final class NetzScenario {
             case "wo" -> System.out.printf("[WO] t=%.1f %.1f %.2f %.1f%n", t, w.player.pos.x, w.player.pos.y, w.player.pos.z);
             case "profil" -> { float x = Float.parseFloat(b[1]), z0 = Float.parseFloat(b[2]), z1 = Float.parseFloat(b[3]); StringBuilder q = new StringBuilder(); for (float z = z0; z <= z1; z += .5f) q.append(String.format("%.1f:%.2f/%.2f ", z, w.city.oben(x, z, 50), w.city.oben(x, z, 0))); System.out.println("[WO] " + q); }
             case "schwarz" -> System.out.println(ch.blockcity.betrieb.Hinterzimmer.get(w).debug(b[1]));
+            case "geheim" -> System.out.println(ch.blockcity.world.Geheim.get(w).debug(b[1], Integer.parseInt(b[2])));
             case "adresse" -> System.out.println(ch.blockcity.world.Adressen.get(w).debug(b[1]));
             case "kran" -> System.out.println(ch.blockcity.verkehr.Hafenkran.get(w).debug(b[1]));
             case "lose" -> System.out.println(ch.blockcity.world.LoseSachen.get(w).debug(b[1]));

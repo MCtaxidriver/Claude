@@ -30,7 +30,7 @@ public final class UiHooks {
         ch.blockcity.betrieb.Bauernhof.install(s);
         ch.blockcity.betrieb.Hinterzimmer.install(s);
         ch.blockcity.verkehr.Hafenkran.install(s);
-        ch.blockcity.world.Adressen.install(s);
+        ch.blockcity.world.Adressen.install(s); ch.blockcity.world.Geheim.install(s);
         ch.blockcity.spass.Luft.install(s);
         ch.blockcity.spass.Versteckis.install(s);
         ch.blockcity.spass.Abriss.install(s);

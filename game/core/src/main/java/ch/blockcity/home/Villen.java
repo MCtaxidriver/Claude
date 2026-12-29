@@ -76,7 +76,7 @@ final class Villen {
     private static void baum(float x, float z, float g) { col(0x6a4a2c); box(x, 0, z, .35f * g, 2 * g, .35f * g); col(0x3f8a3c); box(x, 1.8f * g, z, 2.2f * g, 1.5f * g, 2.2f * g); box(x, 3.1f * g, z, 1.4f * g, .9f * g, 1.4f * g); }
     private static void palme(float x, float z) { col(0x8a6a40); box(x, 0, z, .3f, 4.2f, .3f); col(0x3f9a48); for (int i = 0; i < 4; i++) { float a = i * MathUtils.HALF_PI; box(x + MathUtils.cos(a) * 1.1f, 4.1f, z + MathUtils.sin(a) * 1.1f, i % 2 == 0 ? 2.2f : .5f, .16f, i % 2 == 0 ? .5f : 2.2f); } }
     private static void hecke(float x, float z, float w, float d) { col(0x3a7a36); box(x, 0, z, w, 1, d); }
-    private static void pool(float x, float z, float w, float d) { col(0xe8e4d8); box(x, .02f, z, w + 1.2f, .12f, d + 1.2f); col(0x2a9ae0, .4f); box(x, .06f, z, w, .1f, d); col(0xffffff); box(x - w * .3f, .1f, z + d / 2 + 1.6f, 1.8f, .3f, .7f); box(x + w * .1f, .1f, z + d / 2 + 1.6f, 1.8f, .3f, .7f); }
+    private static void pool(float x, float z, float w, float d) { col(0xe8e4d8); box(x, .02f, z, w + 1.2f, .12f, d + 1.2f); col(0x2a9ae0, .08f); box(x, .06f, z, w, .1f, d); col(0xffffff); box(x - w * .3f, .1f, z + d / 2 + 1.6f, 1.8f, .3f, .7f); box(x + w * .1f, .1f, z + d / 2 + 1.6f, 1.8f, .3f, .7f); }
     private static void saeule(float x, float z, float h) { zyl(x, 0, z, .28f, h, 10); box(x, h - .25f, z, .8f, .25f, .8f); box(x, 0, z, .8f, .25f, .8f); }
 
     // ---------- Garage ----------
@@ -248,7 +248,7 @@ final class Villen {
                     float rz = v + 3.2f, rt = z1 - rz; col(s.wall); box(cx, y + .4f, rz + rt / 2, w - 1.6f, 3.1f, rt); col(GLAS, .35f); box(cx, y + .6f, rz - .04f, w - 3, 2.5f, .08f);
                     col(s.trim); for (int i = 0; i < 5; i++) box(cx - w / 2 + 1.5f + i * (w - 3) / 4, y + .4f, rz - .08f, .14f, 3.1f, .1f);
                 }
-                col(0xe8e4d8); box(cx, H + 7.4f, z1 - 3, 9, .5f, 4.4f); col(0x2a9ae0, .4f); box(cx, H + 7.85f, z1 - 3, 8, .1f, 3.4f);
+                col(0xe8e4d8); box(cx, H + 7.4f, z1 - 3, 9, .5f, 4.4f); col(0x2a9ae0, .08f); box(cx, H + 7.85f, z1 - 3, 8, .1f, 3.4f);
             }
             case 5 -> {
                 float r = Math.max(W, D) / 2 + 3.4f;

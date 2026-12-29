@@ -311,7 +311,7 @@ public class WorldRenderer implements Disposable {
 
     /** Himmel und Stadt noch einmal für die Spiegelbilder, mit weniger Einzelheiten. */
     private final Spiegel.Szene szene = new Spiegel.Szene() {
-        @Override public void himmel(com.badlogic.gdx.graphics.PerspectiveCamera c) { himmel.nochmal = true; himmel.zeichnen(c, sky, gestirn, sun.color, nacht, Math.min(1, ch.blockcity.weather.WeatherSystem.dark * 1.3f), smooth(.3f, .9f, ch.blockcity.weather.WeatherSystem.fogMul)); himmel.nochmal = false; fern.zeichnen(c, sky, ambient.color, sun.color, sun.direction, c.far); }
+        @Override public void himmel(com.badlogic.gdx.graphics.PerspectiveCamera c) { himmel.nochmal = true; himmel.zeichnen(c, sky, gestirn, sun.color, nacht, Math.min(1, ch.blockcity.weather.WeatherSystem.dark * 1.3f), smooth(.3f, .9f, ch.blockcity.weather.WeatherSystem.fogMul)); himmel.nochmal = false; if (!spiegel.ohneFern) fern.zeichnen(c, sky, ambient.color, sun.color, sun.direction, c.far); }
         @Override public void stadt(com.badlogic.gdx.graphics.PerspectiveCamera c, float weit, float nah) { city.spiegelbild(batch, env, c, Math.min(weit, ctx.viewDistance), nah); }
     };
 

@@ -140,7 +140,7 @@ final class HouseBuilder {
         if (s.pool) {
             float px = cx, pz = -L / 2f + 2.4f;
             col(0xe8e4d8); box(px + 2.5f, 0f, pz, 6.4f, 0.12f, 3.2f);
-            col(0x2a9ae0, 0.35f); box(px + 2.5f, 0.05f, pz, 5.6f, 0.1f, 2.4f);
+            col(0x2a9ae0, 0.08f); box(px + 2.5f, 0.05f, pz, 5.6f, 0.1f, 2.4f);
         }
         return mb.end();
     }
