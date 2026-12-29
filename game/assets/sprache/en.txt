@@ -144,6 +144,8 @@ DU BIST EINE BANK	You are a bench
 DU BIST EIN KÜBEL	You are a planter
 DU BIST EIN HYDRANT	You are a hydrant
 STEHT BEREIT	ready to board
+{}, 1. Stock	{}, floor 1
+1. Stock: {}	floor 1: {}
 Willkommen in Block City {}!	Welcome to Block City {}!
 Zusammen läuft die Uhr normal weiter	Together, the clock keeps running
 +{} CHF  {}	+{} CHF  {}
