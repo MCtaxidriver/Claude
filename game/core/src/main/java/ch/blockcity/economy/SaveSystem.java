@@ -111,9 +111,11 @@ public class SaveSystem implements GameSystem {
         all.golfRekord = p.getInteger("mondGolf", 0); all.stationRekord = p.getInteger("schoggi", 0); all.perlen = p.getInteger("perlen", 0); all.krakenBesiegt = p.getBoolean("kraken", false);
     }
 
+    /** Es gab noch keinen Stand: Diese Welt ist ganz neu. */
+    public boolean neueWelt;
     public void load() {
         Preferences p = prefs();
-        if (p == null || !p.contains("version")) return;
+        if (p == null || !p.contains("version")) { neueWelt = true; return; }
         GameWorld w = world;
         w.money = p.getInteger("money", w.money);
         ch.blockcity.activities.Erbe.lesen(p);

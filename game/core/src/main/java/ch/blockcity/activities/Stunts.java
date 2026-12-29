@@ -21,8 +21,8 @@ public class Stunts {
             RED = Boxes.rgba(0.9f, 0.15f, 0.1f);
 
     private final Activities act;
-    public final float[] rx = new float[RAMPS], rz = new float[RAMPS], ryaw = new float[RAMPS];
-    final float[] cooldown = new float[RAMPS];
+    public final float[] rx = new float[RAMPS + 1], rz = new float[RAMPS + 1], ryaw = new float[RAMPS + 1];
+    final float[] cooldown = new float[RAMPS + 1];
     public int count;
     public int stuntsDone;
 
@@ -68,6 +68,14 @@ public class Stunts {
             c.pois.add(new CityMap.PointOfInterest("stunt", "Stunt-Rampe", px, pz)); // Symbol auf der Karte statt namenloser Punkt
             count++;
         }
+    }
+
+    private boolean einstieg;
+    /** Eine zusätzliche Rampe auf einer geraden Strasse in der Nähe, von hier aus gut anzufahren. */
+    public com.badlogic.gdx.math.Vector3 fuerEinstieg(GameWorld w, float x, float z) {
+        ch.blockcity.city.RoadNetwork net = w.city.roads; ch.blockcity.city.RoadNetwork.Hit h = new ch.blockcity.city.RoadNetwork.Hit(), a = new ch.blockcity.city.RoadNetwork.Hit(), b = new ch.blockcity.city.RoadNetwork.Hit(); float best = 1e9f, bx = rx[0], bz = rz[0], by = ryaw[0];
+        for (int e = 0; e < net.edgeCount; e++) { float l = net.eLen[e]; if (l < 70 || net.eBridge[e]) continue; net.sampleForward(e, l * .5f, h); float dx = h.x - x, dz = h.z - z, d = (float) Math.sqrt(dx * dx + dz * dz); if (d < 90 || d > 420) continue; net.sampleForward(e, l * .5f - 28, a); net.sampleForward(e, l * .5f + 28, b); if (h.tx * a.tx + h.tz * a.tz < .995f || h.tx * b.tx + h.tz * b.tz < .995f || w.city.tileAt(h.x, h.z) == CityMap.BRIDGE || !w.city.isRoad(CityMap.cellOf(h.x), CityMap.cellOf(h.z))) continue; float vor = Math.abs(h.tx * dx + h.tz * dz) / d, wert = d - vor * 160; if (wert < best) { best = wert; bx = h.x; bz = h.z; by = MathUtils.atan2(h.tx, h.tz) + (h.tx * dx + h.tz * dz > 0 ? 0 : MathUtils.PI); } }
+        if (!einstieg) { einstieg = true; count++; } int i = count - 1; rx[i] = bx; rz[i] = bz; ryaw[i] = by; cooldown[i] = 0; return new com.badlogic.gdx.math.Vector3(bx, 0, bz);
     }
 
     boolean airborne() { return car != null; }

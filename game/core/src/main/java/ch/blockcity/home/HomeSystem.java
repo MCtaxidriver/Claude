@@ -1059,7 +1059,7 @@ public class HomeSystem implements GameSystem {
         m.add("Zurück", null, pp -> openHome(h));
         MenuUi.open(m);
     }
-    private static void umbauen(Home h) { if (h.moebel != null) h.moebel.dispose(); h.moebel = null; h.moebelInst = null; }
+    private static void umbauen(Home h) { if (h.moebel != null) { ch.blockcity.spass.Wiederholung.vergiss(h.moebel); h.moebel.dispose(); } h.moebel = null; h.moebelInst = null; }
     /** Nur für Screenshots und Tests. */
     public void debugStil(int haus, int stil) { homes[haus].owned = true; homes[haus].stil = stil; umbauen(homes[haus]); }
 

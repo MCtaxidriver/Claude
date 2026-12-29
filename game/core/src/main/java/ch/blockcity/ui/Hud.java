@@ -296,7 +296,7 @@ public class Hud implements Disposable {
             float ty = H * 0.78f;
             int tpx = PixelFont.px(s, 0.9f);
             float th = pf.height(tpx);
-            for (int i = 0; i < w.toasts.size; i++) {
+            for (int i = 0; i < Math.min(GameWorld.MELDUNGEN, w.toasts.size); i++) {
                 GameWorld.Toast t = w.toasts.get(i);
                 float pad = 6 * s; String[] z = zeilen(t.text); float gr = meldungGroesse(z), tw = 0, zh = textHeight(gr), hoch = z.length * zh * 1.35f - zh * .35f; for (String q : z) tw = Math.max(tw, textWidth(q, gr));
                 shapes.setColor(.05f, .07f, .1f, 0.8f * Math.min(1f, t.time * 2f)); float ec = 3 * s, kx = (W - tw) / 2 - pad * 1.4f, ky = ty - hoch - pad * .8f, kb = tw + 2.8f * pad, kh = hoch + pad * 1.6f;
@@ -332,7 +332,7 @@ public class Hud implements Disposable {
                 drawText(b.label, b.x, b.rw > 0 ? b.y - b.rh * 0.45f + tp / 2 : b.y + tp / 2, ls, tmpC.set(1, 1, 1, 0.95f), 1);
             }
             ty = H * 0.78f;
-            for (int i = 0; i < w.toasts.size; i++) {
+            for (int i = 0; i < Math.min(GameWorld.MELDUNGEN, w.toasts.size); i++) {
                 GameWorld.Toast t = w.toasts.get(i);
                 tmpC.set(t.color.r, t.color.g, t.color.b, Math.min(1f, t.time * 2f));
                 String[] z = zeilen(t.text); float gr = meldungGroesse(z), zh = textHeight(gr); for (int k = 0; k < z.length; k++) drawText(z[k], W / 2, ty - k * zh * 1.35f, gr, tmpC, 1);

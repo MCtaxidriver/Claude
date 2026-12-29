@@ -361,6 +361,12 @@ public class EconomySystem implements GameSystem {
         return !habe;
     }
 
+    /** Haarfarben für den Anfang: von schwarz bis gebleicht. */
+    public static final int[] HAAR = {0x1c1614, 0x4a2c1a, 0x8a5a2c, 0xd8b060, 0xa03a20};
+    public static final int FARBEN = PAL_SHIRT.length;
+    /** Das erste Outfit ist gratis und ohne Meldung. */
+    public void startLook(int oben, int unten, int kopf) { shirt = Color.rgba8888(PAL_SHIRT[oben]); pants = Color.rgba8888(PAL_SHIRT[unten]); world.player.setColors(PAL_SHIRT[oben], PAL_SHIRT[unten], null); if (kopf > 0) hatsOwned |= 1 << kopf; hat = kopf; applyAcc(); }
+
     public void standardKleider() {
         shirt = 0; pants = 0; hat = 0; glasses = 0;
         world.player.setColors(new Color(0.9f, 0.9f, 0.95f, 1), new Color(0.15f, 0.25f, 0.55f, 1), null);

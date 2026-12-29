@@ -24,7 +24,7 @@ import java.util.Random;
  */
 public class GameWorld {
     /** Steht im Startmenü und in der Begrüssung. Muss zu versionName in android/build.gradle passen. */
-    public static final String VERSION = "6.6";
+    public static final String VERSION = "6.7";
     public final Models models;
     public final CityMap city;
     public final Controls controls;
@@ -51,8 +51,11 @@ public class GameWorld {
 
     // Hinweis-Meldungen für das HUD
     public final Array<Toast> toasts = new Array<>();
+    /** Mehr Meldungen stehen nie gleichzeitig auf dem Bild. */
+    public static final int MELDUNGEN = 3;
 
     public static class Toast {
+        float wartet;
         public String text; public float time; public Color color;
         Toast(String t, float s, Color c) { text = ch.blockcity.ui.Hud.geld(t); time = s; color = c; }
     }
@@ -93,6 +96,7 @@ public class GameWorld {
         // [MISSIONS]
         systems.add(new ch.blockcity.missions.MissionSystem(this));
         systems.add(new ch.blockcity.missions.Achievements(this));
+        systems.add(new ch.blockcity.spass.Schwung(this));
         systems.add(new ch.blockcity.story.StorySystem(this));
         // [ECONOMY]
         systems.add(new ch.blockcity.economy.EconomySystem(this));
@@ -242,8 +246,8 @@ public class GameWorld {
         } else if (!imAll && ch.blockcity.netz.Netz.zusammen()) nurStadt(dt);
         camera.update(this, dt);
         for (int i = toasts.size - 1; i >= 0; i--) {
-            toasts.get(i).time -= dt;
-            if (toasts.get(i).time <= 0) toasts.removeIndex(i);
+            Toast q = toasts.get(i); if (i < MELDUNGEN) q.time -= dt; else q.wartet += dt; // die unteren warten, bis Platz ist
+            if (q.time <= 0 || i >= MELDUNGEN && q.wartet > 5) toasts.removeIndex(i);
         }
     }
 
@@ -295,7 +299,7 @@ public class GameWorld {
     public void toast(String text, float seconds) { toast(text, seconds, Color.WHITE); }
 
     public void toast(String text, float seconds, Color color) {
-        if (toasts.size > 4) toasts.removeIndex(0);
+        if (toasts.size > 6) toasts.removeIndex(0);
         toasts.add(new Toast(text, seconds, color));
     }
 

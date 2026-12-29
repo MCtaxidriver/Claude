@@ -50,6 +50,12 @@ public class Lwjgl3Launcher {
         String mit = setting("BLOCKCITY_NETZ", null); // "oeffnen" oder die Adresse einer offenen Stadt
         if (mit != null) { if (mit.equals("oeffnen")) netz.oeffnen(); else netz.beitreten(mit); }
 
+        ch.blockcity.spass.Clip.geraet = new ch.blockcity.spass.Clip.Geraet() {
+            private final java.io.File ordner = new java.io.File(System.getProperty("user.home"), "BlockCity Clips");
+            @Override public ch.blockcity.spass.Clip.Schreiber oeffnen(String name, int bps) throws java.io.IOException { ordner.mkdirs(); return new ch.blockcity.clip.Mp4Schreiber(new java.io.File(ordner, name), bps); }
+            @Override public boolean ablegen(String name) { return false; }
+            @Override public void teilen() { }
+        };
         ApplicationListener game = new BlockCityGame();
         if (screenshotMode) {
             game = new ScreenshotListener(game, shot, setting("BLOCKCITY_SCREENSHOT_AFTER", "5"));

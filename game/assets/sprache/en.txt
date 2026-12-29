@@ -146,6 +146,45 @@ DU BIST EIN HYDRANT	You are a hydrant
 STEHT BEREIT	ready to board
 {}, 1. Stock	{}, floor 1
 1. Stock: {}	floor 1: {}
+LINKS ZIEHEN: LAUFEN	Drag left: walk
+RECHTS WISCHEN: UMSCHAUEN	Swipe right: look around
+GEH ZUM WAGEN UND TIPPE DIE TÜR AN	Go to the car and tap the door
+RECHTS GAS, LINKS LENKEN	Gas on the right, steer on the left
+Fadenkreuz zielt, roter Knopf schiesst. Pfeile oben wechseln die Waffe.	Crosshair aims, red button shoots. The arrows at the top switch weapons.
+WER BIST DU?	Who are you?
+HUT	Hat
+ZUFALL	Random
+LOS GEHT'S	Let's go
+Willkommen in Block City	Welcome to Block City
+Da steht ein schneller Wagen, und der Schlüssel steckt.	There's a fast car, and the key is in it.
+So fährt man sich hier vor. Handy links: Missionen, Freunde, Läden.	That's how you make an entrance. Phone on the left: missions, friends, shops.
+Steig in den Wagen	Get into the car
+He, du! Neu hier? Siehst du den Wagen? Der Schlüssel steckt.	Hey, you! New here? See that car? The key is in it.
+Ist das deiner?	Is it yours?
+Spielt das eine Rolle?	Does it matter?
+Gib Gas!	Step on it!
+Mit Vollgas über die Rampe!	Full speed over the ramp!
+Schneller! Die Rampe will 60 km/h	Faster! The ramp wants 60 km/h
+Da vorne steht eine Rampe. Rein zufällig.	There's a ramp up ahead. Pure coincidence.
+Uh, das hat jemand gesehen. Weg da! Aus dem blauen Kreis auf der Karte hinaus.	Uh, someone saw that. Get out of there! Out of the blue circle on the map.
+Und jetzt?	And now?
+Jetzt fährst du. Oder du versteckst dich in einer Gasse.	Now you drive. Or you hide in an alley.
+Nicht schlecht für den ersten Tag. Hier, dein Anteil.	Not bad for the first day. Here, your share.
+Den Wagen kannst du behalten, wenn du Papiere kaufst. Und Nadia hat nach dir gefragt.	You can keep the car if you buy papers for it. And Nadia asked about you.
+SERIE WEG	Streak lost
+SERIE {}  +CHF {}	Streak {}  +CHF {}
+KNAPP	Close call
+GEGENVERKEHR	Oncoming
+LUFT	Air time
+DRIFT {} M	Drift {} m
+ALS CLIP TEILEN	Share as clip
+CLIP {} %	Clip {} %
+CLIP WIRD GEPACKT ...	Packing clip ...
+CLIP IST IN DER GALERIE	Clip is in the gallery
+CLIP GESPEICHERT	Clip saved
+CLIP NICHT GESPEICHERT	Clip not saved
+TEILEN	Share
+REPLAY	Replay
 Willkommen in Block City {}!	Welcome to Block City {}!
 Zusammen läuft die Uhr normal weiter	Together, the clock keeps running
 +{} CHF  {}	+{} CHF  {}
@@ -5623,7 +5662,6 @@ das Schloss der Wetterkanone	the lock of the weather cannon
 Meine Kanone! Sie haben auf SOMMER gestellt! Ich hatte nicht einmal eine Sonnenbrille!	My cannon! You set it to SUMMER! I didn't even have sunglasses!
 Sie flüchtet auf den Schlitten. Zielen Sie ein Stück vor sie. Oder warten Sie auf die Glace-Pause.	She's fleeing on the sled. Aim a little ahead of her. Or wait for the ice cream break.
 Es taut! Im Kühlhaus lagen übrigens 4000 Portionen Glace.	It's thawing! There were 4000 portions of ice cream in cold storage, by the way.
-Und jetzt?	And now?
 Jetzt sind es noch 3998. Eine ist für Sie.	Now it's 3998. One is for you.
 Eckig ist Pflicht	Square is compulsory
 Oberst Zack von Zackistan verbietet alles, was rund ist: Räder, Bälle, Pizza. In dieser Stadt fiel es lange niemandem auf.	Colonel Zack of Zackistan bans everything round: wheels, balls, pizza. In this city nobody noticed for a long time.

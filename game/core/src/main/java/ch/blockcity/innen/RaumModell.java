@@ -150,5 +150,5 @@ final class RaumModell implements Disposable {
         if (rechts != null) rechts.transform.setToTranslation(t.weltX(t.breite / 2, v), t.basis, t.weltZ(t.breite / 2, v)).rotate(0, 1, 0, grund + 180 - sinn * s);
     }
 
-    @Override public void dispose() { fest.dispose(); if (beweglich != null) beweglich.dispose(); fluegel.dispose(); }
+    @Override public void dispose() { for (com.badlogic.gdx.graphics.g3d.Model q : new com.badlogic.gdx.graphics.g3d.Model[]{fest, beweglich, fluegel}) if (q != null) ch.blockcity.spass.Wiederholung.vergiss(q); fest.dispose(); if (beweglich != null) beweglich.dispose(); fluegel.dispose(); }
 }

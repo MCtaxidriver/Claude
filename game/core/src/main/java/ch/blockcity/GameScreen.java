@@ -26,6 +26,7 @@ public class GameScreen extends ScreenAdapter {
     public final GameMenu menu;
     public final ch.blockcity.ui.Fotomodus foto;
     public final ch.blockcity.spass.Wiederholung film;
+    public final ch.blockcity.ui.WerBinIch wer;
     public final ch.blockcity.netz.Netz netz;
     /** Für Desktop-Tests: Spieler läuft/fährt automatisch (Env BLOCKCITY_AUTOPILOT=1). */
     private final boolean autopilot;
@@ -55,6 +56,8 @@ public class GameScreen extends ScreenAdapter {
         hud.overlays.add(foto);
         film = new ch.blockcity.spass.Wiederholung(this);
         hud.overlays.add(film);
+        wer = new ch.blockcity.ui.WerBinIch(this); hud.overlays.add(wer);
+        hud.overlays.add(ch.blockcity.spass.Schwung.get(world));
         netz = new ch.blockcity.netz.Netz(world);
         hud.overlays.add(new ch.blockcity.netz.FreundeHud(netz, touch));
         menu.apply();
@@ -77,7 +80,7 @@ public class GameScreen extends ScreenAdapter {
         if (autopilot) { controls.moveY = 1f; controls.lookDX += 1.5f; }
         ch.blockcity.debug.TestScenario.pre(world, controls, dt); // [DEBUG]
         if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.BACK) && !ch.blockcity.activities.CameraApp.photoMode) controls.menuPressed = true;
-        foto.update(dt); film.update(dt);
+        foto.update(dt); film.update(dt); wer.update(dt);
         menu.update();
         if (world.city.fremd != null || world.player.verreist) controls.mapPressed = false; // im All gibt es keine Karte
         if (controls.mapPressed) hud.showBigMap = !hud.showBigMap;
@@ -88,7 +91,7 @@ public class GameScreen extends ScreenAdapter {
         ch.blockcity.debug.Profiler.addUpdate(p0);
         p0 = ch.blockcity.debug.Profiler.t();
         renderer.render(world);
-        foto.nachWelt();
+        foto.nachWelt(); film.nachWelt();
         ch.blockcity.debug.Profiler.addRender(p0);
         p0 = ch.blockcity.debug.Profiler.t();
         if (!bilderreihe) hud.render(world);

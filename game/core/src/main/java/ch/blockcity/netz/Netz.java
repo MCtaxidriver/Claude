@@ -96,6 +96,8 @@ public final class Netz {
         for (String z; (z = leitung.holen()) != null; ) try { lies(z); } catch (RuntimeException e) { if (System.getenv("BLOCKCITY_NETZ") != null) e.printStackTrace(System.out); }
         if (lage != alteLage) { if (alteLage == Leitung.OFFEN) { alleWeg(); welt.toast("Du spielst wieder allein", 3); } alteLage = lage; }
         mehr.leitung(dt);
+        // Zwei am genau gleichen Ort, zum Beispiel beim ersten Start: Wir rücken auseinander
+        var ich0 = welt.player; if (ich0.vehicle == null && !ich0.dead && ich0.onGround) for (Mitspieler m : leute) { if (m.vehicle != null || m.geist != null) continue; float dx = ich0.pos.x - m.pos.x, dz = ich0.pos.z - m.pos.z, d = dx * dx + dz * dz; if (d > .8f * .8f || Math.abs(ich0.pos.y - m.pos.y) > 1) continue; if (d < .0004f) { float g = (ich < m.nr ? 0 : 3.14159f); dx = (float) Math.cos(g); dz = (float) Math.sin(g); d = 1; } float k = dt * 1.6f / (float) Math.sqrt(d); ich0.pos.x += dx * k; ich0.pos.z += dz * k; }
         ch.blockcity.activities.Cheats.sperren(dabei(), welt);
         if (!dabei()) { gast(false); return; }
         String hier = wo();

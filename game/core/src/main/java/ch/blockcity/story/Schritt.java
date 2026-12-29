@@ -26,7 +26,7 @@ abstract class Schritt {
         this.m = m; w = m.welt(); t = 0;
         m.timer = -1; m.progress = -1; m.info = null; m.extra.clear(); m.keinZiel(); m.targetPillar = true;
         m.targetColor.set(1f, 0.85f, 0.1f, 1);
-        if (dazu != null) m.sys.sage(dazu);
+        if (dazu != null) { if (m == m.sys.einstieg) m.sys.stoppe(); m.sys.sage(dazu); } // am Anfang geht es schnell, alte Sätze stören da nur
         start();
     }
     void start() { }

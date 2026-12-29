@@ -292,9 +292,9 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             float dx = center.x - camX, dz = center.z - camZ;
             if (dx * dx + dz * dz < lim) continue;
             statLive--; statVerts -= baseVerts[i] + detailVerts[i];
-            models[i].dispose(); models[i] = null; instances[i] = null;
-            if (detailModels[i] != null) { detailModels[i].dispose(); detailModels[i] = null; details[i] = null; }
-            if (farModels[i] != null) { farModels[i].dispose(); farModels[i] = null; fars[i] = null; }
+            ch.blockcity.spass.Wiederholung.vergiss(models[i]); models[i].dispose(); models[i] = null; instances[i] = null;
+            if (detailModels[i] != null) { ch.blockcity.spass.Wiederholung.vergiss(detailModels[i]); detailModels[i].dispose(); detailModels[i] = null; details[i] = null; }
+            if (farModels[i] != null) { ch.blockcity.spass.Wiederholung.vergiss(farModels[i]); farModels[i].dispose(); farModels[i] = null; fars[i] = null; }
             baseVerts[i] = detailVerts[i] = 0;
         }
     }
@@ -367,7 +367,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     /** Nur für Tests: baut jedes Stück der Karte einmal und meldet das grösste. Ein Netz darf höchstens 65535 Ecken haben. */
     public String alleBauen() {
         int groesstes = 0, wo = 0, netz = 0; long summe = 0, t = System.nanoTime(); int n = 0;
-        for (int i = 0; i < CHUNKS * CHUNKS; i++) { if (details[i] != null) continue; try { buildDetail(i % CHUNKS, i / CHUNKS); } catch (RuntimeException e) { return "[STUECKE] FEHLER bei " + i % CHUNKS + "," + i / CHUNKS + " " + e; } n++; summe += detailVerts[i]; if (detailVerts[i] > groesstes) { groesstes = detailVerts[i]; wo = i; } for (var m : detailModels[i].meshes) netz = Math.max(netz, m.getNumVertices()); statVerts -= detailVerts[i]; detailVerts[i] = 0; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; }
+        for (int i = 0; i < CHUNKS * CHUNKS; i++) { if (details[i] != null) continue; try { buildDetail(i % CHUNKS, i / CHUNKS); } catch (RuntimeException e) { return "[STUECKE] FEHLER bei " + i % CHUNKS + "," + i / CHUNKS + " " + e; } n++; summe += detailVerts[i]; if (detailVerts[i] > groesstes) { groesstes = detailVerts[i]; wo = i; } for (var m : detailModels[i].meshes) netz = Math.max(netz, m.getNumVertices()); statVerts -= detailVerts[i]; detailVerts[i] = 0; ch.blockcity.spass.Wiederholung.vergiss(detailModels[i]); detailModels[i].dispose(); detailModels[i] = null; details[i] = null; }
         return "[STUECKE] " + n + " gebaut, Schnitt " + summe / n + ", grösstes " + groesstes + " bei " + wo % CHUNKS + "," + wo / CHUNKS + ", grösstes Netz " + netz + ", " + (System.nanoTime() - t) / 1000000f / n + " ms pro Stück";
     }
     /** Nur für Tests: sucht senkrechte Flächen verschiedener Farbe, die in derselben Ebene liegen und darum flackern. */
@@ -383,7 +383,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
                     float[] neu = {f, a0, a1, y0, y1, v[o + co], mat.hashCode()}; long z = Math.round(f / .1f); for (long g = z - 1; g <= z + 1; g++) { var l = fach.get(g * 4 + dir); if (l == null) continue; for (float[] w : l) { if (Math.abs(w[0] - f) > nahe || w[5] == neu[5] && w[6] == neu[6]) continue; float ba = Math.min(a1, w[2]) - Math.max(a0, w[1]), bh = Math.min(y1, w[4]) - Math.max(y0, w[3]); if (ba < .08f || bh < .08f || ba * bh < .1f) continue; summe++; String key = mat(w[6]) + "/" + mat + String.format(" %.3f %06x %06x", Math.abs(w[0] - f), Float.floatToRawIntBits(w[5]) & 0xffffff, Float.floatToRawIntBits(neu[5]) & 0xffffff); zahl.computeIfAbsent(mat(w[6]) + "/" + mat, t -> new int[1])[0]++; int nr = city.buildingId[idx(cellOf(dir < 2 ? (a0 + a1) / 2 : f - (dir == 2 ? .3f : -.3f)), cellOf(dir < 2 ? f - (dir == 0 ? .3f : -.3f) : (a0 + a1) / 2))]; String hn = nr < 0 ? "-" : String.valueOf(city.buildings.get(nr).name) + "/" + city.buildings.get(nr).kind; key += " " + hn; wo.merge(key, "x:" + Math.round(dir < 2 ? (a0 + a1) / 2 : f) + "," + Math.round(dir < 2 ? f : (a0 + a1) / 2) + " y" + Math.round(Math.max(y0, w[3]) * 10) / 10f + " " + Math.round(ba * 10) / 10f + "x" + Math.round(bh * 10) / 10f, (p1, p2) -> p1); zahl.computeIfAbsent("~" + key, t -> new int[1])[0]++; } } fach.computeIfAbsent(z * 4 + dir, t -> new java.util.ArrayList<>()).add(neu);
                 }
             }
-            if (d0) { statVerts -= detailVerts[i]; detailVerts[i] = 0; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; } if (b0) { statLive--; statVerts -= baseVerts[i]; baseVerts[i] = 0; models[i].dispose(); models[i] = null; instances[i] = null; if (farModels[i] != null) { farModels[i].dispose(); farModels[i] = null; fars[i] = null; } }
+            if (d0) { statVerts -= detailVerts[i]; detailVerts[i] = 0; ch.blockcity.spass.Wiederholung.vergiss(detailModels[i]); detailModels[i].dispose(); detailModels[i] = null; details[i] = null; } if (b0) { statLive--; statVerts -= baseVerts[i]; baseVerts[i] = 0; ch.blockcity.spass.Wiederholung.vergiss(models[i]); models[i].dispose(); models[i] = null; instances[i] = null; if (farModels[i] != null) { ch.blockcity.spass.Wiederholung.vergiss(farModels[i]); farModels[i].dispose(); farModels[i] = null; fars[i] = null; } }
         }
         StringBuilder s = new StringBuilder("[EBENEN] " + summe + "\n"); zahl.entrySet().stream().sorted((x, y) -> y.getValue()[0] - x.getValue()[0]).limit(70).forEach(e -> s.append("[EBENEN] ").append(e.getValue()[0]).append(" ").append(e.getKey()).append(" ").append(e.getKey().startsWith("~") ? wo.get(e.getKey().substring(1)) : "").append("\n")); return s.toString();
     }
@@ -395,7 +395,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     /** Laterne auf einem Hof oder Platz, gleich gebaut wie an der Strasse. */
     private interface Mast { void hier(float x, float z); }
     private void masten(int x0, int z0, Mast m) { for (float[] q : city.masten) { int x = cellOf(q[0]), z = cellOf(q[1]); if (x < x0 || z < z0 || x >= x0 + CHUNK || z >= z0 + CHUNK || city.umgefahren(x, z)) continue; hebe(q[0], q[1]); m.hier(q[0], q[1]); gerade(); } }
-    public void neuBauen(int x, int z) { int i = z / CHUNK * CHUNKS + x / CHUNK; beenden(); if (details[i] == null) return; statVerts -= detailVerts[i]; detailModels[i].dispose(); detailModels[i] = null; details[i] = null; buildDetail(x / CHUNK, z / CHUNK); }
+    public void neuBauen(int x, int z) { int i = z / CHUNK * CHUNKS + x / CHUNK; beenden(); if (details[i] == null) return; statVerts -= detailVerts[i]; ch.blockcity.spass.Wiederholung.vergiss(detailModels[i]); detailModels[i].dispose(); detailModels[i] = null; details[i] = null; buildDetail(x / CHUNK, z / CHUNK); }
     /** Ein Netz fasst höchstens 65535 Ecken. Wird es eng, beginne ich ein neues. */
     private void platz(int attr) { if (p.lastIndex() > 32800) p = mb.part("props", GL20.GL_TRIANGLES, attr, propMat); }
     // ------------------------------------------------------------------ helpers

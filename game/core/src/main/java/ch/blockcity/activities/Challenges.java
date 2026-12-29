@@ -149,7 +149,7 @@ public class Challenges implements GameSystem, GameListener, Hud.Overlay {
 
     /** Kurzer Hinweis unter der Minimap, nur kurz nach einer neuen Aufgabe. */
     @Override public void draw(GameWorld w, Hud hud) {
-        if (hintT <= 0f || hud.hideHud || w.paused) return;
+        if (hintT <= 0f || hud.hideHud || w.paused || ch.blockcity.missions.MissionSystem.get(w).active != null) return;
         int s = -1;
         for (int i = 0; i < SLOTS; i++) if (goal[i] >= 0) s = i;
         if (s < 0) return;

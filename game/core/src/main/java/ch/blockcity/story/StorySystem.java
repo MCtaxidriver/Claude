@@ -26,6 +26,8 @@ public final class StorySystem implements GameSystem {
     public final Array<StoryMission> agenten = new Array<>();
     /** Einsätze auf Schiene, Wasser und in der Luft, siehe {@link Einsaetze}. */
     public final Array<StoryMission> einsaetze = new Array<>();
+    /** Die ersten zwei Minuten einer neuen Welt, siehe {@link Einstieg}. Zählt nicht zu den Kapiteln. */
+    public final StoryMission einstieg = Einstieg.mission();
     public boolean imBaum(StoryMission m) { return agenten.contains(m, true) || einsaetze.contains(m, true); }
     final Array<Satz> saetze = new Array<>();
     float satzZeit;
@@ -44,7 +46,7 @@ public final class StorySystem implements GameSystem {
         welt = w;
         Kapitel.alle(missionen);
         Agentenfall.alle(agenten); Einsaetze.alle(einsaetze); Tyrannen.alle(einsaetze); Coup.alle(einsaetze);
-        for (StoryMission m : missionen) m.sys = this;
+        for (StoryMission m : missionen) m.sys = this; einstieg.sys = this;
         for (StoryMission m : agenten) m.sys = this; for (StoryMission m : einsaetze) m.sys = this;
     }
 
@@ -108,7 +110,7 @@ public final class StorySystem implements GameSystem {
     private static int zahl(String s) { String e = System.getenv(s); return e == null ? 0 : Integer.parseInt(e); }
     /** Nur für Tests: spielt die laufende Mission über die echten Bedingungen durch. */
     public void probe(ch.blockcity.input.Controls c, float dt, String id) {
-        if (laeuft() == null && lief == null && probeLog == 0) for (StoryMission m : id.startsWith("a_") ? agenten : id.startsWith("e_") ? einsaetze : missionen) if (m.id.equals(id)) {
+        if (laeuft() == null && lief == null && probeLog == 0) for (StoryMission m : id.equals(Einstieg.ID) ? Array.with(einstieg) : id.startsWith("a_") ? agenten : id.startsWith("e_") ? einsaetze : missionen) if (m.id.equals(id)) {
             System.out.println("[STORY] Start " + id); starte(m, true); if (AB > 0) m.springe(AB); probeLog = welt.time + 0.01f; return;
         }
         StoryMission m = laeuft();
@@ -133,6 +135,8 @@ public final class StorySystem implements GameSystem {
             saetze.add(s);
         }
     }
+    /** Steht unten gerade eine Sprechblase? */
+    public boolean redet() { return saetze.size > 0; }
     void weiter() { if (saetze.size > 0) { saetze.removeIndex(0); satzZeit = 0; } }
     void stoppe() { saetze.clear(); satzZeit = 0; knacken = null; }
 
@@ -158,7 +162,7 @@ public final class StorySystem implements GameSystem {
 
     private void erledigt(StoryMission m) {
         fertigVorher = anzahlFertig();
-        neueMission(m);
+        neueMission(m); if (m == einstieg) { hinweis = 6; return; }
         if (einsaetze.contains(m, true)) { ch.blockcity.audio.AudioSystem.play(welt, "nachricht", .6f); for (StoryMission q : einsaetze) if (!fertig(q) && agentOffen(q)) { welt.toast("Neuer Einsatz im Handy unter MISSIONEN: " + q.title, 5f, q.von.farbe); return; } welt.toast("Alle Einsätze geschafft. Alles fährt, schwimmt und fliegt.", 6f, new Color(1f, .85f, .2f, 1)); return; }
         if (agenten.contains(m, true)) { ch.blockcity.audio.AudioSystem.play(welt, "nachricht", .6f); for (StoryMission q : agenten) if (!fertig(q) && agentOffen(q)) { welt.toast("Neue Akte im Handy unter MISSIONEN: " + q.title, 5f, q.von.farbe); return; } welt.toast("Alle Akten geschlossen. Das Amt bestellt dir einen Kuchen.", 6f, new Color(1f, .85f, .2f, 1)); return; }
         StoryMission n = naechste();

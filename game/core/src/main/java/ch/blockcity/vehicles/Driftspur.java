@@ -67,6 +67,7 @@ public final class Driftspur implements GameSystem {
     /** Der Wagen steht wieder gerade: kleiner Schub nach vorne und die Weite, wenn sie sich sehen lässt. */
     public static void fertig(GameWorld w, Car c, float meter) {
         Driftspur d = get(w); if (d == null || meter < 18 || c.stAir) return; if (w.controls.moveY > .1f && c.speed > 5) c.speed = Math.min(c.maxSpeed * 1.04f, c.speed + Math.min(7, 2 + meter * .06f));
+        ch.blockcity.spass.Schwung.plus(w, "DRIFT " + Math.round(meter) + " M", Math.min(40, meter * .45f));
         boolean neu = meter > d.bestWeite + 1; if (neu) d.bestWeite = meter; if (meter > 30) w.toast("Drift " + Math.round(meter) + " m" + (neu && meter > 45 ? ", neuer Rekord!" : ""), 1.8f, new Color(1, .85f, .3f, 1)); if (meter > 150) ch.blockcity.missions.Achievements.gib(w, "Querfahrer");
     }
     @Override public void render3d(GameWorld world, RenderContext ctx) {

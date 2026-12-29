@@ -18,12 +18,14 @@ sourceSets {
         java.srcDirs = ['src/main/java']
         // game/assets is also on the desktop classpath, so Gdx.files.internal() finds
         // files regardless of the working directory
+        java.srcDirs = ['src/main/java', rootProject.file('clip/src/main/java')]
         resources.srcDirs = ['src/main/resources', assetsDir]
     }
 }
 
 dependencies {
     implementation project(':core')
+    implementation 'org.jcodec:jcodec:0.2.5'
     implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
 }
