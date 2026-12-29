@@ -6,10 +6,10 @@ import ch.blockcity.vehicles.VehicleType;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 
-/** Handy-App AUTOS: eigene Autos verwalten (holen, zurück in die Garage, verschieben, verkaufen) und Händler finden. */
+/** Handy-App AUTOS: jedes Fahrzeug in die Garage bringen, eigene holen, verschieben, verkaufen und Händler finden. */
 public class GarageApp extends PhoneApp {
     private static final int LIST = 0, DETAIL = 1, MOVE = 2, BUY = 3;
-    private static final int B_PREV = 1, B_NEXT = 2, B_BUY = 3, B_BACK = 4, B_FETCH = 5, B_RETURN = 6, B_MOVE = 7, B_SELL = 8, B_MOVESEITE = 9, B_HEIL = 10, B_ROW0 = 100, B_HOME0 = 200;
+    private static final int B_PREV = 1, B_NEXT = 2, B_BUY = 3, B_BACK = 4, B_FETCH = 5, B_RETURN = 6, B_MOVE = 7, B_SELL = 8, B_MOVESEITE = 9, B_HEIL = 10, B_REIN = 11, B_ROW0 = 100, B_HOME0 = 200;
     private static final int ROWS = 5;
     final CarShopApp shop = new CarShopApp();
     void zumKatalog() { press(B_BUY); }
@@ -57,15 +57,21 @@ public class GarageApp extends PhoneApp {
     }
 
     private void drawList(Hud hud, HomeSystem hs, float x, float y, float w, float h, float m, float bb) {
-        hud.drawText("MEINE AUTOS", x + m, y + h - m * 0.5f, 0.9f, GOLD, 0);
+        hud.drawText("MEINE FAHRZEUGE", x + m, y + h - m * 0.5f, 0.9f, GOLD, 0);
         sb.setLength(0); sb.append("GARAGENPLÄTZE ").append(hs.usedSlots()).append(" / ").append(hs.totalSlots());
         hud.drawText(sb.toString(), x + m, y + h - m * 0.5f - hud.textHeight(0.9f) * 1.6f, 0.8f, GRAY, 0);
         float listTop = y + h - m * 0.5f - hud.textHeight(0.9f) * 3.1f;
+        var neu = hs.einstellbar();
+        if (neu != null) { // egal was es ist und wo ich bin: ab in die Garage
+            listTop -= bb;
+            btn(hud, x + m, listTop, w - 2 * m, bb, neu.displayName.toUpperCase() + " IN DIE GARAGE", 0.85f, 0.15f, 0.45f, 0.6f, B_REIN);
+            listTop -= m * 0.4f;
+        }
         float rowH = (listTop - y - bb - m * 2f) / ROWS - m * 0.4f;
         int pages = Math.max(1, (ln + ROWS - 1) / ROWS);
         page = MathUtils.clamp(page, 0, pages - 1);
         if (ln == 0) {
-            fit(hud, "NOCH KEINE AUTOS. TIPPE AUF HÄNDLER.", x + w / 2, listTop - rowH, w - 2 * m, 0.85f, GRAY, 1);
+            fit(hud, "NOCH LEER. STEIG IN IRGENDEIN FAHRZEUG UND ÖFFNE DAS HIER NOCHMALS.", x + w / 2, listTop - rowH, w - 2 * m, 0.85f, GRAY, 1);
         }
         for (int r = 0; r < ROWS; r++) {
             int i = page * ROWS + r;
@@ -108,7 +114,7 @@ public class GarageApp extends PhoneApp {
         float by0 = y + m * 0.3f;
         btn(hud, x + m, by0, bw, bb, "ZURÜCK", 0.8f, 0.3f, 0.3f, 0.35f, B_BACK);
         by0 += bb + gap;
-        btn(hud, x + m, by0, bw, bb, sellConfirm ? "SICHER? NOCHMAL TIPPEN" : "VERKAUFEN  " + ch.blockcity.economy.MenuUi.chf(val), 0.8f, 0.6f, 0.22f, 0.2f, B_SELL);
+        btn(hud, x + m, by0, bw, bb, sellConfirm ? "SICHER? NOCHMAL TIPPEN" : hm.gHeiss[k] ? "WEGGEBEN (GESTOHLEN, BRINGT NICHTS)" : "VERKAUFEN  " + ch.blockcity.economy.MenuUi.chf(val), 0.8f, 0.6f, 0.22f, 0.2f, B_SELL);
         by0 += bb + gap;
         float hw = out ? (bw - gap) / 2 : bw;
         btn(hud, x + m, by0, hw, bb, out ? "ANDERE GARAGE" : "IN ANDERE GARAGE VERSCHIEBEN", 0.8f, 0.25f, 0.35f, 0.55f, B_MOVE);
@@ -152,6 +158,13 @@ public class GarageApp extends PhoneApp {
             case B_NEXT: page++; return;
             case B_BUY: mode = BUY; shop.world = world; shop.onOpen(); child = shop; return;
             case B_BACK: child = null; mode = mode == MOVE ? DETAIL : LIST; return;
+            case B_REIN: {
+                var v = hs.einstellbar();
+                if (v == null) return;
+                String nein = hs.einstellen(v);
+                if (nein == null) { if (closePhone != null) closePhone.run(); } else world.toast(nein, 4f, RED);
+                return;
+            }
             default: break;
         }
         if (id >= B_HOME0) {

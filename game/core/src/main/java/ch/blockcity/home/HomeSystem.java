@@ -45,7 +45,7 @@ public class HomeSystem implements GameSystem {
         public final int[] gPaint = new int[MAXCAP];
         public final float[] gHp = new float[MAXCAP];
         final String[] gTune = new String[MAXCAP];
-        /** Gestohlen und umlackiert: gehört mir, bringt beim Verkauf aber fast nichts. */
+        /** Gestohlen: gehört mir, bringt beim Verkauf aber nichts. */
         public final boolean[] gHeiss = new boolean[MAXCAP];
         public final Car[] gLive = new Car[MAXCAP];
         /** Autos, die gerade sichtbar auf ihrem Platz stehen (Hof oder Tiefgarage). */
@@ -69,7 +69,7 @@ public class HomeSystem implements GameSystem {
     }
 
     public final Home[] homes = {
-            new Home("start", "Startwohnung", "Kleine Einzimmerwohnung, dein erstes Zuhause.", 0, 1, 0, 0, 0),
+            new Home("start", "Startwohnung", "Kleine Einzimmerwohnung, dein erstes Zuhause.", 0, 3, 0, 0, 0),
             new Home("beach", "Strandhaus", "Holzhaus am Sand. Das Meeresrauschen ist inklusive.", 45000, 2, 0.5f, 0.88f, Places.N),
             new Home("penthouse", "Stadthaus Zentrum", "Modernes Haus mit zwei Etagen mitten in der Stadt.", 160000, 3, 0.40f, 0.44f, Places.E),
             new Home("villa", "Villa Sonnenhügel", "Grosser Garten, grosse Garage, grosse Rechnung.", 90000, 4, 0.85f, 0.22f, Places.S),
@@ -327,10 +327,27 @@ public class HomeSystem implements GameSystem {
     private void raeumen(Home h) { for (int k = 0; k < MAXCAP; k++) { if (h.steht[k] != null) { stand(h, k); h.steht[k].removed = true; h.steht[k] = null; } } }
     private void stand(Home h, int k) { Car c = h.steht[k]; if (c != null && k < h.count) h.gHp[k] = c.dead || c.exploded ? Math.max(1, maxHp(h, k) * .3f) : Math.max(1, c.health); }
 
+    /** Bus, Feuerwehr und Lastwagen sind länger als ein Platz. Sie stehen draussen und kommen auf Wunsch vor das Tor. */
+    private static boolean zuLang(String typ) { VehicleType t = VehicleType.get(typ); return t != null && t.length > 7; }
+    private static boolean langeDa(Home h) { for (int k = 0; k < h.count; k++) if (h.gLive[k] == null && zuLang(h.gType[k])) return true; return false; }
+    private void openTief(Home h) {
+        if (!langeDa(h)) { hinunter(h); return; }
+        MenuPanel m = new MenuPanel("Garage " + h.name);
+        m.text = "Lange Fahrzeuge stehen draussen und kommen vor das Tor.";
+        m.add("In die Tiefgarage", "Lift", pp -> { MenuUi.close(); hinunter(h); });
+        for (int i = 0; i < h.count; i++) {
+            if (h.gLive[i] != null || !zuLang(h.gType[i])) continue;
+            final int k = i; Color c = new Color(); Color.rgba8888ToColor(c, h.gPaint[i]);
+            m.add(VehicleType.get(h.gType[i]).displayName, "RAUSHOLEN", pp -> retrieve(h, k)).swatch = c;
+        }
+        m.add("Schliessen", null, pp -> MenuUi.close());
+        MenuUi.open(m);
+    }
+
     private void parken(GameWorld w) {
         Vehicle ich = w.player.vehicle;
         for (Home h : homes) {
-            if (h.spec == null || !h.owned) { if (h.steht[0] != null) raeumen(h); continue; }
+            if (h.spec == null || !h.owned) { raeumen(h); continue; }
             boolean zeigen = h.tief() ? unten == h : h.center.dst2(w.player.pos) < 130 * 130 && unten == null;
             if (!zeigen) { for (int k = 0; k < h.count; k++) if (h.steht[k] != null) { raeumen(h); break; } continue; }
             for (int k = 0; k < h.count; k++) {
@@ -338,7 +355,7 @@ public class HomeSystem implements GameSystem {
                 if (c != null && c == ich) { losfahren(w, h, k); return; }
                 if (c != null && (c.removed || c.dead || c.exploded)) { stand(h, k); h.steht[k] = null; continue; }
                 if (c != null && !h.tief() && c.pos.dst2(h.center) > 40 * 40) { h.gLive[k] = c; h.steht[k] = null; continue; } // jemand hat es weggefahren
-                if (c != null || h.gLive[k] != null) continue;
+                if (c != null || h.gLive[k] != null || zuLang(h.gType[k])) continue;
                 float x, z, yaw = MathUtils.PI, y = h.oy;
                 if (h.tief()) { float[] p = Villen.hallenplatz(h.spec, k); x = p[0]; z = p[1]; yaw = p[2]; y = h.oy - Villen.TIEFE; }
                 else { x = h.spec.platzX(k); z = h.spec.platzZ(k); }
@@ -581,6 +598,7 @@ public class HomeSystem implements GameSystem {
         checkLive();
         parken(w);
         Vehicle cur = w.player.vehicle;
+        if (cur != null) zuletzt = cur;
         if (prev != null && cur == null && !w.player.dead) tryStore(prev);
         prev = cur;
         hint = null;
@@ -636,7 +654,7 @@ public class HomeSystem implements GameSystem {
         hint = garage ? (best.tief() ? "Tippe: Tiefgarage (" : "Tippe: Garage (") + best.count + "/" + best.cap + ")" : "Tippe: " + best.name;
         if (w.controls.actionPressed) {
             w.controls.actionPressed = false;
-            if (garage && best.tief()) hinunter(best); else if (garage) openGarage(best); else openHome(best);
+            if (garage && best.tief()) openTief(best); else if (garage) openGarage(best); else openHome(best);
         }
     }
 
@@ -664,32 +682,68 @@ public class HomeSystem implements GameSystem {
         return false;
     }
 
-    /** Beim Aussteigen auf dem Garagenplatz: eigenes Auto einparkieren (oder in diese Garage umziehen). */
+    private static final Color ROT = new Color(1f, 0.6f, 0.4f, 1), BLAU = new Color(0.6f, 0.9f, 1f, 1), GRUEN = new Color(0.5f, 1f, 0.6f, 1);
+    /** Beim Aussteigen auf dem Garagenplatz: Das Fahrzeug kommt in diese Garage. Boote und Flugzeuge gehören nicht hierher. */
     private void tryStore(Vehicle v) {
-        if (!(v instanceof Car)) return;
-        Car c = (Car) v;
-        if (c.type == null || c.dead || c.exploded || c.removed) return;
+        if (!(v instanceof Car) || v.dead || v.exploded || v.removed) return;
         for (Home h : homes) {
             if (!h.owned) continue;
-            float dx = h.garage.x - c.pos.x, dz = h.garage.z - c.pos.z;
+            float dx = h.garage.x - v.pos.x, dz = h.garage.z - v.pos.z;
             if (dx * dx + dz * dz > STORE_R * STORE_R) continue;
-            Home oh = null; int ok = -1;
-            for (Home h2 : homes) for (int k = 0; k < h2.count; k++) if (h2.gLive[k] == c) { oh = h2; ok = k; }
-            if (oh == null) { if (!behalten(h, c)) return; oh = h; ok = h.count - 1; }
-            if (oh != h) {
-                if (h.count >= h.cap) { world.toast("Garage voll (" + h.count + "/" + h.cap + ")", 2.5f, new Color(1f, 0.6f, 0.4f, 1)); return; }
-                int k = h.count++;
-                copySlot(oh, ok, h, k);
-                removeSlot(oh, ok);
-                ok = k; oh = h;
-            }
-            syncLive(h, ok);
-            h.gLive[ok] = null;
-            c.removed = true;
-            world.toast(c.displayName + " in der Garage parkiert (" + h.count + "/" + h.cap + ")", 3f, new Color(0.6f, 0.9f, 1f, 1));
-            persist();
+            String nein = einstellen(v, h);
+            if (nein != null) world.toast(nein, 4f, ROT);
             return;
         }
+    }
+    /** Fahrzeug, das ich gerade fahre oder das neben mir steht und zuletzt meines war. Für den Knopf im Handy. */
+    public Vehicle einstellbar() {
+        Vehicle v = world.player.vehicle != null ? world.player.vehicle : zuletzt;
+        return !(v instanceof Car) || v.removed || v.dead || v.exploded || v.display || world.city.fremd != null || unten != null || v != world.player.vehicle && (v.driver != null || v.pos.dst2(world.player.pos) > 15 * 15) ? null : v;
+    }
+    private Vehicle zuletzt;
+    /** Bringt ein Fahrzeug in die nächste Garage mit Platz, von überall. null = hat geklappt, sonst der Grund. */
+    public String einstellen(Vehicle v) {
+        if (v.isAircraftAirborne()) return "Zuerst landen.";
+        if (Math.abs(v.speed) > 4) return "Zuerst anhalten.";
+        Home best = null; float bd = Float.MAX_VALUE;
+        for (Home h : homes) {
+            if (!h.owned) continue;
+            boolean seines = false; for (int k = 0; k < h.count; k++) if (h.gLive[k] == v) seines = true;
+            if (seines) { best = h; break; }
+            float d = h.garage.dst2(v.pos);
+            if (h.count < h.cap && d < bd) { bd = d; best = h; }
+        }
+        if (best == null) return "Alle Garagen sind voll. Mehr Plätze gibt es mit einem grösseren Haus.";
+        return einstellen(v, best);
+    }
+    private String einstellen(Vehicle v, Home h) {
+        if (v instanceof ch.blockcity.netz.Fremd) return "Das gehört einem Mitspieler.";
+        Home oh = null; int ok = -1;
+        for (Home h2 : homes) for (int k = 0; k < h2.count; k++) if (h2.gLive[k] == v) { oh = h2; ok = k; }
+        boolean meins = oh != null;
+        if (!meins) {
+            String nein = nehmbar(v);
+            if (nein != null) return nein;
+        }
+        if (!(v instanceof Car c) || c.type == null || VehicleType.get(c.type.id) == null) return "Dafür gibt es keine Garage.";
+        if (oh != h && h.count >= h.cap) return "Garage voll (" + h.count + "/" + h.cap + ")";
+        if (oh == null) { behalten(h, c); oh = h; ok = h.count - 1; }
+        if (oh != h) {
+            int k = h.count++;
+            copySlot(oh, ok, h, k);
+            removeSlot(oh, ok);
+            ok = k;
+        }
+        syncLive(h, ok);
+        h.gLive[ok] = null;
+        raus(c);
+        world.toast((meins ? "" : "Gehört jetzt dir: ") + c.displayName + " in der Garage " + h.name + " (" + h.count + "/" + h.cap + ")", 4f, meins ? BLAU : GRUEN);
+        SaveSystem s = SaveSystem.get(world); if (s != null) s.save(); else persist();
+        return null;
+    }
+    private void raus(Vehicle v) {
+        if (world.player.vehicle == v) { world.player.exitVehicle(world); prev = null; }
+        v.removed = true; if (zuletzt == v) zuletzt = null;
     }
 
     /** Steht dieses Modell schon in einer meiner Garagen? */
@@ -698,22 +752,22 @@ public class HomeSystem implements GameSystem {
     public static boolean klaubar(Car c) {
         return c.type != null && !c.police && !c.type.police && !c.dienst && !c.display && !c.panzer() && !c.isAircraft() && !c.type.id.equals("ambulance") && !c.type.id.equals("firetruck") && !c.type.id.equals("bus") && !(c instanceof ch.blockcity.netz.Fremd);
     }
-    /** Ein gestohlenes Auto in die Garage nehmen: nur frisch lackiert und nur, wenn ich das Modell noch nicht habe. */
-    private boolean behalten(Home h, Car c) {
-        Color rot = new Color(1f, 0.6f, 0.4f, 1);
-        boolean armee = c.panzer() || c.type != null && c.type.id.equals("armee"); if (armee && world.wantedLevel > 0) { world.toast("Zuerst die Verfolger abschütteln, dann nimmt die Garage auch einen " + c.type.displayName + ".", 4f, rot); return false; }
-        if (!armee && !klaubar(c)) { world.toast("Dieses Fahrzeug nimmt keine Garage. Zu auffällig.", 3f, rot); return false; }
-        if (!armee && !c.umlackiert) { world.toast("Das Auto ist gestohlen. Lass es zuerst im Spritzwerk umlackieren, dann kannst du es behalten.", 4f, rot); return false; }
-        if (habe(c.type)) { world.toast("Einen " + c.type.displayName + " hast du schon. Die Autoverwertung zahlt noch etwas dafür.", 4f, rot); return false; }
-        if (h.count >= h.cap) { world.toast("Garage voll (" + h.count + "/" + h.cap + ")", 2.5f, rot); return false; }
+    /** Darf ich ein fremdes Fahrzeug behalten? null = ja, sonst der Grund. */
+    private String nehmbar(Vehicle v) {
+        if (world.wantedLevel > 0) return "Zuerst die Verfolger abschütteln, dann nimmt die Garage auch gestohlene Fahrzeuge.";
+        ch.blockcity.missions.MissionSystem ms = ch.blockcity.missions.MissionSystem.get(world);
+        if (ms != null && ms.active != null) return "Das geht erst, wenn der Auftrag fertig ist.";
+        if (v.display || v.dienst && !(v instanceof Car c && c.type != null && c.type.id.equals("traktor"))) return "Das ist ein Dienstwagen, der bleibt beim Betrieb.";
+        return null;
+    }
+    /** Ein fremdes Auto bekommt einen Platz. Es gilt als gestohlen und bringt beim Verkauf nichts. */
+    private void behalten(Home h, Car c) {
         int k = h.count++;
         h.gType[k] = c.type.id; h.gPaint[k] = Color.rgba8888(c.lack()); h.gHp[k] = Math.max(1, c.health); h.gTune[k] = null; h.gLive[k] = c; h.gHeiss[k] = true;
         EconomySystem es = EconomySystem.get(world);
         if (es != null && !es.isMine(c)) es.registerCar(c, c.lack());
-        if (armee) { c.police = false; c.umlackiert = true; if (c.panzer()) ch.blockcity.missions.Achievements.gib(world, "Hausarmee"); world.toast(c.panzer() ? "Der Kampfpanzer steht jetzt in deiner Garage. Der Nachbar grüsst ab heute zuerst." : "Der " + c.type.displayName + " gehört jetzt dir. Tarnung inbegriffen.", 5f, new Color(0.5f, 1f, 0.6f, 1)); } else world.toast("Neue Farbe, neue Papiere: Der " + c.type.displayName + " gehört jetzt dir!", 4f, new Color(0.5f, 1f, 0.6f, 1));
-        SaveSystem s = SaveSystem.get(world);
-        if (s != null) s.save();
-        return true;
+        c.police = false; c.umlackiert = true;
+        if (c.panzer()) ch.blockcity.missions.Achievements.gib(world, "Hausarmee");
     }
 
     /** Zustand eines Autos, das gerade unterwegs ist, in den Platz übernehmen. */
@@ -783,7 +837,7 @@ public class HomeSystem implements GameSystem {
         syncHp(h, k); stand(h, k);
         float mx = t.health * VehicleFactory.HP_MULT;
         float f = mx > 0 ? Math.max(0.4f, Math.min(1f, h.gHp[k] / mx)) : 1f;
-        return Math.round(t.price * (h.gHeiss[k] ? 0.05f : 0.5f) * f / 10f) * 10;
+        return h.gHeiss[k] ? 0 : Math.round(t.price * 0.5f * f / 10f) * 10;
     }
 
     public void sell(Home h, int k) {
@@ -796,7 +850,7 @@ public class HomeSystem implements GameSystem {
             c.removed = true;
         }
         removeSlot(h, k);
-        world.addMoney(v, (t != null ? t.displayName : "Auto") + " verkauft");
+        if (v > 0) world.addMoney(v, (t != null ? t.displayName : "Auto") + " verkauft");
         persist();
         SaveSystem s = SaveSystem.get(world);
         if (s != null) s.save();
@@ -844,7 +898,7 @@ public class HomeSystem implements GameSystem {
         raeumen(h);
         Color col = new Color(); Color.rgba8888ToColor(col, h.gPaint[k]);
         Car car = VehicleFactory.create(world, h.gType[k], x, z, yaw, col);
-        car.trafficOwned = false;
+        car.trafficOwned = false; car.police = false;
         car.health = Math.min(car.maxHealth, h.gHp[k]);
         h.gLive[k] = car;
         EconomySystem es = EconomySystem.get(world);
@@ -1042,7 +1096,7 @@ public class HomeSystem implements GameSystem {
 
     private void openGarage(Home h) {
         MenuPanel m = new MenuPanel("Garage " + h.name);
-        m.text = h.count == 0 ? "Die Garage ist leer. Kauf ein Auto (Autohaus oder Handy, KAUFEN) oder fahr dein Auto auf den blauen Garagenplatz und steig aus."
+        m.text = h.count == 0 ? "Die Garage ist leer. Kauf ein Auto (Autohaus oder Handy, KAUFEN) oder fahr irgendein Fahrzeug auf den blauen Garagenplatz und steig aus."
                 : "Wähle ein Auto: rausholen oder reparieren lassen. Plätze: " + h.count + "/" + h.cap;
         for (int i = 0; i < h.count; i++) {
             final int k = i;
