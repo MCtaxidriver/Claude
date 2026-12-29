@@ -259,7 +259,7 @@ public final class Cockpit {
         for (int k = -1; k <= 1; k += 2) { for (int i = 0; i < 12; i++) { float q = z + s.fuss - .1f - i * .17f, p = (i / 12f + welle) % 1; b.q(rgb(schein, ruhe * (e > .1f ? .4f + .9f * (1 - p) * (1 - p) : .75f)), k * (br - .02f), gu - .235f, q, .02f, .012f, .165f); } b.q(rgb(schein, ruhe * .7f), k * (br - .06f), s.boden + .05f, z + .1f, .02f, .02f, 1.5f).q(rgb(schein, ruhe * .8f), k * .135f, gu - .3f, z + .16f, .008f, .012f, .94f).q(rgb(schein, ruhe * .6f), k * (br - .115f), s.dach - .012f, z - .3f, .012f, .012f, 1.4f); }
         b.q(rgb(schein, 1.1f), 0, gu - .235f, z + .34f, .032f, .05f, .047f);
         // Glas vor mir: Tempo, Strasse mit den Wagen ringsum
-        float gy = gu + .055f, gz = dz + .05f + .06f * (1 - x * x / br / br) - .024f; text(Integer.toString(Math.round(kmh)), x + .13f, gy - .012f, gz, .0095f, 0xf6fbff); text("KM/H", x + .13f, gy - .042f, gz, .0028f, 0x8aa0b4); text(an ? "AUTO" : gang(v), x + .13f, gy + .0595f - .008f, gz, .0026f, an ? 0x60a0ff : 0x60f0c0);
+        float gy = gu + .055f, gz = dz + .05f + .06f * (1 - x * x / br / br) - .024f; text(Integer.toString(Math.round(kmh)), x + .13f, gy - .014f, gz, .0078f, 0xf6fbff); text("KM/H", x + .13f, gy - .042f, gz, .0028f, 0x8aa0b4); text(an ? "AUTO" : gang(v), x + .13f, gy + .0595f - .008f, gz, .0026f, an ? 0x60a0ff : 0x60f0c0);
         for (int i = 0; i < 20; i++) b.q(i < t * 20 ? rgb(schein, 1) : 0x1c242e, x + .218f - i * .0093f, gy - .062f, gz, .0065f, .008f, .003f);
         spurbild(w, v, x - .07f, gy, gz, kmh, an);
         // Mitte: Rahmen der Karte. Beifahrer: Musik als Balken
