@@ -1225,18 +1225,25 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     }
 
     private final MeshPartBuilder.VertexInfo[] vi = {new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo(), new MeshPartBuilder.VertexInfo()};
-    /** Was im Fenster liegt, passt zum Laden hinter der Haustür. Hat das Haus keinen, entscheidet der Zufall. */
+    /** Was im Fenster liegt, passt zum Laden hinter der Haustür. Hat das Haus keinen, entscheidet der Zufall. Bit 0 bis 4 sagen was, 5 und 6 welche Anordnung, 7 ob das Licht aus ist. */
     private int ware(CityMap.Building b, int dir, int s) {
         ch.blockcity.innen.Tuer t = tuer; int typ = -1;
-        if (t != null && t.vorlage != null && dir == (t.nz < 0 ? 0 : t.nz > 0 ? 1 : t.nx < 0 ? 2 : 3)) typ = switch (t.vorlage) {
-            case KLEIDER, COIFFEUR -> 0; case BUCHLADEN, BIBLIOTHEK, POST, SCHULZIMMER, MUSEUM, GALERIE -> 1; case BAECKEREI, CAFE -> 2; case ELEKTRONIK, SPIELSALON, MUSIKLADEN, KINO -> 3;
-            case BANK, APOTHEKE, PRAXIS -> 4; case SPIELZEUG, ZOOLADEN, BROCKENHAUS, KITA -> 5; case BLUMEN -> 6; case SUPERMARKT, RESTAURANT, PIZZERIA, BAR, BRAUEREI, KIOSK, HOTEL -> 7; default -> -1; };
-        float h = hash(b.x0 * 3 + s, b.z0 * 5 + dir, 81); if (typ < 0) typ = (int) (h * 7.99f);
-        return typ + (hash(b.x0 + s, b.z0 + dir, 80) < .82f ? 0 : 8) + 16 * ((int) (hash(b.x0 + s, b.z0 - dir, 82) * 14.9f));
+        if (t != null && t.stock == 0 && t.vorlage != null) typ = laden(t.vorlage);
+        if (typ < 0) typ = ZUFALL[(int) (hash(b.x0 * 3 + s / 2, b.z0 * 5 + dir, 81) * (ZUFALL.length - .01f))]; // zwei Fenster nebeneinander gehören zum gleichen Laden
+        return typ + (hash(b.x0 + s, b.z0 + dir, 80) < .85f ? 0 : 128) + 32 * (int) (hash(b.x0 + s, b.z0 - dir, 82) * 3.99f);
     }
+    /** Welche Auslage gehört zu diesem Raum? -1 heisst: gar keine. */
+    private static int laden(ch.blockcity.innen.Vorlage v) {
+        return switch (v) {
+            case KLEIDER -> 0; case BUCHLADEN, BIBLIOTHEK, POST, SCHULZIMMER, ARCHIV -> 1; case BAECKEREI, CAFE -> 2; case ELEKTRONIK, SPIELSALON, KINO, SERVER -> 3;
+            case SPIELZEUG, BROCKENHAUS, KITA -> 5; case BLUMEN -> 6; case SUPERMARKT, KIOSK, WEINKELLER -> 7; case WAFFEN -> 8; case AUTOS, TUNING, WERKSTATT, TANKSTELLE, WASCHSTRASSE, BOOTE, FLUGZEUGE, EINSTELLHALLE -> 9;
+            case BANK -> 10; case APOTHEKE, PRAXIS, SPITAL -> 11; case RESTAURANT, PIZZERIA, HOTEL, KANTINE -> 12; case BAR, BRAUEREI, CLUB -> 13; case ZOOLADEN -> 14; case GALERIE, MUSEUM, ATELIER -> 15;
+            case COIFFEUR -> 16; case MUSIKLADEN, STUDIO -> 17; case FITNESS, BOXCLUB -> 18; case BUERO, GROSSRAUM, SITZUNG, CHEFBUERO, POLIZEI, LOBBY, VEREIN -> 19; default -> -1; };
+    }
+    private static final int[] ZUFALL = {0, 1, 2, 3, 4, 5, 6, 7, 4, 15, 16, 17, 18};
     /** Eine Scheibe mit Auslage dahinter. Breite, Ort und Ware stecken in der Farbe, das Bild rechnet der Shader, siehe {@link Glanz}. */
     void schaufenster(int dir, float f, float a0, float a1, float y0, float y1, int was) {
-        if (zier != null || dunkel) return; float b = (was + .5f) / 255, a = Math.min(.5f, (a1 - a0) / 64); boolean x = dir < 2, rum = dir == 1 || dir == 2; float n = dir == 0 || dir == 2 ? 1 : -1;
+        if (zier != null || dunkel) return; p.setColor(1, 1, 1, 1); float b = (was + .5f) / 255, a = Math.min(.5f, (a1 - a0) / 64); boolean x = dir < 2, rum = dir == 1 || dir == 2; float n = dir == 0 || dir == 2 ? 1 : -1;
         for (int k = 0; k < 4; k++) { boolean u = (k == 1 || k == 2) != rum, o = k > 1; float l = u ? a1 : a0; vi[k].setPos(x ? l : f, o ? y1 : y0, x ? f : l).setNor(x ? 0 : n, 0, x ? n : 0).setCol(u ? 1 : 0, o ? 1 : 0, b, a); vi[k].setUV(null); }
         p.rect(vi[0], vi[1], vi[2], vi[3]);
     }
@@ -1250,7 +1257,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
     private boolean anTuer(int dir, float a0, float a1, float y) {
         ch.blockcity.innen.Tuer t = tuer;
         if (t == null || y > 2.7f || dir != (t.nz < 0 ? 0 : t.nz > 0 ? 1 : t.nx < 0 ? 2 : 3)) return false;
-        float m = dir < 2 ? t.x : t.z, r = t.breite / 2 + .25f;
+        float m = dir < 2 ? t.x : t.z, r = t.breite / 2 + .25f; if (eigenesFenster(t, dir)) r += LADEN + .5f;
         return a1 > m - r && a0 < m + r;
     }
 
@@ -1353,8 +1360,21 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         }
     }
 
+    /** So breit ist das Schaufenster links und rechts der Ladentür. */
+    private static final float LADEN = 3.3f;
+    /** Steckt hinter dieser Haustür ein Laden, dessen Fassade noch kein Schaufenster hat? */
+    private boolean eigenesFenster(ch.blockcity.innen.Tuer t, int dir) {
+        CityMap.Building b = t.haus; if (b == null || t.stock != 0 || t.vorlage == null || b.height < 4 || inseln.eigen(b) || ch.blockcity.city.Bauplan.altstadt(b) || b.kind == D_FOREST && b.x0 > 520) return false;
+        int typ = laden(t.vorlage); if (typ < 0 || typ == 19) return false; int s = (dir < 2 ? (int) Math.floor(t.x / CELL) - b.x0 : (int) Math.floor(t.z / CELL) - b.z0) & ~1; return b.kind == D_INDUSTRIAL || !shopAt(b, dir, s);
+    }
+    private void ladenfenster(CityMap.Building bd) {
+        haus(bd); ch.blockcity.innen.Tuer t = tuer; if (t == null) return; int dir = t.nz < 0 ? 0 : t.nz > 0 ? 1 : t.nx < 0 ? 2 : 3; if (!eigenesFenster(t, dir)) return;
+        float f = dir == 0 ? t.z1 + .09f : dir == 1 ? t.z0 - .09f : dir == 2 ? t.x1 + .09f : t.x0 - .09f, m = dir < 2 ? t.x : t.z, u = (dir < 2 ? t.x0 : t.z0) + .7f, o = (dir < 2 ? t.x1 : t.z1) - .7f, r = t.breite / 2 + .45f; int was = ware(bd, dir, 0) & 31;
+        for (int k = -1; k <= 1; k += 2) { float a = Math.max(u, k < 0 ? m - r - LADEN : m + r), b = Math.min(o, k < 0 ? m - r : m + r + LADEN); if (b - a < 1.2f) continue; if (Glanz.fein()) schaufenster(dir, f, a, b, .45f, 2.6f, was + (k > 0 ? 32 : 64)); else { scheibeDunkel = false; p.setColor(.8f, .85f, .9f, 1); scheibe(dir, f, a, b, .45f, 2.6f); } }
+    }
     private void windows(CityMap.Building bd) {
         if (inseln.eigen(bd)) { return; }
+        if (zier == null) ladenfenster(bd);
         String nm = bd.name;
         scheibeDunkel = false;
         float w = (bd.x1 - bd.x0) * CELL, d = (bd.z1 - bd.z0) * CELL;
@@ -1382,7 +1402,7 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
             return;
         }
         if (ch.blockcity.city.Bauplan.altstadt(bd) || bd.kind==D_FOREST && bd.x0>520 && !"Rock".equals(nm)) {
-            if (Glanz.fein() && zier == null && bd.height > 4) { haus(bd); int was = ware(bd, 1, 0); for (int k = -1; k <= 1; k += 2) { float m = cx + k * w * .27f, r = w * .145f - .06f; schaufenster(1, bd.z0 * CELL - .235f, m - r, m + r, .5f, 2.86f, was + (k > 0 ? 16 : 0)); } }
+            if (Glanz.fein() && zier == null && bd.height > 4) { haus(bd); int was = ware(bd, 1, 0); for (int k = -1; k <= 1; k += 2) { float m = cx + k * w * .27f, r = w * .145f - .06f; schaufenster(1, bd.z0 * CELL - .235f, m - r, m + r, .5f, 2.86f, (was & 159) + (k > 0 ? 32 : 0)); } }
             p.setColor(.85f,.9f,1,1);
             for (int dir=0;dir<4;dir++) {
                 float f=dir==0 ? cz+d/2+.06f : dir==1 ? cz-d/2-.06f : dir==2 ? cx+w/2+.06f : cx-w/2-.06f;

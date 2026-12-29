@@ -298,12 +298,12 @@ public class WorldRenderer implements Disposable {
         innen.tuerblick(w, ctx);
         if (schilder == null) schilder = new ch.blockcity.innen.Schilder();
         schilder.zeichnen(w, ctx, com.badlogic.gdx.Gdx.graphics.getDeltaTime(), 0.55f + 0.45f * MathUtils.clamp(MathUtils.sin((w.dayTime - 6f) / 12f * MathUtils.PI) * 2.5f, 0f, 1f));
-        boolean draussen = !keller && !ch.blockcity.innen.InnenSystem.kameraDrin && !luftbild;
+        boolean draussen = !keller && !ch.blockcity.innen.InnenSystem.kameraDrin && !luftbild, stube = !luftbild && (ch.blockcity.innen.InnenSystem.kameraDrin || ch.blockcity.home.HomeSystem.get(w).kameraDrin(ctx.cam.position)); // in Stuben und Läden kein Nachtschein, sonst glühen weisse Wände
         if (!luftbild && !keller && w.city.etage == null && !ch.blockcity.home.HomeSystem.daheim(w)) { if (niederschlag == null) niederschlag = new Niederschlag(); niederschlag.zeichnen(w, ctx.cam, licht, ambient.color, sun.color, nacht, ch.blockcity.innen.InnenSystem.kameraDrin, Gdx.graphics.getDeltaTime()); }
         if (!luftbild && w.camera.firstPerson(w)) { if (cockpit == null) cockpit = new Cockpit(); env.remove(ColorAttribute.Fog); cockpit.zeichnen(w, ctx.cam, batch, env, sun, ambient.color, licht, spiegel.hinten(), !draussen, Gdx.graphics.getDeltaTime()); env.set(fog); }
         if (!schlicht && !luftbild && ch.blockcity.ui.Settings.effekte() > 0) {
             if (nachbild == null) nachbild = new Nachbild();
-            nachbild.zeichnen(ctx.cam, gestirn, sun.color, draussen ? MathUtils.clamp(1.25f - wetter * 2.5f, 0, 1) * smooth(.05f, .5f, sonnenkraft()) * (1 - nacht) : 0, draussen ? nacht : .35f);
+            nachbild.zeichnen(ctx.cam, gestirn, sun.color, draussen ? MathUtils.clamp(1.25f - wetter * 2.5f, 0, 1) * smooth(.05f, .5f, sonnenkraft()) * (1 - nacht) : 0, stube ? .1f : draussen ? nacht : .35f);
         }
         if (draussen) spiegel.zeichnen(w, stadtBatch, env, ctx.cam, szene, Gdx.graphics.getDeltaTime(), ch.blockcity.weather.WeatherSystem.naesse);
         ctx.cam.near=vorher;

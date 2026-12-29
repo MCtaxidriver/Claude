@@ -1163,10 +1163,11 @@ public class HomeSystem implements GameSystem {
 
     // ---------- 3D ----------
     /** Drinnen brennt immer Licht, auch nachts. */
+    private final com.badlogic.gdx.graphics.g3d.environment.DirectionalLight stubenSonne = new com.badlogic.gdx.graphics.g3d.environment.DirectionalLight().set(0.36f, 0.35f, 0.33f, -0.35f, -0.85f, 0.4f);
     private final com.badlogic.gdx.graphics.g3d.Environment stubenlicht = new com.badlogic.gdx.graphics.g3d.Environment();
     {
         stubenlicht.set(new com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.AmbientLight, 0.74f, 0.72f, 0.68f, 1));
-        stubenlicht.add(new com.badlogic.gdx.graphics.g3d.environment.DirectionalLight().set(0.45f, 0.43f, 0.4f, -0.35f, -0.85f, 0.4f));
+        stubenlicht.add(stubenSonne);
     }
     /** Möbel baue ich in der Nähe und räume sie weit weg wieder ab. So stimmt auch das Regal mit den Andenken. */
     private void moebel(RenderContext ctx, Home h) {
@@ -1179,14 +1180,28 @@ public class HomeSystem implements GameSystem {
             h.moebelInst.transform.setToTranslation(h.ox, h.oy, h.oz);
         }
         ctx.batch.render(h.moebelInst, stubenlicht);
+        // Aus den eigenen Augen gesehen braucht die Stube eine Decke. Von oben schaue ich weiterhin ins offene Haus
+        if (ch.blockcity.ui.Settings.firstPerson && inside(h, ctx.cam.position)) {
+            if (decke == null) { ch.blockcity.weltraum.Bau b = new ch.blockcity.weltraum.Bau(); b.q(0xe4ddd0, 0, .06f, 0, 1, .12f, 1); decke = new com.badlogic.gdx.graphics.g3d.ModelInstance(b.modell(ch.blockcity.weltraum.Bau.glatt())); balken = new com.badlogic.gdx.graphics.g3d.ModelInstance(b.leeren().q(0xb8a68c, 0, 0, 0, 1, 1, 1).modell(ch.blockcity.weltraum.Bau.glatt())); }
+            HouseBuilder.Spec s = h.spec; float mx = h.ox + s.x0() + s.w / 2, mz = h.oz + s.zf() + s.d / 2; decke.transform.setToTranslation(mx, h.oy + HouseBuilder.H + .1f, mz).scale(s.w, 1, s.d); ctx.batch.render(decke, stubenlicht); ctx.batch.flush();
+            for (int i = 1; i * 3.4f < s.w - 1; i++) { balken.transform.setToTranslation(mx - s.w / 2 + i * 3.4f, h.oy + HouseBuilder.H + .02f, mz).scale(.2f, .18f, s.d); ctx.batch.render(balken, stubenlicht); ctx.batch.flush(); }
+        }
     }
 
+    /** Steht die Kamera in einem meiner Häuser? Dann gilt die Belichtung für Räume. */
+    public boolean kameraDrin(Vector3 c) { if (unten != null || etage != null) return true; for (Home h : homes) if (h.spec != null && h.center.dst2(c) < 60 * 60 && c.y < h.oy + 9 && inside(h, c)) return true; return false; }
+    /** Abends brennen nur die Lampen: etwas dunkler und wärmer. */
+    private void stubenlicht(float nacht) {
+        ((com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute) stubenlicht.get(com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute.AmbientLight)).color.set(MathUtils.lerp(.64f, .56f, nacht), MathUtils.lerp(.63f, .51f, nacht), MathUtils.lerp(.61f, .43f, nacht), 1);
+        stubenSonne.color.set(MathUtils.lerp(.36f, .3f, nacht), MathUtils.lerp(.35f, .27f, nacht), MathUtils.lerp(.33f, .22f, nacht), 1);
+    }
+    private com.badlogic.gdx.graphics.g3d.ModelInstance decke, balken;
     /** Villen für die Fernsicht. */
     public void fern(java.util.function.Consumer<com.badlogic.gdx.graphics.g3d.ModelInstance> c) { for (Home h : homes) if (h.spec != null) { if (h.inst != null) c.accept(h.inst); if (h.roofInst != null) c.accept(h.roofInst); } }
     @Override
     public void render3d(GameWorld w, RenderContext ctx) {
         MarkerRenderer mr = MarkerRenderer.get();
-        Vector3 pp = w.player.pos;
+        Vector3 pp = w.player.pos; stubenlicht(MathUtils.clamp(Math.abs(w.dayTime - 13) - 6, 0, 1));
         if (unten != null) { if (hallenBild != null) ctx.batch.render(hallenBild, stubenlicht); return; }
         if (raumBild != null) ctx.batch.render(raumBild, stubenlicht);
         if (etage != null && etage.art == Etagen.LABOR) return;
