@@ -37,7 +37,7 @@ public final class Restaurant implements GameSystem {
     public Vector3 tuer() { return new Vector3(X, 0, Z + 4); }
     public boolean kann(int g) { return (gerichte >> g & 1) == 1; }
     /** Umsatz pro Minute ohne mich. */
-    public int umsatz() { return !mein ? 0 : Math.round((stab[0] * 26 + stab[1] * 18 + stab[2] * 9) * (.5f + sterne * .42f) * (1 + Integer.bitCount(gerichte) * .06f) * (kaese > 0 ? 1.4f : 1)); }
+    public int umsatz() { return !mein ? 0 : Math.round((stab[0] * 26 + stab[1] * 18 + stab[2] * 9) * (.5f + sterne * .42f) * (1 + Integer.bitCount(gerichte) * .06f) * (kaese > 0 ? 1.4f : 1) * 1.6f); }
     public int lohn(int i) { return new int[]{9000, 5000, 3000}[i] * (stab[i] + 1); }
 
     @Override public void update(GameWorld world, float dt) {

@@ -31,7 +31,7 @@ public final class Berufe {
             "Den IC 7 selber fahren: GAS halten, rechtzeitig BREMSE, genau am Perron stehen bleiben. Drei Bahnhöfe.",
             "Mit dem Heli drei Fahrgäste abholen und absetzen. Sanft landen gibt Trinkgeld.",
             "Fünf Leute mit dem Boot aus dem Wasser holen, bevor ihnen kalt wird."};
-    public static final String[] LOHN = {"CHF 1020", "CHF 1000", "CHF 640", "CHF 1200", "CHF 150 PRO FAHRT", "CHF 1100", "CHF 900", "CHF 950", "CHF 450", "CHF 1000", "CHF 100 BIS 400", "BIS CHF 500", "BIS CHF 1800", "BIS CHF 2100", "CHF 1500"};
+    public static final String[] LOHN = {"CHF 1020", "CHF 1000", "CHF 640", "CHF 1200", "CHF 150 PRO FAHRT", "CHF 1100", "CHF 900", "CHF 950", "CHF 450", "CHF 1000", "CHF 100 BIS 400", "BIS CHF 500", "BIS CHF 1800", "BIS CHF 2100", "CHF 950"};
     public static final int[] ICON = {Icons.MISSION, Icons.TAXI, Icons.SCHATZ, Icons.MAP + 3, Icons.MAP + 2, Icons.AUTO, Icons.WETTER, Icons.KAMERA, Icons.MAP + 35, Icons.AUFTRAG, Icons.TAXI, Icons.PIZZA, Icons.EINSATZ, Icons.FLUG, Icons.MAP + 2};
     public static final int[] FARBE = {0xc02a1c, 0x2a5ab0, 0xc4681c, 0x2a3f9c, 0xb8362f, 0xb5651f, 0x4a7a9a, 0x7a3a8a, 0x2f8a4c, 0x7a5a34, 0xc9a51c, 0xb8472a, 0xa81c26, 0x3a78b0, 0x1c6a8a};
 

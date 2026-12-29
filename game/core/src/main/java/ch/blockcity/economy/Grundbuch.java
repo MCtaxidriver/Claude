@@ -65,7 +65,7 @@ public final class Grundbuch implements GameSystem {
                 int cx = CityMap.cellOf(p.pos.x), cz = CityMap.cellOf(p.pos.z), h = (cx * 7919 ^ cz * 104729) & 1023;
                 o.id = p.type + "@" + cx + "." + cz;
                 o.preis = Math.round((Integer) t[2] * (.8f + h / 1023f * .5f) / 500) * 500;
-                o.ertrag = Math.max(1, Math.round(o.preis * .0021f));
+                o.ertrag = Math.max(1, Math.round(o.preis * .0034f));
                 dazu(o);
             }
         }

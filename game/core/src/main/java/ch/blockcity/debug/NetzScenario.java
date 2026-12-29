@@ -228,6 +228,7 @@ final class NetzScenario {
             case "kacheln" -> { int x0 = Integer.parseInt(b[1]), z0 = Integer.parseInt(b[2]), x1 = Integer.parseInt(b[3]), z1 = Integer.parseInt(b[4]);
                 for (int z = z0; z <= z1; z++) { StringBuilder l = new StringBuilder("[KACHEL] " + z + " "); for (int x = x0; x <= x1; x++) { float px = (x + .5f) * 8, pz = (z + .5f) * 8; l.append((char) ('A' + w.city.tile(x, z))); com.badlogic.gdx.math.Vector3 q = new com.badlogic.gdx.math.Vector3(px, w.groundHeight(px, pz, 40), pz); l.append(w.city.resolveCircle(q, 1.1f, null) ? '#' : '.'); l.append(String.format("%02.0f ", w.city.boden(px, pz))); } System.out.println(l); } }
             case "ein" -> { Vehicle best = null; for (Vehicle v : w.vehicles) if (!v.display && !v.removed && Math.abs(v.pos.y - w.player.pos.y) < 2 && (best == null || v.pos.dst2(w.player.pos) < best.pos.dst2(w.player.pos))) best = v; w.player.enterVehicle(w, best); }
+            case "bilanz" -> geldprobe(w);
             case "alleinstellen" -> { // jedes Fahrzeug vom Handy aus einstellen und wieder holen
                 var hs = ch.blockcity.home.HomeSystem.get(w); var es = ch.blockcity.economy.EconomySystem.get(w); for (var h : hs.homes) h.owned = true; int gut = 0, zahl = 0; float px = w.player.pos.x, pz = w.player.pos.z;
                 String[] art = {"compact", "sedan", "wagon", "sports", "supercar", "luxury", "suv", "pickup", "van", "truck", "bus", "taxi", "police", "ambulance", "firetruck", "motorbike", "scooter", "sportbike", "tornado", "gletscher", "armee", "panzer", "traktor", "schlitten", "flink", "kurier", "brise", "grat", "ferien", "keil"};
@@ -425,4 +426,22 @@ final class NetzScenario {
     }
     /** Alles nach dem Namen des Befehls, mit Doppelpunkten verbunden. */
     private static String rest(String[] b) { return String.join(":", java.util.Arrays.copyOfRange(b, 1, b.length)); }
+
+    /** Lässt Börse, Keller, Geschäfte und Firma im Zeitraffer laufen und schreibt auf, was sie wirklich bringen. */
+    private static void geldprobe(GameWorld w) {
+        var g = ch.blockcity.economy.Grundbuch.get(w); long preis = 0, roh = 0, voll = 0, kosten = 0; int n = 0; for (var o : g.alle()) { n++; preis += o.preis; roh += g.ertrag(o); int alt = o.stufe; double k = o.preis; for (int s = 1; s < 10; s++) { o.stufe = s; k += g.ausbauPreis(o); } o.stufe = 10; voll += g.ertrag(o) * 2L; kosten += (long) k; o.stufe = alt; }
+        System.out.printf("[BILANZ] Geschäfte %d, Preis %d, pro Minute %d, voll ausgebaut mit allen Strassen %d für %d%n", n, preis, roh, voll, kosten);
+        var b = ch.blockcity.economy.Boerse.get(w); var m = ch.blockcity.economy.Markt.get(w); int alt = w.money;
+        for (int art = 0; art < 2; art++) { double log = 0; int h = 60; for (int s = 0; s < h; s++) { w.money = 1000000; int pos = -1, alter = 0; double kauf = 0; for (int t = 0; t < 720; t++) {
+            String vor = b.nachricht; float[] k0 = b.kurs.clone(); m.update(w, 5); b.update(w, 0); int sprung = -1; for (int i = 0; i < k0.length; i++) if (b.kurs[i] > k0[i] * 1.035f) sprung = i;
+            if (art == 0) { if (pos >= 0 && ++alter >= 8) { b.verkaufen(pos, 0); pos = -1; } if (pos < 0 && sprung >= 0 && b.kaufen(sprung, 0)) { pos = sprung; alter = 0; } }
+            else { if (pos >= 0 && b.kurs[pos] >= kauf * 1.12) { b.verkaufen(pos, 0); pos = -1; } if (pos < 0) { int q = 0; float[] basis = {120, 48, 85, 420, 210, 18, 310, 95, 260, 540, 64}; for (int i = 1; i < 11; i++) if (b.kurs[i] / basis[i] < b.kurs[q] / basis[q]) q = i; if (b.kurs[q] < basis[q] * .87f && b.kaufen(q, 0)) { pos = q; kauf = b.kurs[q]; } } }
+            b.update(w, 5); } if (pos >= 0) b.verkaufen(pos, 0); log += Math.log(Math.max(1, w.money) / 1e6); w.wantedLevel = 0; }
+            System.out.printf("[BILANZ] Börse, %s: %.2f %% pro Minute%n", art == 0 ? "Meldungen nachlaufen" : "billig kaufen, teuer verkaufen", (Math.exp(log / h / 60) - 1) * 100); }
+        var k = ch.blockcity.betrieb.Hinterzimmer.get(w); w.money = 2000000000; k.kaufen(); float px = w.player.pos.x, pz = w.player.pos.z;
+        for (int stufe : new int[]{1, 4, 8}) { while (k.stufe < stufe) k.ausbauen(); for (int wer = 0; wer < 3; wer++) for (int schmier = 0; schmier < 2; schmier++) { k.hitze = 0; k.zu = 0; k.lager = 0; w.money = 100000000; int min = 0, fallen = 0, razzien = 0, nein = 0;
+            for (int r = 0; r < 200; r++) { for (int t = 0; t < 480; t++) k.update(w, .5f); min += 4; if (schmier == 1 && k.hitze > .3f) k.schmieren(); w.wantedLevel = 0; w.player.pos.set(px, w.groundHeight(px, pz, 1), pz); boolean zu = k.zu > 0; if (k.verkaufen(wer) != null) { nein++; continue; } k.debug("hin"); for (int t = 0; t < 6; t++) k.update(w, .3f); if (w.wantedLevel > 0) { fallen++; min += 2; } if (k.zu > 0 && !zu) razzien++; }
+            System.out.printf("[BILANZ] Keller Stufe %d, Kunde %d%s: %d pro Minute, Fallen %d, Razzien %d, nicht verkauft %d%n", stufe, wer, schmier == 1 ? " mit Schmieren" : "", (w.money - 100000000) / min, fallen, razzien, nein); } }
+        w.wantedLevel = 0; w.money = alt; w.player.pos.set(px, w.groundHeight(px, pz, 1), pz); System.out.println("[BILANZ] fertig");
+    }
 }

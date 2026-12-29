@@ -47,7 +47,7 @@ public final class BoersenApp extends PhoneApp {
         if (id == BLATT) { blatt = 1 - blatt; return; }
         if (id >= LOS) { say(b.los(id == LOS ? 1 : 20) ? "Viel Glück!" : "Zu wenig Geld", 2); return; }
         if (id >= MENGE) { menge = id - MENGE; return; }
-        if (id >= VERKAUF) { int g = b.verkaufen(id - VERKAUF, STUFE[menge]); say(g > 0 ? "Verkauft für CHF " + g : "Davon hast du keine", 2); return; }
-        say(b.kaufen(id, STUFE[menge]) ? "Gekauft" : "Zu wenig Geld", 2);
+        if (id >= VERKAUF) { int g = b.verkaufen(id - VERKAUF, STUFE[menge]); say(g > 0 ? "Verkauft für CHF " + g + ", 1 % Gebühr ist weg" : "Davon hast du keine", 2); return; }
+        say(b.kaufen(id, STUFE[menge]) ? "Gekauft, 1 % Gebühr" : b.stueck[id] >= Boerse.HOECHSTENS ? "Mehr als 10 % einer Firma verkauft dir niemand" : "Zu wenig Geld", 2);
     }
 }

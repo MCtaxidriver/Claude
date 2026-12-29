@@ -26,7 +26,7 @@ public class EconomySystem implements GameSystem {
         CityMap.PointOfInterest poi;
         Prop(String id, String name, String desc, int price, int income, int cx, int cz) { this(id, name, desc, price, income, 0, 0, 0); this.cx = cx; this.cz = cz; }
         Prop(String id, String name, String desc, int price, int income, float fx, float fz, int side) {
-            this.id = id; this.name = name; this.desc = desc; this.price = price; this.income = income; this.fx = fx; this.fz = fz; this.side = side;
+            this.id = id; this.name = name; this.desc = desc; this.price = price; this.income = Math.round(income * 1.6f); this.fx = fx; this.fz = fz; this.side = side;
         }
     }
 

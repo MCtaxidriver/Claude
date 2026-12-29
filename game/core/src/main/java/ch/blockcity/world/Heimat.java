@@ -175,7 +175,7 @@ public final class Heimat implements GameSystem, Hud.Overlay {
                 runde++; boolean ja = ab < breite; wurf = 0;
                 if (ja) { gut++; meldung = "APFEL GETROFFEN"; } else meldung = ab < breite * 2.2f ? "DAS WAR DAS OHR. TUT STROH WEH?" : zuSpaet ? "EINGESCHLAFEN?" : "DANEBEN. DER VOGT LACHT.";
                 AudioSystem.play(w, "dart", 1); pause = 1.7f;
-                if (runde >= 5) { warten = true; int geld = gut * 80 + (gut == 5 ? 600 : 0); if (geld > 0) w.addMoney(geld, null); w.toast(gut == 5 ? "Fünf Äpfel! Der Vogt reist freiwillig ab. CHF " + geld : gut + " von 5 Äpfeln, CHF " + geld, 5, gut > 2 ? GRUEN : GOLD); } else neuerZeiger();
+                if (runde >= 5) { warten = true; int geld = gut * 50 + (gut == 5 ? 300 : 0); if (geld > 0) w.addMoney(geld, null); w.toast(gut == 5 ? "Fünf Äpfel! Der Vogt reist freiwillig ab. CHF " + geld : gut + " von 5 Äpfeln, CHF " + geld, 5, gut > 2 ? GRUEN : GOLD); } else neuerZeiger();
             }
             default -> {
                 float q = 1 - Math.min(1, ab * 2);
@@ -183,7 +183,7 @@ public final class Heimat implements GameSystem, Hud.Overlay {
                 else {
                     float d = Math.round((1.2f + 3 * ersterWert * (.35f + .65f * q)) * 100) / 100f; ziel = d; wurf = 0; pause = 2.8f; warten = true;
                     boolean neu = d > weit; if (neu) { weit = d; merken(); }
-                    meldung = String.valueOf(d).replace('.', ',') + " METER"; int geld = Math.round(d * 60) + (neu ? 150 : 0); w.addMoney(geld, null);
+                    meldung = String.valueOf(d).replace('.', ',') + " METER"; int geld = Math.round(d * 40) + (neu ? 150 : 0); w.addMoney(geld, null);
                     w.toast((d > 4 ? "Weltklasse! " : d > 3 ? "Stark! " : "Der Rücken meldet sich. ") + (neu ? "Neuer Rekord. " : "") + "CHF " + geld, 5, neu ? GRUEN : GOLD);
                     AudioSystem.play(w, "schwung_schwer", 1);
                 }

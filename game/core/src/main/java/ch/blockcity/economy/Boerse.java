@@ -11,7 +11,9 @@ import com.badlogic.gdx.math.MathUtils;
 public final class Boerse implements GameSystem {
     public static final String PREFS = "blockcity-boerse";
     public static final String[] FIRMA = {"BRÜNIG MOTOREN", "KÄSE UNION", "ALPENBAHN", "FALKE AEROSPACE", "SEEBURG BANK", "NEBEL ENERGIE", "SILIZIA CHIPS", "MORGARTEN WEHR", "RHYTAL PHARMA", "ZIFFERWERK UHREN", "EIGER SOFTWARE"};
-    private static final float[] BASIS = {120, 48, 85, 420, 210, 18, 310, 95, 260, 540, 64}, UNRUHE = {.012f, .006f, .008f, .026f, .01f, .04f, .022f, .014f, .01f, .012f, .02f};
+    private static final float[] BASIS = {120, 48, 85, 420, 210, 18, 310, 95, 260, 540, 64}, UNRUHE = {.0072f, .0036f, .0048f, .0156f, .006f, .024f, .0132f, .0084f, .006f, .0072f, .012f};
+    /** Gebühr beim Kaufen und beim Verkaufen. Ohne sie wäre ständiges Hin und Her die beste Geldquelle im Spiel. */
+    public static final float GEBUEHR = .01f;
     /** Dividende pro Spieltag, Anteil vom Kurs. */
     public static final float[] DIVIDENDE = {.01f, .02f, .015f, 0, .018f, 0, .004f, .02f, .016f, .012f, 0};
     /** Branche nach {@link Markt}, -1 ist die Bank. */
@@ -47,12 +49,12 @@ public final class Boerse implements GameSystem {
         p.putInteger("lose", lose); p.putInteger("jackpot", jackpot); p.putInteger("serie", serie); p.putInteger("tag", letzterTag); p.flush();
     }
 
-    public int preis(int i, int n) { return (int) Math.min(GameWorld.MAX_GELD, Math.ceil((double) kurs[i] * n)); }
+    public int preis(int i, int n) { return (int) Math.min(GameWorld.MAX_GELD, Math.ceil((double) kurs[i] * n * (1 + GEBUEHR))); }
     public long depot() { long s = 0; for (int i = 0; i < N; i++) s += (long) (kurs[i] * stueck[i]); return s; }
     /** Kauft n Stück, bei n = 0 so viele wie möglich. */
     public boolean kaufen(int i, int n) {
-        if (n == 0) n = (int) Math.min(1000000, w.money / Math.max(1, Math.ceil(kurs[i])));
-        n = Math.min(n, 1000000 - stueck[i]);
+        if (n == 0) n = (int) Math.min(HOECHSTENS, w.money / Math.max(1, kurs[i] * (1 + GEBUEHR) + .01f));
+        n = Math.min(n, HOECHSTENS - stueck[i]);
         if (n <= 0 || w.money < preis(i, n)) return false;
         w.money -= preis(i, n);
         if (Markt.get(w).insider(i)) { heissPreis[i] = (heissPreis[i] * heiss[i] + kurs[i] * n) / (heiss[i] + n); heiss[i] += n; }
@@ -63,7 +65,7 @@ public final class Boerse implements GameSystem {
         if (n == 0) n = stueck[i];
         n = Math.min(n, stueck[i]);
         if (n <= 0) return 0;
-        int g = (int) Math.min(GameWorld.MAX_GELD, (double) kurs[i] * n * .995); // halbes Prozent Gebühr
+        int g = (int) Math.min(GameWorld.MAX_GELD, (double) kurs[i] * n * (1 - GEBUEHR));
         stueck[i] -= n; w.addMoney(g, FIRMA[i] + " verkauft");
         if (g - einstand[i] * n > 50000) ch.blockcity.missions.Achievements.gib(w, "Börsenfuchs");
         int h = Math.min(n, heiss[i]);
@@ -74,12 +76,12 @@ public final class Boerse implements GameSystem {
         return g;
     }
     public static final int LOSPREIS = 100;
-    public boolean los(int n) { if (!w.spendMoney(LOSPREIS * n, "Lotto")) return false; lose += n; jackpot = Math.min(50000000, jackpot + 60 * n); sichern(); return true; }
+    public boolean los(int n) { if (!w.spendMoney(LOSPREIS * n, "Lotto")) return false; lose += n; jackpot = Math.min(50000000, jackpot + 5 * n); sichern(); return true; }
 
     /** Was von einer bekannten Meldung zu erwarten ist, für die Aufsicht. */
     private final float[] stoesse = new float[N];
-    /** Kurssprung durch eine Meldung. */
-    public void stoss(int i, float staerke) { trend[i] += staerke * (.25f + UNRUHE[i] * 8); schreiben(i, 1 + staerke * .5f); }
+    /** Kurssprung durch eine Meldung. Fast alles passiert sofort, wer erst danach kauft, ist zu spät. */
+    public void stoss(int i, float staerke) { trend[i] += staerke * (.05f + UNRUHE[i]); schreiben(i, 1 + staerke * .9f); }
     /** Alle Firmen einer Branche. */
     public void branche(int sektor, float staerke) { for (int i = 0; i < N; i++) if (SEKTOR[i] == sektor) stoss(i, staerke); }
     /** Zinsschritt: Banken freuen sich über hohe Zinsen, alle anderen nicht. */
@@ -89,7 +91,8 @@ public final class Boerse implements GameSystem {
     private float fair(int i) { Markt m = Markt.get(w); return m == null ? BASIS[i] : BASIS[i] * (SEKTOR[i] < 0 ? .8f + m.leitzins * .12f : (float) Math.pow(m.nachfrage[SEKTOR[i]], .8)); }
     /** Börsenwert einer Firma, für Übernahmen. */
     public long wert(int i) { return (long) (kurs[i] * AKTIEN); }
-    public static final int AKTIEN = 400000;
+    /** Mehr als zehn Prozent einer Firma verkauft mir niemand, sonst wächst grosses Geld von allein ins Endlose. */
+    public static final int AKTIEN = 400000, HOECHSTENS = AKTIEN / 10;
     @Override public void update(GameWorld world, float dt) {
         if ((takt -= dt) <= 0) {
             takt = 5;

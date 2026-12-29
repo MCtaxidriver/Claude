@@ -9,7 +9,7 @@ public class Immobilien implements GameSystem {
     public static final String[] NAMES = {"MIETWOHNUNG ALTSTADT", "MIET-LOFT BAHNHOF", "FERIENVILLA SEE", "MIET-PENTHOUSE", "EINKAUFSZENTRUM", "HOTEL AM STRAND",
             "ALTBAU SEEBURG", "LAGERHALLE EISENAU", "FERIENHOF KORNRIED", "CHALETS SCHNEEHORN", "BÜROTURM HOCHWIL", "RENNSTRECKE KURVENTAL"};
     public static final int[] PRICE = {25000, 60000, 120000, 200000, 300000, 400000, 45000, 90000, 150000, 250000, 600000, 900000};
-    public static final int[] INCOME = {1050, 2500, 5000, 8300, 12500, 16700, 1900, 3750, 6250, 10400, 25000, 37500}; // pro Spieltag (20 min), amortisiert in ca. 8 h wie die Geschäfte
+    public static final int[] INCOME = {1700, 4000, 8000, 13300, 20000, 26700, 3000, 6000, 10000, 16700, 40000, 60000}; // pro Spieltag (20 min), amortisiert in ca. 5 h wie die Geschäfte
     public static final int N = NAMES.length;
 
     private final GameWorld world;

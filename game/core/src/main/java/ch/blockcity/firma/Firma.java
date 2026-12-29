@@ -30,8 +30,10 @@ public final class Firma implements GameSystem {
 
     // ---------------------------------------------------------------- Tabellen
     public static final int STUFEN = 10, GRUENDUNG = 50000; private static final float BAUZEIT = 20;
-    /** Auszahlung pro Minute je Stufe und Preis, um auf diese Stufe zu kommen. */
-    private static final int[] GEWINN = {0, 300, 700, 1500, 3000, 6000, 12000, 25000, 50000, 100000, 200000}, AUSBAU = {0, 0, 10000, 25000, 60000, 130000, 280000, 600000, 1300000, 2800000, 6000000};
+    /** Jede weitere Firma kostet mehr, sonst wäre viermal klein anfangen immer besser als eine grosse. */
+    private static final int[] GRUENDEN = {GRUENDUNG, 150000, 400000, 1000000};
+    /** Auszahlung pro Minute je Stufe und Preis, um auf diese Stufe zu kommen. Ein Ausbau ist unten nach 25 Minuten bezahlt, ganz oben nach zwei Stunden. */
+    private static final int[] GEWINN = {0, 300, 700, 1400, 2600, 4500, 7500, 12000, 19000, 29000, 42000}, AUSBAU = {0, 0, 10000, 25000, 55000, 110000, 200000, 350000, 620000, 1000000, 1600000};
     /** Ein Produkt je Stufe, vom ersten Versuch bis zum Traum. Reihenfolge wie {@link Markt#BRANCHE}. */
     public static final String[][] PRODUKT = {
             {"SENSORCHIP", "WECKERCHIP", "SPEICHERCHIP", "GRAFIKCHIP", "PROZESSOR 7 NM", "ROBOTERHIRN", "KI CHIP 3 NM", "LICHTCHIP", "MONDCHIP", "QUANTENCHIP"},
@@ -131,7 +133,9 @@ public final class Firma implements GameSystem {
     public boolean anwesend(Teilhaber t) { return t == ich() || da(t) != null || gastgeber != 0 && t == teilhaber.first(); }
 
     /** Was mir zum Gründen fehlt. Die Bank leiht es mir nur, wenn meine Kreditlimite reicht, also ab CHF 25'000 eigenem Geld. */
-    public int fehlt() { return Math.max(0, GRUENDUNG - w.money); }
+    public int fehlt() { return Math.max(0, gruendung() - w.money); }
+    /** Was die nächste Firma kostet. */
+    public int gruendung() { return GRUENDEN[Math.min(PLAETZE - 1, meineFirmen())]; }
     public boolean bezahlbar() { return fehlt() == 0 || (long) Markt.get(w).kredit + fehlt() <= Markt.get(w).kreditLimite(); }
 
     /** So viel eigenes Geld brauche ich noch, bis die Bank den Rest leiht. */
@@ -139,7 +143,7 @@ public final class Firma implements GameSystem {
 
     // ---------------------------------------------------------------- Die drei Dinge, die ich tun kann
     public boolean gruenden(int v, int h, int farbe, int sektor, int platz) {
-        if (da || !bezahlbar()) return false; if (fehlt() > 0 && !Markt.get(w).aufnehmen(fehlt())) return false; if (!w.spendMoney(GRUENDUNG, "Firma gegründet")) return false;
+        if (da || !bezahlbar()) return false; if (fehlt() > 0 && !Markt.get(w).aufnehmen(fehlt())) return false; if (!w.spendMoney(gruendung(), "Firma gegründet")) return false;
         if (meineFirmen() == 0) erste(w).minute = 60; leer(); da = true; stufe = 1; vorne = v; hinten = h; name = stil(v, h); this.farbe = farbe; this.sektor = sektor; this.platz = platz;
         Teilhaber t = new Teilhaber(); t.name = meinName(); t.anteil = 1; teilhaber.add(t);
         w.toast(name + " ist gegründet und bringt dir CHF " + gewinn() + " pro Minute.", 6, GOLD); AudioSystem.play(w, "erfolg", 1);

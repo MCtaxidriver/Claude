@@ -28,12 +28,12 @@ import com.badlogic.gdx.math.Vector3;
  */
 public final class Hinterzimmer implements GameSystem, Hud.Overlay {
     public static final String PREFS = "blockcity_schwarz"; public static final int KAUF = 12000, STUFEN = 8;
-    /** Was die Ware pro Minute wert ist. Etwas weniger als eine Firma derselben Stufe, dafür billiger im Aufbau. */
-    private static final int[] WERT = {0, 260, 600, 1300, 2600, 5200, 10400, 21000, 42000}, AUSBAU = {0, 0, 7000, 18000, 42000, 90000, 200000, 430000, 900000};
+    /** Was die Ware pro Minute wert ist. Billiger im Aufbau als eine Firma und schneller bezahlt, dafür muss ich fahren und oben ist früher Schluss. */
+    private static final int[] WERT = {0, 260, 520, 1000, 1900, 3400, 5800, 9200, 14000}, AUSBAU = {0, 0, 9000, 22000, 50000, 110000, 230000, 430000, 800000};
     public static final String[] WARE = {"", "Plastikuhren", "Uhren mit Goldrand", "Fast echte Handtaschen", "Autogramme", "Gemälde, noch feucht", "Vasen von gestern", "Kronjuwelen aus Glas", "Der Mond, in Teilen"};
     /** Wer kauft: Name, Faktor, Risiko, Weg in Metern. */
     public static final String[] KUNDE = {"TOURISTENBUS", "HERR IM REGENMANTEL", "GROSSKUNDE"}; public static final float[] FAKTOR = {1.5f, 2.4f, 3.6f}, RISIKO = {.03f, .1f, .22f}, HITZE = {.08f, .14f, .24f}; private static final int[] WEG = {220, 420, 650};
-    private static final float MINUTEN = 4; // so viele Minuten Arbeit passen ins Lager
+    private static final float KURIER = .45f, MINUTEN = 4; // so viele Minuten Arbeit passen ins Lager
     private static final Color GOLD = new Color(1, .85f, .3f, 1), GRUEN = new Color(.45f, 1, .6f, 1), ROT = new Color(1, .45f, .4f, 1);
     private final GameWorld w; private final Preferences p; public boolean mein, kurier; public int stufe; public float lager, hitze, zu; private float topf, spar;
     /** Laufender Verkauf: Kunde, Wert, Zeit. */
@@ -50,12 +50,12 @@ public final class Hinterzimmer implements GameSystem, Hud.Overlay {
     public int voll() { return Math.round(MINUTEN * WERT[stufe]); }
     public int zahlt(int k) { return Math.round(ware() * FAKTOR[k] / 10) * 10; }
     public float risiko(int k) { return Math.min(.75f, RISIKO[k] + hitze * .2f); }
-    public int proMinute() { return mein && kurier && zu <= 0 ? Math.round(wert() * .62f / 10) * 10 : 0; }
-    public int kurierPreis() { return Math.max(4000, wert() * 12); }
+    public int proMinute() { return mein && kurier && zu <= 0 ? Math.round(wert() * KURIER / 10) * 10 : 0; }
+    public int kurierPreis() { return Math.max(4000, wert() * 25 / 500 * 500); }
     public int ausbauPreis() { return stufe >= STUFEN ? 0 : AUSBAU[stufe + 1]; }
     public int nachher() { return stufe >= STUFEN ? wert() : WERT[stufe + 1]; }
-    /** Volle Hitze kostet so viel, wie der Keller in einer Minute herstellt. Selber verkaufen soll sich klar lohnen. */
-    public int schmierPreis() { return Math.max(50, Math.round(wert() * hitze / 10) * 10); }
+    /** Volle Hitze kostet so viel, wie der Keller in zwei Minuten herstellt. Selber verkaufen soll sich klar lohnen. */
+    public int schmierPreis() { return Math.max(50, Math.round(wert() * 2 * hitze / 10) * 10); }
 
     // ---------------------------------------------------------------- Knöpfe
     public boolean kaufen() { if (mein || !w.spendMoney(KAUF, "Keller mit Hinterausgang")) return false; mein = true; stufe = 1; lager = 1.5f; hitze = 0; merke(); AudioSystem.play(w, "cash", 1); return true; }
@@ -74,9 +74,9 @@ public final class Hinterzimmer implements GameSystem, Hud.Overlay {
 
     // ---------------------------------------------------------------- Ablauf
     @Override public void update(GameWorld world, float dt) {
-        if (!mein) return; float min = dt / 60; hitze = Math.max(0, hitze - .055f * min);
+        if (!mein) return; float min = dt / 60; hitze = Math.max(0, hitze - .03f * min);
         if (zu > 0) { zu -= dt; if (zu <= 0) { zu = 0; w.toast("Der Keller läuft wieder. Die Polizei hat alle Uhren für echt gehalten.", 5, GRUEN); } }
-        else if (kurier) { topf += wert() * .62f * min; if (topf >= 50 && (spar += dt) > 4) { spar = 0; int g = (int) topf; topf -= g; w.addMoney(g, null); } }
+        else if (kurier) { topf += wert() * KURIER * min; if (topf >= 50 && (spar += dt) > 4) { spar = 0; int g = (int) topf; topf -= g; w.addMoney(g, null); } }
         if (zu <= 0) lager = Math.min(MINUTEN, lager + min * (kurier ? .6f : 1));
         if ((erinnern -= dt) <= 0) { erinnern = 20; merke(); if (lager >= MINUTEN && !erklaert && kunde < 0) { erklaert = true; w.toast("Dein Keller ist voll. Handy, GESCHÄFTE, SCHWARZMARKT.", 5, GOLD); } if (lager < 1) erklaert = false; }
         if (kunde < 0) return; frist -= dt; var c = w.player; if (c.dead) { w.toast("Der Koffer ist weg. Der Kunde auch.", 4, ROT); schluss(); return; } if (frist <= 0) { w.toast("Der Kunde ist gegangen. Die Ware liegt wieder im Keller.", 4, ROT); lager = Math.min(MINUTEN, summe / FAKTOR[kunde] / wert()); schluss(); return; }
