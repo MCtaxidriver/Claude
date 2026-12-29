@@ -5,10 +5,9 @@ import ch.blockcity.city.CityMap;
 import ch.blockcity.ui.Hud;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
-/** HUD der Polizei: blinkende Sterne beim Untertauchen, grosse Meldungen "VERHAFTET" / "Fahndung eingestellt". */
+/** HUD der Polizei: blinkende Sterne beim Untertauchen, grosse Meldungen "VERHAFTET". */
 public class PoliceHud implements Hud.Overlay {
     private PoliceHud() {}
 
@@ -26,13 +25,12 @@ public class PoliceHud implements Hud.Overlay {
             sh.setProjectionMatrix(hud.cam.combined);
             sh.begin(ShapeRenderer.ShapeType.Filled);
             sh.setColor(0.08f, 0.1f, 0.16f, 0.8f);
-            for (int i = 0; i < w.wantedLevel; i++) sh.circle(W - hud.safeX() - 0.53f * H - (20 + i * 18) * s, H - 40 * s, 9f * s, 14);
+            for (int i = 0; i < w.wantedLevel; i++) sh.circle(hud.moneyX() - (20 + i * 18) * s, H - 40 * s, 9f * s, 14);
             sh.end();
         }
         if (ws.searching && w.wantedLevel > 0 && !w.player.dead && hud.miniSize > 0) searchCircle(w, hud, ws);
         if (ws.arrestNotice > 0) big(hud, "VERHAFTET", W, H, ws.arrestNotice, ((int) (w.time * 6)) % 2 == 0 ? 0.3f : 1f,
                 0.35f, ((int) (w.time * 6)) % 2 == 0 ? 1f : 0.3f);
-        else if (ws.lostNotice > 0) big(hud, "Fahndung eingestellt", W, H, ws.lostNotice, 0.5f, 1f, 0.5f);
     }
 
     /** Roter, halbtransparenter Suchkreis auf der Minimap (auf deren Rand zugeschnitten). */
@@ -60,19 +58,12 @@ public class PoliceHud implements Hud.Overlay {
     }
 
     private void big(Hud hud, String text, float W, float H, float left, float r, float g, float b) {
-        BitmapFont f = hud.font;
-        float sx = f.getData().scaleX, sy = f.getData().scaleY;
-        f.getData().setScale(sx * 2.4f, sy * 2.4f);
-        float a = Math.min(1f, left * 2f);
+        float a = Math.min(1f, left * 2f), o = 2.5f * hud.scale;
         hud.batch.setProjectionMatrix(hud.cam.combined);
         hud.batch.begin();
-        hud.layout.setText(f, text);
-        f.setColor(0, 0, 0, a * 0.8f);
-        f.draw(hud.batch, text, (W - hud.layout.width) / 2 + 3, H * 0.62f - 3);
-        f.setColor(r, g, b, a);
-        f.draw(hud.batch, text, (W - hud.layout.width) / 2, H * 0.62f);
+        hud.drawText(text, W / 2 + o, H * 0.62f - o, 2.4f, farbe.set(0, 0, 0, a * 0.8f), 1);
+        hud.drawText(text, W / 2, H * 0.62f, 2.4f, farbe.set(r, g, b, a), 1);
         hud.batch.end();
-        f.getData().setScale(sx, sy);
-        f.setColor(1, 1, 1, 1);
     }
+    private final com.badlogic.gdx.graphics.Color farbe = new com.badlogic.gdx.graphics.Color();
 }

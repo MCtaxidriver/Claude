@@ -98,6 +98,7 @@ public final class Glanz {
             #if defined(specularColorFlag) && defined(fogFlag) && defined(lightingFlag)
             uniform float u_fein;
             uniform float u_nachts;
+            uniform HIGH float u_rand;
             //FENSTER//
             HIGH float zufall(HIGH vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 4375.85); }
             vec3 himmel(float hoch) { return mix(u_fogColor.rgb, u_fogColor.rgb * vec3(0.46, 0.7, 0.98), clamp(hoch * 1.7, 0.0, 1.0)); }
@@ -244,7 +245,10 @@ public final class Glanz {
                     float f = 0.07 + 0.78 * pow(1.0 - max(dot(n, blick), 0.0), 3.4);
                     vec3 r = reflect(-blick, n);
                     float kamm = (w1 + w2 * 0.7 + w3) * 0.05 * nah;
-                    return mix(farbe * (0.92 + kamm * 2.0) + kamm * 0.12 * sonne, spiegelbild(himmel(abs(r.y)), -v_lightSpecular.y, -n.xz * vec2(0.22, 0.45) * nah), f) + vec3(1.0, 0.9, 0.68) * pow(max(dot(r, v_sonne), 0.0), 90.0) * sonne * 0.9;
+                    vec3 meer = mix(farbe * (0.92 + kamm * 2.0) + kamm * 0.12 * sonne, spiegelbild(himmel(abs(r.y)), -v_lightSpecular.y, -n.xz * vec2(0.22, 0.45) * nah), f) + vec3(1.0, 0.9, 0.68) * pow(max(dot(r, v_sonne), 0.0), 90.0) * sonne * 0.9;
+                    // Gegen den Rand wird es das Meer der Fernsicht, sonst sieht man dort eine Kante
+                    if (u_rand > 0.0) { float h = max(blick.y, 0.0); meer = mix(meer, mix(farbe, himmel(h), 0.07 + 0.78 * pow(1.0 - h, 3.4)), smoothstep(0.5, 0.97, weit / u_rand)); }
+                    return meer;
                 }
                 if (u_specularColor.r < -1.5) { // Lack: nur der Himmel und ein Lichtpunkt der Sonne
                     vec3 l = reflect(-blick, normal);

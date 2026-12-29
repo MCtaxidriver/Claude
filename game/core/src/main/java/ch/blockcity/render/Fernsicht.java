@@ -27,6 +27,8 @@ import com.badlogic.gdx.utils.ShortArray;
 final class Fernsicht {
     /** Eins durch die Strecke, nach der noch gut ein Drittel der Farbe übrig ist. 0 heisst: alter Nebel, der an der Sichtgrenze dicht ist. */
     static float dunst, nacht;
+    /** Ab dieser Entfernung zeichne ich, davor ist alles Sache der Stadt. 0 heisst: gerade keine Fernsicht. */
+    static float rand;
     static float dunst(float klar) { return 1 / (1900 * (float) Math.pow(klar, 2.9f)); }
     /** Fenster aus der Ferne, für den Boden der Stadt wie für die Kästen dieselben. */
     static final String FENSTER = """
@@ -152,12 +154,12 @@ final class Fernsicht {
 
     // ---------------------------------------------------------------- Bild
     void zeichnen(PerspectiveCamera c, Color himmel, Color ambient, Color sonne, Vector3 strahl, float sicht) {
-        if (dunst <= 0 || sicht * dunst > 4 || !wand.isCompiled() || !boden.isCompiled()) return;
+        rand = 0; if (dunst <= 0 || sicht * dunst > 4 || !wand.isCompiled() || !boden.isCompiled()) return;
         cam.position.set(c.position); cam.direction.set(c.direction); cam.up.set(c.up);
         cam.fieldOfView = c.fieldOfView; cam.viewportWidth = c.viewportWidth; cam.viewportHeight = c.viewportHeight;
         cam.near = 40; cam.far = Math.min(9000, 5 / dunst + 600);
         cam.update();
-        float nah = sicht - 14; int n = 0; Vector3 p = c.position;
+        float nah = rand = sicht - 14; int n = 0; Vector3 p = c.position;
         for (int i = 0; i < kasten.length; i++) {
             BoundingBox b = kasten[i]; if (b == null || !cam.frustum.boundsInFrustum(b)) continue;
             float dx = Math.max(p.x - b.min.x, b.max.x - p.x), dy = Math.max(p.y - b.min.y, b.max.y - p.y), dz = Math.max(p.z - b.min.z, b.max.z - p.z);

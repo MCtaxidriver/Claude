@@ -5,7 +5,6 @@ import ch.blockcity.ui.Hud;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.Gdx;
 
@@ -54,6 +53,9 @@ public class MenuPanel {
     int visibleRows;
     private final Color tmpC = new Color();
 
+    private static final float SCHRIFT = .75f;
+    private String umbruchText; private String[] umbruch = {}; private float umbruchBreit, umbruchGross;
+
     public MenuPanel(String title) { this.title = title; }
 
     public Item add(String label, String detail, Action action) {
@@ -80,8 +82,8 @@ public class MenuPanel {
         float textH = 0;
         float textW = pw - closeR * 2f - lh * 2;
         if (text != null && !text.isEmpty()) {
-            hud.layout.setText(hud.font, text, Color.WHITE, textW, Align.left, true);
-            textH = hud.layout.height + lh * 0.8f;
+            if (text != umbruchText || textW != umbruchBreit || hud.scale != umbruchGross) { umbruchText = text; umbruchBreit = textW; umbruchGross = hud.scale; umbruch = hud.umbrechen(text, SCHRIFT, textW); }
+            textH = umbruch.length * hud.textHeight(SCHRIFT) * 1.6f + lh * 0.8f;
         }
         float headerH = closeR * 2.4f + textH;
         float footerH = lh * 1.8f;
@@ -141,12 +143,9 @@ public class MenuPanel {
         hud.batch.begin();
         // Titel in Blockschrift
         hud.drawText(title, px + lh, py + ph - closeR * 0.45f, 1.5f, accent, 0);
-        hud.font.setColor(Color.WHITE);
-        hud.layout.setText(hud.font, "X");
-        hud.font.draw(hud.batch, "X", closeX - hud.layout.width / 2, closeY + hud.layout.height / 2);
+        hud.drawText("X", closeX, closeY + hud.textHeight(1.1f) / 2, 1.1f, tmpC.set(1, 1, 1, 1), 1);
         if (text != null && !text.isEmpty()) {
-            hud.font.setColor(0.92f, 0.92f, 0.88f, 1f);
-            hud.font.draw(hud.batch, text, px + lh, py + ph - closeR * 2.3f, textW, Align.left, true);
+            for (int i = 0; i < umbruch.length; i++) hud.drawText(umbruch[i], px + lh, py + ph - closeR * 2.3f - i * hud.textHeight(SCHRIFT) * 1.6f, SCHRIFT, tmpC.set(0.92f, 0.92f, 0.88f, 1f), 0);
         }
         for (int i = 0; i < visibleRows && i + scroll < items.size; i++) {
             Item it = items.get(i + scroll);
@@ -171,11 +170,9 @@ public class MenuPanel {
                 hud.drawText(it.sub, tx, ry + rowH * 0.5f, 0.6f, tmpC, 0);
             }
         }
-        hud.font.setColor(0.5f, 1f, 0.55f, 1f);
         String foot = footer != null ? footer : "Kontostand: " + MenuUi.chf(w.money);
-        hud.font.draw(hud.batch, foot, px + lh, py + lh * 1.2f);
+        hud.drawText(foot, px + lh, py + lh * 1.2f, SCHRIFT, tmpC.set(0.5f, 1f, 0.55f, 1f), 0);
         hud.batch.end();
-        hud.font.setColor(Color.WHITE);
     }
 
     /** Touch (y-oben). Gibt immer true zurück (Menü ist modal). */

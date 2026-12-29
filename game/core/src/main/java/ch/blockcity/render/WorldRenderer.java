@@ -221,6 +221,7 @@ public class WorldRenderer implements Disposable {
         if (himmel == null) himmel = new Himmel();
         float wetter = ch.blockcity.weather.WeatherSystem.dark;
         if (!luftbild && w.city.keller == null) himmel.zeichnen(ctx.cam, sky, gestirn, sun.color, nacht, Math.min(1, wetter * 1.3f), smooth(.3f, .9f, ch.blockcity.weather.WeatherSystem.fogMul));
+        Fernsicht.rand = 0;
         if (!ch.blockcity.innen.InnenSystem.kameraDrin && w.city.keller == null) {
             if (fern == null) fern = new Fernsicht(w.city, city);
             fern.zeichnen(ctx.cam, sky, ambient.color, sun.color, sun.direction, ctx.cam.far);

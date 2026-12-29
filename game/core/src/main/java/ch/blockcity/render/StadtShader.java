@@ -14,6 +14,7 @@ final class StadtShader extends DefaultShader {
         super.begin(camera, context);
         if (program.hasUniform("u_nachtlicht")) q.licht.setzen(program);
         if (program.hasUniform("u_fein")) program.setUniformf("u_fein", Glanz.aus || ch.blockcity.ui.Settings.quality <= 0 ? 0 : 1);
+        if (program.hasUniform("u_rand")) program.setUniformf("u_rand", Fernsicht.rand);
         if (program.hasUniform("u_dunst")) program.setUniformf("u_dunst", Fernsicht.dunst); if (program.hasUniform("u_nachts")) program.setUniformf("u_nachts", Fernsicht.nacht);
         if (program.hasUniform("u_wetter")) program.setUniformf("u_wetter", Nass.zeit, Nass.regen, Nass.tau);
         if (program.hasUniform("u_spiegelAn")) q.spiegel.setzen(program, context, camera);

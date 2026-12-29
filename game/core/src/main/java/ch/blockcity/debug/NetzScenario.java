@@ -173,6 +173,8 @@ final class NetzScenario {
             case "wo" -> System.out.printf("[WO] t=%.1f %.1f %.2f %.1f%n", t, w.player.pos.x, w.player.pos.y, w.player.pos.z);
             case "profil" -> { float x = Float.parseFloat(b[1]), z0 = Float.parseFloat(b[2]), z1 = Float.parseFloat(b[3]); StringBuilder q = new StringBuilder(); for (float z = z0; z <= z1; z += .5f) q.append(String.format("%.1f:%.2f/%.2f ", z, w.city.oben(x, z, 50), w.city.oben(x, z, 0))); System.out.println("[WO] " + q); }
             case "schwarz" -> System.out.println(ch.blockcity.betrieb.Hinterzimmer.get(w).debug(b[1]));
+            case "fenster" -> { var m = new ch.blockcity.economy.MenuPanel("Probefenster"); m.text = "Der Wirt nickt langsam. Drei Generationen haben hier gekocht, und jetzt fragt er dich, ob du übernehmen willst. Überleg es dir gut, die Rösti bleibt so oder so auf der Karte!"; for (int i = 0; i < Integer.parseInt(b[1]); i++) m.add("Angebot " + (i + 1), "CHF 100", q -> { }).sub = "Kleingedrucktes dazu"; ch.blockcity.economy.MenuUi.open(m); }
+            case "fensterzu" -> ch.blockcity.economy.MenuUi.close();
             case "geheim" -> System.out.println(ch.blockcity.world.Geheim.get(w).debug(b[1], Integer.parseInt(b[2])));
             case "adresse" -> System.out.println(ch.blockcity.world.Adressen.get(w).debug(b[1]));
             case "kran" -> System.out.println(ch.blockcity.verkehr.Hafenkran.get(w).debug(b[1]));

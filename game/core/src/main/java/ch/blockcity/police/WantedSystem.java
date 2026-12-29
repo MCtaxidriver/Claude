@@ -32,7 +32,7 @@ public class WantedSystem implements GameSystem, GameListener {
     public boolean evading;
     public float evadeTimer;
     /** Restzeit der grossen Meldungen. */
-    public float arrestNotice, lostNotice;
+    public float arrestNotice;
     /** Polizei hat den Spieler aktuell im Blick (oder gerade erst verloren). */
     public boolean contact;
     /** Suchphase: Kontakt verloren, Einheiten suchen an der letzten bekannten Position. */
@@ -225,7 +225,6 @@ public class WantedSystem implements GameSystem, GameListener {
             if (w.wantedLevel > 0) noteContact(); else { contact = false; searching = false; disguised = false; }
         }
         if (arrestNotice > 0) arrestNotice -= dt;
-        if (lostNotice > 0) lostNotice -= dt;
         int level = w.wantedLevel;
         if (level > 0 && !w.player.dead) {
             Vehicle pv = w.player.vehicle;
@@ -259,7 +258,6 @@ public class WantedSystem implements GameSystem, GameListener {
                     evadeTimer = searchTimer;
                     if (searchTimer >= searchNeeded) {
                         reset();
-                        lostNotice = 4f;
                         w.toast("Fahndung eingestellt", 3f, new Color(0.5f, 1f, 0.5f, 1));
                     }
                 }

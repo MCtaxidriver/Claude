@@ -17,6 +17,7 @@ import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.shapebuilders.BoxShapeBuilder;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.collision.BoundingBox;
 import com.badlogic.gdx.utils.Disposable;
 
@@ -122,10 +123,12 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         mb.begin();
         MeshPartBuilder sp = mb.part("sea", GL20.GL_TRIANGLES, Usage.Position | Usage.Normal | Usage.ColorPacked, wasserMat);
         sp.setColor(0.15f, 0.42f, 0.72f, 1);
-        // Der Nebel wird pro Ecke gerechnet. Darum reise ich mit einem Gitter um die Kamera statt mit einer einzigen Riesenfläche.
-        float[] g = {-6000, -1400, -750, -520, -400, -300, -200, -100, 0, 100, 200, 300, 400, 520, 750, 1400, 6000};
-        for (int j = 0; j + 1 < g.length; j++) for (int i = 0; i + 1 < g.length; i++)
-            sp.rect(g[i], -1.1f, g[j + 1], g[i + 1], -1.1f, g[j + 1], g[i + 1], -1.1f, g[j], g[i], -1.1f, g[j], 0, 1, 0);
+        // Der Nebel wird pro Ecke gerechnet. Darum reise ich mit einer Scheibe aus Ringen um die Kamera statt mit einer einzigen Riesenfläche.
+        float[] ringe = {0, .05f, .11f, .18f, .26f, .35f, .45f, .56f, .68f, .84f, 1};
+        for (int j = 0; j + 1 < ringe.length; j++) for (int i = 0; i < 48; i++) {
+            float a = i * MathUtils.PI2 / 48, b = (i + 1) * MathUtils.PI2 / 48, r = ringe[j], q = ringe[j + 1];
+            sp.rect(MathUtils.cos(a) * r, 0, MathUtils.sin(a) * r, MathUtils.cos(b) * r, 0, MathUtils.sin(b) * r, MathUtils.cos(b) * q, 0, MathUtils.sin(b) * q, MathUtils.cos(a) * q, 0, MathUtils.sin(a) * q, 0, 1, 0);
+        }
         seaModel = mb.end();
         seaInst = new ModelInstance(seaModel);
         teilen(seaInst);
@@ -221,7 +224,9 @@ public class CityRenderer implements Disposable, ch.blockcity.city.Stift {
         frameNo++;
         Glanz.takt(wasserMat, windowMat, glasMat);
         candN = 0;
-        seaInst.transform.setToTranslation(ctx.cam.position.x, 0, ctx.cam.position.z);
+        // Wo die Fernsicht beginnt, hört diese Fläche auf. Sonst übermalt sie das Land, das nur noch dort steht
+        float hoch = ctx.cam.position.y + 1.1f, rand = Fernsicht.rand <= 0 ? ctx.cam.far * 2 : (float) Math.sqrt(Math.max(1, Fernsicht.rand * Fernsicht.rand - hoch * hoch)) + 1;
+        seaInst.transform.setToTranslation(ctx.cam.position.x, -1.1f, ctx.cam.position.z).scale(rand, 1, rand);
         ctx.batch.render(seaInst, ctx.env);
         float vd = ctx.viewDistance + CHUNK * CELL;
         float far = ctx.viewDistance + 40f, far2 = far * far, half = CHUNK * CELL * 0.5f;

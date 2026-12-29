@@ -169,7 +169,7 @@ public class Hud implements Disposable {
 
     public float safeX() { return touch.safeX; }
     /** Rechte Kante von Geld und Sternen: zu Fuss links vom Waffenfeld, im Fahrzeug neben Pause. */
-    private float moneyX() { return W() - touch.safeX - (touch.inVehicle && !touch.mitfahrt ? 0.15f : 0.56f) * H(); }
+    public float moneyX() { return W() - touch.safeX - (touch.inVehicle && !touch.mitfahrt ? 0.15f : 0.56f) * H(); }
     public float W() { return Gdx.graphics.getWidth(); }
     public float H() { return Gdx.graphics.getHeight(); }
 
@@ -366,6 +366,12 @@ public class Hud implements Disposable {
     public boolean isDriveMode() { return touch.driveMode; }
     /** Im Auto steht rechts das Radio, dann bleiben die Meldungen dazwischen. */
     /** Lange Meldungen stehen auf zwei Zeilen und nicht winzig auf einer. */
+    /** Text in Zeilen teilen, die in die Breite passen. */
+    public String[] umbrechen(String t, float gross, float breit) {
+        java.util.ArrayList<String> l = new java.util.ArrayList<>();
+        for (String absatz : t.split("\n", -1)) { String z = ""; for (String q : absatz.split(" ")) { String n = z.isEmpty() ? q : z + " " + q; if (!z.isEmpty() && textWidth(n, gross) > breit) { l.add(z); z = q; } else z = n; } l.add(z); }
+        return l.toArray(new String[0]);
+    }
     private String[] zeilen(String t) { if (textWidth(t, .9f) <= meldungBreit()) return new String[]{t}; int m = t.length() / 2, b = -1; for (int i = 0; i < t.length(); i++) if (t.charAt(i) == ' ' && (b < 0 || Math.abs(i - m) < Math.abs(b - m))) b = i; return b < 0 ? new String[]{t} : new String[]{t.substring(0, b), t.substring(b + 1)}; }
     private float meldungGroesse(String[] z) { float g = .9f; while (g > .4f) { boolean gut = true; for (String q : z) if (textWidth(q, g) > meldungBreit()) gut = false; if (gut) break; g -= .05f; } return g; }
     private float meldungBreit() { return touch.driveMode && radioW > 0 ? Math.max(W() * .3f, Math.min(W() * .62f, 2 * (radioX - W() / 2) - 24 * scale)) : W() * .62f; }

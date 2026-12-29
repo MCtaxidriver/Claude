@@ -33,18 +33,6 @@ public class MissionHud implements Hud.Overlay {
         s.hud.overlays.add(h);
     }
 
-    /** Text einzeilig zeichnen; zu lange Zeilen werden verkleinert (min. 55 %). */
-    private static void fitDraw(Hud hud, String t, float x, float y, float maxW) {
-        hud.layout.setText(hud.font, t);
-        float k = hud.layout.width > maxW ? Math.max(0.5f, maxW / hud.layout.width) : 1f;
-        if (k < 1f) {
-            float ox = hud.font.getData().scaleX, oy = hud.font.getData().scaleY;
-            hud.font.getData().setScale(ox * k, oy * k);
-            hud.font.draw(hud.batch, t, x, y);
-            hud.font.getData().setScale(ox, oy);
-        } else hud.font.draw(hud.batch, t, x, y);
-    }
-
     @Override
     public void draw(GameWorld w, Hud hud) {
         Mission m = ms.active;
